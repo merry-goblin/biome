@@ -39,6 +39,9 @@ flowchart TD
 8. **Documentation** (greffier) : statuts, journal, ADR.
 9. **Porte 3** : fusion.
 
+## Fiche de tranche
+Chaque tranche a une fiche dans `conception/07 Tranches/`, remplie par chaque agent à son étape (voir [[Agents et orchestration]]). Les portes se décident sur cette fiche.
+
 ## Exceptions encadrées
 - **Exploration (*spike*)** : pour tester une idée ou un modèle, une branche `spike/…` sans tests est autorisée. Elle est **jetée**. Ses enseignements vont dans le vault, puis une vraie tranche est spécifiée.
 - **Réglage de paramètres** : ce n'est pas du code. Les jeux de paramètres sont des **données versionnées**, validées par les tests de scénario.

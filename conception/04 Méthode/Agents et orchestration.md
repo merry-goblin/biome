@@ -27,9 +27,19 @@ Plus tard, si besoin : un **profileur** (performance) et un **analyste écologiq
 - L'agent qui travaille sur [[flora]] charge : `CLAUDE.md` racine, celui de `flora`, la [[Modèle - Flore|note de modèle]], et les en-têtes publics de `metabolism`, `genetics`, `spatial`, `fields` et `core`. Il ne charge rien d'autre.
 - Les rapports entre agents sont des **fichiers courts** (spécification, rapport de revue, rapport de simulation), pas des conversations complètes.
 
+## Où tournent les agents
+Décision d'Alexandre (2026-12-09) : les agents sont **définis dans le dépôt** et utilisables dans deux modes.
+- **Conversation Claude reliée au PC d'Alexandre** (mode de rodage, palier 0) : l'orchestrateur travaille dans un clone du dépôt dans son propre environnement, lance chaque rôle comme un sous-agent sans contexte avec le contenu de `.claude/agents/<rôle>.md` comme consigne, et rapatrie la branche dans le dépôt local d'Alexandre.
+- **Claude Code sur le PC d'Alexandre** : les mêmes fichiers sont lus directement ; la procédure se lance avec `/tranche <id>`. Il faut alors Visual Studio 2022, CMake et vcpkg en local.
+
+Les fichiers sous `.claude/` et `.github/` ne peuvent pas être écrits par les outils distants de Claude : Alexandre les dépose lui-même.
+
+## Fiche de tranche
+Chaque tranche a sa fiche dans `conception/07 Tranches/` (gabarit `_gabarits/Gabarit tranche.md`). Chaque agent remplit sa section : spécification, plan de tests, implémentation, revue, validation, clôture. C'est le support des trois portes et la mémoire de la tranche.
+
 ## Mise en œuvre avec Claude Code
-- `.claude/agents/<rôle>.md` : un fichier par agent (prompt système, outils autorisés, éventuellement le modèle).
-- Une commande ou un skill `tranche` qui décrit la procédure de l'orchestrateur, étape par étape, avec les portes.
+- `.claude/agents/<rôle>.md` : un fichier par agent (consigne, outils autorisés, modèle). Aucun agent ne peut lancer d'autres agents.
+- `.claude/skills/tranche/SKILL.md` : la procédure de l'orchestrateur, lancée par `/tranche <id>`.
 - Hooks : formatage, puis build et tests de la brique modifiée, après chaque modification.
 - Git : les agents travaillent dans des branches locales et committent ; **aucun agent ne pousse** vers GitHub, c'est Alexandre qui le fait.
 - **Garde-fous vérifiés en CI, indépendamment de l'outil** :

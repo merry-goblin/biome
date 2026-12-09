@@ -63,6 +63,9 @@ T0.5 à T0.8 et T0.10 sont indépendantes une fois T0.4 faite : on pourra les pa
 ---
 
 ## T0.2 Agents et procédure de tranche
+> [!info] Livrée le 2026-12-09, en attente de la porte 3
+> Fiche : [[T0.2 - Agents et procédure]]. Les critères ci-dessous se cocheront avec la clôture de T0.3.
+
 **But.** Rendre la [[Méthode de développement]] exécutable. Voir [[Agents et orchestration]].
 
 **Contenu**

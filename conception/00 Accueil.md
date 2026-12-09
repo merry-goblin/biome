@@ -37,10 +37,12 @@ Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur méta
 - [[Conventions de code]]
 
 ## Pilotage
-- [[Feuille de route]]
+- [[Feuille de route]] et [[Palier 0 - Fondations]] (en cours)
+- Fiches de tranche : dossier `07 Tranches`
+- Fiches de référence scientifiques : dossier `08 Références` (créé par l'agent chercheur)
 - [[Décisions]] (index des ADR)
 - [[Questions ouvertes]]
 - [[Journal de conception]]
 
 ## Gabarits
-Le dossier `_gabarits` contient les modèles de notes (ADR, brique, modèle, palier). Dans Obsidian, déclarez-le comme dossier du plugin « Modèles ».
+Le dossier `_gabarits` contient les modèles de notes (ADR, brique, modèle, palier, tranche). Dans Obsidian, déclarez-le comme dossier du plugin « Modèles ».
