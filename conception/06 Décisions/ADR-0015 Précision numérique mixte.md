@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0015 Précision numérique mixte
@@ -13,7 +13,7 @@ date: 2026-12-09
 - Le `float` a environ 7 chiffres significatifs : largement assez pour un potentiel en mV, une fraction d'ouverture ou une concentration.
 - Son vrai danger est **l'accumulation de minuscules incréments**. Exemple : une moyenne glissante de constante de temps 1 h, mise à jour toutes les 0,5 ms, reçoit des incréments relatifs d'environ 10⁻⁷. En `float`, ils sont arrondis à zéro et la moyenne ne bouge **jamais**.
 
-## Décision proposée
+## Décision
 | Donnée | Type |
 |---|---|
 | Temps de simulation | **entier 64 bits** (nombre de pas), jamais un flottant |

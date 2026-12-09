@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0012 Topologie du monde : tore par défaut
@@ -16,7 +16,7 @@ Faut-il un monde fermé par des murs, ou un tore (ce qui sort à droite revient 
 | Réalisme | Une île, une vallée close | Aucun lieu réel n'est un tore, mais le tore imite une parcelle au milieu d'un milieu plus vaste |
 | Complexité | Collisions avec les murs | Distances et rayons « enroulés », affichage qui boucle |
 
-## Décision proposée
+## Décision
 **Tore par défaut**, **murs en option**. La topologie est un paramètre de scénario, prise en charge dès la conception par [[spatial]] et [[fields]] (bords périodiques ou réfléchissants).
 
 ## Pourquoi

@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0019 Calendrier compressé
@@ -8,7 +8,7 @@ date: 2026-12-09
 ## Contexte
 [[ADR-0003 Compression du temps écologique]] introduit un facteur K entre temps neuronal et temps écologique, sans en fixer la valeur. En réalité, un seul facteur ne suffit pas : avec 365 jours par an et une journée de quelques minutes, une année durerait une journée de calcul et les saisons seraient trop lentes par rapport à la vie d'un animal.
 
-## Décision proposée
+## Décision
 Le calendrier se règle par deux paramètres : la **durée d'un jour** en temps neuronal, et le **nombre de jours par an**. Valeurs initiales :
 
 | Grandeur | Valeur | En temps neuronal |

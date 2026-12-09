@@ -14,6 +14,6 @@ Organismes à positions continues, indexés par un hachage spatial. Grandeurs di
 ## Conséquences
 - (+) Mouvements et voisinages naturels ; la diffusion reste peu coûteuse.
 - (−) Deux représentations à maintenir cohérentes.
-- La 3D reste possible plus tard, mais n'est pas prévue dans l'architecture actuelle.
+- Le monde passera en 3D au palier 9 : la phase 2D est conçue pour le préparer ([[ADR-0021 Trajectoire vers la 3D]]).
 
 Voir [[Espace 2D et champs]].

@@ -10,7 +10,8 @@ palier: 0
 **But.** Types et outils de base partagés par toutes les briques.
 
 **Responsabilités**
-- `Vec2` et géométrie 2D (distances, intersections disque/disque, rayon/disque).
+- `Vec2`, `Vec3` et géométrie (distances, intersections, rayons). Convention : **Z vers le haut**, sol = plan XY ([[ADR-0021 Trajectoire vers la 3D]]).
+- Fonctions trigonométriques **déterministes** (identiques sur toutes les plateformes).
 - **Types forts pour les unités physiques** (énergie en J, masse en g, temps en s, longueur en m…) : une addition de joules et de grammes ne compile pas.
 - Identifiants d'entités stables et non réutilisés.
 - Générateur pseudo-aléatoire **PCG** avec flux dérivables (graine globale + identifiant d'entité → flux propre).

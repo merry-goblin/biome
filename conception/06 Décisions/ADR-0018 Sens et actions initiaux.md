@@ -1,11 +1,11 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0018 Sens et actions initiaux
 
-> [!note] Valable jusqu'au palier 9
+> [!note] Valable jusqu'au palier 10
 > Ces actions simples seront remplacées par des corps articulés et des muscles : voir [[ADR-0020 Corps articulés et muscles]].
 
 ## Principes

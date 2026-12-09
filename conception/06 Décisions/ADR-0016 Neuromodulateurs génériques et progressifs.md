@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0016 Neuromodulateurs génériques et progressifs
@@ -8,7 +8,7 @@ date: 2026-12-09
 ## Contexte
 « Liste finale des neuromodulateurs » : quelles substances diffuses simule-t-on, et avec quels rôles ? Chacune demande une source, un déclencheur, une zone de diffusion, une vitesse d'élimination, des récepteurs et des effets.
 
-## Décision proposée
+## Décision
 **Un mécanisme générique dans [[neuro]]** : un neuromodulateur est une **donnée**, pas du code. Il est décrit par :
 - ses populations sources ;
 - sa zone de diffusion (une ou plusieurs régions) ;

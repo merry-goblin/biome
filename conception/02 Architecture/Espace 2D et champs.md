@@ -9,6 +9,12 @@ statut: validé
 - **Tore par défaut** (pas d'effets de bord, essentiel pour les petits mondes), **murs en option**. Voir [[ADR-0012 Topologie du monde]].
 - Contrainte : côté du monde ≥ 2 × portée maximale de perception.
 
+## Préparer la 3D
+Voir [[ADR-0021 Trajectoire vers la 3D]].
+- Axes : **Z vers le haut**, sol = plan XY. Positions en `Vec3`, z = altitude du sol (0 tant qu'il est plat).
+- L'index spatial reste horizontal ; les champs restent des grilles sur la surface du sol ; l'altitude deviendra un champ.
+- L'ombrage se calcule selon une direction de soleil, verticale en phase 2D.
+
 ## Organismes : espace continu
 - Positions réelles, en mètres. Les organismes sont représentés par des disques : rayon de canopée et rayon racinaire pour les plantes, rayon corporel pour les animaux.
 - Les requêtes de voisinage passent par [[spatial]] (hachage spatial uniforme).
@@ -33,4 +39,4 @@ statut: validé
 Lancer de rayons dans un cône, à travers l'index spatial (en tore, les rayons franchissent les bords de raccord). Chaque rayon renvoie une proximité et trois canaux de couleur. Voir [[Modèle - Faune]].
 
 ## À décider plus tard
-Relief, cours d'eau, gradients de milieu (hors périmètre pour l'instant).
+Cours d'eau, gradients de milieu. Le relief arrive au palier 9.

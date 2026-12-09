@@ -17,7 +17,8 @@ flowchart LR
   P5 --> P6[P6 Apprentissage]
   P6 --> P7[P7 Carnivores]
   P7 --> P8[P8 Interaction et perturbations]
-  P8 --> P9[P9 Corps articulés et locomotion]
+  P8 --> P9[P9 Passage en 3D]
+  P9 --> P10[P10 Corps articulés et marche]
 ```
 Le palier 4 ne dépend que des fondations : il peut avancer **en parallèle** des paliers 1 à 3.
 
@@ -61,10 +62,11 @@ Briques : [[neuro]] ; app-neurolab.
 - [ ] Budget de performance atteint (à fixer), coût réel des compartiments mesuré et profils recalibrés.
 
 ## P5 — Herbivores évolutifs
-Briques : [[neurodev]], [[fauna]].
+Briques : [[neurodev]], [[fauna]], `bodydev` (corps paramétrique), `biomech` (Jolt, verrou 2D). Voir [[ADR-0023 Morphologie génétique]] et [[ADR-0022 Moteur physique Jolt]].
 - [ ] Une population d'herbivores reste viable pendant N jours dans au moins X % des graines (avec un cerveau de test, puis avec un cerveau évolué).
 - [ ] Le temps moyen pour trouver de la nourriture diminue au fil des générations.
 - [ ] Les herbivores n'éradiquent pas la flore (rétroaction des défenses ou de la démographie).
+- [ ] La forme du corps (taille, allongement, position des yeux) dérive de façon mesurable sous une pression de sélection connue.
 
 ## P6 — Apprentissage au cours de la vie
 - [ ] Dans un environnement variable, l'efficacité d'alimentation d'un individu **augmente au cours de sa vie**.
@@ -82,10 +84,19 @@ Briques : [[neurodev]], [[fauna]].
 - [ ] Étude de réponse à une perturbation (changement climatique progressif).
 - [ ] Évaluation d'un passage sur GPU de [[neuro]] si les budgets l'exigent.
 
-## P9 — Corps articulés et locomotion
-Voir [[ADR-0020 Corps articulés et muscles]]. Brique prévue : `biomech` (Box2D, muscles, propriocepteurs).
-- [ ] Plan de locomotion tranché (vue de dessus, 3D ou labo en vue de côté).
+## P9 — Passage en 3D
+Voir [[ADR-0021 Trajectoire vers la 3D]].
+- [ ] Relief : champ d'altitude, eau qui s'écoule vers le bas.
+- [ ] Gravité ; verrou `Plane2D` levé dans `biomech` : les corps simples reposent sur le relief.
+- [ ] Ombrage selon la direction du soleil (heure, saison) ; tests de fidélité sur des ombres portées connues.
+- [ ] Vision en élévation (rayons 3D).
+- [ ] Visualiseur 3D (technologie à choisir).
+- [ ] Les scénarios des paliers 2 à 7, rejoués sur sol plat, donnent des résultats statistiquement équivalents à ceux de la phase 2D.
+
+## P10 — Corps articulés évolutifs et marche
+Voir [[ADR-0020 Corps articulés et muscles]] et [[ADR-0023 Morphologie génétique]]. Application : `app-locolab`.
 - [ ] Labo de locomotion : une articulation motorisée suit une consigne ; puis une paire de muscles antagonistes reproduit les courbes force-longueur et force-vitesse de référence.
+- [ ] Un graphe morphologique se déroule en corps viable (symétries, récursion) ; mutations toujours viables ou rejetées proprement.
 - [ ] Un circuit oscillant issu de [[neurodev]] produit un rythme stable sans entrée rythmique.
 - [ ] Des corps articulés apprennent à se déplacer : la vitesse moyenne augmente au cours de la vie (plasticité) et au fil des générations (évolution) ; l'ablation de la plasticité réduit le gain au cours de la vie.
 - [ ] Coût de calcul mesuré et profils recalibrés.

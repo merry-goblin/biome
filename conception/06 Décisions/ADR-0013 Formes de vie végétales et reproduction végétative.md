@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0013 Formes de vie végétales et reproduction végétative
@@ -8,7 +8,7 @@ date: 2026-12-09
 ## Contexte
 Alexandre veut plusieurs formes de vie dès le palier 2, et la reproduction végétative.
 
-## Décision proposée
+## Décision
 - **Un seul modèle de plante**. Les formes de vie (herbacée annuelle, herbacée vivace clonale, arbuste, arbre) sont des **régions de l'espace génétique** : hauteur maximale, longévité, lignification (part de la tige qui ne respire presque pas), allocation, mode de reproduction. Aucune n'est une classe de code à part.
 - **Palier 2** : trois formes fondatrices, sans évolution :
   - herbacée annuelle (cycle court, beaucoup de semences) ;

@@ -18,7 +18,7 @@ Un cerveau neurophysiologique impose un pas d'environ **1 ms**. On ne peut pas l
 | Horloge | Pas indicatif | Systèmes |
 |---|---|---|
 | Neuronale | 0,25 à 0,5 ms (1 ms en neurone ponctuel) | [[neuro]] |
-| Corps | 10 à 20 ms neuronales | physique, sens et motricité de [[fauna]] |
+| Corps | 10 à 20 ms neuronales (2 à 4 ms avec des corps articulés) | physique ([[biomech]]), sens et motricité de [[fauna]] |
 | Physiologie lente | ~1 s neuronale | digestion, faim, croissance et vieillissement des animaux |
 | Plantes | quelques secondes neuronales | [[flora]] |
 | Champs | ~1 s neuronale | diffusion dans [[fields]] |

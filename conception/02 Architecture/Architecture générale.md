@@ -19,7 +19,7 @@ graph BT
     core; spatial; fields; sched; metrics
   end
   subgraph C1[Couche 1 - Modèles génériques]
-    genetics; metabolism; neuro; neurodev
+    genetics; metabolism; neuro; neurodev; bodydev; biomech
   end
   subgraph C2[Couche 2 - Modèles écologiques]
     environment; flora; fauna

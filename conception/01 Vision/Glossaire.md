@@ -7,15 +7,18 @@ tags: [vision, glossaire]
 |---|---|
 | **Ablation** | Expérience de contrôle où l'on désactive un mécanisme (par exemple la plasticité synaptique) pour mesurer ce qu'il apporte. |
 | **ADR** | *Architecture Decision Record*. Note courte qui consigne une décision, son contexte et ses conséquences. Voir [[Décisions]]. |
+| **2,5D** | Monde 3D dont l'essentiel se passe sur une surface (le sol) : c'est le cas d'un biome terrestre. |
 | **Brique** | Bibliothèque indépendante avec un but unique, ses propres tests et une interface publique. Voir [[Catalogue des briques]]. |
 | **Calendrier** | Durée d'un jour en temps neuronal et nombre de jours par an. Voir [[ADR-0019 Calendrier compressé]]. |
 | **Champ** | Grandeur continue dans l'espace (eau du sol, nutriments, odeurs…), calculée sur un maillage grossier. Voir [[Espace 2D et champs]]. |
 | **Compartiment** | Morceau de neurone (soma ou portion de dendrite) avec son propre voltage, son calcium et ses populations de canaux. |
 | **Effectif** | Nombre de canaux ou de récepteurs d'un type donné dans un compartiment ou une synapse. |
+| **Encodage génératif** | Génome qui décrit des règles de construction (graphe de types de segments) plutôt que le corps lui-même : symétries et répétitions en découlent. |
 | **Facteur de compression** | Rapport entre temps écologique et temps neuronal. Voir [[Horloges et ordonnancement]]. |
 | **Graine aléatoire** | *Seed* du générateur pseudo-aléatoire. À ne pas confondre avec les **semences** des plantes. |
 | **Horloge** | Fréquence à laquelle un système est mis à jour (neurones, corps, plantes, climat). |
 | **Matière morte** | Nécromasse et déchets. Stock qui restitue des nutriments au sol. |
+| **Morphologie** | Forme du corps : segments, dimensions, articulations, muscles, position des capteurs. Génétique. |
 | **Neuromodulateur** | Substance diffuse (dopamine, sérotonine…) qui module l'excitabilité et la plasticité d'une région. |
 | **Norme de réaction** | Règle génétique qui associe un phénotype à un environnement (« si l'ombre dépasse X, allonger la tige de Y »). |
 | **Palier** | Étape majeure de la feuille de route, validée par des tests de scénario. Voir [[Feuille de route]]. |
@@ -23,6 +26,7 @@ tags: [vision, glossaire]
 | **Plasticité synaptique** | Modification durable de l'efficacité d'une synapse. |
 | **Population de canaux** | Ensemble des canaux d'un même type dans un compartiment, décrit par un effectif et une fraction ouverte commune. |
 | **Porte** | Point de validation humaine dans le cycle d'une tranche. Voir [[Méthode de développement]]. |
+| **Plan de corps** | Description d'un corps (segments, articulations, capteurs, actionneurs) produite par `bodydev` à partir du génome. |
 | **Pré-croissance** | Phase où la végétation pousse seule, très vite, avant l'introduction des animaux. |
 | **Profil** | Jeu de paramètres cohérent (`mini`, `standard`, `grand`) fixant taille du monde et effectifs. |
 | **Rejet** | Nouvel individu végétal produit par reproduction végétative (stolon, drageon), génétiquement identique au parent. |

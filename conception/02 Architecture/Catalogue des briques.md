@@ -17,9 +17,11 @@ Chaque brique a sa note dans `Briques/`. Une brique doit pouvoir **tenir dans le
 | [[metabolism]] | 1 | Comptabilité énergie et matière, conservation | core | Oui |
 | [[neuro]] | 1 | Simulation neurophysiologique d'un réseau | core | Oui |
 | [[neurodev]] | 1 | Construction d'un réseau à partir d'un génome | core, genetics, neuro | Oui |
+| [[bodydev]] | 1 | Construction d'un plan de corps à partir d'un génome | core, genetics | Oui |
+| [[biomech]] | 1 | Physique des corps (Jolt), plus tard muscles et propriocepteurs | core (+ Jolt) | Oui |
 | [[environment]] | 2 | Forçages climatiques : constants, cycliques, scriptés | core, fields | Partiellement |
 | [[flora]] | 2 | Plantes : croissance, ombre, plasticité, semences | core, spatial, fields, genetics, metabolism | Non |
-| [[fauna]] | 2 | Animaux : corps, sens, motricité, digestion, cerveau | core, spatial, fields, genetics, metabolism, neuro, neurodev | Non |
+| [[fauna]] | 2 | Animaux : corps, sens, motricité, digestion, cerveau | core, spatial, fields, genetics, metabolism, neuro, neurodev, bodydev, biomech | Non |
 | [[world]] | 3 | Composition du monde, interactions, boucle de simulation | toutes les couches 0 à 2 | Non |
 | [[command]] | 3 | API de commandes, scénarios, journal, rejeu | core, world | Non |
 | [[persist]] | 3 | Sauvegarde, chargement, bifurcation | core, world | Non |
@@ -28,8 +30,8 @@ Chaque brique a sa note dans `Briques/`. Une brique doit pouvoir **tenir dans le
 ## Briques prévues plus tard
 | Brique | Couche | But | Palier |
 |---|---|---|---|
-| `biomech` | 1 | Encapsulation de Box2D v3, muscles antagonistes, propriocepteurs | 9 ([[ADR-0020 Corps articulés et muscles]]) |
-| `app-locolab` | 4 | Labo de locomotion, sur le modèle du labo neuro | 9 |
+| Visualiseur 3D | 4 | Rendu 3D du monde (technologie à choisir) | 9 ([[ADR-0021 Trajectoire vers la 3D]]) |
+| `app-locolab` | 4 | Labo de locomotion, sur le modèle du labo neuro | 10 ([[ADR-0020 Corps articulés et muscles]]) |
 
 ## Règles
 - Une brique expose une interface dans `include/alife/<brique>/`. Tout le reste est privé.

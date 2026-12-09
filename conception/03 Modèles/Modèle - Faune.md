@@ -6,9 +6,10 @@ statut: proposé
 # Modèle - Faune
 
 ## Corps
-- Disque : rayon, masse (qui varie avec la croissance et les réserves), position, orientation, vitesse.
-- Physique simple : poussée, rotation, frottement, collisions disque/disque.
-- Traits génétiques : taille adulte, vitesse maximale, champ de vision, morphologie digestive.
+Voir [[ADR-0023 Morphologie génétique]].
+- **Capsule paramétrique** construite par [[bodydev]] : longueur, rayon, densité, taille et position de la bouche, position et orientation des yeux, écartement des narines, **couleur**. Masse et inertie découlent de la forme ; la masse varie avec la croissance et les réserves.
+- Physique par [[biomech]] (Jolt), verrouillée dans le plan en phase 2D : poussée, rotation, frottement, collisions.
+- Autres traits génétiques : taille adulte, vitesse maximale, morphologie digestive.
 
 ## Sens (horloge corps)
 Voir [[ADR-0018 Sens et actions initiaux]]. Aucun sens ne donne la réponse : la vision renvoie des couleurs, pas « nourriture ».
@@ -42,8 +43,8 @@ Voir [[ADR-0017 Reproduction animale propre à chaque espèce]].
 - Conditions : maturité, réserves suffisantes, et pour le mode sexué un partenaire compatible (distance génétique sous un seuil) qui le veut aussi.
 - Coût : énergie transmise au descendant, partagée selon un gène d'investissement parental.
 
-## Évolution prévue : corps articulé (palier 9)
-Voir [[ADR-0020 Corps articulés et muscles]]. Le disque actuel deviendra un ensemble de segments reliés par des articulations, actionnées par des muscles antagonistes, avec une proprioception complète. D'ici là, le corps est derrière une interface (`CorpsSimple` aujourd'hui, `CorpsArticulé` plus tard), et les sorties motrices sont déjà des activations de 0 à 1 par actionneur.
+## Évolution prévue : 3D (palier 9) et corps articulé (palier 10)
+Voir [[ADR-0021 Trajectoire vers la 3D]], [[ADR-0020 Corps articulés et muscles]] et [[ADR-0023 Morphologie génétique]]. La capsule deviendra un arbre de segments issu d'un graphe génétique, relié par des articulations actionnées par des muscles antagonistes, avec une proprioception complète. Les sorties motrices sont déjà des activations de 0 à 1 par actionneur.
 
 ## Liaison avec le cerveau
 - Le cerveau ([[neuro]], construit par [[neurodev]]) est derrière une **interface remplaçable**.

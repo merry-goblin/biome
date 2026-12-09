@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0014 Neurone à compartiments réduits et canaux comptés
@@ -17,7 +17,7 @@ Alexandre veut connaître, pour les dendrites d'un neurone, **les canaux et réc
 
 Coût global estimé de B par rapport à A : **×3 à ×5**, et non ×5 à ×10, parce que le coût des synapses (dominant en A) reste inchangé grâce au traitement événementiel. À mesurer au palier 4.
 
-## Décision proposée : option B, avec populations de canaux
+## Décision : option B, avec populations de canaux
 **Morphologie.** Un soma et 0 à 3 compartiments dendritiques (nombre fixé par le génome, par type de neurone), reliés par une conductance axiale. Avec 0 dendrite, on retrouve le neurone ponctuel : c'est le réglage du profil `mini`.
 
 **Canaux : une population par type et par compartiment.** Pour chaque compartiment *c* et chaque type de canal *k* :

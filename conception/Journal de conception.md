@@ -18,3 +18,7 @@ tags: [pilotage, journal]
 - Préparation du dépôt : README, .gitignore, .gitattributes. Licence et premier commit en attente du nom et de l'e-mail.
 - Dépôt créé par Alexandre (`merry-goblin/biome`). La conception est déplacée dans `biome/conception/` et versionnée.
 - Nouvelle orientation de fin de projet : moteur physique (Box2D v3), corps articulés, muscles, apprentissage de la marche ([[ADR-0020 Corps articulés et muscles]]). Les actions simples restent jusqu'au palier 9. Précautions d'interface prises dès maintenant.
+- Validés par Alexandre : ADR 0012 à 0016, 0018, 0019.
+- Le monde passera en 3D au palier 9 ; la phase 2D est conçue pour le préparer ([[ADR-0021 Trajectoire vers la 3D]]).
+- Moteur physique : Jolt, dès le palier 5, verrouillé en 2D ([[ADR-0022 Moteur physique Jolt]]).
+- Morphologie génétique : capsule paramétrique, puis graphe génératif ; corps articulés au palier 10, après la 3D ([[ADR-0023 Morphologie génétique]], proposée).

@@ -15,7 +15,8 @@ Projet personnel qui vise un **niveau de réalisme élevé**. Les comportements 
 5. **Une faune au comportement émergent**, à deux échelles :
    - entre les générations : reproduction, mutation, sélection naturelle, **sans fonction de fitness explicite** ;
    - au cours de la vie : apprentissage porté par une neurophysiologie fonctionnelle (vésicules, récepteurs, calcium, neuromodulateurs, astrocytes). Voir [[Modèle - Neurophysiologie]].
-6. **Observable et reproductible.** Tout est mesurable et toute simulation peut être rejouée à l'identique.
+6. **Vers la 3D et des corps évolutifs.** Le monde passe en 3D en fin de projet ; la forme du corps est génétique et évolue, jusqu'à des corps articulés qui apprennent à marcher. Voir [[ADR-0021 Trajectoire vers la 3D]], [[ADR-0023 Morphologie génétique]] et [[ADR-0020 Corps articulés et muscles]].
+7. **Observable et reproductible.** Tout est mesurable et toute simulation peut être rejouée à l'identique.
 
 ## Critère de réussite global
 Dans un environnement variable, on doit observer :

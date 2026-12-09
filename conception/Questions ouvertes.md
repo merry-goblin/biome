@@ -3,17 +3,11 @@ tags: [pilotage]
 ---
 # Questions ouvertes
 
-## À valider par Alexandre (décisions proposées le 2026-12-09)
-- [ ] [[ADR-0012 Topologie du monde]] : tore par défaut, murs en option.
-- [ ] [[ADR-0013 Formes de vie végétales et reproduction végétative]] : trois formes au palier 2, l'arbre au palier 3.
-- [ ] [[ADR-0014 Neurone à compartiments réduits et canaux comptés]] : soma + 0 à 3 dendrites, populations de canaux comptées, potentiel d'action AdEx.
-- [ ] [[ADR-0015 Précision numérique mixte]] : float pour l'état rapide, double pour les bilans.
-- [ ] [[ADR-0016 Neuromodulateurs génériques et progressifs]] : dopamine d'abord.
-- [ ] [[ADR-0018 Sens et actions initiaux]] : vision en couleurs, odorat, toucher ; « mordre » unique.
-- [ ] [[ADR-0019 Calendrier compressé]] : jour de 4 min, année de 24 jours.
+## À valider par Alexandre
+- [ ] [[ADR-0023 Morphologie génétique]] : capsule paramétrique au palier 5, graphe génératif au palier 10 ; la 3D avant les corps articulés.
 
 ## Avant le palier 9
-- [ ] Plan de locomotion : vue de dessus avec pattes à adhérence, monde en 3D, ou labo en vue de côté ([[ADR-0020 Corps articulés et muscles]]).
+- [ ] Technologie de rendu 3D du visualiseur.
 
 ## À trancher plus tard
 - [ ] Bruit de canal activé par défaut ou non (palier 4).
@@ -31,3 +25,6 @@ tags: [pilotage]
 - [x] Reproduction animale selon l'espèce ([[ADR-0017 Reproduction animale propre à chaque espèce]]).
 - [x] Dépôt créé (`merry-goblin/biome`), identité des commits connue.
 - [x] Corps articulés et muscles en fin de projet ([[ADR-0020 Corps articulés et muscles]]).
+- [x] Tore, formes de vie végétales, neurones à compartiments, précision mixte, neuromodulateurs, sens et actions, calendrier : validés (ADR 0012 à 0016, 0018, 0019).
+- [x] Le monde passera en 3D ; plan de locomotion tranché ([[ADR-0021 Trajectoire vers la 3D]]).
+- [x] Moteur physique : Jolt ([[ADR-0022 Moteur physique Jolt]]).

@@ -5,14 +5,14 @@ statut: validé
 # Périmètre et non-objectifs
 
 ## Dans le périmètre
-- Monde 2D continu, de taille paramétrable, en tore par défaut (murs en option). Voir [[ADR-0011 Taille du monde paramétrable et profils]] et [[ADR-0012 Topologie du monde]].
+- Monde 2D continu, puis **3D au palier 9** ([[ADR-0021 Trajectoire vers la 3D]]), de taille paramétrable, en tore par défaut (murs en option). Voir [[ADR-0011 Taille du monde paramétrable et profils]] et [[ADR-0012 Topologie du monde]].
 - Plantes, herbivores, carnivores. La décomposition est représentée par un flux (stock de matière morte vers nutriments).
 - Interaction utilisateur **optionnelle** : la simulation doit pouvoir tourner sans aucune intervention.
 - Trois applications : visualisation et inspection, exécution sans interface, bac à sable neuro.
 
 ## Hors périmètre (pour l'instant)
-- La 3D.
-- Le moteur physique et les corps articulés : **prévus au palier 9**, en fin de projet ([[ADR-0020 Corps articulés et muscles]]).
+- Le vol et la nage : le monde 3D reste terrestre.
+- Les corps articulés avant le passage en 3D : ils arrivent au palier 10 ([[ADR-0020 Corps articulés et muscles]]).
 - La simulation moléculaire, ou un Hodgkin-Huxley complet pour chaque neurone.
 - Champignons, micro-organismes et décomposeurs explicites.
 - Une dimension « jeu » (objectifs, score).
