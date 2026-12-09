@@ -1,0 +1,24 @@
+---
+tags: [brique]
+couche: 3
+dépend_de: [core, spatial, fields, sched, metrics, genetics, metabolism, neuro, neurodev, environment, flora, fauna]
+statut: à spécifier
+palier: 0
+---
+# world
+
+**But.** Composer l'écosystème. C'est la seule brique qui connaît l'ensemble.
+
+**Responsabilités**
+- Registre des entités, création et destruction.
+- Enregistrement des systèmes dans [[sched]].
+- Interactions inter-espèces : ombrage, consommation de plantes, prédation.
+- Résolution déterministe des conflits.
+- Cycle matière morte → nutriments.
+- Émission des métriques.
+
+**Invariants**
+- Invariants globaux de [[Flux énergie et matière]].
+- Déterminisme.
+
+**Tests clés.** Principalement des **tests de scénario** (voir [[Stratégie de tests]]), plus des tests d'intégration ciblés sur la résolution des conflits.

@@ -1,0 +1,29 @@
+---
+tags: [adr]
+statut: acceptée
+date: 2026-12-09
+---
+# ADR-0010 Outillage de tests et format des scénarios
+
+## Contexte
+Alexandre n'a pas de préférence entre Catch2 et GoogleTest. Il connaît YAML et laisse le choix du format de scénario.
+
+## Décision
+- **Catch2 v3** pour les tests N1 à N3, **RapidCheck** pour les propriétés (N2), micro-benchmarks Catch2, et Google Benchmark seulement si nécessaire.
+- **TOML** pour les scénarios, les jeux de paramètres et les génomes fondateurs, lu avec **toml++** (bibliothèque C++ en en-têtes seuls).
+
+## Pourquoi Catch2 plutôt que GoogleTest
+- Les sections et la syntaxe BDD se lisent comme une spécification, ce qui sert directement le rédacteur de tests.
+- Générateurs et micro-benchmarks intégrés.
+- GoogleTest apporte surtout gMock (les doublures d'objets). L'architecture orientée données en a peu besoin : les briques échangent des structures, pas des objets à simuler.
+
+## Pourquoi TOML plutôt que YAML
+- **Pas de pièges d'indentation** : en YAML, un espace en trop change le sens sans erreur.
+- **Typage sans surprise** : en YAML 1.1, `no`, `off` ou `NO` (code pays de la Norvège) deviennent des booléens ; `1.10` devient le nombre 1.1.
+- Spécification courte, analyseurs simples et fiables.
+- La syntaxe ressemble à un fichier INI : quelques minutes suffisent pour la prendre en main.
+- Limite : TOML est moins confortable pour les structures très imbriquées. Les scénarios restent plats (sections, listes d'événements et de critères), ce qui convient.
+
+## Conséquences
+- Dépendances vcpkg : `catch2`, `rapidcheck`, `tomlplusplus`.
+- Le format est documenté dans [[Stratégie de tests]] ; un exemple sert de gabarit.

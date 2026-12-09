@@ -1,0 +1,25 @@
+---
+tags: [brique]
+couche: 2
+dépend_de: [core, fields]
+statut: à spécifier
+palier: 1
+---
+# environment
+
+**But.** Produire les conditions climatiques au fil du temps écologique.
+
+**Responsabilités**
+- Variables : rayonnement, température, précipitations, humidité (liste à confirmer).
+- Chaque variable est une **composition** : valeur de base + cycles (jour, année) + bruit stochastique tiré de la graine aléatoire + événements scriptés (sécheresse, vague de froid, changement progressif).
+- Alimentation des champs : la pluie fait monter l'eau du sol, l'évaporation la fait baisser, etc.
+
+**Invariants**
+- Reproductible pour une graine et un scénario donnés.
+
+**Tests clés**
+- Période et amplitude des cycles conformes.
+- Enchaînement des événements scriptés.
+- Bilan d'eau cohérent.
+
+Voir [[Modèle - Environnement]].

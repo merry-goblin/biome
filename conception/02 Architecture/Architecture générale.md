@@ -1,0 +1,70 @@
+---
+tags: [architecture]
+statut: proposé
+---
+# Architecture générale
+
+## Principes
+1. **Couches et graphe acyclique.** Une brique ne dépend que de briques de couches inférieures. Aucun cycle n'est permis, et la CI le vérifie. Voir [[ADR-0006 Briques indépendantes]].
+2. **Un noyau sans graphisme.** Toute la simulation est une bibliothèque sans dépendance graphique. Les applications ne font que la consommer.
+3. **Des données simples entre briques.** Les briques échangent des structures de données, sans singleton ni état global mutable. Les rappels (callbacks) entre briques sont évités.
+4. **Les modèles génériques ignorent l'écosystème.** `neuro` ne sait pas ce qu'est un herbivore, et `genetics` ne sait pas ce qu'est une plante. Ces briques sont réutilisables dans d'autres projets.
+5. **Le déterminisme dès la conception.** Voir [[ADR-0007 Déterminisme et reproductibilité]].
+6. **Une seule voie d'entrée pour agir sur le monde.** Toute modification (utilisateur, scénario, test) passe par `command`.
+
+## Couches
+```mermaid
+graph BT
+  subgraph C0[Couche 0 - Fondations]
+    core; spatial; fields; sched; metrics
+  end
+  subgraph C1[Couche 1 - Modèles génériques]
+    genetics; metabolism; neuro; neurodev
+  end
+  subgraph C2[Couche 2 - Modèles écologiques]
+    environment; flora; fauna
+  end
+  subgraph C3[Couche 3 - Monde]
+    world; command; persist
+  end
+  subgraph C4[Couche 4 - Applications]
+    viewer[app-viewer]; headless[app-headless]; neurolab[app-neurolab]
+  end
+  C1 --> C0
+  C2 --> C1
+  C3 --> C2
+  C4 --> C3
+  neurolab --> neuro
+```
+Le détail des dépendances est dans le [[Catalogue des briques]].
+
+## Organisation du dépôt (proposition)
+```
+biome/                   ← dépôt GitHub merry-goblin/biome
+├── conception/          ← ce vault
+├── libs/
+│   └── <brique>/
+│       ├── include/alife/<brique>/   ← interface publique
+│       ├── src/                      ← implémentation
+│       ├── tests/                    ← unitaires, propriétés, fidélité
+│       ├── bench/                    ← micro-benchmarks
+│       ├── README.md                 ← contrat de la brique
+│       └── CLAUDE.md                 ← contexte minimal pour les agents
+├── apps/
+│   ├── viewer/  headless/  neurolab/
+├── scenarios/           ← scénarios et critères d'acceptation des paliers
+├── tools/               ← scripts (vérification du graphe de dépendances…)
+├── .claude/agents/      ← définitions des agents
+├── CLAUDE.md  README.md  LICENSE (MIT)
+├── .gitignore  .gitattributes
+├── CMakeLists.txt  CMakePresets.json  vcpkg.json
+```
+
+## Déroulé d'un pas de simulation (vue d'ensemble)
+1. `sched` détermine quels systèmes doivent tourner à ce pas, selon leurs horloges.
+2. **Lecture** : chaque système lit l'état `t` (double tampon).
+3. **Calcul** en parallèle par lots d'entités ; chaque système écrit ses **intentions** (manger, se déplacer, émettre une odeur…).
+4. **Résolution** déterministe des conflits (deux herbivores sur la même plante, par exemple) dans un ordre stable par identifiant d'entité.
+5. **Application** : on obtient l'état `t+1`, puis les métriques sont émises.
+
+Voir [[Horloges et ordonnancement]].

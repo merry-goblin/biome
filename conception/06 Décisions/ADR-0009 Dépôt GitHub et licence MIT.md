@@ -1,0 +1,22 @@
+---
+tags: [adr]
+statut: acceptée
+date: 2026-12-09
+---
+# ADR-0009 Dépôt GitHub et licence MIT
+
+## Contexte
+Il faut un hébergement, une CI et une licence.
+
+## Décision
+- Dépôt sur **GitHub**, CI avec **GitHub Actions** (Linux/Clang avec sanitizers, Windows/MSVC).
+- Projet **open source sous licence MIT**.
+- Dépôt : `merry-goblin/biome` ; copie locale dans `artificial-life/biome`. La conception (ce vault) est dans `biome/conception/`.
+- Commits locaux faits au nom d'Alexandre (keller.alexandre0@gmail.com), avec une mention de co-auteur Claude.
+- Répartition : **Alexandre fait les `push`**. Claude gère le dépôt local : création de branches, `switch`, `add`, `commit`, `merge`.
+
+## Conséquences
+- (+) CI gratuite pour un dépôt public, visibilité, contributions possibles.
+- (+) Garde-fou humain : rien ne part sur GitHub sans Alexandre.
+- (−) Tout ce qui est versionné est public : aucun secret dans le dépôt, et le vault de conception devient public lui aussi.
+- Les commits produits par les agents portent une mention de co-auteur.

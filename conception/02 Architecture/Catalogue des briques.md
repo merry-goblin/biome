@@ -1,0 +1,37 @@
+---
+tags: [architecture, briques]
+statut: proposé
+---
+# Catalogue des briques
+
+Chaque brique a sa note dans `Briques/`. Une brique doit pouvoir **tenir dans le contexte d'un agent** : son README, son interface publique, celles de ses dépendances directes et ses tests. Ordre de grandeur visé : quelques milliers de lignes au plus. Au-delà, on la scinde.
+
+| Brique | Couche | But | Dépend de | Réutilisable ailleurs |
+|---|---|---|---|---|
+| [[core]] | 0 | Types de base, unités, aléatoire déterministe, hachage d'état | — (STL seule) | Oui |
+| [[spatial]] | 0 | Index spatial 2D continu, requêtes de voisinage, rayons | core | Oui |
+| [[fields]] | 0 | Champs scalaires maillés : diffusion, échantillonnage | core | Oui |
+| [[sched]] | 0 | Ordonnanceur multi-horloges déterministe et parallèle | core | Oui |
+| [[metrics]] | 0 | Séries temporelles, événements, généalogie, export | core | Oui |
+| [[genetics]] | 1 | Génome générique, mutation, recombinaison | core | Oui |
+| [[metabolism]] | 1 | Comptabilité énergie et matière, conservation | core | Oui |
+| [[neuro]] | 1 | Simulation neurophysiologique d'un réseau | core | Oui |
+| [[neurodev]] | 1 | Construction d'un réseau à partir d'un génome | core, genetics, neuro | Oui |
+| [[environment]] | 2 | Forçages climatiques : constants, cycliques, scriptés | core, fields | Partiellement |
+| [[flora]] | 2 | Plantes : croissance, ombre, plasticité, semences | core, spatial, fields, genetics, metabolism | Non |
+| [[fauna]] | 2 | Animaux : corps, sens, motricité, digestion, cerveau | core, spatial, fields, genetics, metabolism, neuro, neurodev | Non |
+| [[world]] | 3 | Composition du monde, interactions, boucle de simulation | toutes les couches 0 à 2 | Non |
+| [[command]] | 3 | API de commandes, scénarios, journal, rejeu | core, world | Non |
+| [[persist]] | 3 | Sauvegarde, chargement, bifurcation | core, world | Non |
+| [[Applications]] | 4 | Visualiseur, exécution sans interface, bac à sable neuro | world, command, persist, metrics (neurolab : neuro seul) | — |
+
+## Briques prévues plus tard
+| Brique | Couche | But | Palier |
+|---|---|---|---|
+| `biomech` | 1 | Encapsulation de Box2D v3, muscles antagonistes, propriocepteurs | 9 ([[ADR-0020 Corps articulés et muscles]]) |
+| `app-locolab` | 4 | Labo de locomotion, sur le modèle du labo neuro | 9 |
+
+## Règles
+- Une brique expose une interface dans `include/alife/<brique>/`. Tout le reste est privé.
+- Une brique ne lit jamais l'implémentation d'une autre, seulement son interface.
+- Changer une interface publique passe par une tranche dédiée et une mise à jour de la note de brique.

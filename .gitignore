@@ -1,0 +1,31 @@
+# Build
+/build/
+/out/
+/cmake-build-*/
+CMakeUserPresets.json
+
+# vcpkg
+/vcpkg_installed/
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+
+# Résultats de simulation et instantanés
+/runs/
+*.snapshot
+
+# Obsidian : on garde la configuration, pas l'état de l'espace de travail
+conception/.obsidian/workspace*.json
+conception/.obsidian/cache
+conception/.trash/
+
+# Système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Fichiers Claude locaux
+.claude/settings.local.json
