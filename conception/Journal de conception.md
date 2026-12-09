@@ -24,3 +24,4 @@ tags: [pilotage, journal]
 - Morphologie génétique : capsule paramétrique, puis graphe génératif ; corps articulés au palier 10, après la 3D ([[ADR-0023 Morphologie génétique]], proposée).
 - [[ADR-0023 Morphologie génétique]] validée.
 - Spécification du palier 0 rédigée ([[Palier 0 - Fondations]]) : 13 tranches, critères d'acceptation, conventions de branche et de porte 2. En attente de la porte 1, avec [[ADR-0024 Aléatoire à compteur]].
+- **Porte 1 du palier 0 franchie** : spécification et [[ADR-0024 Aléatoire à compteur]] validées. Début de T0.1.

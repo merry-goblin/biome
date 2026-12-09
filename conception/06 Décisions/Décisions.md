@@ -28,6 +28,6 @@ tags: [pilotage, adr]
 | [[ADR-0021 Trajectoire vers la 3D]] | 2D prête pour la 3D, passage au palier 9 | Acceptée |
 | [[ADR-0022 Moteur physique Jolt]] | Jolt dès le palier 5, verrouillé en 2D puis libre en 3D | Acceptée |
 | [[ADR-0023 Morphologie génétique]] | Corps paramétrique, puis graphe génératif à la Karl Sims | Acceptée |
-| [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre | Proposée |
+| [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre | Acceptée |
 
 Nouvelle décision : copier `_gabarits/Gabarit ADR`, numéroter à la suite, ajouter une ligne ici.

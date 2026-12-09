@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0024 Aléatoire à compteur
@@ -8,7 +8,7 @@ date: 2026-12-09
 ## Contexte
 [[ADR-0007 Déterminisme et reproductibilité]] exige des résultats identiques quel que soit le nombre de threads. La conception initiale prévoyait un générateur PCG avec un flux par entité : chaque entité porte alors un état qui évolue à chaque tirage, qu'il faut sauvegarder, et dont l'avancement dépend de l'ordre des tirages.
 
-## Décision proposée
+## Décision
 Un **générateur à compteur** (Philox4x32-10, famille Random123) : chaque tirage est une **fonction pure** de (graine globale, identifiant d'entité, usage, instant, rang du tirage).
 
 ## Pourquoi

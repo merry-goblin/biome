@@ -3,10 +3,6 @@ tags: [pilotage]
 ---
 # Questions ouvertes
 
-## À valider par Alexandre (porte 1 du palier 0)
-- [ ] [[Palier 0 - Fondations]] : tranches, interfaces esquissées, critères d'acceptation.
-- [ ] [[ADR-0024 Aléatoire à compteur]] : Philox au lieu de PCG.
-
 ## Avant le palier 9
 - [ ] Technologie de rendu 3D du visualiseur.
 
@@ -30,3 +26,4 @@ tags: [pilotage]
 - [x] Le monde passera en 3D ; plan de locomotion tranché ([[ADR-0021 Trajectoire vers la 3D]]).
 - [x] Moteur physique : Jolt ([[ADR-0022 Moteur physique Jolt]]).
 - [x] Morphologie génétique ([[ADR-0023 Morphologie génétique]]).
+- [x] Porte 1 du palier 0 : spécification et [[ADR-0024 Aléatoire à compteur]] validées.

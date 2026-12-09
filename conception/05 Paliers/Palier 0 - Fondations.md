@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: à valider (porte 1)
+statut: en cours (porte 1 validée le 2026-12-09)
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -306,10 +306,10 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 | On sur-conçoit les fondations | chaque élément doit servir un critère de ce palier ; le reste attend |
 | La procédure d'agents est trop lourde | T0.2 se rode sur T0.3 ; on allège avant d'attaquer `core` |
 
-## Points soumis à la porte 1
+## Points soumis à la porte 1 (tous validés le 2026-12-09)
 1. **Aléatoire à compteur (Philox)** au lieu de PCG : [[ADR-0024 Aléatoire à compteur]].
 2. **Temps en microsecondes entières.**
 3. **Règle des couches vérifiée par CMake** à la configuration, plutôt que par un script séparé.
 4. **Branches de tranche locales** et tag `porte2/…` pour matérialiser la porte 2.
-5. **Pool de threads maison**, sans TBB.
+5. **Pool de threads maison**, sans TBB : un petit groupe de threads créé au démarrage et réutilisé pour exécuter les lots, plutôt qu'une bibliothèque externe comme Intel TBB.
 6. Le monde de particules comme scénario d'acceptation du palier.
