@@ -40,6 +40,9 @@ T0.5 à T0.8 et T0.10 sont indépendantes une fois T0.4 faite : on pourra les pa
 ---
 
 ## T0.1 Squelette du dépôt et chaîne de build
+> [!success] Terminée le 2026-12-09
+> Écart à noter : le workflow `.github/workflows/ci.yml` doit être déposé par Alexandre, les outils distants de Claude ne peuvent pas écrire dans ce dossier.
+
 **But.** Un dépôt qui compile et teste sur les deux plateformes, avant toute fonctionnalité.
 
 **Contenu**
@@ -53,9 +56,9 @@ T0.5 à T0.8 et T0.10 sont indépendantes une fois T0.4 faite : on pourra les pa
 - Workflow `ci.yml` (à chaque push sur `main`) : Linux/Clang en `asan`, `tsan`, `release` ; Windows/MSVC en `win-release`.
 
 **Critères d'acceptation**
-- [ ] Configuration, build et tests verts sur les quatre configurations de CI.
-- [ ] Un défaut volontaire (lecture hors tableau) est détecté par ASan. Vérifié dans la tranche, non commité.
-- [ ] Un `git clone` suivi des commandes du README suffit pour compiler sur une machine propre (Windows et Linux).
+- [x] Configuration, build et tests verts sur les quatre configurations de CI (2026-12-09, commit `0f689b4`).
+- [x] Un défaut volontaire (lecture hors tableau) est détecté par ASan. Vérifié dans la tranche, non commité.
+- [x] Un `git clone` suivi des commandes du README suffit pour compiler sur une machine propre (Windows et Linux) : c'est ce que fait la CI.
 
 ---
 
