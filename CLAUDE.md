@@ -40,6 +40,8 @@ Une tranche se produit avec le skill `/tranche <identifiant>` (par exemple `/tra
 `architecte` → **porte 1** → `redacteur-tests` → **porte 2** → `implementeur` → `relecteur` → `validateur` (si la tranche change un comportement simulé) → `greffier` → **porte 3**.
 Les portes sont des validations d'Alexandre. Aucune ne se saute.
 
+**À chaque porte, et chaque fois qu'Alexandre doit lire quelque chose**, lui donner la liste des fichiers à lire avec leur **chemin exact depuis `biome\`** (par exemple `biome\.claude\agents\architecte.md`). Pour une note du vault, préciser aussi son dossier et son titre tels qu'ils apparaissent dans Obsidian (par exemple `07 Tranches` › `T0.3 - Garde-fous`).
+
 ## Git
 - Une branche **locale** par tranche : `tranche/T<palier>.<n>-<nom>`. Seule `main` est poussée, et seulement par Alexandre.
 - Tag local `porte2/T<palier>.<n>` posé sur le commit des tests quand Alexandre les valide.
