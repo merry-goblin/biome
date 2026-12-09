@@ -1,0 +1,13 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "biome",
+  "version-semver": "0.1.0",
+  "description": "Simulation de biome : flore plastique, faune à comportement émergent",
+  "license": "MIT",
+  "builtin-baseline": "cdf9806d2285c3a1894247ee2f53172f75f315e8",
+  "dependencies": [
+    "catch2",
+    "rapidcheck",
+    "tomlplusplus"
+  ]
+}

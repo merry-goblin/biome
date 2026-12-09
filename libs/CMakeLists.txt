@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+#
+# Déclaration des briques, par couche croissante. Une brique ne peut dépendre
+# que de briques déjà déclarées au-dessus d'elle.
+
+# Couche 0 — Fondations
+add_subdirectory(core)
