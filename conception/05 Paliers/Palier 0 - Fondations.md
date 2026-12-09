@@ -1,0 +1,315 @@
+---
+tags: [palier]
+statut: à valider (porte 1)
+palier: 0
+---
+# Palier 0 — Fondations
+
+## Objectif
+Construire **l'usine** avant le produit : un dépôt qui compile sur Windows et Linux, une CI stricte, les agents et leur procédure, et les briques de fondation (`core`, `spatial`, `sched`, `metrics`, squelettes de `world` et `command`, `app-headless`). Le tout est validé sur un **monde de particules factices** qui exerce le déterminisme, la conservation et le rejeu, sans aucune biologie.
+
+À la fin du palier, on sait produire une tranche de bout en bout avec les agents, et chaque simulation est reproductible au bit près.
+
+## Vue d'ensemble des tranches
+```mermaid
+flowchart LR
+  T1[T0.1 Squelette et build] --> T2[T0.2 Agents et procédure]
+  T2 --> T3[T0.3 Garde-fous]
+  T3 --> T4[T0.4 core : géométrie, unités, ids]
+  T4 --> T5[T0.5 core : maths déterministes]
+  T4 --> T7[T0.7 core : temps, calendrier, hash]
+  T5 --> T6[T0.6 core : aléatoire à compteur]
+  T4 --> T8[T0.8 spatial]
+  T7 --> T9[T0.9 sched]
+  T6 --> T9
+  T7 --> T10[T0.10 metrics]
+  T8 --> T11[T0.11 world et command]
+  T9 --> T11
+  T10 --> T11
+  T11 --> T12[T0.12 Scénarios et app-headless]
+  T12 --> T13[T0.13 Acceptation du palier]
+```
+T0.5 à T0.8 et T0.10 sont indépendantes une fois T0.4 faite : on pourra les paralléliser quand la procédure sera rodée.
+
+## Conventions de travail du palier
+- **Branche par tranche** : `tranche/T0.n-nom`. Les branches restent **locales** ; seule `main` est poussée par Alexandre, et elle est toujours verte.
+- **Porte 2 matérialisée par un tag** : quand Alexandre valide les tests, Claude pose le tag local `porte2/T0.n` sur le commit des tests. Ensuite, plus aucun commit de la branche ne doit toucher un fichier de test (vérifié par T0.3).
+- **Fusion** dans `main` en avance rapide après la porte 3, puis suppression de la branche.
+- **Tranches d'outillage** (T0.1, T0.2) : pas de tests métier, donc pas de porte 2. La porte 3 se fait sur pièce : ça compile, la CI est verte, la procédure a été suivie.
+
+---
+
+## T0.1 Squelette du dépôt et chaîne de build
+**But.** Un dépôt qui compile et teste sur les deux plateformes, avant toute fonctionnalité.
+
+**Contenu**
+- Arborescence : `libs/`, `apps/`, `scenarios/`, `tools/`, `.github/workflows/`.
+- `CMakeLists.txt` racine : C++20, avertissements traités comme des erreurs, options de calcul flottant déterministes (voir T0.5).
+- `CMakePresets.json` : `debug`, `release`, `asan` (ASan + UBSan, Linux/Clang), `tsan` (Linux/Clang), `bench`, `win-debug`, `win-release` (MSVC).
+- `vcpkg.json` (manifeste) : `catch2`, `rapidcheck`, `tomlplusplus`.
+- `.clang-format`, `.clang-tidy`.
+- Fonction CMake **`alife_add_brick(nom COUCHE n DEPENDS ...)`** : crée la bibliothèque, sa cible de tests et de benchmarks, et enregistre sa couche (utilisée par T0.3).
+- Brique `core` vide, avec un test trivial.
+- Workflow `ci.yml` (à chaque push sur `main`) : Linux/Clang en `asan`, `tsan`, `release` ; Windows/MSVC en `win-release`.
+
+**Critères d'acceptation**
+- [ ] Configuration, build et tests verts sur les quatre configurations de CI.
+- [ ] Un défaut volontaire (lecture hors tableau) est détecté par ASan. Vérifié dans la tranche, non commité.
+- [ ] Un `git clone` suivi des commandes du README suffit pour compiler sur une machine propre (Windows et Linux).
+
+---
+
+## T0.2 Agents et procédure de tranche
+**But.** Rendre la [[Méthode de développement]] exécutable. Voir [[Agents et orchestration]].
+
+**Contenu**
+- `CLAUDE.md` racine, court : règles globales, commandes de build et de test, carte des briques, rappel des portes, conventions git ci-dessus.
+- Gabarit `libs/<brique>/CLAUDE.md` : but, interface, invariants, commandes de la brique seule, liens vers le vault.
+- `.claude/agents/` : `architecte`, `chercheur`, `redacteur-tests`, `implementeur`, `relecteur`, `validateur`, `greffier`. Chacun avec sa mission, son contexte autorisé et ses **interdits** (par exemple : le rédacteur ne lit pas `src/`, l'implémenteur ne modifie pas `tests/`).
+- Procédure `tranche` (commande ou skill) : enchaînement des étapes, portes, branches, tag `porte2/…`, rapports courts entre agents.
+
+**Critères d'acceptation (sur pièce)**
+- [ ] T0.3 est produite en suivant la procédure de bout en bout, en phase A (Alexandre déclenche chaque agent).
+- [ ] Les ajustements de prompts issus de cette première tranche sont intégrés.
+
+---
+
+## T0.3 Garde-fous
+**But.** Rendre les règles de la méthode **vérifiables par la machine**, pas seulement par la revue.
+
+**Contenu**
+- **Règle des couches à la configuration CMake** : `alife_add_brick` refuse une dépendance vers une brique de couche supérieure, ou vers une brique non encore déclarée. Les briques sont déclarées par couche croissante, ce qui rend les cycles impossibles.
+- **En-têtes privés inaccessibles** : seul `include/` est public ; inclure le `src/` d'une autre brique ne compile pas.
+- **`tools/check_porte2.py`** : sur la branche courante, échoue si un commit postérieur au tag `porte2/<tranche>` modifie un fichier sous `libs/*/tests/` ou un critère de scénario. Lancé avant chaque fusion, et par un hook local.
+- **Formatage et analyse statique** en CI : `clang-format --dry-run --Werror` et `clang-tidy` sur les fichiers modifiés.
+
+**Critères d'acceptation**
+- [ ] Un projet de test où une brique de couche 0 dépend d'une brique de couche 1 échoue à la configuration, avec un message clair.
+- [ ] Dans un dépôt git de test, `check_porte2.py` détecte la modification d'un test après le tag, et laisse passer une modification de `src/`.
+- [ ] Un fichier mal formaté fait échouer la CI.
+
+---
+
+## T0.4 core : géométrie, unités, identifiants
+**Contenu**
+- `Vec2`, `Vec3` (float et double) : opérations, norme, normalisation, produit scalaire et vectoriel, rotation autour de Z. Convention **Z vers le haut**, sol = plan XY ([[ADR-0021 Trajectoire vers la 3D]]).
+- **Grandeurs typées** légères : `Quantite<Unite, T>`, sans analyse dimensionnelle complète. Au palier 0 : longueur (m), durée (s), énergie (J), puissance (W). Les opérations entre unités sont déclarées explicitement (énergie / durée = puissance) ; les autres ne compilent pas. D'autres unités s'ajoutent quand un palier en a besoin.
+- `IdEntite` : entier 64 bits **monotone**, jamais réutilisé.
+
+**Interface (esquisse)**
+```cpp
+namespace alife::core {
+template <class T> struct Vec3 { T x, y, z; /* +, -, *, dot, cross, norme… */ };
+template <class Unite, class T = double> class Quantite { /* valeur(), +, -, comparaisons */ };
+using Energie = Quantite<unite::Joule>;
+using Puissance = Quantite<unite::Watt>;
+Puissance operator/(Energie, Duree);
+struct IdEntite { std::uint64_t valeur; auto operator<=>(const IdEntite&) const = default; };
+class GenerateurIds { public: IdEntite suivant(); };
+}
+```
+
+**Critères d'acceptation**
+- [ ] Propriétés géométriques (RapidCheck) : symétrie, inégalité triangulaire, `cross(a, b) ⟂ a`, normalisation de norme 1.
+- [ ] **Tests de non-compilation** : additionner une énergie et une longueur ne compile pas (cible CMake attendue en échec).
+- [ ] Le générateur d'identifiants ne renvoie jamais deux fois la même valeur, y compris après sauvegarde et restauration de son état.
+
+---
+
+## T0.5 core : mathématiques déterministes
+**But.** Des fonctions transcendantes qui donnent **les mêmes bits** sous MSVC et Clang ([[ADR-0007 Déterminisme et reproductibilité]], [[Conventions de code]]).
+
+**Contenu**
+- `sin`, `cos`, `sincos`, `atan2`, `exp`, `log`, `tanh`, en float et en double. Réduction d'argument et polynômes n'utilisant que `+ − × ÷` et `sqrt` (qui est exactement arrondie par la norme IEEE 754).
+- **Options de compilation** : contraction en FMA désactivée (`-ffp-contract=off` sous Clang, `/fp:precise` sans `/fp:contract` sous MSVC), jamais de mode « fast math ». Sans cela, le compilateur peut fusionner `a*b+c` différemment selon la plateforme.
+
+**Critères d'acceptation**
+- [ ] Erreur maximale sur un balayage dense, comparée à une référence en précision supérieure : ≤ 2 ulp en float, ≤ 4 ulp en double (seuils à confirmer).
+- [ ] Un fichier de **valeurs de référence bit à bit** est identique sur Linux/Clang et Windows/MSVC (job CI dédié).
+- [ ] Coût ≤ 2 fois celui des fonctions standard (indicatif, benchmark).
+
+---
+
+## T0.6 core : aléatoire à compteur
+**But.** Un aléatoire **sans état**, identique quel que soit l'ordre d'exécution. Voir [[ADR-0024 Aléatoire à compteur]].
+
+**Contenu**
+- Générateur **Philox4x32-10** : un tirage est une fonction pure de (graine globale, identifiant d'entité, usage, instant, rang du tirage).
+- `usage` : énumération (mouvement, reproduction, mutation, bruit neuronal…) pour séparer les flux.
+- Distributions maison : uniforme [0, 1) en float et double, entier borné sans biais (méthode de Lemire), normale (Box-Muller avec les fonctions de T0.5), exponentielle, Bernoulli, Poisson pour de petites moyennes.
+
+**Interface (esquisse)**
+```cpp
+namespace alife::core {
+enum class Usage : std::uint32_t { Mouvement, Reproduction, Mutation, BruitNeuronal, /*…*/ };
+class Aleatoire {
+ public:
+  explicit Aleatoire(std::uint64_t graine);
+  FluxAleatoire flux(IdEntite, Usage, Instant) const;  // aucun état partagé
+};
+class FluxAleatoire { public: double uniforme(); float uniformef(); double normale(double m, double s); /*…*/ };
+}
+```
+
+**Critères d'acceptation**
+- [ ] Les vecteurs de test publiés de Philox4x32-10 sont reproduits.
+- [ ] Moyenne et variance de chaque distribution dans les tolérances sur 10⁶ tirages.
+- [ ] **Indépendance à l'ordre** : tirer les flux de 1 000 entités dans un ordre aléatoire donne les mêmes valeurs par entité que dans l'ordre croissant.
+- [ ] Valeurs identiques sur Linux et Windows (fichier de référence).
+
+---
+
+## T0.7 core : temps, calendrier, hash d'état
+**Contenu**
+- **Temps de simulation** : `Instant` et `Pas` en **entiers 64 bits de microsecondes de temps neuronal** ([[ADR-0015 Précision numérique mixte]]). Toutes les périodes d'horloge (250 µs, 500 µs, 10 ms…) sont des entiers.
+- **Calendrier** ([[ADR-0019 Calendrier compressé]]) : durée d'un jour (par défaut 240 000 000 µs, soit 4 min), jours par an (24) ; conversions vers jour, année, saison, heure du jour ; facteur K.
+- Conversion explicite entre `Instant` et les durées physiques (`Quantite` en secondes écologiques ou neuronales).
+- **Hacheur d'état** 64 bits (mélange de type SplitMix64) : ajout d'entiers, et de flottants par leur **représentation binaire**.
+
+**Critères d'acceptation**
+- [ ] Conversions exactes aux bornes (premier et dernier instant d'un jour, d'une année).
+- [ ] Changer un seul bit d'une donnée change le hash ; l'ordre d'ajout est significatif et documenté.
+
+---
+
+## T0.8 spatial : index horizontal et topologie
+**Contenu** (voir [[spatial]])
+- Hachage spatial uniforme dans le plan XY ; reconstruction complète à chaque pas de l'horloge du corps (simple et déterministe ; l'incrémental seulement si un benchmark l'exige).
+- **Topologie** : tore (distance par image minimale, rayons qui franchissent les raccords) ou murs.
+- Requêtes : disque, k plus proches, cône, rayon (premier disque touché). Filtre par catégorie (masque de bits).
+- Résultats **triés par distance puis par identifiant**.
+- Vérification de la contrainte : côté du monde ≥ 2 × portée maximale déclarée.
+
+**Interface (esquisse)**
+```cpp
+namespace alife::spatial {
+enum class Topologie { Tore, Murs };
+struct Element { core::IdEntite id; core::Vec2<float> position; float rayon; std::uint32_t categories; };
+class Index {
+ public:
+  Index(core::Vec2<float> taille_monde, Topologie, float taille_cellule);
+  void reconstruire(std::span<const Element>);
+  void disque(core::Vec2<float> centre, float rayon, std::uint32_t filtre, std::vector<Resultat>&) const;
+  void k_plus_proches(core::Vec2<float>, std::size_t k, std::uint32_t filtre, std::vector<Resultat>&) const;
+  void cone(core::Vec2<float> origine, float direction, float demi_angle, float portee, std::uint32_t filtre, std::vector<Resultat>&) const;
+  std::optional<Impact> rayon(core::Vec2<float> origine, core::Vec2<float> direction, float portee, std::uint32_t filtre) const;
+};
+}
+```
+
+**Critères d'acceptation**
+- [ ] **Propriété** : sur des nuages aléatoires, chaque requête donne exactement le résultat d'une recherche exhaustive, en tore et en murs.
+- [ ] Tore : translater tout le monde ne change aucun résultat.
+- [ ] Un monde trop petit pour la portée déclarée est refusé avec un message clair.
+- [ ] **Benchmark de référence** (profil `grand`) : requête disque de 5 m parmi 50 000 entités sur 250 × 250 m. La première mesure fixe la référence ; ensuite, une régression de plus de 10 % fait échouer le job de benchmark.
+
+---
+
+## T0.9 sched : horloges, phases, parallélisme déterministe
+**Contenu** (voir [[sched]] et [[Horloges et ordonnancement]])
+- Horloges nommées, de période entière en µs. Systèmes rattachés à une horloge, avec une **priorité** qui fixe l'ordre à instant égal.
+- Trois phases par système : **préparer** (parallèle, lit l'état t, écrit des intentions), **résoudre** (séquentiel, ordre stable), **appliquer** (parallèle, écrit l'état t+1).
+- Découpage en **lots de taille fixe, indépendante du nombre de threads** ; les résultats des lots sont fusionnés dans l'ordre des lots. C'est ce qui garantit le même résultat avec 1 ou 16 threads.
+- Pool de threads maison (`std::jthread`), sans dépendance externe.
+- Le rythme d'affichage (temps réel, accéléré) relève des applications : `sched` avance aussi vite qu'on le lui demande.
+
+**Interface (esquisse)**
+```cpp
+namespace alife::sched {
+class Ordonnanceur {
+ public:
+  explicit Ordonnanceur(std::size_t nb_threads);
+  HorlogeId horloge(std::string nom, core::Pas periode);
+  void systeme(std::string nom, HorlogeId, int priorite, Systeme&);
+  void avancer_jusqua(core::Instant);
+};
+template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& f);  // lots fixes
+}
+```
+
+**Critères d'acceptation**
+- [ ] Sur une durée donnée, chaque système est appelé exactement le nombre de fois attendu.
+- [ ] À instant égal, l'ordre d'exécution suit les priorités, puis l'ordre d'enregistrement.
+- [ ] **Hash identique avec 1, 2, 8 et 16 threads** sur un système de test qui fait des sommes et des tirages aléatoires.
+- [ ] Aucun signalement de ThreadSanitizer.
+
+---
+
+## T0.10 metrics : séries, événements, export
+**Contenu** (voir [[metrics]])
+- Séries temporelles nommées, avec unité et période d'échantillonnage ; agrégation par fenêtre (min, moyenne, max) pour borner la mémoire.
+- Événements datés : type, entité, champs.
+- Export CSV dans un dossier d'exécution (`runs/<scénario>/<graine>/`), avec un en-tête décrivant le schéma.
+
+**Critères d'acceptation**
+- [ ] Séries exactes sur un système de test.
+- [ ] **Le hash d'état est identique avec et sans métriques.**
+- [ ] Les CSV produits sont relus et validés contre leur schéma.
+
+---
+
+## T0.11 world et command : squelettes, monde de particules, journal
+**Contenu**
+- **Monde de particules** (dans `world`, réservé aux tests) : chaque particule a une position (z = 0), une vitesse et une **énergie**. Deux systèmes :
+  - mouvement : marche aléatoire, avec bouclage en tore ou rebond sur les murs ;
+  - échange : deux particules proches s'échangent de l'énergie proportionnellement à leur différence. Chaque paire est calculée en phase de préparation, et les transferts sont appliqués dans un ordre stable.
+- Un **réservoir** global reçoit l'énergie des particules retirées et fournit celle des particules ajoutées.
+- **Commandes** (`command`) : ajouter une particule, retirer une particule, modifier un paramètre. Chacune est datée et appliquée **à la frontière d'un pas**.
+- **Journal** des commandes, et **rejeu** : graine + état initial + journal → simulation identique.
+
+**Critères d'acceptation**
+- [ ] **Conservation** : énergie des particules + réservoir constante à 10⁻¹² près en relatif (double), à chaque pas, sur 20 graines.
+- [ ] Aucune particule hors du monde.
+- [ ] Le rejeu d'un journal redonne le même hash final.
+- [ ] Une commande datée de l'instant t est appliquée exactement à t.
+
+---
+
+## T0.12 Scénarios et app-headless
+**Contenu**
+- Lecture des scénarios TOML ([[ADR-0010 Outillage de tests et format des scénarios]]) : sections `scenario`, `monde`, `population_initiale`, `evenements`, `criteres`. Erreurs avec numéro de ligne.
+- Jeux de graines aléatoires nommés : `scenarios/graines/reference_20.toml`.
+- Exécutable **`biome-headless`** : `biome-headless run <scénario> [--threads N] [--sortie <dossier>]`. Les graines tournent en parallèle.
+- Évaluation des critères : métrique, condition (`inferieur_a`, `superieur_a`, `entre`, `constant_a`, `equilibre_avant`…), instant ou « à tout instant », proportion minimale de graines.
+- Sorties : rapport lisible, `verdict.toml`, CSV de [[metrics]]. **Code de sortie non nul** si un critère échoue : c'est ce qui permet d'en faire un test de CI.
+
+**Critères d'acceptation**
+- [ ] Deux scénarios témoins : l'un doit passer, l'autre échouer, avec le bon verdict pour chaque critère.
+- [ ] Un fichier mal formé produit une erreur qui cite la ligne.
+- [ ] Le même scénario lancé deux fois donne des sorties identiques octet pour octet (hors horodatage du rapport).
+
+---
+
+## T0.13 Acceptation du palier et contrôle multiplateforme
+**Contenu**
+- `scenarios/p0/particules.toml` : profil `mini`, 20 graines, critères de conservation, de confinement et de déterminisme.
+- `scenarios/reference/hashes.toml` : hash final attendu pour chaque graine.
+- CI : le scénario tourne sur Linux et sur Windows ; **les hashes doivent être identiques entre plateformes**.
+- Workflow nocturne : scénarios complets et benchmarks, historique des mesures conservé en artefact.
+
+**Critères d'acceptation du palier**
+- [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
+- [ ] Hash identique entre Linux/Clang et Windows/MSVC sur les 20 graines.
+- [ ] Rejeu d'un journal de commandes avec hash identique.
+- [ ] Conservation de l'énergie à chaque pas sur les 20 graines.
+- [ ] Index spatial = recherche exhaustive (propriétés), en tore et en murs.
+- [ ] CI verte sur toutes les configurations ; garde-fous actifs (couches, tests intouchés, formatage).
+- [ ] Les agents de la phase A sont définis et ont produit au moins une tranche complète (T0.3).
+
+---
+
+## Risques et parades
+| Risque | Parade |
+|---|---|
+| Le déterminisme entre plateformes échoue sur un détail de calcul flottant | T0.5 et son fichier de référence arrivent tôt ; options de compilation figées dans T0.1 |
+| La CI devient lente | profils `mini` en CI ; scénarios complets la nuit |
+| On sur-conçoit les fondations | chaque élément doit servir un critère de ce palier ; le reste attend |
+| La procédure d'agents est trop lourde | T0.2 se rode sur T0.3 ; on allège avant d'attaquer `core` |
+
+## Points soumis à la porte 1
+1. **Aléatoire à compteur (Philox)** au lieu de PCG : [[ADR-0024 Aléatoire à compteur]].
+2. **Temps en microsecondes entières.**
+3. **Règle des couches vérifiée par CMake** à la configuration, plutôt que par un script séparé.
+4. **Branches de tranche locales** et tag `porte2/…` pour matérialiser la porte 2.
+5. **Pool de threads maison**, sans TBB.
+6. Le monde de particules comme scénario d'acceptation du palier.

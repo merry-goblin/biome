@@ -20,6 +20,8 @@ palier: 0
 **Invariants**
 - L'observation ne modifie jamais la simulation : activer ou non les métriques laisse le hash d'état identique.
 
+**Spécification détaillée** : tranche T0.10 de [[Palier 0 - Fondations]].
+
 **Tests clés**
 - Séries exactes sur un système factice.
 - Hash d'état identique avec et sans métriques.

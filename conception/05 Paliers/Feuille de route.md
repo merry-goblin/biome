@@ -23,6 +23,8 @@ flowchart LR
 Le palier 4 ne dépend que des fondations : il peut avancer **en parallèle** des paliers 1 à 3.
 
 ## P0 — Fondations
+Spécification détaillée, tranche par tranche : [[Palier 0 - Fondations]].
+
 Briques : [[core]], [[spatial]], [[sched]], [[metrics]], squelettes de [[world]] et [[command]], app-headless, CI.
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur un monde d'entités factices.
 - [ ] Index spatial = recherche exhaustive (propriétés).

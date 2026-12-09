@@ -21,4 +21,6 @@ palier: 0
 - Invariants globaux de [[Flux énergie et matière]].
 - Déterminisme.
 
+**Spécification détaillée** : tranche T0.11 de [[Palier 0 - Fondations]] (squelette et monde de particules).
+
 **Tests clés.** Principalement des **tests de scénario** (voir [[Stratégie de tests]]), plus des tests d'intégration ciblés sur la résolution des conflits.

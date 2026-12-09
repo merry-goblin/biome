@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-09
 ---
 # ADR-0023 Morphologie génétique
@@ -8,7 +8,7 @@ date: 2026-12-09
 ## Contexte
 Le corps commence comme une forme simple, mais doit devenir un **vrai modèle dont la forme évolue par mutation**.
 
-## Décision proposée
+## Décision
 La morphologie est produite par une nouvelle brique `bodydev` (couche 1), symétrique de [[neurodev]] : à partir du génome, elle construit un **plan de corps** (données pures). [[ADR-0022 Moteur physique Jolt|biomech]] en fait ensuite des corps physiques. Le plan de corps déclare ses capteurs et ses actionneurs, auxquels [[neurodev]] câble le cerveau.
 
 ### Phase 1 (palier 5) : corps simple paramétrique
@@ -26,7 +26,7 @@ Inspiré des créatures virtuelles de Karl Sims (1994) :
 - Mutations : paramètres d'un nœud ou d'une arête, ajout ou suppression de nœud ou d'arête, **duplication** (qui permet la segmentation).
 - Contrôles de viabilité à la naissance : pas d'auto-intersection, masse et nombre de segments bornés. Construire un corps coûte de l'énergie, proportionnellement à sa masse.
 
-## Ordre des paliers proposé
+## Ordre des paliers
 **La 3D d'abord (palier 9), puis les corps articulés (palier 10).** Apprendre à marcher a besoin de la gravité et du sol : faire les corps articulés en 2D obligerait à les refaire en 3D.
 
 ## Conséquences

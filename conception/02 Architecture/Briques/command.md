@@ -17,5 +17,7 @@ palier: 0
 **Invariants**
 - Graine aléatoire + état initial + journal → simulation identique.
 
+**Spécification détaillée** : tranche T0.11 de [[Palier 0 - Fondations]].
+
 **Tests clés**
 - Rejeu : le hash après rejeu égale le hash de l'exécution d'origine.

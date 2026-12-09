@@ -6,6 +6,7 @@ statut: à spécifier
 # Applications
 
 ## app-headless (palier 0)
+Spécification détaillée : tranche T0.12 de [[Palier 0 - Fondations]].
 - Exécutable en ligne de commande, sans interface graphique.
 - Lance un scénario sur une liste de graines aléatoires, en parallèle.
 - Produit les métriques et un **verdict** pour chaque critère d'acceptation.

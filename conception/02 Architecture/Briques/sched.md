@@ -19,6 +19,8 @@ palier: 0
 - Chaque système est appelé exactement au rythme déclaré.
 - **Résultat identique quel que soit le nombre de threads.**
 
+**Spécification détaillée** : tranche T0.9 de [[Palier 0 - Fondations]].
+
 **Tests clés**
 - Comptage d'appels par système sur une durée donnée.
 - Hash d'état identique avec 1, 2, 8 et 16 threads, sur un système factice.

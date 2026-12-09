@@ -22,3 +22,5 @@ tags: [pilotage, journal]
 - Le monde passera en 3D au palier 9 ; la phase 2D est conçue pour le préparer ([[ADR-0021 Trajectoire vers la 3D]]).
 - Moteur physique : Jolt, dès le palier 5, verrouillé en 2D ([[ADR-0022 Moteur physique Jolt]]).
 - Morphologie génétique : capsule paramétrique, puis graphe génératif ; corps articulés au palier 10, après la 3D ([[ADR-0023 Morphologie génétique]], proposée).
+- [[ADR-0023 Morphologie génétique]] validée.
+- Spécification du palier 0 rédigée ([[Palier 0 - Fondations]]) : 13 tranches, critères d'acceptation, conventions de branche et de porte 2. En attente de la porte 1, avec [[ADR-0024 Aléatoire à compteur]].
