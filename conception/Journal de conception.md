@@ -28,3 +28,6 @@ tags: [pilotage, journal]
 - **T0.1 terminée** : squelette du dépôt, presets CMake, vcpkg, brique `core` vide, CI verte sur Linux (asan, tsan, release) et Windows (win-release).
 - Les agents seront définis dans le dépôt et utilisables en conversation comme dans Claude Code ; rodage en conversation pendant le palier 0.
 - **T0.2 livrée** ([[T0.2 - Agents et procédure]]) : `CLAUDE.md`, sept agents, procédure `/tranche`, fiche de tranche. Les fichiers `.claude/` sont déposés par Alexandre.
+
+## 2026-12-10
+- **Audit indépendant de toute la conception** ([[Audit 2026-12-10]]) : 3 constats critiques, 11 majeurs, 12 mineurs, 8 suggestions, 23 incohérences. Réponse et décisions à prendre : [[Audit 2026-12-10 - réponse et décisions]]. La porte 3 de T0.2 attend les décisions.

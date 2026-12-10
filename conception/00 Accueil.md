@@ -43,6 +43,7 @@ Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur méta
 - [[Décisions]] (index des ADR)
 - [[Questions ouvertes]]
 - [[Journal de conception]]
+- Audits : [[Audit 2026-12-10]] et [[Audit 2026-12-10 - réponse et décisions]]
 
 ## Gabarits
 Le dossier `_gabarits` contient les modèles de notes (ADR, brique, modèle, palier, tranche). Dans Obsidian, déclarez-le comme dossier du plugin « Modèles ».
