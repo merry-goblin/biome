@@ -15,6 +15,7 @@ palier: 1
 - Variables : rayonnement, température, précipitations, humidité (liste à confirmer).
 - Chaque variable est une **composition** : valeur de base + cycles (jour, année) + bruit stochastique tiré de la graine aléatoire + événements scriptés (sécheresse, vague de froid, changement progressif).
 - Alimentation des champs : la pluie fait monter l'eau du sol, l'évaporation la fait baisser, etc.
+- pH du sol : carte de roche mère et pouvoir tampon, lessivage en option (palier 2, [[ADR-0031 Acidité du sol]]).
 
 **Invariants**
 - Reproductible pour une graine et un scénario donnés.

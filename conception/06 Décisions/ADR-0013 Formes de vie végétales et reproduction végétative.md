@@ -25,3 +25,6 @@ Alexandre veut plusieurs formes de vie dès le palier 3, et la reproduction vég
 ## Conséquences
 - Le génome végétal comprend un gène « mode de reproduction » (semences, rejets, ou les deux, avec des proportions).
 - Les tests de fidélité sont écrits pour chaque forme fondatrice.
+
+> [!note] Complément du 2026-12-11
+> Chaque forme compte deux ou trois espèces fondatrices, et la reproduction sexuée des plantes passe par la pollinisation à partir du palier 4 ([[ADR-0032 Espèces fondatrices et pollinisation]]).

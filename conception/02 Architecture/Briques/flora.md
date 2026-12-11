@@ -11,7 +11,7 @@ palier: 1
 
 **Versions successives.** Version minimale au palier 1 (disques à repousse logistique), modèle plastique au palier 3, évolution et arbres au palier 4 ; chaque version garde la même interface.
 
-**Responsabilités.** Voir [[Modèle - Flore]] : budget carbone, ombrage, stress hydrique, absorption de nutriments, normes de réaction, défenses, semences, germination, sénescence.
+**Responsabilités.** Voir [[Modèle - Flore]] : budget carbone, ombrage, stress hydrique, absorption de nutriments, normes de réaction, défenses, tolérance au pH et acidité de la litière ([[ADR-0031 Acidité du sol]]), pollinisation ([[ADR-0032 Espèces fondatrices et pollinisation]]), semences, germination, sénescence.
 
 **Interface**
 - Entrée : lumière reçue (calculée avec les voisines), échantillons des champs, prélèvements subis (herbivorie).

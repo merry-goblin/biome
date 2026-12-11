@@ -4,7 +4,7 @@ statut: validé (révisée le 2026-12-11 après l'audit)
 ---
 # Feuille de route
 
-Révisée après l'[[Audit 2026-12-10]] et les décisions d'Alexandre ([[Audit 2026-12-10 - réponse et décisions]]).
+Révisée après l'[[Audit 2026-12-10]] et les décisions d'Alexandre ([[Audit 2026-12-10 - réponse et décisions]]). Complétée le même jour par l'acidité du sol et les espèces fondatrices, à la suite de ses remarques ([[ADR-0031 Acidité du sol]], [[ADR-0032 Espèces fondatrices et pollinisation]]).
 
 ## Principe d'ordonnancement
 Trois critères se combinent :
@@ -50,18 +50,18 @@ Le premier écosystème, volontairement simple, qui fait travailler toutes les b
 **Critères** : une population d'herbivores persiste N jours ; conservation de l'énergie ; déterminisme.
 
 ## P2 — Environnement et champs
-[[fields]], [[environment]] complète (variables climatiques, cycles, bruit, événements), eau et nutriments du sol, cycle de la matière morte.
-**Phénomènes attendus** : cycles des saisons visibles ; une sécheresse fait baisser l'eau du sol puis elle se reconstitue.
+[[fields]], [[environment]] complète (variables climatiques, cycles, bruit, événements), eau et nutriments du sol, **pH du sol et roche mère** ([[ADR-0031 Acidité du sol]]), cycle de la matière morte.
+**Phénomènes attendus** : cycles des saisons visibles ; une sécheresse fait baisser l'eau du sol puis elle se reconstitue ; la litière s'accumule sur sol acide.
 **Critères** : diffusion conforme à la solution analytique ; bilans d'eau et de nutriments fermés.
 
 ## P3 — Flore plastique
-[[flora]] complète, [[metabolism]] selon la théorie DEB ([[ADR-0030 Métabolisme DEB et allométrie]]), [[genetics]] (génome des espèces fondatrices, sans évolution), [[persist]]. Trois formes de vie : herbacée annuelle, vivace clonale, arbuste ([[ADR-0013 Formes de vie végétales et reproduction végétative]]).
-**Phénomènes attendus** : étiolement à l'ombre ; plus de racines en sol sec ; la vivace forme des taches par ses rejets ; l'arbuste ombrage les herbacées.
+[[flora]] complète, [[metabolism]] selon la théorie DEB ([[ADR-0030 Métabolisme DEB et allométrie]]), [[genetics]] (génome des espèces fondatrices, sans évolution), [[persist]]. Trois formes de vie : herbacée annuelle, vivace clonale, arbuste ([[ADR-0013 Formes de vie végétales et reproduction végétative]]), avec **deux ou trois espèces fondatrices par forme**, qui diffèrent par leur tolérance à l'ombre, à la sécheresse et au pH ([[ADR-0032 Espèces fondatrices et pollinisation]]).
+**Phénomènes attendus** : étiolement à l'ombre ; plus de racines en sol sec ; la vivace forme des taches par ses rejets ; l'arbuste ombrage les herbacées ; sur un gradient de pH, les espèces se répartissent en bandes.
 **Critères** : équilibres de biomasse ; réponses plastiques dans le sens attendu ; conservation.
 
 ## P4 — Biome végétal : arbres, évolution, succession
-L'arbre ; l'évolution génétique des plantes activée ([[ADR-0005 Plantes évolutives activables]]) ; défenses ; pré-croissance rapide de la végétation.
-**Phénomènes attendus** : succession herbacées → arbustes → arbres après une perturbation ; sous sécheresse prolongée, l'investissement racinaire augmente au fil des générations, mais pas quand l'évolution est désactivée.
+L'arbre (au moins deux espèces) ; l'évolution génétique des plantes activée ([[ADR-0005 Plantes évolutives activables]]) ; pollinisation et période de floraison ; acidité de la litière ; défenses ; pré-croissance rapide de la végétation ; espèces détectées et affichées dans le visualiseur.
+**Phénomènes attendus** : succession herbacées → arbustes → arbres après une perturbation ; sous sécheresse prolongée, l'investissement racinaire augmente au fil des générations, mais pas quand l'évolution est désactivée ; sous les plantes à litière acide, le sol s'acidifie et le sous-bois change ; des populations voisines sur des sols contrastés divergent.
 **Jalon** : un biome végétal riche et intéressant à regarder, avant de pousser l'apprentissage des animaux.
 
 ## Explorations en parallèle (voie d'exploration)
@@ -78,7 +78,7 @@ L'arbre ; l'évolution génétique des plantes activée ([[ADR-0005 Plantes évo
 **Critères** : tests de fidélité ; B2 fait au moins aussi bien que B1 sur la batterie.
 
 ## P6 — Herbivores évolutifs
-[[neurodev]], [[bodydev]] (capsule paramétrique), [[biomech]] (Jolt, sans multithread), [[fauna]] complète. Fondateurs conçus à la main, cerveau B1, récompense câblée en dur ; goût à la bouche.
+[[neurodev]], [[bodydev]] (capsule paramétrique), [[biomech]] (Jolt, sans multithread), [[fauna]] complète. Deux ou trois espèces fondatrices conçues à la main, cerveau B1, récompense câblée en dur ; goût à la bouche.
 **Phénomènes attendus** : les herbivores trouvent leur nourriture ; la forme du corps dérive sous une pression de sélection connue ; la flore n'est pas éradiquée.
 **Critères** : persistance de la population en profil `standard` ; amélioration de l'alimentation au fil des générations.
 
@@ -88,7 +88,7 @@ Cerveau B2 pour les individus focaux ; environnement variable ; ablations.
 **Critères** : différences d'ablation significatives selon un plan statistique écrit à l'avance (mêmes graines dans les deux bras).
 
 ## P8 — Carnivores et stabilité de l'écosystème
-Carnivores d'abord à cerveau B0, puis évolutifs ; immigration permanente et mesurée ; hétérogénéité spatiale et refuges ; métriques de stabilité.
+Une ou deux espèces de carnivores, d'abord à cerveau B0, puis évolutifs ; immigration permanente et mesurée ; hétérogénéité spatiale et refuges ; métriques de stabilité.
 **Phénomènes attendus** : oscillations proies/prédateurs ; comportements de fuite chez les herbivores.
 **Critères** : coexistence des trois niveaux trophiques en profil `standard` ou `grand`.
 

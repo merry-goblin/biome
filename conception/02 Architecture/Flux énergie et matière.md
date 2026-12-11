@@ -9,6 +9,8 @@ statut: validé (révisé le 2026-12-11)
 2. **Nutriment limitant générique « N »**. Système **fermé** : il circule sans se créer ni se perdre, sauf apport scripté.
 3. **Eau**. Elle entre par la pluie et sort par évaporation, transpiration et drainage.
 
+L'acidité du sol (pH) n'est pas une monnaie : c'est un état du sol, hors des invariants de conservation ([[ADR-0031 Acidité du sol]]).
+
 ## Schéma
 ```mermaid
 flowchart LR

@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: en cours — révisé le 2026-12-11 après l'audit, porte unique à revalider
+statut: en cours — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -329,7 +329,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 5. **Pool de threads maison**, sans TBB : un petit groupe de threads créé au démarrage et réutilisé pour exécuter les lots, plutôt qu'une bibliothèque externe comme Intel TBB.
 6. Le monde de particules comme scénario d'acceptation du palier.
 
-## Points soumis à la porte de la révision (2026-12-11)
+## Points soumis à la porte de la révision (validés le 2026-12-11)
 1. Suppression de T0.5 (fonctions mathématiques standard autorisées).
 2. Deux unités de temps distinctes dans `core` dès T0.4 ([[ADR-0029 Échelle du temps et des processus]]).
 3. Garde-fous étendus dans T0.3 : blocages des agents, contrôle d'intégrité des tests en CI, graine fixe de RapidCheck, avertissements de conversion, hygiène de la CI.

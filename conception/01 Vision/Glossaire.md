@@ -8,7 +8,9 @@ tags: [vision, glossaire]
 | **2,5D** | Monde 3D dont l'essentiel se passe sur une surface (le sol) : c'est le cas d'un biome terrestre. |
 | **Ablation** | Expérience de contrôle où l'on désactive un mécanisme (par exemple la plasticité synaptique) pour mesurer ce qu'il apporte. |
 | **ADR** | *Architecture Decision Record*. Note courte qui consigne une décision, son contexte et ses conséquences. Voir [[Décisions]]. |
+| **Autofécondation** | Reproduction d'une plante avec son propre pollen, quand aucun partenaire compatible n'est en fleur à portée. |
 | **Brique** | Bibliothèque indépendante avec un but unique, ses propres tests et une interface publique. Voir [[Catalogue des briques]]. |
+| **Calcicole, calcifuge** | Plante qui préfère un sol calcaire (calcicole) ou qui le fuit et préfère un sol acide (calcifuge). Voir [[ADR-0031 Acidité du sol]]. |
 | **Calendrier** | Durée d'un jour en temps neuronal et nombre de jours par an. Voir [[ADR-0019 Calendrier compressé]]. |
 | **Champ** | Grandeur continue dans l'espace (eau du sol, nutriments, odeurs…), calculée sur un maillage grossier. Voir [[Espace 2D et champs]]. |
 | **Compartiment** | Morceau de neurone (soma ou portion de dendrite) avec son propre voltage, son calcium et ses populations de canaux. |
@@ -16,9 +18,11 @@ tags: [vision, glossaire]
 | **Échelle de cerveaux** | Niveaux de cerveau B0 (réflexes) à B4 (astrocytes, neuromodulateurs), derrière la même interface. Voir [[ADR-0027 Échelle de cerveaux et amorçage]]. |
 | **Effectif** | Nombre de canaux ou de récepteurs d'un type donné dans un compartiment ou une synapse. |
 | **Encodage génératif** | Génome qui décrit des règles de construction (graphe de types de segments) plutôt que le corps lui-même : symétries et répétitions en découlent. |
+| **Espèce** | Groupe d'individus qui peuvent se reproduire entre eux. Ce n'est pas une étiquette du code : les espèces sont détectées après coup. Voir [[ADR-0032 Espèces fondatrices et pollinisation]]. |
 | **Facteur annuel** | f_an = 365 / jours par an : compression de l'année, en plus de celle du jour (K). Voir [[ADR-0029 Échelle du temps et des processus]]. |
 | **Facteur de compression** | Rapport entre temps écologique et temps neuronal. Voir [[Horloges et ordonnancement]]. |
 | **Fiche d'expérience** | Note de la voie d'exploration : hypothèse, protocole, résultat, décision. Voir [[Expériences]]. |
+| **Forme de vie** | Stratégie végétale (herbacée annuelle, vivace clonale, arbuste, arbre) : une région de l'espace génétique. Une forme compte plusieurs espèces. |
 | **Graine aléatoire** | *Seed* du générateur pseudo-aléatoire. À ne pas confondre avec les **semences** des plantes. |
 | **Horloge** | Fréquence à laquelle un système est mis à jour (neurones, corps, plantes, climat). |
 | **Matière morte** | Nécromasse et déchets. Stock qui restitue des nutriments au sol. |
@@ -26,16 +30,19 @@ tags: [vision, glossaire]
 | **Neuromodulateur** | Substance diffuse (dopamine, sérotonine…) qui module l'excitabilité et la plasticité d'une région. |
 | **Norme de réaction** | Règle génétique qui associe un phénotype à un environnement (« si l'ombre dépasse X, allonger la tige de Y »). |
 | **Palier** | Étape majeure de la feuille de route, validée par des tests de scénario. Voir [[Feuille de route]]. |
+| **pH du sol** | Acidité du sol, de 3,5 (très acide) à 8,5 (calcaire). Règle la tolérance des plantes et la décomposition. Voir [[ADR-0031 Acidité du sol]]. |
 | **Phénomène observable** | Comportement attendu dans le biome, attribué à un mécanisme par une expérience de contrôle. Voir [[ADR-0028 Réalisme jugé sur des phénomènes observables]]. |
 | **Plan de corps** | Description d'un corps (segments, articulations, capteurs, actionneurs) produite par `bodydev` à partir du génome. |
 | **Plasticité phénotypique** | Capacité d'un même génome à produire des formes différentes selon l'environnement. |
 | **Plasticité synaptique** | Modification durable de l'efficacité d'une synapse. |
+| **Pollinisation** | Choix du père d'une semence : une plante voisine compatible, en fleur, dans le rayon de pollinisation. Voir [[ADR-0032 Espèces fondatrices et pollinisation]]. |
 | **Population de canaux** | Ensemble des canaux d'un même type dans un compartiment, décrit par un effectif et une fraction ouverte commune. |
 | **Porte** | Point de validation humaine dans le cycle d'une tranche ; leur nombre dépend de la nature de la tranche. Voir [[ADR-0026 Méthode révisée après audit]]. |
 | **PR** | *Pull request* : demande de fusion d'une branche dans `main` sur GitHub. Une par tranche ; sa fusion par Alexandre vaut porte 3. |
 | **Pré-croissance** | Phase où la végétation pousse seule, très vite, avant l'introduction des animaux. |
 | **Profil** | Jeu de paramètres cohérent (`mini`, `standard`, `grand`) fixant taille du monde et effectifs. |
 | **Rejet** | Nouvel individu végétal produit par reproduction végétative (stolon, drageon), génétiquement identique au parent. |
+| **Roche mère** | Roche sous le sol ; fixe le pH vers lequel le sol revient et son pouvoir tampon. |
 | **Synapse tripartite** | Synapse avec un neurone présynaptique, un neurone postsynaptique et un astrocyte. |
 | **Temps écologique** | Temps des plantes, du climat, de la croissance et du vieillissement. |
 | **Temps neuronal** | Temps « vécu » des animaux : neurones, mouvements, perception. |

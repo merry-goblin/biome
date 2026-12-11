@@ -33,8 +33,10 @@ tags: [pilotage, adr]
 | [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration | Acceptée |
 | [[ADR-0027 Échelle de cerveaux et amorçage]] | Cerveaux B0 à B4, fondateurs conçus à la main, plafonds par profil | Acceptée |
 | [[ADR-0028 Réalisme jugé sur des phénomènes observables]] | Fidélité des mécanismes et phénomènes dans le biome | Acceptée |
-| [[ADR-0029 Échelle du temps et des processus]] | Deux unités de temps, bilans en temps écologique | Proposée |
+| [[ADR-0029 Échelle du temps et des processus]] | Deux unités de temps, bilans en temps écologique | Acceptée |
 | [[ADR-0030 Métabolisme DEB et allométrie]] | Théorie DEB et lois d'échelle | Proposée |
+| [[ADR-0031 Acidité du sol]] | pH du sol dynamique : roche mère, tolérance des plantes, litière acide | Proposée |
+| [[ADR-0032 Espèces fondatrices et pollinisation]] | Plusieurs espèces par forme de vie, pollinisation, détection des espèces | Proposée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
 

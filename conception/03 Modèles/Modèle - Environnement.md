@@ -28,6 +28,7 @@ Plus tard, si un palier le justifie : **vent** (dispersion des semences, transpo
 - Pluie → eau du sol (avec infiltration et ruissellement simplifiés).
 - Évaporation ∝ température et humidité, prélevée sur l'eau du sol.
 - Rayonnement → lumière au sol après ombrage (voir [[Espace 2D et champs]]).
+- Roche mère → pH du sol, qui y revient à la vitesse de son pouvoir tampon ; la litière acide l'abaisse ; en option, la pluie le lessive lentement. Le pH règle la décomposition et la tolérance des plantes ([[ADR-0031 Acidité du sol]]).
 
 ## Rôle pour l'apprentissage
 L'apprentissage n'est avantageux que si l'environnement **varie pendant la vie** d'un animal, de façon en partie prévisible. Les cycles et les événements sont donc le moteur de l'intérêt d'apprendre. Les durées de cycle se calibrent par rapport à la durée de vie (voir [[Horloges et ordonnancement]]).
@@ -36,3 +37,4 @@ L'apprentissage n'est avantageux que si l'environnement **varie pendant la vie**
 - Période, amplitude et phase des cycles.
 - Statistiques du bruit (moyenne, variance, autocorrélation).
 - Bilan hydrique : pluie − évaporation − absorption − drainage = Δ eau du sol.
+- pH du sol : sans litière, il revient vers celui de la roche mère avec la constante de temps du pouvoir tampon.

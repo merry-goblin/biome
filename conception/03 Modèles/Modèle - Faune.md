@@ -44,6 +44,7 @@ Voir [[ADR-0017 Reproduction animale propre à chaque espèce]].
 - Mode **génétique** : asexué (clone avec mutations), sexué (recombinaison) ou facultatif.
 - Conditions : maturité, réserves suffisantes, et pour le mode sexué un partenaire compatible (distance génétique sous un seuil) qui le veut aussi.
 - Coût : énergie transmise au descendant, partagée selon un gène d'investissement parental.
+- Fondateurs : deux ou trois espèces d'herbivores au palier 6, une ou deux espèces de carnivores au palier 8. La diversité animale reste limitée par le coût des cerveaux : trois à six espèces en profil `standard`, chiffres à préciser par l'exploration E1 ([[ADR-0032 Espèces fondatrices et pollinisation]]).
 
 ## Évolution prévue : 3D (palier 10) et corps articulé (palier 11)
 Voir [[ADR-0021 Trajectoire vers la 3D]], [[ADR-0020 Corps articulés et muscles]] et [[ADR-0023 Morphologie génétique]]. La capsule deviendra un arbre de segments issu d'un graphe génétique, relié par des articulations actionnées par des muscles antagonistes, avec une proprioception complète. Les sorties motrices sont déjà des activations de 0 à 1 par actionneur.

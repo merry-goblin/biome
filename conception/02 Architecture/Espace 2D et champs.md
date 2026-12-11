@@ -27,6 +27,7 @@ Voir [[ADR-0021 Trajectoire vers la 3D]].
 | Eau du sol | plantes (absorption), pluie, évaporation |
 | Nutriments du sol | plantes |
 | Matière morte | décomposition vers nutriments ; odeur de charogne |
+| pH du sol | tolérance des plantes, vitesse de décomposition ; revient vers la roche mère, abaissé par la litière acide ([[ADR-0031 Acidité du sol]]) |
 | Odeurs (une par catégorie) | odorat des animaux ; diffusion et décroissance |
 | Lumière au sol | germination, plantules |
 

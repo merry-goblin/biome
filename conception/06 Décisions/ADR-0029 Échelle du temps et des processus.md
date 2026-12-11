@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-11
 ---
 # ADR-0029 Échelle du temps et des processus
