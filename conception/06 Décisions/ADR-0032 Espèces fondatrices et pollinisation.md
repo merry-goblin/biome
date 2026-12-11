@@ -35,5 +35,8 @@ Issue d'une question d'Alexandre à la porte de la révision (2026-12-11) : troi
 - (−) Trois gènes végétaux de plus (période de floraison, autofécondation, seuil de compatibilité).
 - (−) Plus de génomes fondateurs à concevoir et à tester.
 
+> [!note] Complément du 2026-12-12
+> Le rayon de pollinisation s'étire dans le sens du vent ([[ADR-0039 Vent]]).
+
 ## Liens
 [[Modèle - Flore]], [[Modèle - Faune]], [[Modèle - Génétique et évolution]], [[Feuille de route]].

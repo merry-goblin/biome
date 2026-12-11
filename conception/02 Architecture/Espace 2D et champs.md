@@ -28,8 +28,11 @@ Voir [[ADR-0021 Trajectoire vers la 3D]].
 | Nutriments du sol | plantes |
 | Matière morte | décomposition vers nutriments ; odeur de charogne |
 | pH du sol | tolérance des plantes, vitesse de décomposition ; revient vers la roche mère, abaissé par la litière acide ([[ADR-0031 Acidité du sol]]) |
-| Odeurs (une par catégorie) | odorat des animaux ; diffusion et décroissance |
+| Odeurs (une par catégorie) | odorat des animaux ; diffusion, transport par le vent ([[ADR-0039 Vent]]) et décroissance |
 | Lumière au sol | germination, plantules |
+| Eau de surface | mares temporaires, plantes de berge, soif des animaux ([[ADR-0037 Eau de surface et soif]]) |
+
+Les propriétés du sol (texture, profondeur, roche mère) sont des **cartes par case**, lues et non simulées ([[ADR-0033 Texture et profondeur du sol]]).
 
 ## Lumière et ombre
 - Chaque plante a une hauteur et une canopée (disque avec un indice foliaire).
@@ -40,4 +43,4 @@ Voir [[ADR-0021 Trajectoire vers la 3D]].
 Lancer de rayons dans un cône, à travers l'index spatial (en tore, les rayons franchissent les bords de raccord). Chaque rayon renvoie une proximité et trois canaux de couleur. Voir [[Modèle - Faune]].
 
 ## À décider plus tard
-Cours d'eau, gradients de milieu. Le relief arrive au palier 10.
+Cours d'eau. Les mares arrivent au palier 2 ([[ADR-0037 Eau de surface et soif]]) ; le relief au palier 10.

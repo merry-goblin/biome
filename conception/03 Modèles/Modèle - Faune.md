@@ -8,7 +8,7 @@ statut: validé dans ses grandes lignes ; détaillé à chaque palier
 ## Corps
 Voir [[ADR-0023 Morphologie génétique]].
 - **Capsule paramétrique** construite par [[bodydev]] : longueur, rayon, densité, taille et position de la bouche, position et orientation des yeux, écartement des narines, **couleur**. Masse et inertie découlent de la forme ; la masse varie avec la croissance et les réserves.
-- Physique par [[biomech]] (Jolt), verrouillée dans le plan en phase 2D : poussée, rotation, frottement, collisions.
+- Physique par [[biomech]] (Jolt), verrouillée dans le plan en phase 2D : poussée, rotation, frottement, collisions ; l'eau libre ralentit les déplacements.
 - Autres traits génétiques : taille adulte, vitesse maximale, morphologie digestive.
 
 ## Sens (horloge corps)
@@ -17,10 +17,10 @@ Voir [[ADR-0018 Sens et actions initiaux]]. Aucun sens ne donne la réponse : la
 | Sens | Implémentation | Codage vers le cerveau |
 |---|---|---|
 | Vision | rayons dans un cône (3 à 15 rayons, ouverture et portée génétiques) ; par rayon : proximité et **3 canaux de couleur** | une population de neurones par rayon et canal |
-| Odorat | trois champs d'odeur (végétale, animale, charogne), échantillonnés en deux points (« narines ») | différence gauche/droite et intensité |
+| Odorat | trois champs d'odeur (végétale, animale, charogne), transportés par le vent, échantillonnés en deux points (« narines ») | différence gauche/droite et intensité |
 | Toucher | contacts corporels | activation directe |
-| Intéroception | réserves d'énergie, contenu de l'estomac, douleur ou dommages | entrées des populations neuromodulatrices |
-| Goût | perçu au moment de la morsure : qualité et toxicité de ce qui est mordu | signal immédiat, utile à l'apprentissage ([[ADR-0027 Échelle de cerveaux et amorçage]]) |
+| Intéroception | réserves d'énergie, **réserve d'eau** (à partir de P6), contenu de l'estomac, douleur ou dommages | entrées des populations neuromodulatrices |
+| Goût | perçu au moment de la morsure : qualité et toxicité de ce qui est mordu, eau | signal immédiat, utile à l'apprentissage ([[ADR-0027 Échelle de cerveaux et amorçage]]) |
 | Proprioception | vitesse, rotation | activation directe |
 
 ## Actions
@@ -28,7 +28,7 @@ Voir [[ADR-0018 Sens et actions initiaux]]. Aucun sens ne donne la réponse : la
 |---|---|
 | Poussée | continue, avant ou arrière |
 | Rotation | continue |
-| **Mordre** | agit sur ce qui est devant : plante → prélèvement ; animal → dommages. Une seule action pour brouter et pour chasser |
+| **Mordre** | agit sur ce qui est devant : plante → prélèvement (les fruits mûrs d'abord, à partir de P7) ; eau libre → boire (à partir de P6) ; animal → dommages. Une seule action pour brouter et pour chasser |
 | Se reproduire | intention, effective si les conditions sont réunies |
 
 Chaque action a un **coût énergétique** proportionnel à son intensité. Le cerveau produit l'activité motrice, que l'adaptateur décode en actions. Ouïe, cris d'alarme et sens de la température : plus tard, si un palier le justifie.
@@ -37,6 +37,8 @@ Chaque action a un **coût énergétique** proportionnel à son intensité. Le c
 Cadre : budgets énergétiques dynamiques et lois d'échelle ([[ADR-0030 Métabolisme DEB et allométrie]]) ; la taille du corps a ainsi un coût et des avantages définis. Bilans tenus en temps écologique ([[ADR-0029 Échelle du temps et des processus]]).
 - Digestion : contenu de l'estomac → assimilation. L'efficacité dépend des traits digestifs et de l'aliment (plante, défenses de la plante, viande). **Herbivore, carnivore ou omnivore est une conséquence des traits, pas une étiquette codée en dur.**
 - Respiration de maintenance, coût du cerveau, coût des actions.
+- Eau (à partir de P6) : réserve corporelle ; pertes selon l'activité, la taille et la température ; gains en buvant et par l'eau des aliments ; mort par déshydratation ([[ADR-0037 Eau de surface et soif]]).
+- Graines avalées avec les fruits (à partir de P7) : transit digestif, puis dépôt avec les excréments ([[ADR-0038 Fruits et dispersion par les animaux]]).
 - Croissance jusqu'à la taille adulte, vieillissement, mort (faim, prédation, âge, dommages).
 
 ## Reproduction

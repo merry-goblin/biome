@@ -37,6 +37,13 @@ tags: [pilotage, adr]
 | [[ADR-0030 Métabolisme DEB et allométrie]] | Théorie DEB et lois d'échelle | Proposée |
 | [[ADR-0031 Acidité du sol]] | pH du sol dynamique : roche mère, tolérance des plantes, litière acide | Acceptée |
 | [[ADR-0032 Espèces fondatrices et pollinisation]] | Plusieurs espèces par forme de vie, pollinisation, détection des espèces | Acceptée |
+| [[ADR-0033 Texture et profondeur du sol]] | Carte de sol : réserve d'eau, drainage, lessivage, enracinement, humus | Acceptée |
+| [[ADR-0034 Économie et phénologie des feuilles]] | Spectre économique des feuilles, caduques et persistantes | Acceptée |
+| [[ADR-0035 Azote en cycle ouvert]] | Fixation biologique et pertes ; bilan de N au lieu d'une constante | Acceptée |
+| [[ADR-0036 Feu et tempêtes]] | Régime de perturbations en option : feu, tempêtes, trouées | Acceptée |
+| [[ADR-0037 Eau de surface et soif]] | Mares temporaires dès P2, soif des animaux au palier 6 | Acceptée |
+| [[ADR-0038 Fruits et dispersion par les animaux]] | Pulpe, couleur des fruits mûrs, graines déposées par les animaux | Acceptée |
+| [[ADR-0039 Vent]] | Vent uniforme : odeurs, graines, pollen, feu, rendu visuel | Proposée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
 

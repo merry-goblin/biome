@@ -59,5 +59,8 @@ Il ne simule ni les ions ni la disponibilité séparée de chaque élément : la
 - Kochian, Hoekenga et Piñeros (2004) : toxicité de l'aluminium en sol acide.
 - Expérience de Park Grass (Rothamsted) : divergence de populations d'*Anthoxanthum odoratum* entre parcelles chaulées et non chaulées (Snaydon, 1970 ; Silvertown et collègues, 2005).
 
+> [!note] Complément du 2026-12-12
+> Le pouvoir tampon dépend aussi de la texture et de l'humus ([[ADR-0033 Texture et profondeur du sol]]) ; les cendres du feu relèvent le pH ([[ADR-0036 Feu et tempêtes]]).
+
 ## Liens
 [[Modèle - Environnement]], [[Modèle - Flore]], [[Espace 2D et champs]], [[Feuille de route]], [[ADR-0032 Espèces fondatrices et pollinisation]].

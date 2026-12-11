@@ -33,6 +33,7 @@ date: 2026-12-09
 ## Plus tard
 - La couleur des plantes devient génétique (palier 4), ce qui permet des **signaux d'avertissement** : une plante toxique peut évoluer vers une couleur que les herbivores apprennent à éviter.
 - Ouïe et émission de son (cris d'alarme), sens de la température : seulement si un palier le justifie.
+- Boire (palier 6) : morsure sur de l'eau libre, avec une réserve d'eau dans l'intéroception ([[ADR-0037 Eau de surface et soif]]). Manger un fruit (palier 7) : morsure sur une plante qui porte des fruits mûrs ([[ADR-0038 Fruits et dispersion par les animaux]]). Toujours sans action nouvelle.
 
 ## Conséquences
 - L'adaptateur corps ↔ cerveau de [[fauna]] code ces entrées et sorties. Le nombre de neurones sensoriels et moteurs découle des gènes.
