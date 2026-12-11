@@ -1,6 +1,6 @@
 ---
 tags: [architecture, énergie]
-statut: proposé
+statut: validé (révisé le 2026-12-11)
 ---
 # Flux d'énergie et de matière
 

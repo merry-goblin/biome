@@ -9,6 +9,8 @@ palier: 1
 
 **But.** Produire les conditions climatiques au fil du temps écologique.
 
+**Versions successives.** Cycle jour/nuit minimal au palier 1, environnement complet au palier 2.
+
 **Responsabilités**
 - Variables : rayonnement, température, précipitations, humidité (liste à confirmer).
 - Chaque variable est une **composition** : valeur de base + cycles (jour, année) + bruit stochastique tiré de la graine aléatoire + événements scriptés (sécheresse, vague de froid, changement progressif).

@@ -1,7 +1,7 @@
 ---
 tags: [modèle]
 brique: "[[fauna]]"
-statut: proposé
+statut: validé dans ses grandes lignes ; détaillé à chaque palier
 ---
 # Modèle - Faune
 
@@ -19,7 +19,8 @@ Voir [[ADR-0018 Sens et actions initiaux]]. Aucun sens ne donne la réponse : la
 | Vision | rayons dans un cône (3 à 15 rayons, ouverture et portée génétiques) ; par rayon : proximité et **3 canaux de couleur** | une population de neurones par rayon et canal |
 | Odorat | trois champs d'odeur (végétale, animale, charogne), échantillonnés en deux points (« narines ») | différence gauche/droite et intensité |
 | Toucher | contacts corporels | activation directe |
-| Intéroception | réserves d'énergie, contenu de l'estomac, douleur ou dommages, température | entrées des populations neuromodulatrices |
+| Intéroception | réserves d'énergie, contenu de l'estomac, douleur ou dommages | entrées des populations neuromodulatrices |
+| Goût | perçu au moment de la morsure : qualité et toxicité de ce qui est mordu | signal immédiat, utile à l'apprentissage ([[ADR-0027 Échelle de cerveaux et amorçage]]) |
 | Proprioception | vitesse, rotation | activation directe |
 
 ## Actions
@@ -33,6 +34,7 @@ Voir [[ADR-0018 Sens et actions initiaux]]. Aucun sens ne donne la réponse : la
 Chaque action a un **coût énergétique** proportionnel à son intensité. Le cerveau produit l'activité motrice, que l'adaptateur décode en actions. Ouïe, cris d'alarme et sens de la température : plus tard, si un palier le justifie.
 
 ## Physiologie (horloge physiologie lente)
+Cadre : budgets énergétiques dynamiques et lois d'échelle ([[ADR-0030 Métabolisme DEB et allométrie]]) ; la taille du corps a ainsi un coût et des avantages définis. Bilans tenus en temps écologique ([[ADR-0029 Échelle du temps et des processus]]).
 - Digestion : contenu de l'estomac → assimilation. L'efficacité dépend des traits digestifs et de l'aliment (plante, défenses de la plante, viande). **Herbivore, carnivore ou omnivore est une conséquence des traits, pas une étiquette codée en dur.**
 - Respiration de maintenance, coût du cerveau, coût des actions.
 - Croissance jusqu'à la taille adulte, vieillissement, mort (faim, prédation, âge, dommages).
@@ -43,12 +45,12 @@ Voir [[ADR-0017 Reproduction animale propre à chaque espèce]].
 - Conditions : maturité, réserves suffisantes, et pour le mode sexué un partenaire compatible (distance génétique sous un seuil) qui le veut aussi.
 - Coût : énergie transmise au descendant, partagée selon un gène d'investissement parental.
 
-## Évolution prévue : 3D (palier 9) et corps articulé (palier 10)
+## Évolution prévue : 3D (palier 10) et corps articulé (palier 11)
 Voir [[ADR-0021 Trajectoire vers la 3D]], [[ADR-0020 Corps articulés et muscles]] et [[ADR-0023 Morphologie génétique]]. La capsule deviendra un arbre de segments issu d'un graphe génétique, relié par des articulations actionnées par des muscles antagonistes, avec une proprioception complète. Les sorties motrices sont déjà des activations de 0 à 1 par actionneur.
 
 ## Liaison avec le cerveau
 - Le cerveau ([[neuro]], construit par [[neurodev]]) est derrière une **interface remplaçable**.
-- Un « cerveau de test » simplifié (réflexes codés) permet de valider corps, sens et physiologie avant le palier 6.
+- Le cerveau **B0** (réflexes câblés) valide corps, sens et physiologie dès le palier 1, et reste la **référence permanente** des ablations ([[ADR-0027 Échelle de cerveaux et amorçage]]).
 
 ## Tests de fidélité envisagés
 - Physique : trajectoire balistique avec frottement conforme à la solution analytique.

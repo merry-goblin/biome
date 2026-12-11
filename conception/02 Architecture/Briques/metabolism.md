@@ -3,11 +3,11 @@ tags: [brique]
 couche: 1
 dépend_de: [core]
 statut: à spécifier
-palier: 2
+palier: 3
 ---
 # metabolism
 
-**But.** Tenir la comptabilité de l'énergie et de la matière d'un organisme, avec conservation garantie.
+**But.** Tenir la comptabilité de l'énergie et de la matière d'un organisme, avec conservation garantie. Cadre envisagé : la théorie des budgets énergétiques dynamiques ([[ADR-0030 Métabolisme DEB et allométrie]]). Bilans tenus en temps écologique ([[ADR-0029 Échelle du temps et des processus]]).
 
 **Responsabilités**
 - Compartiments : réserves rapides, réserves lentes, structure, contenu digestif…

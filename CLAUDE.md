@@ -3,12 +3,12 @@
 Simulation d'un biome (flore plastique, faune à comportement émergent), en C++20. Toute la conception est dans `conception/`, un vault Obsidian : point d'entrée `conception/00 Accueil.md`. En cas de doute, la conception fait foi ; si elle est muette ou contradictoire, demander plutôt que deviner.
 
 ## Règles non négociables
-1. **Spécifier, tester, puis coder.** Pas de code sans spécification validée (porte 1) ni tests validés (porte 2). Celui qui écrit les tests n'écrit pas le code.
-2. **Ne jamais modifier un test après le tag `porte2/<tranche>`.** Si un test semble faux, le signaler ; la correction repasse par le rédacteur de tests et la porte 2.
-3. **Déterminisme** (ADR-0007) :
+1. **Spécifier, tester, puis coder.** Pas de code de production sans spécification ni tests validés par Alexandre. Celui qui écrit les tests n'écrit pas le code. Le prototypage se fait dans `sandbox/` (voie d'exploration), jamais dans `libs/`.
+2. **Ne jamais modifier un test, un critère de scénario, un fichier CMake ni `vcpkg.json` après le commit de la porte** (inscrit dans la fiche de tranche ; la CI le vérifie). Si un test semble faux, le signaler ; la correction repasse par le rédacteur de tests et une nouvelle validation.
+3. **Déterminisme sur une même machine** (ADR-0025) :
    - aléatoire uniquement via `alife::core` (générateur à compteur), jamais `<random>` ;
-   - fonctions transcendantes de `alife::core`, jamais `std::sin`, `std::exp`… dans le code de simulation ;
-   - jamais de « fast math », jamais de contraction FMA ;
+   - jamais de « fast math », jamais de contraction FMA (Debug et Release doivent donner les mêmes résultats) ;
+   - résultat identique quel que soit le nombre de threads ;
    - le temps de simulation est un entier 64 bits de microsecondes ;
    - aucun parcours de conteneur non ordonné qui influence un résultat.
 4. **Briques** : une brique n'inclut que les en-têtes publics des autres (`#include "alife/<brique>/..."`), jamais leur `src/`. Une brique ne dépend que de couches inférieures ou égales, déclarées avant elle dans `libs/CMakeLists.txt`.
@@ -38,13 +38,15 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 ## Procédure de travail
 Une tranche se produit avec le skill `/tranche <identifiant>` (par exemple `/tranche T0.3`), qui enchaîne les agents de `.claude/agents/` :
 `architecte` → **porte 1** → `redacteur-tests` → **porte 2** → `implementeur` → `relecteur` → `validateur` (si la tranche change un comportement simulé) → `greffier` → **porte 3**.
-Les portes sont des validations d'Alexandre. Aucune ne se saute.
+Les portes sont des validations d'Alexandre. Aucune ne se saute. Leur nombre dépend de la **nature** de la tranche (ADR-0026) : **outillage et fondations**, une seule porte avant l'implémentation (spécification et tests ensemble), puis fusion de la PR ; **modèle**, trois portes ; **exploration**, aucune porte pendant le travail et une décision à la fin, sur une fiche d'expérience (`conception/10 Expériences/`).
+
+**Ce qu'on présente à Alexandre est toujours en français, sans C++ à lire** : une page de synthèse avec 3 à 5 questions fermées ; à la porte 2 d'une tranche de modèle, un tableau « critère → ce que vérifie le test ».
 
 **À chaque porte, et chaque fois qu'Alexandre doit lire quelque chose**, lui donner la liste des fichiers à lire avec leur **chemin exact depuis `biome\`** (par exemple `biome\.claude\agents\architecte.md`). Pour une note du vault, préciser aussi son dossier et son titre tels qu'ils apparaissent dans Obsidian (par exemple `07 Tranches` › `T0.3 - Garde-fous`).
 
 ## Git
-- Une branche **locale** par tranche : `tranche/T<palier>.<n>-<nom>`. Seule `main` est poussée, et seulement par Alexandre.
-- Tag local `porte2/T<palier>.<n>` posé sur le commit des tests quand Alexandre les valide.
-- Commits conventionnels en français (`feat(core): …`, `test(spatial): …`, `docs(conception): …`), au nom d'Alexandre (`keller.alexandre0@gmail.com`), avec les lignes de co-auteur Claude.
-- Fusion dans `main` en avance rapide après la porte 3, puis suppression de la branche.
+- Une branche par tranche : `tranche/T<palier>.<n>-<nom>` (exploration : `exploration/E<n>-<nom>`). `main` est protégée.
+- Le commit des tests validés est inscrit dans la fiche de tranche (`porte2_commit`).
+- Commits conventionnels en français (`feat(core): …`, `test(spatial): …`, `docs(conception): …`), au nom d'Alexandre avec son adresse `noreply` GitHub (`git -c user.name=Alexandre -c user.email=merry-goblin@users.noreply.github.com commit …`), avec les lignes de co-auteur Claude.
+- **Alexandre pousse la branche, ouvre la PR et la fusionne** : la fusion vaut porte 3. Les agents ne fusionnent jamais dans `main`.
 - **Ne jamais pousser.**

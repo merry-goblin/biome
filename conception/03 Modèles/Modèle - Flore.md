@@ -1,7 +1,7 @@
 ---
 tags: [modèle]
 brique: "[[flora]]"
-statut: proposé
+statut: validé dans ses grandes lignes ; détaillé à chaque palier
 ---
 # Modèle - Flore
 
@@ -10,10 +10,10 @@ Un seul modèle ; les formes de vie sont des régions de l'espace génétique (h
 
 | Forme | Palier | Stratégie |
 |---|---|---|
-| Herbacée annuelle | P2 | cycle court, beaucoup de semences |
-| Herbacée vivace clonale | P2 | persistante, rejets (stolons) |
-| Arbuste | P2 | haut, lent, fait de l'ombre |
-| Arbre | P3 | très haut, très long, domine la lumière |
+| Herbacée annuelle | P3 | cycle court, beaucoup de semences |
+| Herbacée vivace clonale | P3 | persistante, rejets (stolons) |
+| Arbuste | P3 | haut, lent, fait de l'ombre |
+| Arbre | P4 | très haut, très long, domine la lumière |
 
 ## Représentation d'une plante
 - Position (continue), hauteur, rayon de canopée, indice foliaire, rayon racinaire.
@@ -44,8 +44,12 @@ La plasticité est ainsi elle-même héritable et soumise à l'évolution. Voir 
 - Épines : coût de consommation accru pour l'herbivore. Coût structurel.
 - Elles créent une **coévolution** avec les herbivores.
 
+## Cadre métabolique et échelle de temps
+- Budgets énergétiques selon la théorie DEB, et relations allométriques hauteur, diamètre et coût de la tige ([[ADR-0030 Métabolisme DEB et allométrie]]).
+- La croissance, la reproduction et le vieillissement sont référencés à l'**année** : les taux journaliers de la littérature sont multipliés par le facteur annuel, pour qu'une année simulée produise la croissance d'une année réelle ([[ADR-0029 Échelle du temps et des processus]]).
+
 ## Paramètres génétiques (quelques dizaines)
-Seuils et pentes des normes de réaction, hauteur maximale, lignification, densité foliaire, taille et nombre de semences, distance de dispersion, conditions de germination, **mode de reproduction** (part semences / rejets, distance des rejets), investissement en défenses, **couleur** (à partir de P3), longévité. Les durées sont exprimées en jours et années du calendrier ([[ADR-0019 Calendrier compressé]]).
+Seuils et pentes des normes de réaction, hauteur maximale, lignification, densité foliaire, taille et nombre de semences, distance de dispersion, conditions de germination, **mode de reproduction** (part semences / rejets, distance des rejets), investissement en défenses, **couleur** (à partir de P4), longévité. Les durées sont exprimées en jours et années du calendrier ([[ADR-0019 Calendrier compressé]]).
 
 ## Tests de fidélité envisagés
 - Croissance sigmoïde (logistique) en pleine lumière, sans concurrence.
@@ -53,6 +57,11 @@ Seuils et pentes des normes de réaction, hauteur maximale, lignification, densi
 - Sol sec : rapport racines/parties aériennes plus élevé.
 - Deux plantes : la plus haute réduit la croissance de la plus basse dans la proportion prévue.
 - Conservation de l'énergie et de N.
+
+## Références (à compléter par l'agent chercheur)
+- Modèles forestiers à trouées : JABOWA (Botkin et collègues, 1972), SORTIE (Pacala et collègues, 1996).
+- Budgets énergétiques dynamiques (Kooijman, 2010).
+- Normes de réaction et plasticité végétale : à documenter.
 
 ## Points ouverts
 - Partage de ressources entre rejets d'un même individu (intégration clonale) : option ultérieure.

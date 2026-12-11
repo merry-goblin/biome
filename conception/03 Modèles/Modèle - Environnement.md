@@ -1,7 +1,7 @@
 ---
 tags: [modèle]
 brique: "[[environment]]"
-statut: proposé
+statut: validé dans ses grandes lignes ; détaillé à chaque palier
 ---
 # Modèle - Environnement
 
@@ -15,7 +15,7 @@ Ce sont les grandeurs que l'environnement produit au fil du temps et que les org
 | Précipitations | mm/jour | eau du sol |
 | Humidité de l'air | % | évaporation, transpiration |
 
-Plus tard, si un palier le justifie : **vent** (dispersion des semences, transport des odeurs), **CO₂** (photosynthèse), température du sol. Le relief reste hors périmètre.
+Plus tard, si un palier le justifie : **vent** (dispersion des semences, transport des odeurs), **CO₂** (photosynthèse), température du sol. Le relief arrive avec le passage en 3D, au palier 10.
 
 ## Composition d'une variable
 `valeur(t) = base + Σ cycles(t) + bruit(t) + événements(t)`

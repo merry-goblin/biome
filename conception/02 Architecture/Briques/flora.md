@@ -3,11 +3,13 @@ tags: [brique]
 couche: 2
 dépend_de: [core, spatial, fields, genetics, metabolism]
 statut: à spécifier
-palier: 2
+palier: 1
 ---
 # flora
 
 **But.** Faire vivre les plantes : croissance, compétition, plasticité, reproduction, mort.
+
+**Versions successives.** Version minimale au palier 1 (disques à repousse logistique), modèle plastique au palier 3, évolution et arbres au palier 4 ; chaque version garde la même interface.
 
 **Responsabilités.** Voir [[Modèle - Flore]] : budget carbone, ombrage, stress hydrique, absorption de nutriments, normes de réaction, défenses, semences, germination, sénescence.
 

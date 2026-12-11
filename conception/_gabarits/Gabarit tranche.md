@@ -3,16 +3,27 @@ tags: [tranche]
 tranche: T0.0
 palier: 0
 brique:
-nature: code
+nature: fondations
 statut: spécification
 branche: tranche/T0.0-nom
+pr:
 porte1:
-porte2:
+porte2_commit:
 porte3:
 ---
 # T0.0 — Titre
 
 Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de développement]].
+
+**Nature** : outillage, fondations ou modèle. Outillage et fondations : une seule porte avant l'implémentation (sections 1 et 2 ensemble), puis fusion de la PR. Modèle : trois portes.
+
+## Synthèse pour Alexandre
+*Une page en français, sans C++ : ce que fait la tranche, ce qui change pour le projet, ce qui est hors périmètre.*
+
+**Questions fermées**
+1.
+2.
+3.
 
 ## 1. Spécification (architecte)
 **Périmètre**
@@ -42,14 +53,15 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 > Porte 1 : *date, décision*
 
 ## 2. Plan de tests (rédacteur de tests)
-| Critère | Tests |
-|---|---|
-| C1 | |
+**Ce que vérifient les tests, en français**
+| Critère | Ce que vérifie le test | Nom du test |
+|---|---|---|
+| C1 | | |
 
 **Non testé volontairement, et pourquoi**
 -
 
-> Porte 2 : *date, commit tagué `porte2/T0.0`*
+> Porte 2 : *date, décision, commit des tests validés (à recopier dans `porte2_commit`)*
 
 ## 3. Implémentation (implémenteur)
 **Choix**
@@ -77,4 +89,7 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 **Dette identifiée**
 -
 
-> Porte 3 : *date, commit de fusion*
+**Résumé pour la PR (cinq lignes)**
+-
+
+> Porte 3 : *date de fusion de la PR, lien de la PR*

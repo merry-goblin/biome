@@ -20,6 +20,9 @@ Alexandre veut une taille de monde variable, pour pouvoir aussi tourner sur une 
 
 Valeurs indicatives, à recalibrer avec les benchmarks.
 
+> [!note] Révision du 2026-12-11
+> Les effectifs sont **provisoires** : ils seront recalibrés par l'exploration E1 sur la machine de référence (PC fixe d'Alexandre, 6 cœurs). Chaque profil fixe aussi le **niveau de cerveau** des populations et des **plafonds durs** (neurones, synapses par neurone, compartiments) ; le génome varie à l'intérieur ([[ADR-0027 Échelle de cerveaux et amorçage]]). Les critères écologiques (prédateurs, coexistence) se jugent en profil `standard` ou `grand`, jamais en `mini`.
+
 ## Principe
 On garde **constantes les densités** (plantes et animaux par m²) et on fait varier la surface. Les comportements restent comparables d'un profil à l'autre. Seule la taille des populations change, et donc le risque d'extinction par hasard.
 

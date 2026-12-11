@@ -31,3 +31,8 @@ tags: [pilotage, journal]
 
 ## 2026-12-10
 - **Audit indépendant de toute la conception** ([[Audit 2026-12-10]]) : 3 constats critiques, 11 majeurs, 12 mineurs, 8 suggestions, 23 incohérences. Réponse et décisions à prendre : [[Audit 2026-12-10 - réponse et décisions]]. La porte 3 de T0.2 attend les décisions.
+
+## 2026-12-11
+- Décisions d'Alexandre sur les questions de l'audit ([[Audit 2026-12-10 - réponse et décisions]]) : biome végétal avant l'apprentissage, difficulté prise en compte dans l'ordre ; 1 à 2 h par jour ; PC fixe pour les campagnes ; déterminisme sur son poste ; étapes intermédiaires acceptées ; cérémonie selon la nature ; 3D et marche confirmées ; phénomènes observables ; PR GitHub ; échelle de cerveaux (option B) ; mélange des deux modes maintenu ; adresse `noreply`.
+- **Révision complète de la conception** : nouvelle [[Feuille de route]] (P0 à P11, écosystème jouet au palier 1, biome végétal avant les herbivores, explorations E1 à E4) ; palier 0 révisé (T0.5 supprimée) ; ADR 0025 à 0028 acceptées, 0029 et 0030 proposées ; ADR 0014, 0015, 0019 acceptées sous réserve de mesure ; nouvelle brique [[interactions]] ; voie d'exploration et fiches d'expérience ; agents et procédure révisés ; 23 incohérences corrigées.
+- Traces historiques : les entrées précédentes de ce journal mentionnent Box2D, des actions simples « jusqu'au palier 9 » et l'ancienne numérotation des paliers ; elles sont remplacées par Jolt ([[ADR-0022 Moteur physique Jolt]]) et par la feuille de route du 2026-12-11.

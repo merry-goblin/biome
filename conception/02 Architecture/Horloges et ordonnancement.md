@@ -14,6 +14,8 @@ Un cerveau neurophysiologique impose un pas d'environ **1 ms**. On ne peut pas l
   Exemple : une journée de 86 400 s écologiques vécue en 180 s neuronales donne K = 480.
 - K est un **paramètre de simulation**, pas une constante du code.
 - Le **calendrier** se règle par la durée d'un jour (en temps neuronal) et le nombre de jours par an. Valeurs initiales : **jour de 4 min (K = 360), année de 24 jours**. Voir [[ADR-0019 Calendrier compressé]].
+- Il y a donc **deux facteurs de compression** : K pour le jour, et le **facteur annuel** f_an = 365 / jours par an (≈ 15) pour l'année. La conversion des énergies et des taux biologiques suit [[ADR-0029 Échelle du temps et des processus]].
+- **Sous-cyclage** : le cerveau est enregistré sur l'horloge du corps et avance en interne de N pas neuronaux, entité par entité, sans synchronisation entre threads (ses entrées ne changent qu'au pas du corps).
 
 | Horloge | Pas indicatif | Systèmes |
 |---|---|---|
@@ -33,7 +35,7 @@ Sans animaux, aucun neurone ne tourne : la simulation avance au rythme de l'horl
 Le bouton « accélérer » ne change rien aux modèles : il fait tourner la boucle aussi vite que le matériel le permet, sans attendre l'horloge murale. Le mode sans interface ([[Applications]]) tourne toujours à vitesse maximale.
 
 ## Déterminisme et parallélisme
-- **Temps compté en pas entiers** (64 bits), jamais en flottant.
+- **Temps compté en microsecondes entières** (64 bits), jamais en flottant.
 - **Double tampon** : on lit l'état `t` et on écrit l'état `t+1`.
 - **Parallélisme par lots d'entités**, avec un ordre de fusion fixé par identifiant d'entité.
 - **Résolution des conflits** en phase séquentielle ou par partage proportionnel, toujours dans un ordre stable.

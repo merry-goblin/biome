@@ -17,6 +17,7 @@ palier: 0
 - Générateur pseudo-aléatoire **à compteur** (Philox4x32-10) : un tirage est une fonction pure de (graine, entité, usage, instant, rang). Voir [[ADR-0024 Aléatoire à compteur]].
 - **Distributions maison** (uniforme, normale, exponentielle…). Les distributions de `<random>` ne produisent pas les mêmes valeurs d'un compilateur à l'autre.
 - **Temps** en entiers 64 bits de microsecondes de temps neuronal, et conversions vers le calendrier (jours, années).
+- **Deux unités de temps physiques distinctes**, `SecondeNeuronale` et `SecondeEcologique`, converties explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]]).
 - Hachage d'état, pour les tests de déterminisme.
 
 **Hors périmètre.** Toute notion biologique ou spatiale avancée.
@@ -25,7 +26,7 @@ palier: 0
 - Aucune dépendance externe hors STL.
 - Même graine → même suite de tirages, sur toutes les plateformes.
 
-**Spécification détaillée** : tranches T0.4 à T0.7 de [[Palier 0 - Fondations]].
+**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]].
 
 **Tests clés**
 - Valeurs de référence figées pour le générateur et les distributions.

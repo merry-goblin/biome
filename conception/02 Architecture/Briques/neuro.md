@@ -3,7 +3,7 @@ tags: [brique]
 couche: 1
 dépend_de: [core]
 statut: à spécifier
-palier: 4
+palier: 5
 ---
 # neuro
 
@@ -27,6 +27,8 @@ palier: 4
 
 **Tests clés.** Voir les tests de fidélité dans [[Modèle - Neurophysiologie]].
 
-**Budgets.** Coût par neurone-pas et par événement synaptique, à fixer au palier 4.
+**Budgets.** Coût par neurone-pas et par événement synaptique, mesuré par l'exploration E1 ; plafonds durs par profil ([[ADR-0027 Échelle de cerveaux et amorçage]]).
+
+**Échelle de cerveaux.** La brique fournit les niveaux B1 à B4 derrière la même interface ; B0 (réflexes) vit dans [[fauna]]. Voir [[ADR-0027 Échelle de cerveaux et amorçage]].
 
 **Réutilisable** pour tout projet de neurosciences computationnelles.

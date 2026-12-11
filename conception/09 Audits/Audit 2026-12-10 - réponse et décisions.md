@@ -1,7 +1,7 @@
 ---
 tags: [audit]
 date: 2026-12-10
-statut: en attente des décisions d'Alexandre
+statut: décidé le 2026-12-11
 ---
 # Audit 2026-12-10 — réponse et décisions
 
@@ -78,3 +78,21 @@ Pour chacune, ma recommandation par défaut. Il suffit de répondre par le numé
 2. Révision de la feuille de route et du palier 0 en conséquence (porte 1 du palier 0 rouverte pour les tranches concernées : T0.3, T0.5, T0.6, T0.9, et ajout du visualiseur).
 3. Correction des agents et de la procédure (hooks, cérémonie modulée, PR) : c'est la porte 3 de T0.2.
 4. Passe de remise en cohérence du vault.
+
+## Décisions d'Alexandre (2026-12-11)
+| # | Décision |
+|---|---|
+| Q1 | D'accord pour des cerveaux simples tôt, **mais un biome végétal bien conçu et intéressant à regarder d'abord** ; la difficulté d'une tâche entre aussi dans l'ordre. D'où l'ordre de la [[Feuille de route]] : écosystème jouet, environnement, flore plastique, biome végétal, avec des explorations précoces et petites sur les points les plus incertains. |
+| Q2 | 1 à 2 h par jour. |
+| Q3 | PC fixe utilisable la nuit : Ryzen 5 2600 (6 cœurs, 12 threads), GTX 1060 6 Go, 16 Go de RAM installés (dont seulement 7,95 Go vus par Windows : à vérifier). Le PC de travail est léger. |
+| Q4 | Le déterminisme sur son poste suffit → [[ADR-0025 Déterminisme sur une même plateforme]]. |
+| Q5 | Étapes intermédiaires acceptées, tant qu'elles ne compromettent pas l'objectif final → [[ADR-0027 Échelle de cerveaux et amorçage]]. |
+| Q6 | Recommandation suivie : cérémonie selon la nature de la tranche → [[ADR-0026 Méthode révisée après audit]]. |
+| Q7 | **Engagement** : il faudra de la 3D et des créatures qui marchent dans un univers régi par la physique. Paliers 10 et 11 maintenus ; préparation limitée d'ici là. |
+| Q8 | Recommandation suivie → [[ADR-0028 Réalisme jugé sur des phénomènes observables]]. |
+| Q9 | Recommandation suivie : une PR GitHub par tranche, `main` protégée, fusion par Alexandre. |
+| Q10 | **Option B** : échelle de cerveaux B0 à B4 → [[ADR-0027 Échelle de cerveaux et amorçage]]. |
+| Q11 | Le mélange des deux modes est maintenu, rôles précisés : conversation pour la conception et le rodage, Claude Code pour la production → [[Agents et orchestration]]. |
+| Q12 | Adresse `noreply` de GitHub pour les prochains commits ; adresse personnelle retirée des fichiers du dépôt. |
+
+Les actions retenues ci-dessus sont intégrées dans la révision du 2026-12-11 (feuille de route, palier 0, ADR 0025 à 0030, méthode, modèles, agents) ; les 23 incohérences du § 4 de l'audit sont corrigées.

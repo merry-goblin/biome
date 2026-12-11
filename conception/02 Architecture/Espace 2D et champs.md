@@ -39,4 +39,4 @@ Voir [[ADR-0021 Trajectoire vers la 3D]].
 Lancer de rayons dans un cône, à travers l'index spatial (en tore, les rayons franchissent les bords de raccord). Chaque rayon renvoie une proximité et trois canaux de couleur. Voir [[Modèle - Faune]].
 
 ## À décider plus tard
-Cours d'eau, gradients de milieu. Le relief arrive au palier 9.
+Cours d'eau, gradients de milieu. Le relief arrive au palier 10.

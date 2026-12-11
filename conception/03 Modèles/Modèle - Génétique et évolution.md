@@ -1,12 +1,13 @@
 ---
 tags: [modèle]
 brique: "[[genetics]]"
-statut: proposé
+statut: validé dans ses grandes lignes ; détaillé à chaque palier
 ---
 # Modèle - Génétique et évolution
 
 ## Principes
-- **Sélection naturelle uniquement** : aucune fonction de fitness explicite. Ceux qui survivent et se reproduisent transmettent leurs gènes.
+- **Sélection naturelle dans le biome** : aucune fonction de fitness explicite. Ceux qui survivent et se reproduisent transmettent leurs gènes.
+- **Exception documentée** : une sélection explicite est autorisée pour pré-évoluer des fondateurs dans une arène simplifiée et dans les labos (locomotion par exemple), jamais dans le biome ([[ADR-0027 Échelle de cerveaux et amorçage]]).
 - **Encodage indirect** pour le cerveau : le génome code des règles de construction ([[neurodev]]), pas des poids synaptiques.
 - **Évolution de la capacité d'apprendre** : les paramètres de plasticité (seuils calciques, sensibilités aux neuromodulateurs) sont génétiques. L'évolution façonne l'apprentissage, et l'apprentissage oriente l'évolution (effet Baldwin).
 
@@ -23,7 +24,8 @@ statut: proposé
 - Distance génétique : base de la compatibilité reproductive, d'où l'émergence possible d'espèces.
 
 ## Garde-fous écologiques
-- Option d'**immigration** : réintroduction ponctuelle d'individus ou de semences pour éviter une extinction totale pendant la mise au point.
+- **Immigration** : paramètre de scénario permanent et mesuré (les immigrants sont distingués dans les métriques), pour éviter les extinctions par hasard dans des populations de taille limitée.
+- **Hétérogénéité spatiale et refuges** : taches de ressources, zones abritées, murs en option.
 - **Population fondatrice** : génomes conçus à la main ou tirés aléatoirement dans des plages viables.
 
 ## Tests
