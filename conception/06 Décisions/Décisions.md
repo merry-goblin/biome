@@ -35,8 +35,8 @@ tags: [pilotage, adr]
 | [[ADR-0028 Réalisme jugé sur des phénomènes observables]] | Fidélité des mécanismes et phénomènes dans le biome | Acceptée |
 | [[ADR-0029 Échelle du temps et des processus]] | Deux unités de temps, bilans en temps écologique | Acceptée |
 | [[ADR-0030 Métabolisme DEB et allométrie]] | Théorie DEB et lois d'échelle | Proposée |
-| [[ADR-0031 Acidité du sol]] | pH du sol dynamique : roche mère, tolérance des plantes, litière acide | Proposée |
-| [[ADR-0032 Espèces fondatrices et pollinisation]] | Plusieurs espèces par forme de vie, pollinisation, détection des espèces | Proposée |
+| [[ADR-0031 Acidité du sol]] | pH du sol dynamique : roche mère, tolérance des plantes, litière acide | Acceptée |
+| [[ADR-0032 Espèces fondatrices et pollinisation]] | Plusieurs espèces par forme de vie, pollinisation, détection des espèces | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
 

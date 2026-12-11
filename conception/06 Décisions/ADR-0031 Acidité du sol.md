@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-11
 ---
 # ADR-0031 Acidité du sol

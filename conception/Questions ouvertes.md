@@ -3,10 +3,6 @@ tags: [pilotage]
 ---
 # Questions ouvertes
 
-## À valider par Alexandre
-- [ ] [[ADR-0031 Acidité du sol]] : pH du sol dynamique (P2 à P4).
-- [ ] [[ADR-0032 Espèces fondatrices et pollinisation]] : plusieurs espèces par forme de vie, pollinisation des plantes (P4), détection des espèces.
-
 ## Avant le palier 3
 - [ ] [[ADR-0030 Métabolisme DEB et allométrie]] : cadre DEB pour `metabolism`.
 - [ ] Partage de ressources entre rejets végétaux (intégration clonale).
@@ -37,5 +33,6 @@ tags: [pilotage]
 - [x] Aléatoire à compteur ([[ADR-0024 Aléatoire à compteur]]).
 - [x] Décisions issues de l'audit (Q1 à Q12) : [[Audit 2026-12-10 - réponse et décisions]] ; ADR 0025 à 0028.
 - [x] Porte de la révision (2026-12-11) : [[Feuille de route]], [[Palier 0 - Fondations]] révisé, [[ADR-0029 Échelle du temps et des processus]], T0.2 révisée ([[T0.2 - Agents et procédure]]).
+- [x] Acidité du sol ([[ADR-0031 Acidité du sol]]) ; espèces fondatrices et pollinisation ([[ADR-0032 Espèces fondatrices et pollinisation]]).
 - [x] Technologie de rendu : SDL3 avec son API GPU, capable de 3D ([[Applications]]).
 - [x] Variables climatiques : rayonnement, température, précipitations, humidité ([[Modèle - Environnement]]).
