@@ -15,7 +15,7 @@ Un seul modèle ; les formes de vie sont des régions de l'espace génétique (h
 | Arbuste | P3 | haut, lent, fait de l'ombre |
 | Arbre | P4 | très haut, très long, domine la lumière |
 
-Forme de vie et espèce sont distinctes : chaque forme compte plusieurs espèces, fondatrices (deux ou trois par forme au palier 3) ou apparues par évolution ([[ADR-0032 Espèces fondatrices et pollinisation]]).
+Forme de vie et espèce sont distinctes : chaque forme compte plusieurs espèces, fondatrices (deux ou trois par forme au palier 3, dont au moins une vivace de berge ou aquatique : [[ADR-0040 Espèces aquatiques]]) ou apparues par évolution ([[ADR-0032 Espèces fondatrices et pollinisation]]).
 
 ## Représentation d'une plante
 - Position (continue), hauteur, rayon de canopée, indice foliaire, rayon racinaire.
@@ -52,7 +52,7 @@ La plasticité est ainsi elle-même héritable et soumise à l'évolution. Voir 
 - La croissance, la reproduction et le vieillissement sont référencés à l'**année** : les taux journaliers de la littérature sont multipliés par le facteur annuel, pour qu'une année simulée produise la croissance d'une année réelle ([[ADR-0029 Échelle du temps et des processus]]).
 
 ## Paramètres génétiques (quelques dizaines)
-Seuils et pentes des normes de réaction, hauteur maximale, lignification, densité foliaire, taille et nombre de semences, distance de dispersion, conditions de germination, **mode de reproduction** (part semences / rejets, distance des rejets), investissement en défenses, **couleur** (à partir de P4), longévité, **optimum et largeur de tolérance au pH**, **acidité de la litière**, **période de floraison** et **taux d'autofécondation** (à partir de P4), seuil de compatibilité, **masse foliaire par surface** et seuils de phénologie, **tolérance à l'engorgement**, **capacité de fixation de N**, **épaisseur d'écorce** et **rejet de souche** (P4), **prise au vent** des graines, **part de pulpe**, couleur et toxicité des fruits (P7). Les durées sont exprimées en jours et années du calendrier ([[ADR-0019 Calendrier compressé]]).
+Seuils et pentes des normes de réaction, hauteur maximale, lignification, densité foliaire, taille et nombre de semences, distance de dispersion, conditions de germination, **mode de reproduction** (part semences / rejets, distance des rejets), investissement en défenses, **couleur** (à partir de P4), longévité, **optimum et largeur de tolérance au pH**, **acidité de la litière**, **période de floraison** et **taux d'autofécondation** (à partir de P4), seuil de compatibilité, **masse foliaire par surface** et seuils de phénologie, **tolérance à l'engorgement et à la submersion**, **capacité de fixation de N**, **épaisseur d'écorce** et **rejet de souche** (P4), **prise au vent** des graines, **part de pulpe**, couleur et toxicité des fruits (P7). Les durées sont exprimées en jours et années du calendrier ([[ADR-0019 Calendrier compressé]]).
 
 ## Tests de fidélité envisagés
 - Croissance sigmoïde (logistique) en pleine lumière, sans concurrence.

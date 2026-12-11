@@ -43,7 +43,8 @@ tags: [pilotage, adr]
 | [[ADR-0036 Feu et tempêtes]] | Régime de perturbations en option : feu, tempêtes, trouées | Acceptée |
 | [[ADR-0037 Eau de surface et soif]] | Mares temporaires dès P2, soif des animaux au palier 6 | Acceptée |
 | [[ADR-0038 Fruits et dispersion par les animaux]] | Pulpe, couleur des fruits mûrs, graines déposées par les animaux | Acceptée |
-| [[ADR-0039 Vent]] | Vent uniforme : odeurs, graines, pollen, feu, rendu visuel | Proposée |
+| [[ADR-0039 Vent]] | Vent uniforme : odeurs, graines, pollen, feu, rendu visuel | Acceptée |
+| [[ADR-0040 Espèces aquatiques]] | Plantes de berge et aquatiques au palier 3 ; faune aquatique après le palier 11 | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
 

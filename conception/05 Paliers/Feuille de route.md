@@ -4,7 +4,7 @@ statut: validé (révisée le 2026-12-11 après l'audit)
 ---
 # Feuille de route
 
-Révisée après l'[[Audit 2026-12-10]] et les décisions d'Alexandre ([[Audit 2026-12-10 - réponse et décisions]]). Complétée le même jour par l'acidité du sol et les espèces fondatrices, à la suite de ses remarques ([[ADR-0031 Acidité du sol]], [[ADR-0032 Espèces fondatrices et pollinisation]]), puis le 2026-12-12 par la texture du sol, l'économie des feuilles, l'azote, le feu et les tempêtes, l'eau de surface, les fruits et le vent ([[ADR-0033 Texture et profondeur du sol]] à [[ADR-0039 Vent]]).
+Révisée après l'[[Audit 2026-12-10]] et les décisions d'Alexandre ([[Audit 2026-12-10 - réponse et décisions]]). Complétée le même jour par l'acidité du sol et les espèces fondatrices, à la suite de ses remarques ([[ADR-0031 Acidité du sol]], [[ADR-0032 Espèces fondatrices et pollinisation]]), puis le 2026-12-12 par la texture du sol, l'économie des feuilles, l'azote, le feu et les tempêtes, l'eau de surface, les fruits, le vent et les espèces aquatiques ([[ADR-0033 Texture et profondeur du sol]] à [[ADR-0040 Espèces aquatiques]]).
 
 ## Principe d'ordonnancement
 Trois critères se combinent :
@@ -55,8 +55,8 @@ Le premier écosystème, volontairement simple, qui fait travailler toutes les b
 **Critères** : diffusion conforme à la solution analytique ; bilans d'eau et de nutriments fermés.
 
 ## P3 — Flore plastique
-[[flora]] complète, [[metabolism]] selon la théorie DEB ([[ADR-0030 Métabolisme DEB et allométrie]]), [[genetics]] (génome des espèces fondatrices, sans évolution), [[persist]]. Trois formes de vie : herbacée annuelle, vivace clonale, arbuste ([[ADR-0013 Formes de vie végétales et reproduction végétative]]), avec **deux ou trois espèces fondatrices par forme**, qui diffèrent par leur tolérance à l'ombre, à la sécheresse et au pH ([[ADR-0032 Espèces fondatrices et pollinisation]]) ; feuilles caduques ou persistantes ([[ADR-0034 Économie et phénologie des feuilles]]) ; au moins une espèce fixatrice d'azote ([[ADR-0035 Azote en cycle ouvert]]) ; tolérance à l'engorgement ([[ADR-0033 Texture et profondeur du sol]]) ; graines portées par le vent ([[ADR-0039 Vent]]).
-**Phénomènes attendus** : étiolement à l'ombre ; plus de racines en sol sec ; la vivace forme des taches par ses rejets ; l'arbuste ombrage les herbacées ; sur un gradient de pH, les espèces se répartissent en bandes ; sous les caducs, la lumière revient en hiver et des herbacées de printemps en profitent ; sur sol pauvre, la fixatrice s'installe la première ; des plantes tolérantes à l'engorgement bordent les mares.
+[[flora]] complète, [[metabolism]] selon la théorie DEB ([[ADR-0030 Métabolisme DEB et allométrie]]), [[genetics]] (génome des espèces fondatrices, sans évolution), [[persist]]. Trois formes de vie : herbacée annuelle, vivace clonale, arbuste ([[ADR-0013 Formes de vie végétales et reproduction végétative]]), avec **deux ou trois espèces fondatrices par forme**, qui diffèrent par leur tolérance à l'ombre, à la sécheresse et au pH ([[ADR-0032 Espèces fondatrices et pollinisation]]) ; feuilles caduques ou persistantes ([[ADR-0034 Économie et phénologie des feuilles]]) ; au moins une espèce fixatrice d'azote ([[ADR-0035 Azote en cycle ouvert]]) ; tolérance à l'engorgement ([[ADR-0033 Texture et profondeur du sol]]) ; graines portées par le vent ([[ADR-0039 Vent]]) ; une espèce de berge ou aquatique ([[ADR-0040 Espèces aquatiques]]).
+**Phénomènes attendus** : étiolement à l'ombre ; plus de racines en sol sec ; la vivace forme des taches par ses rejets ; l'arbuste ombrage les herbacées ; sur un gradient de pH, les espèces se répartissent en bandes ; sous les caducs, la lumière revient en hiver et des herbacées de printemps en profitent ; sur sol pauvre, la fixatrice s'installe la première ; des ceintures de végétation entourent les mares, plantes de berge sur les bords et plantes aquatiques là où l'eau reste.
 **Critères** : équilibres de biomasse ; réponses plastiques dans le sens attendu ; conservation.
 
 ## P4 — Biome végétal : arbres, évolution, succession
@@ -101,6 +101,9 @@ Relief, gravité, ombrage selon la direction du soleil, vision en élévation, v
 
 ## P11 — Corps articulés évolutifs et marche
 Morphologie en graphe génératif, muscles antagonistes, générateurs de rythme, labo de locomotion ([[ADR-0020 Corps articulés et muscles]], [[ADR-0023 Morphologie génétique]]). Sélection explicite autorisée dans le labo de locomotion pour amorcer la marche.
+
+## Au-delà du palier 11
+Faune aquatique : nage, chaînes alimentaires de l'eau, amphibiens ([[ADR-0040 Espèces aquatiques]]). Non planifiée ; rien dans les choix actuels ne l'empêche.
 
 ## Outils d'intervention
 Ils grandissent avec le visualiseur à partir de P1 (modifier l'environnement, ajouter ou retirer des organismes, bifurquer une simulation), toujours via [[command]] ; ils ne forment plus un palier à part.

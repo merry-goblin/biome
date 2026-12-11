@@ -40,6 +40,7 @@ tags: [vision, glossaire]
 | **pH du sol** | Acidité du sol, de 3,5 (très acide) à 8,5 (calcaire). Règle la tolérance des plantes et la décomposition. Voir [[ADR-0031 Acidité du sol]]. |
 | **Phénomène observable** | Comportement attendu dans le biome, attribué à un mécanisme par une expérience de contrôle. Voir [[ADR-0028 Réalisme jugé sur des phénomènes observables]]. |
 | **Plan de corps** | Description d'un corps (segments, articulations, capteurs, actionneurs) produite par `bodydev` à partir du génome. |
+| **Plante de berge, plante aquatique** | Plante qui supporte un sol gorgé d'eau (berge) ou de l'eau libre (aquatique). Voir [[ADR-0040 Espèces aquatiques]]. |
 | **Plasticité phénotypique** | Capacité d'un même génome à produire des formes différentes selon l'environnement. |
 | **Plasticité synaptique** | Modification durable de l'efficacité d'une synapse. |
 | **Pollinisation** | Choix du père d'une semence : une plante voisine compatible, en fleur, dans le rayon de pollinisation. Voir [[ADR-0032 Espèces fondatrices et pollinisation]]. |

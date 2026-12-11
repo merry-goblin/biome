@@ -3,10 +3,6 @@ tags: [pilotage]
 ---
 # Questions ouvertes
 
-## À valider par Alexandre
-- [ ] [[ADR-0039 Vent]] : vent uniforme, odeurs, graines, pollen, feu, rendu visuel.
-- [ ] Espèces aquatiques : plantes de berge et aquatiques au palier 3 ; animaux aquatiques après le palier 11 ?
-
 ## Avant le palier 3
 - [ ] [[ADR-0030 Métabolisme DEB et allométrie]] : cadre DEB pour `metabolism`.
 - [ ] Partage de ressources entre rejets végétaux (intégration clonale).
@@ -23,6 +19,7 @@ tags: [pilotage]
 - [ ] Astrocytes : quel effet mesurable justifie leur entrée dans le biome ?
 
 ## Plus tard
+- [ ] Faune aquatique : palier à concevoir après le palier 11 ([[ADR-0040 Espèces aquatiques]]).
 - [ ] CO₂ dans le climat : seulement si un palier le justifie.
 - [ ] Maladies propres à chaque espèce (effet Janzen-Connell) et champignons des racines (mycorhizes) : plus tard.
 - [ ] Box3D, le moteur 3D de l'auteur de Box2D, à réévaluer avant le palier 10 (non vérifié).
@@ -39,6 +36,6 @@ tags: [pilotage]
 - [x] Décisions issues de l'audit (Q1 à Q12) : [[Audit 2026-12-10 - réponse et décisions]] ; ADR 0025 à 0028.
 - [x] Porte de la révision (2026-12-11) : [[Feuille de route]], [[Palier 0 - Fondations]] révisé, [[ADR-0029 Échelle du temps et des processus]], T0.2 révisée ([[T0.2 - Agents et procédure]]).
 - [x] Acidité du sol ([[ADR-0031 Acidité du sol]]) ; espèces fondatrices et pollinisation ([[ADR-0032 Espèces fondatrices et pollinisation]]).
-- [x] Principes ajoutés le 2026-12-12 : texture du sol, feuilles, azote, feu et tempêtes, eau de surface et soif, fruits (ADR 0033 à 0038).
+- [x] Principes ajoutés le 2026-12-12 : texture du sol, feuilles, azote, feu et tempêtes, eau de surface et soif, fruits (ADR 0033 à 0038) ; vent ([[ADR-0039 Vent]]) ; espèces aquatiques ([[ADR-0040 Espèces aquatiques]]).
 - [x] Technologie de rendu : SDL3 avec son API GPU, capable de 3D ([[Applications]]).
 - [x] Variables climatiques : rayonnement, température, précipitations, humidité ([[Modèle - Environnement]]).
