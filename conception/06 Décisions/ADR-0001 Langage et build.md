@@ -6,7 +6,7 @@ date: 2026-12-08
 # ADR-0001 Langage et build : C++20 et CMake
 
 ## Contexte
-La simulation doit faire tourner des centaines de cerveaux neurophysiologiques au pas de 1 ms, plus des dizaines de milliers de plantes, et pouvoir être accélérée.
+La simulation doit faire tourner des centaines de cerveaux neurophysiologiques au pas de 0,25 à 1 ms selon leur niveau de détail, plus des dizaines de milliers de plantes, et pouvoir être accélérée.
 
 ## Décision
 C++20, CMake (presets), vcpkg. Front-end SDL3 + Dear ImGui + ImPlot.

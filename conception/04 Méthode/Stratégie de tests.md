@@ -1,6 +1,6 @@
 ---
 tags: [méthode, tests]
-statut: proposé
+statut: validé (révisé le 2026-12-11 après l'audit)
 ---
 # Stratégie de tests
 
@@ -13,22 +13,33 @@ Deux familles répondent à deux questions :
 |---|---|---|---|
 | **N1 Unitaire** | Cette fonction fait-elle ce qui est attendu ? | intersection rayon/disque, mutation bornée | à chaque commit |
 | **N2 Propriétés et invariants** | Une loi est-elle toujours respectée, sur des entrées aléatoires ? | conservation de l'énergie et de N ; aucune valeur négative ; index spatial = recherche exhaustive ; **déterminisme** (hash identique quel que soit le nombre de threads) ; sauvegarde puis rechargement transparents | à chaque commit |
-| **N3 Fidélité des modèles** | Le modèle reproduit-il un comportement de référence connu ? | diffusion = gaussienne analytique ; courbe fréquence-courant d'un neurone ; dépression synaptique de Tsodyks-Markram ; fenêtre de type STDP qui émerge de la règle calcique ; étiolement à l'ombre | à chaque commit |
-| **N4 Scénario écologique** | La simulation complète atteint-elle les critères du palier ? | « une monoculture atteint un équilibre de biomasse en moins de N jours dans 95 % des graines » | version courte à chaque PR ; complète chaque nuit |
-| **N5 Expérience comportementale** | Un mécanisme apporte-t-il ce qu'on attend ? | **ablation** : animaux avec plasticité contre sans plasticité dans un environnement variable ; la différence doit être significative | chaque nuit, et à chaque palier |
-| **N6 Performance** | Respecte-t-on les budgets ? | coût par neurone-pas, requêtes spatiales, temps par jour simulé | à chaque PR (machine stable) |
+| **N3 Fidélité des modèles** | Le modèle reproduit-il un comportement de référence connu ? | diffusion = gaussienne analytique ; courbe fréquence-courant d'un neurone ; dépression synaptique de Tsodyks-Markram ; fenêtre de plasticité sous protocoles d'appariement ; étiolement à l'ombre. Les références neuronales sont des traces générées avec Brian2 ou NEST et versionnées | à chaque commit |
+| **N4 Scénario écologique** | La simulation complète atteint-elle les critères du palier ? | « une monoculture atteint un équilibre de biomasse en moins de N jours dans 95 % des graines » | fumée à chaque PR ; nocturne sur le PC fixe ; campagne d'acceptation par palier |
+| **N5 Expérience comportementale** | Un mécanisme apporte-t-il ce qu'on attend ? | **ablation** : animaux avec plasticité contre sans plasticité dans un environnement variable ; la différence doit être significative | nocturne et campagne d'acceptation |
+| **N6 Performance** | Respecte-t-on les budgets ? | coût par neurone-pas, requêtes spatiales, temps par jour simulé | à chaque PR en **nombre d'instructions** ; en temps réel sur le PC fixe |
+
+## Trois étages d'exécution
+| Étage | Durée | Où | Contenu |
+|---|---|---|---|
+| **Fumée** | moins de 10 min | CI, à chaque PR | scénarios courts en profil `mini` |
+| **Nocturne** | moins d'une nuit | PC fixe d'Alexandre, script local | scénarios complets, benchmarks, historique des mesures |
+| **Acceptation de palier** | heures à jours | PC fixe, campagne lancée à la main | critères du palier, rapport versionné dans `scenarios/rapports/` |
+
+Pas de runner GitHub auto-hébergé : sur un dépôt public, du code proposé par n'importe qui pourrait s'exécuter sur la machine ([[ADR-0026 Méthode révisée après audit]]).
 
 ## Règles pour les tests de simulation (N4, N5)
-- **Plusieurs graines aléatoires** : un jeu de référence fixe (par exemple 20 graines). Un critère s'exprime en proportion (« dans au moins 18 graines sur 20 »), jamais sur une exécution unique.
+- **Plusieurs graines aléatoires** : un jeu de référence fixe. Un critère s'exprime en proportion, jamais sur une exécution unique. Le nombre de graines dépend du coût du scénario : 20 pour un scénario court, moins pour une campagne longue.
+- **Un plan statistique par critère**, écrit avant la campagne : test utilisé, seuil, puissance visée. Pour une ablation, **plan apparié** : les mêmes graines dans les deux bras, et les mêmes poids initiaux pour les animaux avec et sans plasticité.
 - **Pas de tests aléatoirement instables** : avec des graines fixes, le résultat est déterministe. Un test qui change de verdict signale un vrai changement de comportement.
-- **Contrôles et ablations** : pour attribuer un effet à un mécanisme, on compare toujours avec ce mécanisme désactivé, toutes choses égales par ailleurs.
-- **Les critères sont écrits avant l'implémentation du palier** et versionnés dans `scenarios/`. Les modifier passe par la porte 1.
+- **Contrôles et ablations** : pour attribuer un effet à un mécanisme, on compare toujours avec ce mécanisme désactivé, toutes choses égales par ailleurs, et avec le cerveau de référence B0 ([[ADR-0027 Échelle de cerveaux et amorçage]]).
+- **Les critères sont écrits avant l'implémentation du palier**, et leurs seuils chiffrés **après l'exploration** qui les éclaire. Ils sont versionnés dans `scenarios/` ; les modifier passe par une porte.
+- **Les critères écologiques** (prédateurs, coexistence) se jugent en profil `standard` ou `grand`, jamais en `mini`.
 - **Exécutions de référence** : les métriques clés d'un scénario sont figées. Une dérive au-delà d'une tolérance alerte, même si les critères restent verts.
 
 ## Exemple de fichier de scénario (TOML, voir [[ADR-0010 Outillage de tests et format des scénarios]])
 ```toml
 [scenario]
-nom = "palier2_monoculture_ombre"
+nom = "palier3_ombre"
 profil = "mini"
 graines = "reference_20"
 duree_jours = 120
@@ -44,7 +55,7 @@ plantes = { espece = "herbacee_a", nombre = 200, repartition = "uniforme" }
 [[evenements]]
 jour = 60
 type = "ombre_artificielle"
-zone = { centre = [50, 50], rayon_m = 20 }
+zone = { centre = [15, 15], rayon_m = 6 }
 
 [[criteres]]
 metrique = "biomasse_totale"
@@ -53,7 +64,7 @@ valeur = 50
 proportion_graines_min = 0.95
 
 [[criteres]]
-metrique = "hauteur_moyenne_zone_ombre / hauteur_moyenne_hors_zone"
+metrique = "rapport_hauteur_ombre"   # métrique nommée, calculée par flora
 condition = "superieur_a"
 valeur = 1.2
 au_jour = 120
@@ -62,8 +73,8 @@ proportion_graines_min = 0.9
 
 ## Outillage retenu
 - **Catch2 v3** : tests N1 à N3, avec une syntaxe en sections lisible comme une spécification et des micro-benchmarks intégrés.
-- **RapidCheck** : tests de propriétés N2.
-- **Google Benchmark** : budgets N6, si les micro-benchmarks de Catch2 ne suffisent pas.
+- **RapidCheck** : tests de propriétés N2, avec une **graine fixe** pour tous les tests (posée par `alife_add_brick`), affichée en cas d'échec. Les propriétés en flottant précisent leurs tolérances.
+- **Google Benchmark** : budgets N6, si les micro-benchmarks de Catch2 ne suffisent pas. En CI, mesure en nombre d'instructions (cachegrind) : les runners partagés sont trop instables pour mesurer un temps.
 - **app-headless** : exécute N4 et N5 et produit un rapport (verdicts, courbes).
 - **Sanitizers** : ASan, UBSan et TSan sous Linux/Clang. TSan est indispensable pour le parallélisme.
 - **Couverture** : llvm-cov, à titre indicatif (pas d'objectif chiffré imposé).

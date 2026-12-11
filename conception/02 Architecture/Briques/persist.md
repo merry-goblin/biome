@@ -3,14 +3,14 @@ tags: [brique]
 couche: 3
 dépend_de: [core, world]
 statut: à spécifier
-palier: 2
+palier: 3
 ---
 # persist
 
 **But.** Sauvegarder, recharger et bifurquer une simulation.
 
 **Responsabilités**
-- Instantané binaire complet et versionné (y compris l'état des générateurs aléatoires).
+- Instantané binaire complet et versionné. Les générateurs aléatoires n'ont pas d'état à sauvegarder ([[ADR-0024 Aléatoire à compteur]]) ; l'état du moteur physique, lui, est sauvegardé.
 - Migration des anciens formats, ou refus explicite.
 - Bifurcation : à partir d'un instantané, lancer plusieurs suites avec des commandes différentes.
 

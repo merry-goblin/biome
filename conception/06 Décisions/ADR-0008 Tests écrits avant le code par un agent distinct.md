@@ -5,6 +5,9 @@ date: 2026-12-08
 ---
 # ADR-0008 Tests écrits avant le code par un agent distinct
 
+> [!note] Complétée le 2026-12-11
+> Cérémonie selon la nature de la tranche, PR GitHub, commit de la porte inscrit dans la fiche, blocages réels des agents : voir [[ADR-0026 Méthode révisée après audit]].
+
 ## Contexte
 Le code sera produit en grande partie par des agents IA. Un agent qui écrit le code et ses tests a tendance à valider sa propre implémentation plutôt que la spécification.
 

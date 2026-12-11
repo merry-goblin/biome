@@ -9,7 +9,7 @@ date: 2026-12-08
 Un cerveau neurophysiologique impose un pas d'environ 1 ms, qu'on ne peut pas accélérer. L'écologie, elle, se joue sur des jours et des saisons.
 
 ## Décision
-Deux temps : neuronal (vécu par les animaux) et écologique (plantes, climat, physiologie lente). Ils sont liés par un facteur de compression K paramétrable. Chaque système a sa propre horloge.
+Deux temps : neuronal (vécu par les animaux) et écologique (plantes, climat, physiologie lente). Ils sont liés par un facteur de compression K paramétrable pour le jour, et par un facteur annuel f_an pour l'année ([[ADR-0019 Calendrier compressé]], [[ADR-0029 Échelle du temps et des processus]]). Chaque système a sa propre horloge.
 
 ## Conséquences
 - (+) Le projet devient faisable : une journée dure quelques minutes de temps neuronal.

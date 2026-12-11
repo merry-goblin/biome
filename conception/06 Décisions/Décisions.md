@@ -11,23 +11,41 @@ tags: [pilotage, adr]
 | [[ADR-0004 Réalisme neurophysiologique fonctionnel]] | Niveau de modélisation du cerveau | Acceptée |
 | [[ADR-0005 Plantes évolutives activables]] | Évolution génétique des plantes | Acceptée |
 | [[ADR-0006 Briques indépendantes]] | Découpage en bibliothèques et graphe acyclique | Acceptée |
-| [[ADR-0007 Déterminisme et reproductibilité]] | Rejeu à l'identique | Acceptée |
-| [[ADR-0008 Tests écrits avant le code par un agent distinct]] | Méthode de production du code | Acceptée |
+| [[ADR-0007 Déterminisme et reproductibilité]] | Rejeu à l'identique (modifiée par ADR-0025) | Acceptée |
+| [[ADR-0008 Tests écrits avant le code par un agent distinct]] | Méthode de production du code (complétée par ADR-0026) | Acceptée |
 | [[ADR-0009 Dépôt GitHub et licence MIT]] | Hébergement, CI, licence, qui pousse | Acceptée |
 | [[ADR-0010 Outillage de tests et format des scénarios]] | Catch2 v3, RapidCheck, TOML | Acceptée |
 | [[ADR-0011 Taille du monde paramétrable et profils]] | Profils mini, standard, grand | Acceptée |
 | [[ADR-0012 Topologie du monde]] | Tore par défaut, murs en option | Acceptée |
 | [[ADR-0013 Formes de vie végétales et reproduction végétative]] | Un modèle, plusieurs formes ; rejets clonaux | Acceptée |
-| [[ADR-0014 Neurone à compartiments réduits et canaux comptés]] | Soma + dendrites, populations de canaux | Acceptée |
-| [[ADR-0015 Précision numérique mixte]] | float pour l'état rapide, double pour les bilans | Acceptée |
-| [[ADR-0016 Neuromodulateurs génériques et progressifs]] | Dopamine d'abord, puis NA, ACh, 5-HT | Acceptée |
+| [[ADR-0014 Neurone à compartiments réduits et canaux comptés]] | Soma + dendrites, populations de canaux (niveau B3) | Acceptée sous réserve de mesure |
+| [[ADR-0015 Précision numérique mixte]] | float pour l'état rapide, double pour les bilans | Acceptée sous réserve de mesure |
+| [[ADR-0016 Neuromodulateurs génériques et progressifs]] | Dopamine d'abord (B1-B2), puis NA, ACh, 5-HT (B4) | Acceptée |
 | [[ADR-0017 Reproduction animale propre à chaque espèce]] | Mode de reproduction génétique | Acceptée |
 | [[ADR-0018 Sens et actions initiaux]] | Vision en couleurs, odorat, « mordre » unique | Acceptée |
-| [[ADR-0019 Calendrier compressé]] | Jour de 4 min, année de 24 jours | Acceptée |
-| [[ADR-0020 Corps articulés et muscles]] | Corps articulés, muscles antagonistes, marche (palier 10) | Acceptée |
-| [[ADR-0021 Trajectoire vers la 3D]] | 2D prête pour la 3D, passage au palier 9 | Acceptée |
-| [[ADR-0022 Moteur physique Jolt]] | Jolt dès le palier 5, verrouillé en 2D puis libre en 3D | Acceptée |
+| [[ADR-0019 Calendrier compressé]] | Jour de 4 min, année de 24 jours | Acceptée sous réserve de mesure |
+| [[ADR-0020 Corps articulés et muscles]] | Corps articulés, muscles antagonistes, marche (palier 11) | Acceptée |
+| [[ADR-0021 Trajectoire vers la 3D]] | 2D prête pour la 3D, passage au palier 10 | Acceptée |
+| [[ADR-0022 Moteur physique Jolt]] | Jolt dès le palier 6, sans multithread, verrouillé en 2D puis libre en 3D | Acceptée |
 | [[ADR-0023 Morphologie génétique]] | Corps paramétrique, puis graphe génératif à la Karl Sims | Acceptée |
 | [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre | Acceptée |
+| [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée | Acceptée |
+| [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration | Acceptée |
+| [[ADR-0027 Échelle de cerveaux et amorçage]] | Cerveaux B0 à B4, fondateurs conçus à la main, plafonds par profil | Acceptée |
+| [[ADR-0028 Réalisme jugé sur des phénomènes observables]] | Fidélité des mécanismes et phénomènes dans le biome | Acceptée |
+| [[ADR-0029 Échelle du temps et des processus]] | Deux unités de temps, bilans en temps écologique | Acceptée |
+| [[ADR-0030 Métabolisme DEB et allométrie]] | Théorie DEB et lois d'échelle | Proposée |
+| [[ADR-0031 Acidité du sol]] | pH du sol dynamique : roche mère, tolérance des plantes, litière acide | Acceptée |
+| [[ADR-0032 Espèces fondatrices et pollinisation]] | Plusieurs espèces par forme de vie, pollinisation, détection des espèces | Acceptée |
+| [[ADR-0033 Texture et profondeur du sol]] | Carte de sol : réserve d'eau, drainage, lessivage, enracinement, humus | Acceptée |
+| [[ADR-0034 Économie et phénologie des feuilles]] | Spectre économique des feuilles, caduques et persistantes | Acceptée |
+| [[ADR-0035 Azote en cycle ouvert]] | Fixation biologique et pertes ; bilan de N au lieu d'une constante | Acceptée |
+| [[ADR-0036 Feu et tempêtes]] | Régime de perturbations en option : feu, tempêtes, trouées | Acceptée |
+| [[ADR-0037 Eau de surface et soif]] | Mares temporaires dès P2, soif des animaux au palier 6 | Acceptée |
+| [[ADR-0038 Fruits et dispersion par les animaux]] | Pulpe, couleur des fruits mûrs, graines déposées par les animaux | Acceptée |
+| [[ADR-0039 Vent]] | Vent uniforme : odeurs, graines, pollen, feu, rendu visuel | Acceptée |
+| [[ADR-0040 Espèces aquatiques]] | Plantes de berge et aquatiques au palier 3 ; faune aquatique après le palier 11 | Acceptée |
+
+Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
 
 Nouvelle décision : copier `_gabarits/Gabarit ADR`, numéroter à la suite, ajouter une ligne ici.

@@ -3,15 +3,15 @@ tags: [brique]
 couche: 1
 dépend_de: [core, genetics]
 statut: à spécifier
-palier: 5
+palier: 6
 ---
 # bodydev
 
 **But.** Construire un **plan de corps** à partir d'un génome. Symétrique de [[neurodev]] pour le corps. Voir [[ADR-0023 Morphologie génétique]].
 
 **Responsabilités**
-- Palier 5 : capsule paramétrique (dimensions, densité, bouche, yeux, narines, couleur).
-- Palier 10 : déroulement d'un graphe génétique de types de segments en arbre de segments (symétries, récursion), avec articulations, muscles, capteurs et modules nerveux locaux.
+- Palier 6 : capsule paramétrique (dimensions, densité, bouche, yeux, narines, couleur).
+- Palier 11 : déroulement d'un graphe génétique de types de segments en arbre de segments (symétries, récursion), avec articulations, muscles, capteurs et modules nerveux locaux.
 - Déclaration des **capteurs et actionneurs** du corps, consommés par [[neurodev]].
 - Contrôles de viabilité (auto-intersection, bornes de masse et de nombre de segments) et coût énergétique de construction.
 

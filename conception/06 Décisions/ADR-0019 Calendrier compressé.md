@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: acceptée
+statut: acceptée sous réserve de mesure
 date: 2026-12-09
 ---
 # ADR-0019 Calendrier compressé
@@ -30,4 +30,5 @@ Le calendrier se règle par deux paramètres : la **durée d'un jour** en temps 
 ## Conséquences à connaître
 - **L'évolution animale est coûteuse en temps de calcul.** 100 générations ≈ 100 ans ≈ 160 h de temps neuronal. En temps réel, cela fait environ une semaine en profil `standard` ; en profil `mini` (environ ×10 plus rapide), environ 16 h. C'est le prix d'un cerveau neurophysiologique. Le GPU et les profils réduits sont les leviers.
 - **Phase de pré-croissance.** Tant qu'il n'y a pas d'animaux, aucun neurone ne tourne et la végétation avance à la vitesse de l'horloge des plantes, en quelques minutes par siècle simulé. Un scénario commence donc par faire pousser la végétation seule, sauvegarde l'instantané ([[persist]]), puis introduit les animaux.
-- Valeurs à recalibrer aux paliers 5 et 6.
+- Valeurs à recalibrer aux paliers 6 et 7, et à confirmer par l'exploration E1 (coût de calcul).
+- La mise à l'échelle des processus (deux facteurs, K pour le jour et f_an pour l'année, conversion des coûts) est précisée par [[ADR-0029 Échelle du temps et des processus]].

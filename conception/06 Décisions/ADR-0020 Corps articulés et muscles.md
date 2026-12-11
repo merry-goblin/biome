@@ -9,7 +9,7 @@ date: 2026-12-09
 Alexandre veut, **en fin de projet**, des corps articulés dont les muscles agissent sur des axes de rotation motorisés. Le premier apprentissage serait la marche. D'ici là, les actions simples de [[ADR-0018 Sens et actions initiaux]] (avancer, tourner, mordre, se reproduire) restent valables.
 
 ## Décision
-- Un **palier 10 « Corps articulés évolutifs et locomotion »** vient après le passage en 3D (palier 9). Voir [[ADR-0021 Trajectoire vers la 3D]] et [[ADR-0023 Morphologie génétique]].
+- Un **palier 11 « Corps articulés évolutifs et locomotion »** vient après le passage en 3D (palier 10). Voir [[ADR-0021 Trajectoire vers la 3D]] et [[ADR-0023 Morphologie génétique]].
 - **Moteur physique : Jolt Physics**, encapsulé dans `biomech` ([[ADR-0022 Moteur physique Jolt]]). Il fournit des articulations motorisées (pivot, swing-twist, 6 degrés de liberté), des limites angulaires et des frottements.
 - Un corps est fait de **segments rigides** reliés par des **articulations**. La morphologie est génétique et évolue ([[ADR-0023 Morphologie génétique]]).
 - **La marche se fait en 3D**, avec gravité et équilibre. La question du plan de locomotion est tranchée par le passage en 3D.
@@ -29,11 +29,11 @@ Alexandre veut, **en fin de projet**, des corps articulés dont les muscles agis
 
 ## Précautions prises dès maintenant
 1. **Interface corps ↔ cerveau générique** : le plan de corps déclare ses capteurs et ses actionneurs, le cerveau s'y câble via [[neurodev]]. Aucune brique ne suppose les quatre actions actuelles.
-2. **Le corps passe par `bodydev` et `biomech` dès le palier 5** : un corps simple est un plan de corps à un seul segment.
+2. **Le corps passe par `bodydev` et `biomech` dès le palier 6** : un corps simple est un plan de corps à un seul segment.
 3. **Les sorties motrices sont des activations** (de 0 à 1 par actionneur), même pour « avancer » et « tourner ».
 4. **Le coût énergétique d'une action se calcule à partir de son activation**, via [[metabolism]].
 5. **La période de l'horloge du corps est un paramètre** : 10 à 20 ms avec des corps simples, 2 à 4 ms avec des corps articulés.
 
 ## Conséquences
 - Application prévue : `app-locolab`, labo de locomotion sur le modèle du labo neuro.
-- Le coût de calcul augmente (physique articulée, motoneurones et propriocepteurs supplémentaires) ; il sera mesuré au palier 10.
+- Le coût de calcul augmente (physique articulée, motoneurones et propriocepteurs supplémentaires) ; il sera mesuré au palier 11.
