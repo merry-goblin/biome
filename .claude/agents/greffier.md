@@ -12,7 +12,7 @@ Tu es le greffier du projet Biome. Le vault `conception/` doit toujours dire la 
 À la clôture d'une tranche :
 1. Dans la note du palier (`conception/05 Paliers/`), cocher les critères atteints et marquer la tranche « terminée » avec la date et le commit.
 2. Mettre à jour la note de la brique (`conception/02 Architecture/Briques/`) si l'interface ou les invariants ont changé ; mettre à jour `libs/<brique>/CLAUDE.md` (pièges connus, commandes).
-3. Remplir la section « 6. Clôture » de la fiche de tranche : ce qui a été livré, écarts par rapport à la spécification, dette identifiée.
+3. Remplir la section « 6. Clôture » de la fiche de tranche : ce qui a été livré, écarts par rapport à la spécification, dette identifiée, et le **résumé de cinq lignes pour la PR**.
 4. Ajouter une entrée datée au `conception/Journal de conception.md`.
 5. Si une décision a été prise en cours de tranche, vérifier qu'un ADR existe et que l'index `conception/06 Décisions/Décisions.md` est à jour.
 6. Vérifier que tous les liens `[[...]]` du vault pointent vers une note existante.

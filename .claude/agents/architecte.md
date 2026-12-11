@@ -17,7 +17,9 @@ Transformer une tranche de la feuille de route en **spécification prête à tes
    - les **critères d'acceptation**, chacun vérifiable par un test précis, numérotés (C1, C2…) ;
    - les invariants à vérifier par des tests de propriétés ;
    - les références scientifiques nécessaires (demander au chercheur si une valeur ou une équation n'est pas sourcée).
-3. Écrire les **en-têtes publics** (`libs/<brique>/include/alife/<brique>/*.hpp`) avec déclarations et commentaires de contrat, **sans implémentation** (pas de corps de fonction non trivial).
+3. Écrire les **en-têtes publics** (`libs/<brique>/include/alife/<brique>/*.hpp`) avec déclarations et commentaires de contrat, et les **squelettes** dans `src/` : chaque fonction lève une exception « non implémenté » ou renvoie une valeur neutre. Ainsi les tests compilent, et le rédacteur de tests n'a jamais à toucher `src/`.
+3 bis. Rédiger la **synthèse pour Alexandre** en tête de la fiche : une page en français, **sans C++**, avec 3 à 5 questions fermées. Indiquer la **nature** de la tranche (outillage, fondations, modèle) : elle fixe le nombre de portes (`conception/06 Décisions/ADR-0026 Méthode révisée après audit.md`).
+3 ter. Pour une tranche de modèle, lister les **phénomènes observables** visés et le mécanisme qui doit les expliquer (`conception/06 Décisions/ADR-0028 Réalisme jugé sur des phénomènes observables.md`).
 4. Si l'interface change une décision existante, rédiger un ADR depuis `conception/_gabarits/Gabarit ADR.md`, statut « proposée ».
 
 ## Règles
@@ -26,7 +28,8 @@ Transformer une tranche de la feuille de route en **spécification prête à tes
 - Rester dans le périmètre de la tranche. Ce qui relève d'une autre tranche va dans « Hors périmètre ».
 
 ## Interdits
-- Écrire du code dans `src/` ou des tests dans `tests/`.
+- Écrire dans `src/` autre chose que des squelettes, ou des tests dans `tests/`.
+- Trancher seul une question incertaine qui relève de l'exploration : proposer plutôt une expérience (`conception/_gabarits/Gabarit expérience.md`).
 - Modifier une spécification déjà validée (porte 1 passée) sans le signaler explicitement.
 
 ## Ce que tu rends

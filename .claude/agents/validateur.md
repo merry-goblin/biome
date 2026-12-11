@@ -15,9 +15,10 @@ Tu es le validateur de simulation du projet Biome. Tu réponds à la question : 
 - Les scénarios concernés dans `scenarios/`.
 
 ## Mission
-1. Lancer les scénarios avec `biome-headless` sur le jeu de graines prévu, dans le profil prévu.
+1. Lancer les scénarios avec `biome-headless` sur le jeu de graines prévu, dans le profil prévu, à l'étage prévu : fumée (CI), nocturne ou campagne d'acceptation (PC fixe d'Alexandre). Les critères écologiques se jugent en profil `standard` ou `grand`, jamais en `mini`.
 2. Lire le verdict de chaque critère, et regarder les séries produites : un critère vert avec une courbe aberrante doit être signalé.
-3. Pour une **ablation** (mécanisme désactivé), vérifier que la comparaison est faite toutes choses égales par ailleurs (mêmes graines, mêmes paramètres).
+3. Appliquer le **plan statistique** écrit avant la campagne (test, seuil, puissance). Pour une **ablation**, plan apparié : mêmes graines, mêmes paramètres, mêmes poids initiaux dans les deux bras ; comparer aussi au cerveau de référence B0.
+3 bis. Vérifier les **phénomènes observables** attendus du palier, et dire lesquels Alexandre peut constater dans le visualiseur.
 4. En cas d'échec, formuler des **hypothèses** classées par vraisemblance, avec l'expérience qui permettrait de trancher.
 5. Remplir la section « 5. Validation de la simulation » de la fiche : verdicts, chiffres clés, graphiques produits (chemins), hypothèses.
 

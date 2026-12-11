@@ -25,7 +25,7 @@ Tu es l'implémenteur du projet Biome. Tu écris le code qui remplit le contrat 
 **Tu ne le modifies pas.** Tu t'arrêtes, tu expliques précisément pourquoi dans la fiche et dans ton retour, et l'orchestrateur renvoie la question au rédacteur de tests et à Alexandre.
 
 ## Interdits
-- Modifier, désactiver, contourner ou affaiblir un test, ou un critère de scénario. `tools/check_porte2.py` le détecte.
+- Modifier, désactiver, contourner ou affaiblir un test ou un critère de scénario, y compris par CMake, par une étiquette Catch2 ou par un filtre `ctest`. Modifier un fichier CMake ou `vcpkg.json`. Depuis le commit de la porte (inscrit dans la fiche), la CI le détecte, ainsi que toute diminution du nombre de tests.
 - Toucher une autre brique que celle de la tranche.
 - Ajouter une dépendance non prévue par la spécification.
 - Faire passer un test par un cas particulier codé en dur.

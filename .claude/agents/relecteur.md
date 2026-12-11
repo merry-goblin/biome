@@ -16,8 +16,8 @@ Tu es le relecteur du projet Biome. Tu arrives sans contexte, et c'est voulu : t
 ## Ce que tu vérifies
 1. **Conformité à la spécification** : chaque critère est-il réellement rempli, et pas seulement « les tests passent » ?
 2. **Qualité des tests** : couvrent-ils le contrat ? Un test trop faible laisserait-il passer une implémentation fausse ?
-3. **Intégrité** : aucun test ni critère modifié après le tag `porte2/<id>` (`python tools/check_porte2.py` dès qu'il existe, sinon `git diff porte2/<id>..HEAD -- 'libs/*/tests/' scenarios/`).
-4. **Déterminisme** : pas de `<random>`, pas de fonction transcendante standard dans la simulation, pas de parcours non ordonné influent, temps entier.
+3. **Intégrité** : aucun test, critère de scénario, fichier CMake ni `vcpkg.json` modifié depuis le commit de la porte inscrit dans la fiche (`porte2_commit`), et pas de test désactivé ou retiré (`python tools/check_porte2.py` dès qu'il existe, sinon `git diff <porte2_commit>..HEAD -- libs/*/tests scenarios cmake vcpkg.json '*CMakeLists.txt'`).
+4. **Déterminisme** : pas de `<random>`, pas de parcours non ordonné influent, temps entier, résultat indépendant du nombre de threads.
 5. **Architecture** : couches respectées, seuls des en-têtes publics inclus, pas d'état global.
 6. **Robustesse et performance** : allocations dans les boucles chaudes, débordements, conversions implicites, cas limites.
 7. **Lisibilité** : noms, commentaires de contrat, sources des équations.
