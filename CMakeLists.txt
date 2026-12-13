@@ -31,3 +31,8 @@ endif()
 
 add_subdirectory(libs)
 add_subdirectory(apps)
+
+# Tests des garde-fous (scripts de tools/ et projets CMake de test), tranche T0.3.
+if(BIOME_BUILD_TESTS)
+  add_subdirectory(tools/tests)
+endif()

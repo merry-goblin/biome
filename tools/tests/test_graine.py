@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: MIT
+"""Graine fixe et affichée de RapidCheck (T0.3, interface A, critères C7 et C8).
+
+Projet ``projets/graine`` : la brique ``alea`` a deux cas Catch2,
+« valeurs generees » (propriété qui écrit chaque valeur tirée, lignes
+``VALEUR <n>``) et « propriete en echec ». Les tests ctest attendus s'appellent
+``alea:valeurs generees`` et ``alea:propriete en echec``.
+
+Le projet est compilé deux fois : avec la graine par défaut du module, et avec
+une autre graine donnée à la configuration. La variable ``RC_PARAMS`` est
+retirée de l'environnement des processus lancés.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import unittest
+
+import commun
+
+GRAINE_PAR_DEFAUT = "20261209"
+AUTRE_GRAINE = "12345"
+TEST_VALEURS = "alea:valeurs generees"
+TEST_ECHEC = "alea:propriete en echec"
+
+_projets: dict[str, commun.ProjetCMake] = {}
+_echecs: dict[str, str] = {}
+
+
+def projet(graine: str | None) -> commun.ProjetCMake:
+    """Projet configuré et compilé (une seule fois par graine pour tout le module)."""
+    cle = graine or "defaut"
+    if cle in _echecs:
+        raise AssertionError(_echecs[cle])
+    if cle not in _projets:
+        build = commun.dossier_neuf("graine", cle)
+        p = commun.ProjetCMake(commun.projet_source("graine"), build)
+        definitions = {"BIOME_GRAINE_RAPIDCHECK": graine} if graine else None
+        res = p.configurer(definitions)
+        if res.code == 0:
+            res_compilation = p.compiler()
+            if res_compilation.code != 0:
+                _echecs[cle] = "compilation en échec\n" + res_compilation.resume()
+        else:
+            _echecs[cle] = "configuration en échec\n" + res.resume()
+        if cle in _echecs:
+            raise AssertionError(_echecs[cle])
+        _projets[cle] = p
+    return _projets[cle]
+
+
+def regex_exacte(nom: str) -> str:
+    return "^" + re.escape(nom) + "$"
+
+
+def valeurs(p: commun.ProjetCMake) -> list[int]:
+    res = p.ctest("-V", "-R", regex_exacte(TEST_VALEURS))
+    if res.code != 0:
+        raise AssertionError("le test de propriétés qui réussit a échoué\n" + res.resume())
+    return [int(v) for v in re.findall(r"VALEUR (-?\d+)", res.sortie)]
+
+
+class GraineFixe(unittest.TestCase):
+    """Mêmes cas tirés à chaque exécution, graine affichée en cas d'échec."""
+
+    def test_A_graine_par_defaut_en_cache(self):
+        """Interface A : BIOME_GRAINE_RAPIDCHECK est une variable de cache (chaîne) qui vaut 20261209 par défaut."""
+        cache = projet(None).cache()
+        self.assertIn("BIOME_GRAINE_RAPIDCHECK", cache)
+        type_, valeur = cache["BIOME_GRAINE_RAPIDCHECK"]
+        self.assertEqual(valeur, GRAINE_PAR_DEFAUT)
+        self.assertEqual(type_, "STRING")
+
+    def test_A_un_test_ctest_par_cas_catch2(self):
+        """Interface A : chaque cas Catch2 devient un test ctest nommé <brique>:<nom du cas>."""
+        res = projet(None).ctest("--show-only=json-v1")
+        self.assertEqual(res.code, 0, res.resume())
+        noms = {t["name"] for t in json.loads(res.sortie)["tests"]}
+        self.assertEqual(noms, {TEST_VALEURS, TEST_ECHEC})
+
+    def test_A_variable_RC_PARAMS_des_tests(self):
+        """Interface A : les tests de la brique sont exécutés avec RC_PARAMS=seed=<BIOME_GRAINE_RAPIDCHECK>."""
+        for graine in (None, AUTRE_GRAINE):
+            with self.subTest(graine=graine):
+                res = projet(graine).ctest("-V", "-R", regex_exacte(TEST_VALEURS))
+                self.assertEqual(res.code, 0, res.resume())
+                match = re.search(r"RC_PARAMS=\[([^\]\r\n]*)\]", res.sortie)
+                self.assertIsNotNone(match, res.resume())
+                assert match is not None
+                self.assertRegex(match.group(1), rf"(^|\s)seed={graine or GRAINE_PAR_DEFAUT}(\s|$)")
+
+    def test_C7_memes_cas_a_chaque_execution(self):
+        """C7 : deux exécutions par ctest produisent la même suite de valeurs, non vide."""
+        p = projet(None)
+        premiere = valeurs(p)
+        seconde = valeurs(p)
+        self.assertTrue(premiere, "aucune valeur écrite par la propriété")
+        self.assertEqual(premiere, seconde)
+
+    def test_C7_autre_graine_autres_cas(self):
+        """C7 : avec une autre BIOME_GRAINE_RAPIDCHECK à la configuration, la suite diffère."""
+        defaut = valeurs(projet(None))
+        autre = valeurs(projet(AUTRE_GRAINE))
+        self.assertTrue(defaut)
+        self.assertTrue(autre)
+        self.assertEqual(autre, valeurs(projet(AUTRE_GRAINE)), "la suite doit aussi être stable avec l'autre graine")
+        self.assertNotEqual(defaut, autre)
+
+    def test_C8_graine_affichee_en_cas_d_echec(self):
+        """C8 : un test de propriétés en échec, lancé par ctest, affiche seed=20261209."""
+        res = projet(None).ctest("--output-on-failure", "-R", regex_exacte(TEST_ECHEC))
+        self.assertNotEqual(res.code, 0, "la propriété en échec aurait dû échouer\n" + res.resume())
+        self.assertRegex(res.tout, r"seed=20261209(?!\d)", res.resume())
+
+    def test_C8_graine_affichee_suit_la_configuration(self):
+        """Interface A : avec une autre graine, la sortie de l'échec contient seed=<cette graine>."""
+        res = projet(AUTRE_GRAINE).ctest("--output-on-failure", "-R", regex_exacte(TEST_ECHEC))
+        self.assertNotEqual(res.code, 0, res.resume())
+        self.assertRegex(res.tout, rf"seed={AUTRE_GRAINE}(?!\d)", res.resume())
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
