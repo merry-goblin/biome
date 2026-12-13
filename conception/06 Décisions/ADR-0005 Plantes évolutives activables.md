@@ -9,7 +9,7 @@ date: 2026-12-08
 Question : les plantes doivent-elles évoluer génétiquement, ou seulement être plastiques ?
 
 ## Décision
-Les plantes ont un génome paramétrique de quelques dizaines de gènes (normes de réaction, semences, défenses). L'évolution est **activable** : désactivée au palier 2, activée au palier 3.
+Les plantes ont un génome paramétrique de quelques dizaines de gènes (normes de réaction, semences, défenses). L'évolution est **activable** : désactivée au palier 3, activée au palier 4.
 
 ## Conséquences
 - (+) Coût de calcul négligeable.

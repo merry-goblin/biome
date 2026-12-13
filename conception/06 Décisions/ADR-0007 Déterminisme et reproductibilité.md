@@ -5,6 +5,9 @@ date: 2026-12-08
 ---
 # ADR-0007 Déterminisme et reproductibilité
 
+> [!warning] Modifiée le 2026-12-11
+> L'exigence entre plateformes est abandonnée : voir [[ADR-0025 Déterminisme sur une même plateforme]].
+
 ## Contexte
 Les tests de scénario, le débogage d'un comportement émergent et la bifurcation d'expériences exigent de pouvoir rejouer une simulation à l'identique.
 

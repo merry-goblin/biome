@@ -21,14 +21,15 @@ Le monde passera en 3D ([[ADR-0021 Trajectoire vers la 3D]]) et les corps devien
 ## Décision
 **Jolt Physics**, encapsulé dans la brique `biomech` (couche 1).
 - Pendant la phase 2D, les corps sont verrouillés en mode `Plane2D` : déplacement en X et Y, rotation autour de Z seulement. C'est exactement le monde vu de dessus avec Z vers le haut.
-- La compilation se fait avec le **déterminisme entre plateformes** activé (`CROSS_PLATFORM_DETERMINISTIC`), pour respecter [[ADR-0007 Déterminisme et reproductibilité]] entre Windows (MSVC) et Linux (Clang). Le coût d'environ 8 % est négligeable devant celui des neurones.
-- `biomech` arrive **dès le palier 5**, avec des corps simples. Les corps articulés et les muscles s'y ajoutent au palier 10.
+- ~~Compilation avec le déterminisme entre plateformes activé~~ : abandonné ([[ADR-0025 Déterminisme sur une même plateforme]]). Le port vcpkg ne le permet d'ailleurs pas. Jolt est déterministe sur un même binaire, ce qui suffit.
+- Jolt est utilisé **sans multithread** jusqu'au palier 11 : quelques centaines de capsules ne le justifient pas, et cela évite les questions d'ordre ([[Audit 2026-12-10]], A18). Son état est sauvegardé par [[persist]].
+- `biomech` arrive **dès le palier 6**, avec des corps simples. Les corps articulés et les muscles s'y ajoutent au palier 11.
 
 ## Pourquoi pas Bullet
 Bullet est solide et bien connu, mais il évolue peu depuis 2022 et le déterminisme n'y est pas une priorité. Jolt couvre les deux phases (2D verrouillée puis 3D) avec la même API.
 
 ## Conséquences
-- (+) Une seule bibliothèque physique du palier 5 jusqu'à la fin ; le passage en 3D consiste à lever le verrou `Plane2D`.
+- (+) Une seule bibliothèque physique du palier 6 jusqu'à la fin ; le passage en 3D consiste à lever le verrou `Plane2D`.
 - (+) Les collisions, masses et inerties découlent de la forme réelle du corps, qui est génétique.
-- (−) Une dépendance de plus dès le palier 5. Le reste du code n'appelle jamais Jolt directement : seule `biomech` le connaît.
+- (−) Une dépendance de plus dès le palier 6. Le reste du code n'appelle jamais Jolt directement : seule `biomech` le connaît.
 - Les fonctions trigonométriques du code de simulation doivent elles aussi être déterministes (voir [[Conventions de code]]).

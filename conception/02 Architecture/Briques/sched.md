@@ -13,7 +13,9 @@ palier: 0
 - Enregistrement de systèmes avec leur période et leur horloge (neuronale ou écologique).
 - Gestion du facteur de compression K. Voir [[Horloges et ordonnancement]].
 - Exécution parallèle par lots d'entités (pool de threads), avec phases lecture → calcul → résolution → application.
-- Modes « temps réel », « accéléré » et « vitesse maximale ».
+- **Sous-cyclage** : un système peut avancer en interne de N pas d'une horloge plus fine, entité par entité (cas du cerveau).
+- Point d'extension pour partager le pool de threads avec d'autres bibliothèques.
+- Le rythme d'affichage (temps réel, accéléré, vitesse maximale) relève des applications : `sched` avance aussi vite qu'on le lui demande.
 
 **Invariants**
 - Chaque système est appelé exactement au rythme déclaré.

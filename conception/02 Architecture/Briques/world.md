@@ -1,7 +1,7 @@
 ---
 tags: [brique]
 couche: 3
-dépend_de: [core, spatial, fields, sched, metrics, genetics, metabolism, neuro, neurodev, environment, flora, fauna]
+dépend_de: [core, spatial, fields, sched, metrics, genetics, metabolism, neuro, neurodev, bodydev, biomech, environment, flora, fauna, interactions]
 statut: à spécifier
 palier: 0
 ---
@@ -12,8 +12,7 @@ palier: 0
 **Responsabilités**
 - Registre des entités, création et destruction.
 - Enregistrement des systèmes dans [[sched]].
-- Interactions inter-espèces : ombrage, consommation de plantes, prédation.
-- Résolution déterministe des conflits.
+- Appel de [[interactions]] (ombrage, broutage, prédation, résolution des conflits).
 - Cycle matière morte → nutriments.
 - Émission des métriques.
 

@@ -13,7 +13,8 @@ Neurones AdEx avec quelques canaux optionnels, synapses à stock de vésicules, 
 
 ## Conséquences
 - (+) Les phénomènes voulus (autorégulation par épuisement, détection de coïncidence, apprentissage par récompense) émergent des mécanismes.
-- (−) Coût de calcul élevé : l'échelle est limitée à 100–300 animaux de 200 à 2 000 neurones.
+- (−) Coût de calcul élevé : ce réalisme ne peut pas équiper toutes les populations. Il est déployé par une échelle de cerveaux (B1 à B4), les populations qui évoluent ayant des cerveaux plus simples ([[ADR-0027 Échelle de cerveaux et amorçage]]).
+- La règle de plasticité calcique reste une règle écrite, mais au niveau du calcium et non à celui des poids : c'est ce qui permet aux effets de type STDP d'émerger des protocoles de stimulation.
 - (−) Risque de cerveaux non viables (silence, épilepsie) : d'où l'homéostasie, le labo neuro isolé et l'interface de cerveau remplaçable.
 
 Voir [[Modèle - Neurophysiologie]].

@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: acceptée
+statut: acceptée sous réserve de mesure
 date: 2026-12-09
 ---
 # ADR-0015 Précision numérique mixte
@@ -16,13 +16,13 @@ date: 2026-12-09
 ## Décision
 | Donnée | Type |
 |---|---|
-| Temps de simulation | **entier 64 bits** (nombre de pas), jamais un flottant |
+| Temps de simulation | **entier 64 bits** de microsecondes, jamais un flottant |
 | État rapide : voltages, ouvertures, calcium, conductances, vésicules | `float` |
 | Processus lents (homéostasie, moyennes longues) | `float`, mais **mis à jour sur une horloge lente** (par exemple toutes les 100 ms), ce qui rend les incréments représentables ; sinon `double` |
 | Bilans de conservation (énergie, nutriment N), sommes globales | `double` |
 
 - Le type de l'état neuronal est un **alias unique** (`alife::neuro::real`). Basculer tout en `double` ne coûte qu'une recompilation.
-- Les tests de fidélité tournent dans les deux précisions ; l'écart doit rester sous une tolérance. Le benchmark du palier 4 confirme ou infirme ce choix.
+- Les tests de fidélité tournent dans les deux précisions ; l'écart doit rester sous une tolérance. L'exploration E1 confirme ou infirme ce choix. Sur un réseau, la comparaison porte sur des statistiques (taux de décharge, variabilité, corrélations) et non sur les instants de décharge, qui divergent de toute façon en quelques centaines de millisecondes.
 
 ## Conséquences
 - (+) Meilleure performance sans risque numérique identifié.

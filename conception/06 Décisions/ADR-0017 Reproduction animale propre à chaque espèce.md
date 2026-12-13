@@ -17,3 +17,6 @@ Sexuée, asexuée, ou les deux ? Alexandre : selon l'espèce.
 ## Conséquences
 - (+) On peut comparer les deux modes dans un même monde, et observer la formation d'espèces.
 - (−) Le génome animal gagne quelques gènes ; les scénarios précisent le mode des fondateurs.
+
+> [!note] Complément du 2026-12-11
+> Le même principe s'applique désormais à la flore, avec la pollinisation ; nombre d'espèces fondatrices et détection des espèces : [[ADR-0032 Espèces fondatrices et pollinisation]].

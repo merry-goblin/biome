@@ -1,0 +1,95 @@
+---
+tags: [tranche]
+tranche: T0.0
+palier: 0
+brique:
+nature: fondations
+statut: spécification
+branche: tranche/T0.0-nom
+pr:
+porte1:
+porte2_commit:
+porte3:
+---
+# T0.0 — Titre
+
+Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de développement]].
+
+**Nature** : outillage, fondations ou modèle. Outillage et fondations : une seule porte avant l'implémentation (sections 1 et 2 ensemble), puis fusion de la PR. Modèle : trois portes.
+
+## Synthèse pour Alexandre
+*Une page en français, sans C++ : ce que fait la tranche, ce qui change pour le projet, ce qui est hors périmètre.*
+
+**Questions fermées**
+1.
+2.
+3.
+
+## 1. Spécification (architecte)
+**Périmètre**
+-
+
+**Hors périmètre**
+-
+
+**Interface publique**
+```cpp
+```
+
+**Critères d'acceptation**
+| # | Critère | Type de test (N1 à N6) |
+|---|---|---|
+| C1 | | |
+
+**Invariants (tests de propriétés)**
+-
+
+**Références**
+-
+
+**Questions ouvertes**
+-
+
+> Porte 1 : *date, décision*
+
+## 2. Plan de tests (rédacteur de tests)
+**Ce que vérifient les tests, en français**
+| Critère | Ce que vérifie le test | Nom du test |
+|---|---|---|
+| C1 | | |
+
+**Non testé volontairement, et pourquoi**
+-
+
+> Porte 2 : *date, décision, commit des tests validés (à recopier dans `porte2_commit`)*
+
+## 3. Implémentation (implémenteur)
+**Choix**
+-
+
+**Écarts par rapport à la spécification**
+-
+
+**Points d'attention pour la revue**
+-
+
+## 4. Revue (relecteur)
+**Verdict** :
+
+| Niveau | Fichier:ligne | Remarque |
+|---|---|---|
+
+## 5. Validation de la simulation (validateur)
+*Sans objet si la tranche ne change pas de comportement simulé.*
+
+## 6. Clôture (greffier)
+**Livré**
+-
+
+**Dette identifiée**
+-
+
+**Résumé pour la PR (cinq lignes)**
+-
+
+> Porte 3 : *date de fusion de la PR, lien de la PR*

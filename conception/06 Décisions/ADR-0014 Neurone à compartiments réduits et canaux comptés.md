@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: acceptée
+statut: acceptée sous réserve de mesure
 date: 2026-12-09
 ---
 # ADR-0014 Neurone à compartiments réduits et canaux comptés
@@ -15,7 +15,10 @@ Alexandre veut connaître, pour les dendrites d'un neurone, **les canaux et réc
 | **B. Compartiments réduits** (soma + 1 à 3 compartiments dendritiques), canaux comptés par type | ~6 à 10 variables par compartiment | 0,25 à 0,5 ms | ~5 à 10 | intégration **non linéaire par branche**, plateaux NMDA, pics calciques dendritiques, calcium local donc plasticité propre à chaque branche, potentiel d'action rétropropagé atténué |
 | **C. Morphologie détaillée** (Hodgkin-Huxley, dizaines de compartiments) | des centaines de variables | 0,025 ms | > 500 | tout, mais hors budget |
 
-Coût global estimé de B par rapport à A : **×3 à ×5**, et non ×5 à ×10, parce que le coût des synapses (dominant en A) reste inchangé grâce au traitement événementiel. À mesurer au palier 4.
+Coût global estimé de B par rapport à A : **×3 à ×5**, et non ×5 à ×10, parce que le coût des synapses (dominant en A) reste inchangé grâce au traitement événementiel. À mesurer par l'exploration E1.
+
+> [!warning] Révision du 2026-12-11
+> **Confirmation** : l'exploration E1 mesure le coût réel ; la décision est confirmée si les budgets des profils sont tenus. **Déploiement** : ces neurones forment le niveau B3 de l'échelle de cerveaux, au palier 9 ([[ADR-0027 Échelle de cerveaux et amorçage]]). **Bruit de canal** : à appliquer sur la conductance, pas sur la fraction ouverte, et désactivé par défaut ([[Audit 2026-12-10]], A5).
 
 ## Décision : option B, avec populations de canaux
 **Morphologie.** Un soma et 0 à 3 compartiments dendritiques (nombre fixé par le génome, par type de neurone), reliés par une conductance axiale. Avec 0 dendrite, on retrouve le neurone ponctuel : c'est le réglage du profil `mini`.

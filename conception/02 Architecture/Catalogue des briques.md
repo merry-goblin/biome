@@ -1,6 +1,6 @@
 ---
 tags: [architecture, briques]
-statut: proposé
+statut: validé (révisé le 2026-12-11)
 ---
 # Catalogue des briques
 
@@ -22,7 +22,8 @@ Chaque brique a sa note dans `Briques/`. Une brique doit pouvoir **tenir dans le
 | [[environment]] | 2 | Forçages climatiques : constants, cycliques, scriptés | core, fields | Partiellement |
 | [[flora]] | 2 | Plantes : croissance, ombre, plasticité, semences | core, spatial, fields, genetics, metabolism | Non |
 | [[fauna]] | 2 | Animaux : corps, sens, motricité, digestion, cerveau | core, spatial, fields, genetics, metabolism, neuro, neurodev, bodydev, biomech | Non |
-| [[world]] | 3 | Composition du monde, interactions, boucle de simulation | toutes les couches 0 à 2 | Non |
+| [[interactions]] | 3 | Interactions entre organismes : ombrage, broutage, prédation, résolution des conflits | core, spatial, fields, flora, fauna | Non |
+| [[world]] | 3 | Composition du monde, boucle de simulation, cycle de la matière morte | toutes les couches 0 à 2, interactions | Non |
 | [[command]] | 3 | API de commandes, scénarios, journal, rejeu | core, world | Non |
 | [[persist]] | 3 | Sauvegarde, chargement, bifurcation | core, world | Non |
 | [[Applications]] | 4 | Visualiseur, exécution sans interface, bac à sable neuro | world, command, persist, metrics (neurolab : neuro seul) | — |

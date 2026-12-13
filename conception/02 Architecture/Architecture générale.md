@@ -1,11 +1,11 @@
 ---
 tags: [architecture]
-statut: proposé
+statut: validé (révisé le 2026-12-11)
 ---
 # Architecture générale
 
 ## Principes
-1. **Couches et graphe acyclique.** Une brique ne dépend que de briques de couches inférieures. Aucun cycle n'est permis, et la CI le vérifie. Voir [[ADR-0006 Briques indépendantes]].
+1. **Couches et graphe acyclique.** Une brique ne dépend que de briques de couches inférieures ou de la même couche déclarées avant elle. Aucun cycle n'est permis, et CMake le vérifie à la configuration. Voir [[ADR-0006 Briques indépendantes]].
 2. **Un noyau sans graphisme.** Toute la simulation est une bibliothèque sans dépendance graphique. Les applications ne font que la consommer.
 3. **Des données simples entre briques.** Les briques échangent des structures de données, sans singleton ni état global mutable. Les rappels (callbacks) entre briques sont évités.
 4. **Les modèles génériques ignorent l'écosystème.** `neuro` ne sait pas ce qu'est un herbivore, et `genetics` ne sait pas ce qu'est une plante. Ces briques sont réutilisables dans d'autres projets.
@@ -25,7 +25,7 @@ graph BT
     environment; flora; fauna
   end
   subgraph C3[Couche 3 - Monde]
-    world; command; persist
+    interactions; world; command; persist
   end
   subgraph C4[Couche 4 - Applications]
     viewer[app-viewer]; headless[app-headless]; neurolab[app-neurolab]

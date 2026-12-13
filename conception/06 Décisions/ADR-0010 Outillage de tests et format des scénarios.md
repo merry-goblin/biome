@@ -10,7 +10,8 @@ Alexandre n'a pas de préférence entre Catch2 et GoogleTest. Il connaît YAML e
 
 ## Décision
 - **Catch2 v3** pour les tests N1 à N3, **RapidCheck** pour les propriétés (N2), micro-benchmarks Catch2, et Google Benchmark seulement si nécessaire.
-- **TOML** pour les scénarios, les jeux de paramètres et les génomes fondateurs, lu avec **toml++** (bibliothèque C++ en en-têtes seuls).
+- **TOML** pour les scénarios et les jeux de paramètres, lu avec **toml++** (bibliothèque C++ en en-têtes seuls). Les génomes structurés (règles de développement du cerveau, graphes de morphologie) auront un format adapté aux structures imbriquées (JSON ou binaire versionné), à choisir au palier 6 ([[Audit 2026-12-10]], A25).
+- **Graine fixe** pour RapidCheck, posée pour tous les tests (T0.3).
 
 ## Pourquoi Catch2 plutôt que GoogleTest
 - Les sections et la syntaxe BDD se lisent comme une spécification, ce qui sert directement le rédacteur de tests.

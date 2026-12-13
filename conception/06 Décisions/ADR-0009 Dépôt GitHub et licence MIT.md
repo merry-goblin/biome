@@ -12,8 +12,8 @@ Il faut un hébergement, une CI et une licence.
 - Dépôt sur **GitHub**, CI avec **GitHub Actions** (Linux/Clang avec sanitizers, Windows/MSVC).
 - Projet **open source sous licence MIT**.
 - Dépôt : `merry-goblin/biome` ; copie locale dans `artificial-life/biome`. La conception (ce vault) est dans `biome/conception/`.
-- Commits locaux faits au nom d'Alexandre (keller.alexandre0@gmail.com), avec une mention de co-auteur Claude.
-- Répartition : **Alexandre fait les `push`**. Claude gère le dépôt local : création de branches, `switch`, `add`, `commit`, `merge`.
+- Commits faits au nom d'Alexandre avec son adresse `noreply` de GitHub (merry-goblin@users.noreply.github.com), et une mention de co-auteur Claude.
+- Répartition : **Alexandre fait les `push`** et fusionne les PR dans GitHub. Claude crée les branches et committe en local ([[ADR-0026 Méthode révisée après audit]]).
 
 ## Conséquences
 - (+) CI gratuite pour un dépôt public, visibilité, contributions possibles.
