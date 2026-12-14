@@ -5,6 +5,14 @@ Ligne de commande ::
 
     python tools/hooks/garde_chemins.py --role {implementeur,redacteur-tests} [--racine DOSSIER]
 
+Racine du dépôt : un chemin est dans le dépôt s'il l'est sous **l'une** des
+formes de la racine (``racines_du_depot``) : le dossier deux niveaux au-dessus
+du script, tel quel (``absolute``) et résolu (``resolve``) ; la variable
+d'environnement ``CLAUDE_PROJECT_DIR`` si elle est définie, telle quelle et
+résolue ; ``--racine`` si elle est donnée, telle quelle et résolue. Un dépôt
+ouvert par un lien symbolique, une jonction, un lecteur ``subst`` ou un
+chemin réseau est ainsi reconnu sous son alias comme sous son chemin réel.
+
 Entrée standard : un objet JSON, encodé en UTF-8, qui décrit l'appel d'outil,
 au moins ``{"tool_name": <chaîne>, "tool_input": <objet>}``, et ``"cwd":
 <chaîne>`` (dossier courant de l'agent, traité comme facultatif). Format
@@ -27,7 +35,8 @@ d'encodage de Python.
 Le cas où ce script ne démarre pas (Python introuvable) est couvert par
 ``onFailure: block`` dans l'en-tête de l'agent (Claude Code 2.1.295 ou plus).
 
-Le traitement est purement textuel (aucun accès au disque, aucun appel à git)
+Le traitement est purement textuel (aucun accès au disque, aucun appel à git,
+hormis la résolution des formes de la racine par ``racines_du_depot``)
 et identique sur toutes les plateformes : un chemin Windows est compris sous
 Linux et inversement, sans tenir compte de la casse.
 
@@ -38,6 +47,7 @@ interface E et section J. Bibliothèque standard seulement ; Python 3.10 ou plus
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 from collections.abc import Mapping, Sequence
@@ -52,6 +62,7 @@ from typing import Any
 # passer l'appel.
 # Pas de __pycache__ dans le dépôt à chaque appel d'outil (ni course entre hooks simultanés).
 sys.dont_write_bytecode = True
+# Forme résolue : sert seulement à importer check_porte2, pas à reconnaître le dépôt.
 _DOSSIER_OUTILS = Path(__file__).resolve().parent.parent
 if str(_DOSSIER_OUTILS) not in sys.path:
     sys.path.insert(0, str(_DOSSIER_OUTILS))
@@ -220,7 +231,7 @@ def _est_gele(chemin: str) -> bool:
     return check_porte2.est_protege(chemin, ignorer_casse=True)
 
 
-def _decider(role: str, entree: Any, racine: str) -> Decision:
+def _decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
     """Corps de ``decider`` ; peut lever (``decider`` rattrape)."""
     if role not in ROLES:
         return _refus(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})")
@@ -258,12 +269,12 @@ def _decider(role: str, entree: Any, racine: str) -> Decision:
         if chemin is not None and not isinstance(chemin, str):
             return _refus(role, outil, None, "entrée illisible : path non textuel")
         if chemin:
-            cite, relatif = chemin, chemin_dans_depot(chemin, racine, cwd)
+            cite, relatifs = chemin, _relatifs(chemin, racine, cwd)
         elif cwd is not None:
-            cite, relatif = cwd, chemin_dans_depot(cwd, racine)
+            cite, relatifs = cwd, _relatifs(cwd, racine)
         else:
-            cite, relatif = racine, ""
-        if relatif is not None and (est_source(relatif) or est_ancetre_de_sources(relatif)):
+            cite, relatifs = _liste_racines(racine)[0], [""]
+        if any(est_source(r) or est_ancetre_de_sources(r) for r in relatifs):
             return _refus(role, outil, cite,
                           f"recherche qui atteint des {prive} ; viser un dossier précis (include/, tests/)")
         return _AUTORISE
@@ -274,25 +285,24 @@ def _decider(role: str, entree: Any, racine: str) -> Decision:
     return _AUTORISE
 
 
-def _examiner_chemin(role: str, outil: str, entree_outil: dict, champ: str, racine: str,
+def _examiner_chemin(role: str, outil: str, entree_outil: dict, champ: str, racine: str | Sequence[str],
                      cwd: str | None, interdit, raison: str) -> Decision:
     chemin = entree_outil.get(champ)
     if not isinstance(chemin, str):
         return _refus(role, outil, None, f"entrée illisible : {champ} absent ou non textuel")
-    relatif = chemin_dans_depot(chemin, racine, cwd)
-    if relatif is not None and interdit(relatif):
+    if any(interdit(relatif) for relatif in _relatifs(chemin, racine, cwd)):
         return _refus(role, outil, chemin, raison)
     return _AUTORISE
 
 
-def _examiner_commande(role: str, outil: str, entree_outil: dict, racine: str, cwd: str | None,
+def _examiner_commande(role: str, outil: str, entree_outil: dict, racine: str | Sequence[str],
+                       cwd: str | None,
                        interdit, raison: str) -> Decision:
     commande = entree_outil.get("command")
     if not isinstance(commande, str):
         return _refus(role, outil, None, "entrée illisible : command absent ou non textuel")
     for jeton in jetons_de_chemin(commande):
-        relatif = chemin_dans_depot(jeton, racine, cwd)
-        if relatif is not None and interdit(relatif):
+        if any(interdit(relatif) for relatif in _relatifs(jeton, racine, cwd)):
             return _refus(role, outil, jeton, raison)
     return _AUTORISE
 
@@ -350,7 +360,7 @@ def _main(argv: Sequence[str] | None, entree: bytes | None) -> int:
         _ecrire_refus(_refus(role, None, None, "entrée illisible : pas du JSON").message)
         return CODE_REFUSE
 
-    decision = decider(role, valeur, racine if racine else racine_par_defaut())
+    decision = decider(role, valeur, racines_du_depot(racine))
     if decision.autorise:
         return CODE_AUTORISE
     _ecrire_refus(decision.message)
@@ -362,8 +372,68 @@ def racine_par_defaut() -> str:
     return str(Path(__file__).resolve().parent.parent.parent)
 
 
-def chemin_dans_depot(chemin: str, racine: str, cwd: str | None = None) -> str | None:
+def _formes(chemin: Path) -> list[str]:
+    """Forme telle quelle (rendue absolue) et forme résolue d'un chemin de la plateforme.
+
+    Un chemin qui n'est pas absolu pour la plateforme (``C:\\…`` sous Linux) est
+    gardé tel quel, sans résolution. Une erreur de résolution remonte : ``main``
+    refuse alors l'appel.
+    """
+    if not chemin.is_absolute():
+        return [str(chemin)]
+    return [str(chemin), str(chemin.resolve())]
+
+
+def racines_du_depot(racine: str | None = None, environ: Mapping[str, str] | None = None) -> list[str]:
+    """Toutes les formes sous lesquelles la racine du dépôt est reconnue, sans doublon.
+
+    - le dossier deux niveaux au-dessus du script, tel quel (``Path.absolute``,
+      liens conservés) et résolu (``Path.resolve``) ;
+    - ``CLAUDE_PROJECT_DIR`` (lu dans ``environ``, défaut ``os.environ``) si
+      elle est définie et non vide, telle quelle et résolue ;
+    - ``racine`` (option ``--racine``) si elle est donnée, telle quelle et résolue.
+
+    Un chemin est dans le dépôt s'il commence par l'une de ces formes ; un
+    appel est refusé si l'un des chemins relatifs ainsi obtenus est interdit.
+    """
+    environ = os.environ if environ is None else environ
+    script = Path(__file__)
+    candidats = _formes(script.absolute().parent.parent.parent)
+    candidats += _formes(script.resolve().parent.parent.parent)
+    projet = environ.get("CLAUDE_PROJECT_DIR")
+    if projet:
+        candidats += _formes(Path(projet))
+    if racine:
+        candidats = _formes(Path(racine)) + candidats
+    racines: list[str] = []
+    for candidat in candidats:
+        if candidat not in racines:
+            racines.append(candidat)
+    return racines
+
+
+def _liste_racines(racine: str | Sequence[str]) -> list[str]:
+    racines = [racine] if isinstance(racine, str) else [r for r in racine if isinstance(r, str)]
+    if not racines:
+        raise ValueError("aucune racine")
+    return racines
+
+
+def _relatifs(chemin: str, racine: str | Sequence[str], cwd: str | None = None) -> list[str]:
+    """Chemins relatifs obtenus en ramenant ``chemin`` à chacune des racines (sans doublon)."""
+    resultats: list[str] = []
+    for une_racine in _liste_racines(racine):
+        relatif = _chemin_dans_une_racine(chemin, une_racine, cwd)
+        if relatif is not None and relatif not in resultats:
+            resultats.append(relatif)
+    return resultats
+
+
+def chemin_dans_depot(chemin: str, racine: str | Sequence[str], cwd: str | None = None) -> str | None:
     """Ramène un chemin à un chemin relatif à la racine du dépôt, normalisé.
+
+    ``racine`` est une racine ou une suite de formes de la racine
+    (``racines_du_depot``) : le premier résultat non ``None`` est renvoyé.
 
     - Chemin absolu (``/…``, ``X:\\…``, ``X:/…`` ou ``\\\\serveur\\…``) : s'il
       commence par la racine (comparaison insensible à la casse, ``\\`` et
@@ -375,6 +445,12 @@ def chemin_dans_depot(chemin: str, racine: str, cwd: str | None = None) -> str |
       sort de la racine (commence par ``..``), renvoie ``None``. La racine
       elle-même donne ``""``.
     """
+    relatifs = _relatifs(chemin, racine, cwd)
+    return relatifs[0] if relatifs else None
+
+
+def _chemin_dans_une_racine(chemin: str, racine: str, cwd: str | None = None) -> str | None:
+    """``chemin_dans_depot`` pour une seule forme de la racine."""
     if check_porte2 is None:
         raise RuntimeError("check_porte2 indisponible")
     racine_abs = _absolu(racine)
@@ -456,11 +532,13 @@ def est_ancetre_de_sources(chemin: str) -> bool:
     return len(segments) <= 2 and segments[0].lower() in ("libs", "apps")
 
 
-def decider(role: str, entree: Any, racine: str) -> Decision:
+def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
     """Décide si l'appel d'outil décrit par ``entree`` est autorisé pour ``role``.
 
     Règles (``p`` désigne le chemin ramené par ``chemin_dans_depot`` ; un
-    chemin hors du dépôt est toujours autorisé) :
+    chemin hors du dépôt est toujours autorisé ; si ``racine`` est une suite
+    de formes de la racine, le chemin est ramené à chacune et l'appel est
+    refusé si l'un des résultats est interdit) :
 
     implementeur
       - outils de ``OUTILS_ECRITURE`` (Write, Edit, NotebookEdit ; MultiEdit
@@ -497,8 +575,9 @@ def decider(role: str, entree: Any, racine: str) -> Decision:
 def main(argv: Sequence[str] | None = None, entree: bytes | None = None) -> int:
     """Point d'entrée : lit l'entrée, décide, renvoie 0 ou 2. Ne lève jamais.
 
-    Options : ``--role`` (obligatoire), ``--racine`` (défaut :
-    ``racine_par_defaut()``) ; aucune option d'aide (``-h`` et ``--help``
+    Options : ``--role`` (obligatoire), ``--racine`` (facultative) ; la
+    décision porte sur toutes les formes de ``racines_du_depot(--racine)``,
+    dont celles de ``racine_par_defaut()`` et de ``CLAUDE_PROJECT_DIR`` ; aucune option d'aide (``-h`` et ``--help``
     sont des options inconnues). ``entree`` : octets qui remplacent l'entrée
     standard (tests) ; sinon ``sys.stdin.buffer`` est lu en entier.
 
