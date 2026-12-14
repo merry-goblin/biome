@@ -3,4 +3,6 @@
 
 #include "alife/calcul/calcul.hpp"
 
-TEST_CASE("moitie de quatre", "[calcul]") { CHECK(alife::calcul::moitie(4.0) == 2.0); }
+TEST_CASE("moitie de quatre", "[calcul]") {
+  CHECK(alife::calcul::moitie(4.0) == 2.0);
+}

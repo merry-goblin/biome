@@ -5,6 +5,8 @@
 
 namespace alife::bas {
 
-int valeur() { return detail::base() + 1; }
+int valeur() {
+  return detail::base() + 1;
+}
 
 }  // namespace alife::bas

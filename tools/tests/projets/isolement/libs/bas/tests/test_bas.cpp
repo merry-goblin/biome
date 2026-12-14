@@ -6,4 +6,6 @@
 #endif
 #include "alife/bas/valeur.hpp"
 
-TEST_CASE("bas donne sa valeur", "[bas]") { CHECK(alife::bas::valeur() == 42); }
+TEST_CASE("bas donne sa valeur", "[bas]") {
+  CHECK(alife::bas::valeur() == 42);
+}

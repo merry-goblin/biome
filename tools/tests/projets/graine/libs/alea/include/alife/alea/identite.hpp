@@ -3,6 +3,8 @@
 
 namespace alife::alea {
 
-inline int identite(int x) { return x; }
+inline int identite(int x) {
+  return x;
+}
 
 }  // namespace alife::alea

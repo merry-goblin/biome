@@ -34,7 +34,5 @@ TEST_CASE("valeurs generees", "[alea]") {
 }
 
 TEST_CASE("propriete en echec", "[alea]") {
-  rc::prop("echoue toujours", [](const int x) {
-    RC_ASSERT(alife::alea::identite(x) != x);
-  });
+  rc::prop("echoue toujours", [](const int x) { RC_ASSERT(alife::alea::identite(x) != x); });
 }

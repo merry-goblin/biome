@@ -4,6 +4,8 @@
 
 namespace alife::bas::detail {
 
-inline int base() { return 41; }
+inline int base() {
+  return 41;
+}
 
 }  // namespace alife::bas::detail
