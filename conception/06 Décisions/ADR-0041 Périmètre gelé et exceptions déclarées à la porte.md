@@ -1,14 +1,15 @@
 ---
 tags: [adr]
-statut: proposée
-date: 2026-12-13
+statut: acceptée
+date: 2026-12-14
 ---
 # ADR-0041 Périmètre gelé et exceptions déclarées à la porte
 
 Complète [[ADR-0026 Méthode révisée après audit]] (§ 2 et 3) et la règle 2 de `CLAUDE.md`. Issue de la spécification de [[T0.3 - Garde-fous]], qui rend ces règles vérifiables par la machine ([[Audit 2026-12-10]], A9 et A28).
 
-> [!note] Soumis à la porte de T0.3
-> Cet ADR correspond aux options recommandées aux questions Q1 à Q4 de la fiche de T0.3. Si Alexandre en retient d'autres, il est corrigé avant d'être accepté.
+> [!note] Acceptée à la porte de T0.3 (2026-12-14)
+> Alexandre a validé les options recommandées aux questions Q1 à Q4 de la fiche de T0.3 (réponses du 2026-12-13, confirmées à la porte). Proposée le 2026-12-13.
+> Suivi : commit de la porte `3dd8a72494aa049c9220b8376213fe338e5e984c` (projets de test reformatés, revalidé le 2026-12-14) ; contrôle implémenté dans `tools/check_porte2.py`.
 
 ## Contexte
 La règle 2 interdit de modifier un test, un critère de scénario, un fichier CMake ou `vcpkg.json` après le commit de la porte. T0.3 la fait vérifier par la CI (`tools/check_porte2.py`) et par des blocages d'agents. En la spécifiant, trois difficultés apparaissent :
@@ -31,7 +32,7 @@ Options envisagées pour la première difficulté : dispenser T0.3 du contrôle 
 - (+) Un test remplacé par un autre est détecté, ce que le simple nombre de tests ne permettait pas.
 - (−) Un job de CI de plus sur chaque PR de tranche, de l'ordre de deux compilations.
 - (−) Toute modification imprévue d'un fichier gelé après la porte demande une nouvelle porte.
-- À la clôture de T0.3 : mise à jour de la règle 2 de `CLAUDE.md`, de [[Méthode de développement]], d'[[Agents et orchestration]] et du gabarit de fiche de tranche (champ `porte2_exceptions`).
+- Fait à la clôture de T0.3 (2026-12-14) : mise à jour de la règle 2 de `CLAUDE.md`, de [[Méthode de développement]], d'[[Agents et orchestration]] et du gabarit de fiche de tranche (champ `porte2_exceptions`).
 
 ## Liens
 [[ADR-0008 Tests écrits avant le code par un agent distinct]] · [[ADR-0026 Méthode révisée après audit]] · [[T0.3 - Garde-fous]] · [[Audit 2026-12-10]]

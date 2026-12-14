@@ -67,7 +67,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 ## T0.2 Agents et procédure de tranche
 > [!info] Livrée le 2026-12-09, révisée le 2026-12-11 après l'audit (PR, cérémonie selon la nature, voie d'exploration)
-> Fiche : [[T0.2 - Agents et procédure]]. Les blocages réels des agents arrivent avec T0.3. Les critères ci-dessous se cocheront avec la clôture de T0.3.
+> Fiche : [[T0.2 - Agents et procédure]]. Les blocages réels des agents arrivent avec T0.3 (livrés, à éprouver par l'essai à blanc d'Alexandre). Les critères ci-dessous se cochent avec la clôture de T0.3.
 
 **But.** Rendre la [[Méthode de développement]] exécutable. Voir [[Agents et orchestration]].
 
@@ -79,12 +79,15 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 - Gabarits de fiche de tranche et de fiche d'expérience.
 
 **Critères d'acceptation (sur pièce)**
-- [ ] T0.3 est produite en suivant la procédure de bout en bout, en phase A (Alexandre déclenche chaque agent).
-- [ ] Les ajustements de prompts issus de cette première tranche sont intégrés.
+- [x] T0.3 est produite en suivant la procédure de bout en bout, en phase A (Alexandre déclenche chaque agent). Fait le 2026-12-14 ; la fusion de la PR de T0.3 reste à venir.
+- [ ] Les ajustements de prompts issus de cette première tranche sont intégrés. Prévus dans une PR séparée, après la fusion de T0.3 (décision de la porte).
 
 ---
 
 ## T0.3 Garde-fous
+> [!info] Livrée le 2026-12-14, en attente de la fusion de la PR
+> Fiche : [[T0.3 - Garde-fous]]. Elle sera « terminée » à la fusion de la PR (porte 3). Écarts avec le contenu ci-dessous, validés à la porte : comparaison des noms de tests (et non du nombre), périmètre gelé élargi ([[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]), formatage vérifié sur tous les fichiers C++, contrôle des inclusions, troisième script `tools/verifier_style.py`, ordre de déclaration des briques non vérifié.
+
 **But.** Rendre les règles de la méthode **vérifiables par la machine**, pas seulement par la revue.
 
 **Contenu**
@@ -98,11 +101,11 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 - **Formatage et analyse statique** en CI : `clang-format --dry-run --Werror` et `clang-tidy` sur les fichiers modifiés.
 
 **Critères d'acceptation**
-- [ ] Un projet de test où une brique de couche 0 dépend d'une brique de couche 1 échoue à la configuration, avec un message clair.
-- [ ] Dans un dépôt git de test, `check_porte2.py` détecte la modification d'un test, d'un fichier CMake ou la disparition d'un test après le commit de la porte, et laisse passer une modification de `src/`.
-- [ ] Le script de blocage refuse à l'implémenteur une écriture sous `tests/` et l'autorise sous `src/` (tests du script).
-- [ ] Un test de propriétés lancé deux fois tire les mêmes cas.
-- [ ] Un fichier mal formaté fait échouer la CI.
+- [x] Un projet de test où une brique de couche 0 dépend d'une brique de couche 1 échoue à la configuration, avec un message clair (C1).
+- [x] Dans un dépôt git de test, `check_porte2.py` détecte la modification d'un test, d'un fichier CMake ou la disparition d'un test après le commit de la porte, et laisse passer une modification de `src/` (C10, C11, C13).
+- [x] Le script de blocage refuse à l'implémenteur une écriture sous `tests/` et l'autorise sous `src/` (tests du script, C15).
+- [x] Un test de propriétés lancé deux fois tire les mêmes cas (C7).
+- [x] Un fichier mal formaté fait échouer la CI (C19 pour le script, C21 pour la présence du contrôle dans le workflow). L'épreuve réelle sera la PR de T0.3.
 
 ---
 
