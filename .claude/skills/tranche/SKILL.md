@@ -48,11 +48,13 @@ Une question incertaine (comportement mal connu, seuil inconnu, coût non mesur�
 - Vérifier toi-même : les nouveaux tests compilent et **échouent** ; les anciens restent verts ; chaque critère a au moins un test.
 - Commit : `test(<brique>): tests <id>`.
 
-**PORTE 2** (pour l'outillage et les fondations, c'est l'unique porte, qui couvre aussi la spécification) : présenter la synthèse, le tableau des tests, ce qui n'est pas testé et pourquoi, et un extrait de sortie montrant l'échec. Après validation explicite : inscrire le hash de ce commit dans la fiche (`porte2_commit`) et committer la fiche.
+**PORTE 2** (pour l'outillage et les fondations, c'est l'unique porte, qui couvre aussi la spécification) : présenter la synthèse, le tableau des tests, ce qui n'est pas testé et pourquoi, et un extrait de sortie montrant l'échec. Présenter aussi, s'il y en a, les **exceptions** du champ `porte2_exceptions` (fichiers gelés que l'implémentation pourra modifier, un par ligne ; jamais un test) : validées avec la porte, elles ne pourront plus s'allonger. Après validation explicite : inscrire le hash de ce commit dans la fiche (`porte2_commit`) et committer la fiche.
+
+**Après la porte, ne jamais fusionner `main` dans la branche de la tranche** : le contrôle compare l'état de la porte à celui de la branche, et tout ce qui viendrait de `main` compterait comme un changement. Si la branche doit absolument repartir de `main` à jour, c'est une nouvelle porte (nouveau `porte2_commit`, avec l'accord d'Alexandre).
 
 ### 3. Implémentation → agent `implementeur`
 - Livrables : code, section 3 de la fiche.
-- Vérifier : tests verts en `debug`, `asan`, `tsan` ; aucun test, critère de scénario, fichier CMake ni `vcpkg.json` modifié depuis `porte2_commit` ; nombre de tests inchangé ou accru ; formatage.
+- Vérifier : tests verts en `debug`, `asan`, `tsan` ; `python tools/check_porte2.py fichiers` donne `OK` (aucun fichier du périmètre gelé modifié depuis `porte2_commit` hors exceptions déclarées à la porte) ; nombre de tests inchangé ou accru, aucun test de la porte disparu (le job `integrite` le vérifie sur la PR) ; formatage (`python tools/verifier_style.py format`).
 - Si l'implémenteur conteste un test : arrêter, présenter le désaccord à Alexandre ; une correction de test repasse par le rédacteur et une nouvelle validation (nouveau `porte2_commit`).
 - Commits : `feat(<brique>): …`, `fix(<brique>): …`.
 
@@ -70,7 +72,7 @@ Une question incertaine (comportement mal connu, seuil inconnu, coût non mesur�
 
 ### 7. PR et PORTE 3
 1. Demander à Alexandre de **pousser la branche** et d'**ouvrir la PR** vers `main`, avec le résumé de cinq lignes comme description.
-2. La CI tourne sur la PR (Linux et Windows, contrôle d'intégrité des tests). Si elle échoue, corriger sur la branche avec l'agent concerné ; Alexandre pousse à nouveau.
+2. La CI tourne sur la PR. **Contrôles obligatoires** pour fusionner dans `main` (réglés par Alexandre sur GitHub) : `linux (asan)`, `linux (tsan)`, `linux (release)`, `windows`, `style`, `integrite` (fichiers gelés et tests disparus depuis la porte). Si l'un échoue, corriger sur la branche avec l'agent concerné ; Alexandre pousse à nouveau.
 3. **Alexandre fusionne la PR** : c'est la porte 3. Noter la date et le lien dans la fiche lors de la tranche suivante.
 4. Mettre à jour la copie locale de `main` après la fusion.
 

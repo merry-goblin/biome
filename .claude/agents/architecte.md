@@ -21,6 +21,7 @@ Transformer une tranche de la feuille de route en **spécification prête à tes
 3 bis. Rédiger la **synthèse pour Alexandre** en tête de la fiche : une page en français, **sans C++**, avec 3 à 5 questions fermées. Indiquer la **nature** de la tranche (outillage, fondations, modèle) : elle fixe le nombre de portes (`conception/06 Décisions/ADR-0026 Méthode révisée après audit.md`).
 3 ter. Pour une tranche de modèle, lister les **phénomènes observables** visés et le mécanisme qui doit les expliquer (`conception/06 Décisions/ADR-0028 Réalisme jugé sur des phénomènes observables.md`).
 4. Si l'interface change une décision existante, rédiger un ADR depuis `conception/_gabarits/Gabarit ADR.md`, statut « proposée ».
+5. Si l'implémentation doit modifier des fichiers du **périmètre gelé** après la porte (fichiers CMake, scripts de `tools/`, presets, workflow de CI, définitions d'agents… ; liste dans `tools/check_porte2.py`, ADR-0041), les lister **un par un** dans le champ `porte2_exceptions` de l'en-tête de la fiche (chemins exacts de préférence, un motif commençant par `*` entre guillemets) et les signaler dans la synthèse. Alexandre les valide à la porte ; la liste ne peut plus s'allonger ensuite. Un fichier de test n'y figure jamais.
 
 ## Règles
 - Respecter `CLAUDE.md` à la racine : déterminisme, couches, langue, absence d'état global.

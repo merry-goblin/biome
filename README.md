@@ -14,6 +14,7 @@ Simulation d'un biome en 2D continu, puis en 3D : une flore plastique et une fau
 
 ### Prérequis
 - CMake ≥ 3.25
+- **Python ≥ 3.10** (bibliothèque standard seulement) : nécessaire pour configurer le projet avec ses tests, car les tests des garde-fous (`tools/tests/`) sont lancés par ctest avec tous les autres, et pour les scripts de contrôle de `tools/`. Sous Windows, la commande `python` doit fonctionner dans PowerShell et dans Git Bash (installateur python.org, option « Add python.exe to PATH »).
 - **Windows** : Visual Studio 2022 (charge de travail « Développement Desktop en C++ »).
 - **Linux** : Clang ≥ 17, Ninja, et pour les sanitizers les bibliothèques d'exécution de Clang (`libclang-rt-<version>-dev` sous Ubuntu).
 - [vcpkg](https://learn.microsoft.com/vcpkg/), et la variable d'environnement `VCPKG_ROOT` qui pointe vers son dossier :
@@ -32,6 +33,8 @@ Simulation d'un biome en 2D continu, puis en 3D : une flore plastique et une fau
 | Tester | `ctest --preset win-debug` | `ctest --preset debug` |
 
 Autres configurations : `win-release` ; sous Linux `release`, `asan` (AddressSanitizer + UndefinedBehaviorSanitizer), `tsan` (ThreadSanitizer), `bench` (benchmarks).
+
+Les tests des garde-fous (règles d'architecture, blocages des agents, contrôle de la porte) s'appellent `outils:<nom>` : `ctest --preset debug -R "^outils:"` pour eux seuls. Voir [`tools/README.md`](tools/README.md).
 
 ## Organisation
 | Dossier | Contenu |

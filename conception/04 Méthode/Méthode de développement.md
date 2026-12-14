@@ -60,11 +60,18 @@ Pour l'outillage et les fondations, les portes 1 et 2 sont regroupées en une se
 ## Si un test est faux
 L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le rédacteur de tests et la porte 2, et le nouveau commit de la porte est inscrit dans la fiche.
 
+## Après la porte : le périmètre gelé
+[[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]], vérifié par `tools/check_porte2.py` (job `integrite` de la CI, relecteur) :
+- Depuis le commit de la porte, aucun fichier gelé ne change : tests et benchmarks, scénarios (sauf rapports), `tools/`, `cmake/`, fichiers CMake, presets, `vcpkg*.json`, réglages de formatage et d'analyse, `.github/`, `.claude/`. Le contrôle compare l'état de la porte à celui de la tête de branche : un fichier modifié puis restauré à l'identique passe.
+- Une tranche d'outillage dont le travail porte sur des fichiers gelés les déclare à la porte (`porte2_exceptions` dans la fiche) ; la liste ne s'allonge plus ensuite. Un test n'est jamais une exception.
+- Aucun test présent à la porte ne disparaît : la CI compile le commit de la porte et la tête, et compare les **noms** des tests.
+- On ne fusionne pas `main` dans la branche après la porte (sinon nouvelle porte, avec l'accord d'Alexandre).
+
 ## Definition of Done d'une tranche
 - [ ] Fiche de tranche complète et liée
 - [ ] Tests écrits avant le code, tous verts
-- [ ] Aucun test, critère de scénario ni fichier CMake modifié depuis le commit de la porte (vérifié en CI)
-- [ ] Sanitizers, avertissements et clang-tidy sans erreur
+- [ ] Aucun fichier gelé modifié depuis le commit de la porte, hors `porte2_exceptions` déclarées à la porte, et aucun test disparu (`check_porte2.py`, vérifié en CI par le job `integrite`)
+- [ ] Sanitizers, avertissements (conversion comprise), formatage, inclusions et clang-tidy sans erreur (CI)
 - [ ] Budgets de performance respectés
 - [ ] Déterminisme vérifié (hash d'état, 1 contre N threads)
 - [ ] Revue faite par un agent distinct de l'implémenteur
@@ -75,7 +82,7 @@ L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le 
 Les phénomènes attendus sont observés ([[ADR-0028 Réalisme jugé sur des phénomènes observables]]) et les critères d'acceptation passent dans une campagne d'acceptation, avec un rapport versionné.
 
 ## Gestion de configuration
-- Git sur **GitHub** ([[ADR-0009 Dépôt GitHub et licence MIT]]) ; `main` **protégée** : CI obligatoire, fusion par Alexandre seulement.
+- Git sur **GitHub** ([[ADR-0009 Dépôt GitHub et licence MIT]]) ; `main` **protégée** : contrôles obligatoires `linux (asan)`, `linux (tsan)`, `linux (release)`, `windows`, `style` et `integrite` (réglés à la main par Alexandre), fusion par Alexandre seulement.
 - Une branche et une PR par tranche. Claude crée la branche et committe ; **Alexandre pousse** la branche, ouvre la PR et la fusionne.
 - Commits conventionnels en français (`feat(flora): …`, `test(neuro): …`, `docs(conception): …`), au nom d'Alexandre avec son adresse `noreply` GitHub.
 - CI sur deux cibles : **Linux/Clang** (sanitizers complets) et **Windows/MSVC** (la plateforme d'Alexandre).

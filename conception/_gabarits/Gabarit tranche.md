@@ -9,6 +9,7 @@ branche: tranche/T0.0-nom
 pr:
 porte1:
 porte2_commit:
+porte2_exceptions: []
 porte3:
 ---
 # T0.0 — Titre
@@ -16,6 +17,9 @@ porte3:
 Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de développement]].
 
 **Nature** : outillage, fondations ou modèle. Outillage et fondations : une seule porte avant l'implémentation (sections 1 et 2 ensemble), puis fusion de la PR. Modèle : trois portes.
+
+> [!info] Champ `porte2_exceptions`
+> Liste YAML (en ligne ou en bloc) de fichiers du périmètre gelé que l'implémentation de cette tranche devra modifier (tranche d'outillage : CMake, scripts de `tools/`, CI, agents). Un chemin exact par élément ; un motif qui commence par `*` est mis entre guillemets. Rempli par l'architecte, validé par Alexandre à la porte, lu par `tools/check_porte2.py` **dans la fiche au commit de la porte** : une exception ajoutée ensuite est sans effet. Un fichier de test n'y figure jamais. Vide : aucune exception (cas général). Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]].
 
 ## Synthèse pour Alexandre
 *Une page en français, sans C++ : ce que fait la tranche, ce qui change pour le projet, ce qui est hors périmètre.*
@@ -61,7 +65,7 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 **Non testé volontairement, et pourquoi**
 -
 
-> Porte 2 : *date, décision, commit des tests validés (à recopier dans `porte2_commit`)*
+> Porte 2 : *date, décision, commit des tests validés (à recopier dans `porte2_commit`), exceptions validées (`porte2_exceptions`)*
 
 ## 3. Implémentation (implémenteur)
 **Choix**
@@ -84,6 +88,9 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 
 ## 6. Clôture (greffier)
 **Livré**
+-
+
+**Écarts par rapport à la spécification**
 -
 
 **Dette identifiée**
