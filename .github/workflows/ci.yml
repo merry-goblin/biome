@@ -1,4 +1,16 @@
 # SPDX-License-Identifier: MIT
+#
+# Intégration continue (tranche T0.3, interface G).
+# Jobs, qui servent de contrôles obligatoires pour main :
+#   linux (asan), linux (tsan), linux (release)  compilation et tous les tests ;
+#                                                analyse statique en release
+#   windows                                      compilation et tous les tests (MSVC)
+#   style                                        formatage et inclusions
+#   integrite                                    PR seulement : fichiers gelés et tests
+#                                                disparus depuis la porte (ADR-0041)
+# Règles : droits en lecture seule, actions épinglées par hash (version en
+# commentaire), délai maximal par job, outils Clang nommés avec leur version,
+# commit de vcpkg lu dans vcpkg.json (champ builtin-baseline) et nulle part ailleurs.
 name: CI
 
 on:
@@ -6,42 +18,55 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  # Doit rester égal au champ builtin-baseline de vcpkg.json.
-  VCPKG_COMMIT: cdf9806d2285c3a1894247ee2f53172f75f315e8
-
 jobs:
   linux:
-    name: Linux / Clang (${{ matrix.preset }})
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         preset: [asan, tsan, release]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Analyse statique (release) : historique de main nécessaire pour la base de fusion.
+          fetch-depth: ${{ matrix.preset == 'release' && '0' || '1' }}
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
 
       - name: Outils de compilation
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q ninja-build clang-18 libclang-rt-18-dev
+          sudo apt-get install -y -q ninja-build clang-18 libclang-rt-18-dev clang-format-18 clang-tidy-18
 
       # Les noyaux récents utilisent une entropie d'ASLR que les sanitizers
       # de Clang 18 ne savent pas gérer (« unexpected memory mapping »).
       - name: Entropie ASLR compatible avec les sanitizers
         run: sudo sysctl -w vm.mmap_rnd_bits=28
 
+      - name: Commit de vcpkg (vcpkg.json, builtin-baseline)
+        id: vcpkg
+        run: echo "commit=$(python -c 'import json; print(json.load(open("vcpkg.json"))["builtin-baseline"])')" >> "$GITHUB_OUTPUT"
+
       - name: Cache des paquets vcpkg
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-linux-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-linux-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json') }}
 
       - name: vcpkg
+        env:
+          VCPKG_COMMIT: ${{ steps.vcpkg.outputs.commit }}
         run: |
           git clone -q https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
           git -C "$RUNNER_TEMP/vcpkg" checkout -q "$VCPKG_COMMIT"
@@ -50,29 +75,53 @@ jobs:
           echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
           echo "VCPKG_BINARY_SOURCES=clear;files,$RUNNER_TEMP/vcpkg-cache,readwrite" >> "$GITHUB_ENV"
 
+      # clang-format-18 est désigné explicitement : le test outils:style_format est
+      # alors enregistré, et il échoue si l'outil manque.
       - name: Configuration
-        run: cmake --preset ${{ matrix.preset }}
+        run: >-
+          cmake --preset ${{ matrix.preset }}
+          -DCMAKE_CXX_COMPILER=clang++-18
+          -DBIOME_CLANG_FORMAT=clang-format-18
 
       - name: Compilation
         run: cmake --build --preset ${{ matrix.preset }}
 
-      - name: Tests
+      - name: Tests (briques et garde-fous)
         run: ctest --preset ${{ matrix.preset }}
 
+      - name: Analyse statique des sources modifiées
+        if: matrix.preset == 'release'
+        run: python tools/verifier_style.py tidy --build build/release --outil clang-tidy-18 --base origin/main
+
   windows:
-    name: Windows / MSVC (win-release)
     runs-on: windows-2022
+    timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Commit de vcpkg (vcpkg.json, builtin-baseline)
+        id: vcpkg
+        shell: pwsh
+        run: |
+          $commit = (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
+          "commit=$commit" | Out-File -Append -Encoding utf8 $env:GITHUB_OUTPUT
 
       - name: Cache des paquets vcpkg
-        uses: actions/cache@v4
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-windows-${{ env.VCPKG_COMMIT }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-windows-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json') }}
 
       - name: vcpkg
         shell: pwsh
+        env:
+          VCPKG_COMMIT: ${{ steps.vcpkg.outputs.commit }}
         run: |
           git clone -q https://github.com/microsoft/vcpkg "$env:RUNNER_TEMP/vcpkg"
           git -C "$env:RUNNER_TEMP/vcpkg" checkout -q $env:VCPKG_COMMIT
@@ -87,5 +136,115 @@ jobs:
       - name: Compilation
         run: cmake --build --preset win-release
 
-      - name: Tests
+      - name: Tests (briques et garde-fous)
         run: ctest --preset win-release
+
+  style:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Outils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q clang-format-18
+
+      - name: Formatage (tous les fichiers C++ suivis, hors sandbox)
+        run: python tools/verifier_style.py format --outil clang-format-18
+
+      - name: Inclusions (isolement des briques)
+        if: success() || failure()
+        run: python tools/verifier_style.py inclusions
+
+  integrite:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      BRANCHE: ${{ github.head_ref }}
+      TETE: ${{ github.event.pull_request.head.sha }}
+    steps:
+      # La tête de la PR elle-même, jamais le commit de fusion construit par GitHub.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          path: tete
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      # Rien d'écrit (branche hors tranche) : contrôle sans objet, les étapes suivantes sont sautées.
+      - name: Commit de la porte
+        id: porte
+        run: |
+          porte="$(python tete/tools/check_porte2.py commit --depot tete --branche "$BRANCHE" --cible "$TETE")"
+          echo "commit=$porte" >> "$GITHUB_OUTPUT"
+          if [ -z "$porte" ]; then echo "SANS OBJET : $BRANCHE n'est pas une branche de tranche"; fi
+
+      - name: Fichiers gelés depuis la porte
+        if: steps.porte.outputs.commit != ''
+        run: python tete/tools/check_porte2.py fichiers --depot tete --branche "$BRANCHE" --cible "$TETE"
+
+      - name: Outils de compilation
+        if: steps.porte.outputs.commit != ''
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ninja-build clang-18 clang-format-18
+
+      - name: Commit de vcpkg (vcpkg.json, builtin-baseline)
+        if: steps.porte.outputs.commit != ''
+        id: vcpkg
+        run: echo "commit=$(python -c 'import json; print(json.load(open("tete/vcpkg.json"))["builtin-baseline"])')" >> "$GITHUB_OUTPUT"
+
+      - name: Cache des paquets vcpkg
+        if: steps.porte.outputs.commit != ''
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/vcpkg-cache
+          key: vcpkg-linux-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('tete/vcpkg.json') }}
+
+      - name: vcpkg
+        if: steps.porte.outputs.commit != ''
+        env:
+          VCPKG_COMMIT: ${{ steps.vcpkg.outputs.commit }}
+        run: |
+          git clone -q https://github.com/microsoft/vcpkg "$RUNNER_TEMP/vcpkg"
+          git -C "$RUNNER_TEMP/vcpkg" checkout -q "$VCPKG_COMMIT"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          mkdir -p "$RUNNER_TEMP/vcpkg-cache"
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          echo "VCPKG_BINARY_SOURCES=clear;files,$RUNNER_TEMP/vcpkg-cache,readwrite" >> "$GITHUB_ENV"
+
+      - name: Arbre du commit de la porte
+        if: steps.porte.outputs.commit != ''
+        env:
+          PORTE: ${{ steps.porte.outputs.commit }}
+        run: git -C tete worktree add --detach "$GITHUB_WORKSPACE/porte" "$PORTE"
+
+      # Même preset, même compilateur et même clang-format-18 pour les deux arbres :
+      # les deux listes de tests sont comparables.
+      - name: Tests découverts au commit de la porte et à la tête
+        if: steps.porte.outputs.commit != ''
+        run: |
+          for arbre in porte tete; do
+            (
+              cd "$arbre"
+              cmake --preset release -DCMAKE_CXX_COMPILER=clang++-18 -DBIOME_CLANG_FORMAT=clang-format-18
+              cmake --build --preset release
+              ctest --preset release --show-only=json-v1 > "$GITHUB_WORKSPACE/tests-$arbre.json"
+            )
+          done
+
+      - name: Aucun test disparu depuis la porte
+        if: steps.porte.outputs.commit != ''
+        run: python tete/tools/check_porte2.py tests --porte tests-porte.json --courant tests-tete.json

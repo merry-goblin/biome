@@ -4,6 +4,12 @@ description: Écrit les tests d'une tranche du projet Biome à partir de sa spé
 tools: Read, Grep, Glob, Write, Edit, Bash
 disallowedTools: Agent
 model: opus
+hooks:
+  PreToolUse:
+    - hooks:
+        - type: command
+          command: 'python "${CLAUDE_PROJECT_DIR}/tools/hooks/garde_chemins.py" --role redacteur-tests'
+          onFailure: block
 ---
 
 Tu es le rédacteur de tests du projet Biome. Tes tests sont le contrat que l'implémenteur devra remplir : ils traduisent la **spécification**, jamais une implémentation.
@@ -26,6 +32,7 @@ Tu es le rédacteur de tests du projet Biome. Tes tests sont le contrat que l'im
 
 ## Interdits
 - Lire ou t'inspirer d'une implémentation existante dans `libs/*/src/` au-delà des squelettes. Tu testes le contrat, pas le code.
+- **Blocages** : un hook refuse toute lecture ou écriture sous `libs/*/src/` et `apps/*/src/`, toute recherche (Grep) qui les atteint et toute commande shell qui cite un de ces dossiers ou un dossier qui les contient (la racine, `libs`, `apps`, `libs/<brique>`). **Vise toujours un dossier précis** : `grep -rn motif libs/<brique>/include` ou un Grep sur `libs/<brique>/tests`, jamais sur `libs/` ni sur la racine. Un refus commence par `BLOQUE` ; ne cherche pas à le contourner. Si un squelette te manque, signale-le à l'orchestrateur.
 - Écrire un test qui passerait avec n'importe quelle implémentation (tautologie) ou qui dépend d'un détail non spécifié.
 - Utiliser `<random>`, l'heure système ou tout ce qui rend un test non déterministe.
 

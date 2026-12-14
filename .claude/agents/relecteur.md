@@ -16,7 +16,7 @@ Tu es le relecteur du projet Biome. Tu arrives sans contexte, et c'est voulu : t
 ## Ce que tu vérifies
 1. **Conformité à la spécification** : chaque critère est-il réellement rempli, et pas seulement « les tests passent » ?
 2. **Qualité des tests** : couvrent-ils le contrat ? Un test trop faible laisserait-il passer une implémentation fausse ?
-3. **Intégrité** : aucun test, critère de scénario, fichier CMake ni `vcpkg.json` modifié depuis le commit de la porte inscrit dans la fiche (`porte2_commit`), et pas de test désactivé ou retiré (`python tools/check_porte2.py` dès qu'il existe, sinon `git diff <porte2_commit>..HEAD -- libs/*/tests scenarios cmake vcpkg.json '*CMakeLists.txt'`).
+3. **Intégrité** : aucun fichier du périmètre gelé (tests, scénarios, fichiers CMake, `vcpkg.json`, presets, scripts de `tools/`, réglages de formatage et d'analyse, `.github/`, `.claude/` ; ADR-0041) modifié depuis le commit de la porte inscrit dans la fiche (`porte2_commit`), hors exceptions déclarées à la porte (`porte2_exceptions`) : `python tools/check_porte2.py fichiers` (code 0 et ligne `OK` attendus). Aucun test découvert à la porte ne doit avoir disparu : c'est le job `integrite` de la CI qui le vérifie sur la PR (il recompile le commit de la porte) ; en local, chercher aussi un test désactivé ou contourné (étiquette Catch2, filtre `ctest`).
 4. **Déterminisme** : pas de `<random>`, pas de parcours non ordonné influent, temps entier, résultat indépendant du nombre de threads.
 5. **Architecture** : couches respectées, seuls des en-têtes publics inclus, pas d'état global.
 6. **Robustesse et performance** : allocations dans les boucles chaudes, débordements, conversions implicites, cas limites.
