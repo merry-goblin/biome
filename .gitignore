@@ -7,6 +7,9 @@ CMakeUserPresets.json
 # vcpkg
 /vcpkg_installed/
 
+# Python
+__pycache__/
+
 # IDE
 .vs/
 .vscode/

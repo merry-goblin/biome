@@ -37,6 +37,8 @@ interface E et section J. Bibliothèque standard seulement ; Python 3.10 ou plus
 
 from __future__ import annotations
 
+import json
+import re
 import sys
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -48,6 +50,8 @@ from typing import Any
 # L'import est protégé : s'il échoue, le module se charge quand même et
 # ``main`` refuse tout appel (code 2), au lieu d'un code 1 qui laisserait
 # passer l'appel.
+# Pas de __pycache__ dans le dépôt à chaque appel d'outil (ni course entre hooks simultanés).
+sys.dont_write_bytecode = True
 _DOSSIER_OUTILS = Path(__file__).resolve().parent.parent
 if str(_DOSSIER_OUTILS) not in sys.path:
     sys.path.insert(0, str(_DOSSIER_OUTILS))
@@ -118,9 +122,244 @@ class Decision:
     message: str = ""
 
 
+#: Séparateurs des jetons d'une commande (interface E) : blancs et ; | & < > ( ) ` ' " =.
+_SEPARATEURS_COMMANDE = re.compile(r"[\s;|&<>()`'\"=]+")
+_NOMS_EXAMINES_MINUSCULES: tuple[str, ...] = tuple(n.lower() for n in NOMS_EXAMINES)
+_AUTORISE = Decision(True, "")
+
+
+# ---------------------------------------------------------------------------
+# Auxiliaires (purement textuels)
+# ---------------------------------------------------------------------------
+
+
+def _est_absolu(chemin: str) -> bool:
+    """Chemin absolu Linux (``/…``), Windows (``X:…``) ou réseau (``\\\\serveur\\…``)."""
+    return chemin.startswith(("/", "\\")) or re.match(r"[A-Za-z]:", chemin) is not None
+
+
+def _absolu(chemin: str, racine: tuple[str, tuple[str, ...]] | None = None
+            ) -> tuple[str, tuple[str, ...]] | None:
+    """Décompose un chemin absolu en (préfixe, segments normalisés) ; ``None`` s'il est relatif.
+
+    Préfixe : ``/``, lettre de lecteur en minuscule suivie de ``:``, ou ``//serveur/partage``.
+    Si la racine est un chemin Windows, ``/c/…`` (écriture de Git Bash) désigne ``c:/…``.
+    Un ``..`` qui remonterait au-dessus du préfixe est sans effet, comme sur le disque.
+    """
+    texte = chemin.replace("\\", "/")
+    lecteur = re.match(r"([A-Za-z]):", texte)
+    if lecteur:
+        prefixe, reste = lecteur.group(1).lower() + ":", texte[2:]
+    elif texte.startswith("//"):
+        morceaux = [m for m in texte[2:].split("/") if m]
+        prefixe, reste = "//" + "/".join(morceaux[:2]), "/".join(morceaux[2:])
+    elif texte.startswith("/"):
+        git_bash = re.match(r"/([A-Za-z])(?:/|$)", texte)
+        if git_bash and racine is not None and racine[0].endswith(":"):
+            prefixe, reste = git_bash.group(1).lower() + ":", texte[2:]
+        else:
+            prefixe, reste = "/", texte
+    else:
+        return None
+    assert check_porte2 is not None
+    segments = [s for s in check_porte2.normaliser_chemin(reste).split("/") if s]
+    while segments and segments[0] == "..":
+        segments.pop(0)
+    return prefixe, tuple(segments)
+
+
+def _joindre(base: str, chemin: str) -> str:
+    return base.rstrip("/\\") + "/" + chemin
+
+
+def _propre(texte: Any) -> str:
+    """Texte cité sur une seule ligne : caractères non imprimables échappés (``\\n``, surrogats…)."""
+    if not isinstance(texte, str):
+        return "?"
+    morceaux = []
+    for caractere in texte:
+        if caractere == " " or caractere.isprintable():
+            morceaux.append(caractere)
+        elif ord(caractere) < 0x100:
+            morceaux.append(f"\\x{ord(caractere):02x}")
+        elif ord(caractere) < 0x10000:
+            morceaux.append(f"\\u{ord(caractere):04x}")
+        else:
+            morceaux.append(f"\\U{ord(caractere):08x}")
+    return "".join(morceaux)
+
+
+def _refus(role: Any, outil: Any, cite: Any, raison: str) -> Decision:
+    """Décision de refus. Le chemin ou le jeton est cité tel que l'agent l'a écrit."""
+    role_texte = _propre(role) if isinstance(role, str) and role else "?"
+    outil_texte = _propre(outil) if isinstance(outil, str) and outil else "?"
+    cite_texte = _propre(cite) if isinstance(cite, str) and cite else "-"
+    return Decision(False, f"BLOQUE [{role_texte}] {outil_texte} {cite_texte} : {raison}")
+
+
+def _ecrire_refus(message: str) -> None:
+    """Écrit la ligne de refus en octets UTF-8 sur la sortie d'erreur ; ne lève jamais."""
+    try:
+        octets = (message.rstrip("\n") + "\n").encode("utf-8", errors="backslashreplace")
+        flux = getattr(sys.stderr, "buffer", None)
+        if flux is not None:
+            sys.stderr.flush()
+            flux.write(octets)
+            flux.flush()
+        elif sys.stderr is not None:
+            sys.stderr.write(octets.decode("utf-8"))
+            sys.stderr.flush()
+    except BaseException:  # noqa: BLE001 - le code 2 suffit à refuser
+        pass
+
+
+def _est_gele(chemin: str) -> bool:
+    """Chemin relatif à la racine dans le périmètre gelé, casse ignorée (Windows)."""
+    if check_porte2 is None:
+        raise RuntimeError("check_porte2 indisponible")
+    return check_porte2.est_protege(chemin, ignorer_casse=True)
+
+
+def _decider(role: str, entree: Any, racine: str) -> Decision:
+    """Corps de ``decider`` ; peut lever (``decider`` rattrape)."""
+    if role not in ROLES:
+        return _refus(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})")
+    if not isinstance(entree, dict):
+        return _refus(role, None, None, "entrée illisible : ce n'est pas un objet JSON")
+    outil = entree.get("tool_name")
+    if not isinstance(outil, str):
+        return _refus(role, None, None, "entrée illisible : tool_name absent ou non textuel")
+    entree_outil = entree.get("tool_input")
+    if not isinstance(entree_outil, dict):
+        return _refus(role, outil, None, "entrée illisible : tool_input absent ou qui n'est pas un objet")
+    cwd = entree.get("cwd")
+    cwd = cwd if isinstance(cwd, str) and cwd else None
+
+    if outil in OUTILS_REFUSES:
+        return _refus(role, outil, None, f"outil toujours refusé à l'agent {role}")
+
+    if role == "implementeur":
+        gele = "chemin du périmètre gelé après la porte (ADR-0041) ; la CI le vérifie"
+        if outil in OUTILS_ECRITURE:
+            return _examiner_chemin(role, outil, entree_outil, OUTILS_ECRITURE[outil], racine, cwd,
+                                    _est_gele, gele)
+        if outil in OUTILS_COMMANDE:
+            return _examiner_commande(role, outil, entree_outil, racine, cwd, _est_gele,
+                                      "la commande cite un " + gele)
+        return _AUTORISE
+
+    # redacteur-tests
+    prive = "sources privées d'une brique ou d'une application (libs/*/src, apps/*/src)"
+    if outil == "Read" or outil in OUTILS_ECRITURE:
+        champ = "file_path" if outil == "Read" else OUTILS_ECRITURE[outil]
+        return _examiner_chemin(role, outil, entree_outil, champ, racine, cwd, est_source, prive)
+    if outil == "Grep":
+        chemin = entree_outil.get("path")
+        if chemin is not None and not isinstance(chemin, str):
+            return _refus(role, outil, None, "entrée illisible : path non textuel")
+        if chemin:
+            cite, relatif = chemin, chemin_dans_depot(chemin, racine, cwd)
+        elif cwd is not None:
+            cite, relatif = cwd, chemin_dans_depot(cwd, racine)
+        else:
+            cite, relatif = racine, ""
+        if relatif is not None and (est_source(relatif) or est_ancetre_de_sources(relatif)):
+            return _refus(role, outil, cite,
+                          f"recherche qui atteint des {prive} ; viser un dossier précis (include/, tests/)")
+        return _AUTORISE
+    if outil in OUTILS_COMMANDE:
+        return _examiner_commande(role, outil, entree_outil, racine, cwd,
+                                  lambda p: est_source(p) or est_ancetre_de_sources(p),
+                                  f"la commande vise des {prive} ou un dossier qui les contient")
+    return _AUTORISE
+
+
+def _examiner_chemin(role: str, outil: str, entree_outil: dict, champ: str, racine: str,
+                     cwd: str | None, interdit, raison: str) -> Decision:
+    chemin = entree_outil.get(champ)
+    if not isinstance(chemin, str):
+        return _refus(role, outil, None, f"entrée illisible : {champ} absent ou non textuel")
+    relatif = chemin_dans_depot(chemin, racine, cwd)
+    if relatif is not None and interdit(relatif):
+        return _refus(role, outil, chemin, raison)
+    return _AUTORISE
+
+
+def _examiner_commande(role: str, outil: str, entree_outil: dict, racine: str, cwd: str | None,
+                       interdit, raison: str) -> Decision:
+    commande = entree_outil.get("command")
+    if not isinstance(commande, str):
+        return _refus(role, outil, None, "entrée illisible : command absent ou non textuel")
+    for jeton in jetons_de_chemin(commande):
+        relatif = chemin_dans_depot(jeton, racine, cwd)
+        if relatif is not None and interdit(relatif):
+            return _refus(role, outil, jeton, raison)
+    return _AUTORISE
+
+
+def _analyser_arguments(argv: Sequence[str]) -> tuple[str | None, str | None, str | None]:
+    """(rôle, racine, erreur) ; pas d'aide en ligne : ``-h`` et ``--help`` sont inconnus."""
+    valeurs: dict[str, str] = {}
+    arguments = list(argv)
+    indice = 0
+    while indice < len(arguments):
+        argument = arguments[indice]
+        if not isinstance(argument, str):
+            return None, None, "argument non textuel"
+        nom, egal, valeur = argument.partition("=")
+        if nom not in ("--role", "--racine"):
+            return None, None, f"argument inconnu « {argument} »"
+        if not egal:
+            if indice + 1 >= len(arguments):
+                return None, None, f"{nom} sans valeur"
+            valeur = arguments[indice + 1]
+            indice += 1
+        if nom in valeurs:
+            return None, None, f"{nom} donné deux fois"
+        valeurs[nom] = valeur
+        indice += 1
+    if "--role" not in valeurs:
+        return None, None, "--role absent"
+    return valeurs["--role"], valeurs.get("--racine"), None
+
+
+def _main(argv: Sequence[str] | None, entree: bytes | None) -> int:
+    role, racine, erreur = _analyser_arguments(sys.argv[1:] if argv is None else argv)
+    if erreur is not None or role is None:
+        _ecrire_refus(f"BLOQUE [?] ? - : arguments invalides du blocage : {_propre(erreur)}")
+        return CODE_REFUSE
+    if role not in ROLES:
+        _ecrire_refus(_refus(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})").message)
+        return CODE_REFUSE
+    if check_porte2 is None or _ERREUR_IMPORT is not None:
+        _ecrire_refus(_refus(role, None, None, "tools/check_porte2.py introuvable ou illisible "
+                                               f"({type(_ERREUR_IMPORT).__name__})").message)
+        return CODE_REFUSE
+
+    if entree is None:
+        flux = getattr(sys.stdin, "buffer", None)
+        entree = flux.read() if flux is not None else b""
+    try:
+        texte = bytes(entree).decode("utf-8")
+    except UnicodeDecodeError:
+        _ecrire_refus(_refus(role, None, None, "entrée illisible : pas de l'UTF-8 valide").message)
+        return CODE_REFUSE
+    try:
+        valeur = json.loads(texte)
+    except (ValueError, RecursionError):
+        _ecrire_refus(_refus(role, None, None, "entrée illisible : pas du JSON").message)
+        return CODE_REFUSE
+
+    decision = decider(role, valeur, racine if racine else racine_par_defaut())
+    if decision.autorise:
+        return CODE_AUTORISE
+    _ecrire_refus(decision.message)
+    return CODE_REFUSE
+
+
 def racine_par_defaut() -> str:
     """Racine du dépôt déduite de l'emplacement du script (deux dossiers au-dessus)."""
-    raise NotImplementedError("T0.3 : à implémenter")
+    return str(Path(__file__).resolve().parent.parent.parent)
 
 
 def chemin_dans_depot(chemin: str, racine: str, cwd: str | None = None) -> str | None:
@@ -136,7 +375,28 @@ def chemin_dans_depot(chemin: str, racine: str, cwd: str | None = None) -> str |
       sort de la racine (commence par ``..``), renvoie ``None``. La racine
       elle-même donne ``""``.
     """
-    raise NotImplementedError("T0.3 : à implémenter")
+    if check_porte2 is None:
+        raise RuntimeError("check_porte2 indisponible")
+    racine_abs = _absolu(racine)
+    if _est_absolu(chemin):
+        absolu = _absolu(chemin, racine_abs)
+    elif cwd is not None and _est_absolu(cwd):
+        # Chemin relatif au dossier courant de l'agent : on le rend absolu avant de le
+        # comparer à la racine, ce qui couvre aussi un dossier courant hors du dépôt.
+        absolu = _absolu(_joindre(cwd, chemin), racine_abs)
+    else:
+        base = check_porte2.normaliser_chemin(cwd) if cwd else ""
+        relatif = check_porte2.normaliser_chemin(_joindre(base, chemin) if base else chemin)
+        return None if relatif == ".." or relatif.startswith("../") else relatif
+    if racine_abs is None or absolu is None:
+        return None
+    prefixe, segments = absolu
+    prefixe_racine, segments_racine = racine_abs
+    if prefixe.lower() != prefixe_racine.lower() or len(segments) < len(segments_racine):
+        return None
+    if any(a.lower() != b.lower() for a, b in zip(segments, segments_racine)):
+        return None
+    return "/".join(segments[len(segments_racine):])
 
 
 def jetons_de_chemin(commande: str) -> list[str]:
@@ -151,7 +411,23 @@ def jetons_de_chemin(commande: str) -> list[str]:
 
     Même découpage pour Bash et PowerShell.
     """
-    raise NotImplementedError("T0.3 : à implémenter")
+    bruts = [j for j in _SEPARATEURS_COMMANDE.split(commande) if j]
+    examines: list[str] = []
+    ignorer_suivant = False
+    for jeton in bruts:
+        if ignorer_suivant:
+            ignorer_suivant = False
+            continue
+        # Interpréteur, éventuellement désigné par un chemin Linux ou Windows (C:\Python\python.exe) :
+        # le nom de base est pris après le dernier « / » ou « \ », sans « .exe », casse ignorée.
+        nom_de_base = re.split(r"[\\/]", jeton)[-1].lower()
+        if nom_de_base.endswith(".exe"):
+            nom_de_base = nom_de_base[: -len(".exe")]
+        if nom_de_base in INTERPRETEURS:
+            ignorer_suivant = True
+        if "/" in jeton or "\\" in jeton or jeton.lower().endswith(_NOMS_EXAMINES_MINUSCULES):
+            examines.append(jeton)
+    return examines
 
 
 def est_source(chemin: str) -> bool:
@@ -160,7 +436,9 @@ def est_source(chemin: str) -> bool:
     Vrai si le chemin correspond à un motif de ``MOTIFS_SOURCES`` (casse
     ignorée), y compris le dossier ``src`` lui-même.
     """
-    raise NotImplementedError("T0.3 : à implémenter")
+    if check_porte2 is None:
+        raise RuntimeError("check_porte2 indisponible")
+    return any(check_porte2.correspond(chemin, motif, ignorer_casse=True) for motif in MOTIFS_SOURCES)
 
 
 def est_ancetre_de_sources(chemin: str) -> bool:
@@ -169,7 +447,13 @@ def est_ancetre_de_sources(chemin: str) -> bool:
     Vrai pour ``""`` (la racine), ``libs``, ``apps``, ``libs/<x>`` et
     ``apps/<x>`` (casse ignorée) ; faux sinon.
     """
-    raise NotImplementedError("T0.3 : à implémenter")
+    if check_porte2 is None:
+        raise RuntimeError("check_porte2 indisponible")
+    normalise = check_porte2.normaliser_chemin(chemin)
+    segments = normalise.split("/") if normalise else []
+    if not segments:
+        return True
+    return len(segments) <= 2 and segments[0].lower() in ("libs", "apps")
 
 
 def decider(role: str, entree: Any, racine: str) -> Decision:
@@ -203,7 +487,11 @@ def decider(role: str, entree: Any, racine: str) -> Decision:
     inconnues et l'ordre des clés sont sans effet. Ne lit pas le disque et
     ne lève jamais : toute valeur JSON donne une ``Decision``.
     """
-    raise NotImplementedError("T0.3 : à implémenter")
+    try:
+        return _decider(role, entree, racine)
+    except Exception as exc:  # noqa: BLE001 - refus par défaut, decider ne lève jamais
+        outil = entree.get("tool_name") if isinstance(entree, dict) else None
+        return _refus(role, outil, "-", f"erreur interne du blocage ({type(exc).__name__})")
 
 
 def main(argv: Sequence[str] | None = None, entree: bytes | None = None) -> int:
@@ -222,7 +510,11 @@ def main(argv: Sequence[str] | None = None, entree: bytes | None = None) -> int:
     ``sys.stderr.buffer`` si ce tampon existe, sinon en texte sur
     ``sys.stderr``. Rien n'est écrit sur la sortie standard.
     """
-    raise NotImplementedError("T0.3 : à implémenter")
+    try:
+        return _main(argv, entree)
+    except BaseException as exc:  # noqa: BLE001 - refus par défaut : jamais de code 1
+        _ecrire_refus(f"BLOQUE [?] ? - : erreur interne du blocage ({type(exc).__name__})")
+        return CODE_REFUSE
 
 
 if __name__ == "__main__":

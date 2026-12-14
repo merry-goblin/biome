@@ -23,6 +23,8 @@ include(AlifeBrick)
 
 if(BIOME_BUILD_TESTS OR BIOME_BUILD_BENCHMARKS)
   find_package(Catch2 3 CONFIG REQUIRED)
+  # Tests de propriétés : RapidCheck et son intégration Catch2 (tranche T0.3).
+  find_package(rapidcheck CONFIG REQUIRED)
   include(Catch)
 endif()
 if(BIOME_BUILD_TESTS)
