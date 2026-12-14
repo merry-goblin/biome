@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Blocage des chemins interdits aux agents : hook « PreToolUse » de Claude Code (T0.3).
+"""Blocage des chemins interdits aux agents : hook « PreToolUse » de Claude Code (T0.3, T0.14).
 
 Ligne de commande ::
 
@@ -38,10 +38,16 @@ Le cas où ce script ne démarre pas (Python introuvable) est couvert par
 Le traitement est purement textuel (aucun accès au disque, aucun appel à git,
 hormis la résolution des formes de la racine par ``racines_du_depot``)
 et identique sur toutes les plateformes : un chemin Windows est compris sous
-Linux et inversement, sans tenir compte de la casse.
+Linux et inversement, sans tenir compte de la casse. Les formes détournées
+d'un chemin Windows (préfixes ``\\\\?\\`` et ``\\\\.\\``, partages
+administratifs ``\\\\<hôte>\\c$``, noms courts ``BIOME~1``) sont reconnues
+sans lire le disque, au prix de rares refus en trop (T0.14, règles W1 à W3).
 
 Contrat complet : ``conception/07 Tranches/T0.3 - Garde-fous.md``, section 1,
-interface E et section J. Bibliothèque standard seulement ; Python 3.10 ou plus.
+interface E et section J, complété par ``conception/07 Tranches/T0.14 -
+Ajustements des agents.md``, section 1, interface E2 (règles R1 à R3 du
+rédacteur de tests, I1 de l'implémenteur, W1 à W3 des deux rôles).
+Bibliothèque standard seulement ; Python 3.10 ou plus.
 """
 
 from __future__ import annotations
@@ -135,8 +141,23 @@ class Decision:
 
 #: Séparateurs des jetons d'une commande (interface E) : blancs et ; | & < > ( ) ` ' " =.
 _SEPARATEURS_COMMANDE = re.compile(r"[\s;|&<>()`'\"=]+")
+#: Un jeton : suite maximale de caractères qui ne sont pas des séparateurs (même découpage).
+_JETON_COMMANDE = re.compile(r"[^\s;|&<>()`'\"=]+")
+#: Segments d'une commande pour la recherche récursive implicite (T0.14, R3).
+_SEPARATEURS_SEGMENTS = re.compile(r"[;|&()`\r\n]")
 _NOMS_EXAMINES_MINUSCULES: tuple[str, ...] = tuple(n.lower() for n in NOMS_EXAMINES)
 _AUTORISE = Decision(True, "")
+
+# Options de l'interpréteur Python (T0.14, règle I1).
+#: Options simples, sautées sans être examinées : -B, -u, -I, -OO, -Bu…
+_OPTION_SIMPLE = re.compile(r"-[bBdEiIOPqRsSuv]+")
+#: Option de version du lanceur Windows ``py`` : -3, -3.12, -3.12-64.
+_OPTION_VERSION_PY = re.compile(r"-[0-9]+(?:\.[0-9]+)?(?:-(?:32|64))?")
+#: Options -W et -X, éventuellement précédées d'options simples, argument collé (-Wignore) ou non (-W ignore).
+_OPTION_AVEC_ARGUMENT = re.compile(r"-[bBdEiIOPqRsSuv]*[WX](.*)")
+
+#: Forme d'un nom court Windows (8.3) : 1 à 6 caractères, ~, chiffres, extension facultative de 0 à 3 caractères.
+_NOM_COURT = re.compile(r"[^~./\\]{1,6}~[0-9]+(?:\.[^.]{0,3})?")
 
 
 # ---------------------------------------------------------------------------
@@ -274,15 +295,30 @@ def _decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
             cite, relatifs = cwd, _relatifs(cwd, racine)
         else:
             cite, relatifs = _liste_racines(racine)[0], [""]
-        if any(est_source(r) or est_ancetre_de_sources(r) for r in relatifs):
+        if any(_source_ou_ancetre(r) for r in relatifs):
             return _refus(role, outil, cite,
                           f"recherche qui atteint des {prive} ; viser un dossier précis (include/, tests/)")
+        # W3 (b) : seulement pour le champ path (interface E2).
+        if chemin and _nom_court_dans(relatifs):
+            return _refus(role, outil, cite, _RAISON_NOM_COURT)
         return _AUTORISE
     if outil in OUTILS_COMMANDE:
-        return _examiner_commande(role, outil, entree_outil, racine, cwd,
-                                  lambda p: est_source(p) or est_ancetre_de_sources(p),
-                                  f"la commande vise des {prive} ou un dossier qui les contient")
+        return _examiner_commande_redacteur(role, outil, entree_outil, racine, cwd, prive)
     return _AUTORISE
+
+
+#: Raison d'un refus dû à un nom court Windows dans le dépôt (T0.14, règle W3 b).
+_RAISON_NOM_COURT = "nom court Windows dans le dépôt : écrire le chemin en entier"
+
+
+def _source_ou_ancetre(relatif: str) -> bool:
+    """Dossier ``src`` d'une brique ou d'une application, son contenu, ou l'un de ses ancêtres."""
+    return est_source(relatif) or est_ancetre_de_sources(relatif)
+
+
+def _nom_court_dans(relatifs: Sequence[str]) -> bool:
+    """Un des chemins ramenés au dépôt contient-il un segment en forme de nom court (règle W3 b) ?"""
+    return any(est_nom_court(segment) for relatif in relatifs for segment in relatif.split("/") if segment)
 
 
 def _examiner_chemin(role: str, outil: str, entree_outil: dict, champ: str, racine: str | Sequence[str],
@@ -290,20 +326,73 @@ def _examiner_chemin(role: str, outil: str, entree_outil: dict, champ: str, raci
     chemin = entree_outil.get(champ)
     if not isinstance(chemin, str):
         return _refus(role, outil, None, f"entrée illisible : {champ} absent ou non textuel")
-    if any(interdit(relatif) for relatif in _relatifs(chemin, racine, cwd)):
+    relatifs = _relatifs(chemin, racine, cwd)
+    if any(interdit(relatif) for relatif in relatifs):
         return _refus(role, outil, chemin, raison)
+    if _nom_court_dans(relatifs):
+        return _refus(role, outil, chemin, _RAISON_NOM_COURT)
     return _AUTORISE
 
 
 def _examiner_commande(role: str, outil: str, entree_outil: dict, racine: str | Sequence[str],
                        cwd: str | None,
                        interdit, raison: str) -> Decision:
+    """Commande de l'implémenteur : jetons de ``jetons_de_chemin`` (règles de T0.3, I1 et W3 b)."""
     commande = entree_outil.get("command")
     if not isinstance(commande, str):
         return _refus(role, outil, None, "entrée illisible : command absent ou non textuel")
     for jeton in jetons_de_chemin(commande):
-        if any(interdit(relatif) for relatif in _relatifs(jeton, racine, cwd)):
+        relatifs = _relatifs(jeton, racine, cwd)
+        if any(interdit(relatif) for relatif in relatifs):
             return _refus(role, outil, jeton, raison)
+        # W3 (b) : seulement pour un jeton qui contient un séparateur (pas pour un jeton nu comme HEAD~1).
+        if ("/" in jeton or "\\" in jeton) and _nom_court_dans(relatifs):
+            return _refus(role, outil, jeton, _RAISON_NOM_COURT)
+    return _AUTORISE
+
+
+def _examiner_commande_redacteur(role: str, outil: str, entree_outil: dict, racine: str | Sequence[str],
+                                 cwd: str | None, prive: str) -> Decision:
+    """Commande du rédacteur de tests : règles R1, R2, W3 (b), puis R3 (T0.14, interface E2).
+
+    Ordre d'évaluation (consigne 2 de la fiche) : les jetons dans l'ordre de la
+    commande, chacun avec sa partie ``<révision>:<chemin>`` juste après lui
+    (R1, R2, puis W3 b), puis la recherche récursive implicite (R3). La ligne
+    ``BLOQUE`` cite le premier jeton en cause (pour R2, le jeton entier), à
+    défaut le nom de la recherche.
+    """
+    commande = entree_outil.get("command")
+    if not isinstance(commande, str):
+        return _refus(role, outil, None, "entrée illisible : command absent ou non textuel")
+    jeton_entier = ""
+    for jeton, deux_sens in jetons_du_redacteur(commande):
+        if deux_sens:
+            # R2 : partie qui suit « <révision>: », ramenée depuis la racine ET depuis le cwd ;
+            # le jeton entier est cité.
+            cite = jeton_entier
+            relatifs = _relatifs(jeton, racine)
+            relatifs += [r for r in _relatifs(jeton, racine, cwd) if r not in relatifs]
+            raison = (f"ancienne version (<révision>:<chemin>) de {prive} ou d'un dossier qui les contient ; "
+                      "viser un fichier précis hors de src/")
+        else:
+            # R1 : chaque jeton, ramené comme en T0.3 (cwd, à défaut la racine).
+            jeton_entier = cite = jeton
+            relatifs = _relatifs(jeton, racine, cwd)
+            raison = (f"la commande vise des {prive} ou un dossier qui les contient ; "
+                      "viser un dossier précis écrit avec un « / » (libs/<brique>/include, ./tests)")
+        if any(_source_ou_ancetre(r) for r in relatifs):
+            return _refus(role, outil, cite, raison)
+        # W3 (b) : jeton qui contient un séparateur, et partie <révision>:<chemin> (consigne 8).
+        if (deux_sens or "/" in jeton or "\\" in jeton) and _nom_court_dans(relatifs):
+            return _refus(role, outil, cite, _RAISON_NOM_COURT)
+    # R3 : recherche récursive sans dossier précis, jugée sur le dossier courant (à défaut la racine).
+    recherche = recherche_recursive_implicite(commande)
+    if recherche is not None:
+        relatifs = _relatifs(cwd, racine) if cwd is not None else [""]
+        if any(_source_ou_ancetre(r) for r in relatifs):
+            return _refus(role, outil, recherche,
+                          f"recherche récursive sans dossier précis, depuis un dossier qui contient des {prive} ; "
+                          "viser un dossier précis écrit avec un « / » (libs/<brique>/include, ./tests)")
     return _AUTORISE
 
 
@@ -444,15 +533,41 @@ def chemin_dans_depot(chemin: str, racine: str | Sequence[str], cwd: str | None 
     - Le résultat est normalisé par ``check_porte2.normaliser_chemin`` ; s'il
       sort de la racine (commence par ``..``), renvoie ``None``. La racine
       elle-même donne ``""``.
+    - Formes Windows (T0.14) : le chemin, le ``cwd`` et la racine passent
+      d'abord par ``forme_simple_windows`` (préfixes ``\\\\?\\``, ``\\\\.\\``,
+      ``\\\\?\\UNC\\`` retirés, partage administratif ``\\\\<hôte>\\<lettre>$``
+      lu comme le lecteur ``<lettre>:``, règles W1 et W2). Deux segments se
+      correspondent s'ils sont égaux (casse ignorée) ou si l'un est un nom
+      court qui abrège l'autre (``abrege``, dans un sens ou dans l'autre,
+      règle W3 a), y compris dans le serveur et le partage d'un chemin réseau.
     """
     relatifs = _relatifs(chemin, racine, cwd)
     return relatifs[0] if relatifs else None
+
+
+def _segments_correspondent(segment: str, segment_racine: str) -> bool:
+    """Égaux (casse ignorée), ou l'un est un nom court qui abrège l'autre (règle W3 a)."""
+    return (segment.lower() == segment_racine.lower() or abrege(segment, segment_racine)
+            or abrege(segment_racine, segment))
+
+
+def _prefixes_correspondent(prefixe: str, prefixe_racine: str) -> bool:
+    """Préfixes de ``_absolu`` : ``/``, lecteur ``x:`` ou ``//serveur/partage`` (segments comparés un à un)."""
+    if prefixe.startswith("//") and prefixe_racine.startswith("//"):
+        morceaux, morceaux_racine = prefixe[2:].split("/"), prefixe_racine[2:].split("/")
+        return len(morceaux) == len(morceaux_racine) and all(
+            _segments_correspondent(a, b) for a, b in zip(morceaux, morceaux_racine))
+    return prefixe.lower() == prefixe_racine.lower()
 
 
 def _chemin_dans_une_racine(chemin: str, racine: str, cwd: str | None = None) -> str | None:
     """``chemin_dans_depot`` pour une seule forme de la racine."""
     if check_porte2 is None:
         raise RuntimeError("check_porte2 indisponible")
+    # W1 et W2 : préfixes et partages administratifs ramenés à la forme simple, partout.
+    chemin = forme_simple_windows(chemin)
+    racine = forme_simple_windows(racine)
+    cwd = forme_simple_windows(cwd) if cwd is not None else None
     racine_abs = _absolu(racine)
     if _est_absolu(chemin):
         absolu = _absolu(chemin, racine_abs)
@@ -468,9 +583,10 @@ def _chemin_dans_une_racine(chemin: str, racine: str, cwd: str | None = None) ->
         return None
     prefixe, segments = absolu
     prefixe_racine, segments_racine = racine_abs
-    if prefixe.lower() != prefixe_racine.lower() or len(segments) < len(segments_racine):
+    if not _prefixes_correspondent(prefixe, prefixe_racine) or len(segments) < len(segments_racine):
         return None
-    if any(a.lower() != b.lower() for a, b in zip(segments, segments_racine)):
+    # W3 (a) : un nom court peut correspondre au segment de la racine qu'il abrège, et inversement.
+    if not all(_segments_correspondent(a, b) for a, b in zip(segments, segments_racine)):
         return None
     return "/".join(segments[len(segments_racine):])
 
@@ -480,30 +596,74 @@ def jetons_de_chemin(commande: str) -> list[str]:
 
     1. La commande est découpée aux blancs et aux caractères
        ``; | & < > ( ) ` ' " =`` (le ``\\`` n'est pas un séparateur).
-    2. Le jeton qui suit immédiatement un interpréteur de ``INTERPRETEURS``
-       (nom de base sans ``.exe``, casse ignorée) n'est pas examiné.
+    2. Après un interpréteur de ``INTERPRETEURS`` (nom de base sans ``.exe``,
+       casse ignorée), règle I1 de T0.14 : sont sautées, sans être examinées,
+       les options simples (``-[bBdEiIOPqRsSuv]+`` : ``-B``, ``-u``, ``-OO``,
+       ``-Bu``…), les options de version du lanceur ``py`` (``-3``,
+       ``-3.12``, ``-3.12-64``) et les options ``-W`` et ``-X``, argument
+       collé (``-Wignore``, ``-Xutf8``) ou dans le jeton suivant. Le premier
+       jeton qui suit l'interpréteur et ces options (le script, ou bien
+       ``-c``, ``-m``, ``-Bc``…) n'est pas examiné ; les suivants le sont.
+       Refus par défaut : l'argument de ``-W`` ou ``-X`` (et ce qui lui est
+       collé par ``=``, comme ``-X pycache_prefix=<dossier>``) n'est pas pris
+       pour le script ; il est examiné comme un jeton ordinaire.
     3. Un jeton est examiné s'il contient ``/`` ou ``\\``, ou s'il se termine
        par l'un des ``NOMS_EXAMINES`` (casse ignorée).
 
     Même découpage pour Bash et PowerShell.
     """
-    bruts = [j for j in _SEPARATEURS_COMMANDE.split(commande) if j]
+    jetons = _jetons_lies(commande)
     examines: list[str] = []
-    ignorer_suivant = False
-    for jeton in bruts:
-        if ignorer_suivant:
-            ignorer_suivant = False
-            continue
-        # Interpréteur, éventuellement désigné par un chemin Linux ou Windows (C:\Python\python.exe) :
-        # le nom de base est pris après le dernier « / » ou « \ », sans « .exe », casse ignorée.
-        nom_de_base = re.split(r"[\\/]", jeton)[-1].lower()
-        if nom_de_base.endswith(".exe"):
-            nom_de_base = nom_de_base[: -len(".exe")]
-        if nom_de_base in INTERPRETEURS:
-            ignorer_suivant = True
+
+    def examiner(jeton: str) -> None:
         if "/" in jeton or "\\" in jeton or jeton.lower().endswith(_NOMS_EXAMINES_MINUSCULES):
             examines.append(jeton)
+
+    indice = 0
+    while indice < len(jetons):
+        jeton = jetons[indice][0]
+        examiner(jeton)
+        indice += 1
+        nom = _nom_de_base(jeton)
+        if nom not in INTERPRETEURS:
+            continue
+        # I1 : options de l'interpréteur, sautées.
+        while indice < len(jetons):
+            option = jetons[indice][0]
+            if _OPTION_SIMPLE.fullmatch(option) or (nom == "py" and _OPTION_VERSION_PY.fullmatch(option)):
+                indice += 1
+                continue
+            avec_argument = _OPTION_AVEC_ARGUMENT.fullmatch(option)
+            if avec_argument is None:
+                break
+            indice += 1
+            if not avec_argument.group(1) and indice < len(jetons):
+                examiner(jetons[indice][0])  # argument de -W ou -X dans le jeton suivant
+                indice += 1
+            while indice < len(jetons) and jetons[indice][1]:
+                examiner(jetons[indice][0])  # suite de l'argument, collée par « = »
+                indice += 1
+        # Le script (ou -c, -m, -Bc…) : ignoré, comme en T0.3.
+        indice += 1
     return examines
+
+
+def _jetons_lies(commande: str) -> list[tuple[str, bool]]:
+    """Jetons de la commande (découpage de ``jetons_de_chemin``), chacun avec un drapeau
+    « collé au jeton précédent par un seul ``=`` »."""
+    jetons: list[tuple[str, bool]] = []
+    fin_precedente: int | None = None
+    for trouve in _JETON_COMMANDE.finditer(commande):
+        lie = fin_precedente is not None and commande[fin_precedente:trouve.start()] == "="
+        jetons.append((trouve.group(), lie))
+        fin_precedente = trouve.end()
+    return jetons
+
+
+def _nom_de_base(jeton: str) -> str:
+    """Nom de programme : après le dernier ``/`` ou ``\\``, sans ``.exe``, en minuscules."""
+    nom = re.split(r"[\\/]", jeton)[-1].lower()
+    return nom[: -len(".exe")] if nom.endswith(".exe") else nom
 
 
 def est_source(chemin: str) -> bool:
@@ -533,9 +693,9 @@ def est_ancetre_de_sources(chemin: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
-# T0.14 : squelettes (contrat dans « conception/07 Tranches/T0.14 - Ajustements
-# des agents.md », section 1, interface E2). Ces fonctions ne sont pas encore
-# appelées par ``decider`` : l'implémenteur les remplit et les branche.
+# T0.14 (contrat dans « conception/07 Tranches/T0.14 - Ajustements des
+# agents.md », section 1, interface E2) : jetons du rédacteur (R1, R2),
+# recherche récursive implicite (R3), formes de chemin Windows (W1 à W3).
 # ---------------------------------------------------------------------------
 
 #: Programmes de recherche toujours récursifs (nom de base, casse ignorée, sans ``.exe``).
@@ -569,7 +729,13 @@ def jetons_du_redacteur(commande: str) -> list[tuple[str, bool]]:
     jeton ramené comme aujourd'hui (``cwd``, à défaut la racine). Commande
     vide : liste vide. Fonction pure, ne lève pas pour une chaîne.
     """
-    raise NotImplementedError("T0.14 : jetons_du_redacteur")
+    jetons: list[tuple[str, bool]] = []
+    for jeton in _JETON_COMMANDE.findall(commande):
+        jetons.append((jeton, False))
+        _, deux_points, partie = jeton.partition(":")
+        if deux_points and partie:
+            jetons.append((partie, True))
+    return jetons
 
 
 def recherche_recursive_implicite(commande: str) -> str | None:
@@ -597,8 +763,67 @@ def recherche_recursive_implicite(commande: str) -> str | None:
     implicite, ``"rg"``, ``"ag"``, ``"ack"``, ``"ack-grep"``, ``"grep"``,
     ``"egrep"``, ``"fgrep"``, ``"git grep"``, ``"git show"``, ``"git diff"``
     ou ``"git log"`` ; ``None`` sinon. Fonction pure.
+
+    Refus par défaut (consigne 6 de la fiche) : la sous-commande de git est
+    le **premier** jeton qui suit ``git`` parmi ``grep``, ``show``, ``diff``
+    et ``log``, même précédé d'options ou d'autres mots (``git -c a=b grep
+    x``, ``git --no-pager diff``, ``git stash show``) ; un tel mot employé
+    comme argument (``git commit -m diff``) donne un refus en trop. Pour
+    ``log``, les variantes de ``-p`` comptent aussi : ``--patch…``
+    (``--patch-with-stat``), ``-U<n>``, ``--unified``, ``--word-diff``,
+    ``--color-words``, ``--cc``. Un programme désigné par un chemin
+    (``/usr/bin/grep -r x``, ``C:\\Git\\cmd\\git.exe grep x``) est reconnu
+    par son nom de base, et ce jeton-là ne compte pas pour juger la
+    recherche explicite : seuls les **autres** jetons du segment sont
+    cherchés pour un ``/`` ou un ``\\``.
     """
-    raise NotImplementedError("T0.14 : recherche_recursive_implicite")
+    for segment in _SEPARATEURS_SEGMENTS.split(commande):
+        nom = _recherche_recursive_du_segment(_JETON_COMMANDE.findall(segment))
+        if nom is not None:
+            return nom
+    return None
+
+
+def _option_log_contenu(jeton: str) -> bool:
+    """Option de ``git log`` qui affiche le contenu des fichiers (``-p``, ``--patch``, ``-u`` et variantes)."""
+    return jeton in ("-p", "-u", "--cc") or jeton.startswith(
+        ("--patch", "-U", "--unified", "--word-diff", "--color-words"))
+
+
+def _recherche_recursive_du_segment(jetons: list[str]) -> str | None:
+    """Nom de la recherche récursive implicite d'un segment déjà découpé, sinon ``None``."""
+
+    def implicite(programme: int) -> bool:
+        # Dossier ou fichier explicite (jugé par la règle R1) : un jeton autre que le programme
+        # lui-même contient un séparateur. Le chemin du programme (/usr/bin/grep) ne compte pas.
+        return not any("/" in jeton or "\\" in jeton for k, jeton in enumerate(jetons) if k != programme)
+
+    noms = [_nom_de_base(jeton) for jeton in jetons]
+    for indice, nom in enumerate(noms):
+        if nom != "git":
+            continue
+        sous_commande = next((j.lower() for j in jetons[indice + 1:] if j.lower() in SOUS_COMMANDES_GIT_CONTENU),
+                             None)
+        if sous_commande is None or not implicite(indice):
+            continue
+        if sous_commande == "grep":
+            return "git grep"
+        if any(jeton in OPTIONS_GIT_NOMS_SEULS for jeton in jetons):
+            continue
+        if sous_commande != "log" or any(_option_log_contenu(jeton) for jeton in jetons):
+            return f"git {sous_commande}"
+    for indice, nom in enumerate(noms):
+        if nom in PROGRAMMES_RECURSIFS and implicite(indice):
+            return nom
+    options_recursives = any(
+        jeton in ("--recursive", "--dereference-recursive", "recurse")
+        or (jeton.startswith("-") and not jeton.startswith("--") and ("r" in jeton or "R" in jeton))
+        for jeton in jetons)
+    if options_recursives:
+        for indice, nom in enumerate(noms):
+            if nom in PROGRAMMES_GREP and implicite(indice):
+                return nom
+    return None
 
 
 def est_nom_court(segment: str) -> bool:
@@ -609,8 +834,12 @@ def est_nom_court(segment: str) -> bool:
     caractères autres que ``.`` (casse ignorée). Exemples vrais : ``BIOME~1``,
     ``PROGRA~1``, ``VERSIO~1.CPP`` ; faux : ``biome``, ``~1``, ``ABCDEFG~1``,
     ``x~``, ``x~1.long``. Fonction pure.
+
+    Un espace avant ``~`` est admis (consigne 7 de la fiche : refus en cas de
+    doute) : ``A B~1`` a la forme d'un nom court, même si Windows n'en
+    produit pas de tel.
     """
-    raise NotImplementedError("T0.14 : est_nom_court")
+    return isinstance(segment, str) and _NOM_COURT.fullmatch(segment) is not None
 
 
 def abrege(court: str, long: str) -> bool:
@@ -623,7 +852,18 @@ def abrege(court: str, long: str) -> bool:
     une abréviation que Windows n'aurait pas produite, ce qui ne donne que
     des refus en trop. Fonction pure.
     """
-    raise NotImplementedError("T0.14 : abrege")
+    if not est_nom_court(court) or not isinstance(long, str):
+        return False
+    tete = court.split("~", 1)[0].upper()
+    return long.upper().replace(" ", "").replace(".", "").startswith(tete)
+
+
+#: ``\\?\UNC\`` (ou ``\\.\UNC\``), avec ``\`` ou ``/`` : remplacé par les deux premiers séparateurs (W1).
+_PREFIXE_UNC = re.compile(r"([\\/])([\\/])[?.][\\/]UNC[\\/]", re.IGNORECASE)
+#: ``\\?\`` ou ``\\.\`` suivi d'une lettre de lecteur : préfixe retiré (W1).
+_PREFIXE_LECTEUR = re.compile(r"[\\/]{2}[?.][\\/](?=[A-Za-z]:)")
+#: Partage administratif ``\\<hôte>\<lettre>$`` (fin du chemin ou séparateur ensuite), quel que soit l'hôte (W2).
+_PARTAGE_ADMINISTRATIF = re.compile(r"[\\/]{2}[^\\/]+[\\/]([A-Za-z])\$(?=[\\/]|$)")
 
 
 def forme_simple_windows(chemin: str) -> str:
@@ -640,8 +880,21 @@ def forme_simple_windows(chemin: str) -> str:
       garde ses séparateurs ; tout autre chemin est renvoyé tel quel.
 
     Fonction pure, sans accès au disque.
+
+    Refus par défaut : ``\\\\.\\UNC\\`` est traité comme ``\\\\?\\UNC\\``, et
+    ``UNC`` est reconnu quelle que soit sa casse.
     """
-    raise NotImplementedError("T0.14 : forme_simple_windows")
+    unc = _PREFIXE_UNC.match(chemin)
+    if unc:
+        chemin = unc.group(1) + unc.group(2) + chemin[unc.end():]
+    else:
+        lecteur = _PREFIXE_LECTEUR.match(chemin)
+        if lecteur:
+            return chemin[lecteur.end():]
+    partage = _PARTAGE_ADMINISTRATIF.match(chemin)
+    if partage:
+        return partage.group(1) + ":" + chemin[partage.end():]
+    return chemin
 
 
 def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
@@ -656,7 +909,8 @@ def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
       - outils de ``OUTILS_ECRITURE`` (Write, Edit, NotebookEdit ; MultiEdit
         par prudence) : refus si ``check_porte2.est_protege(p, ignorer_casse=True)`` ;
       - outils de ``OUTILS_COMMANDE`` (Bash, PowerShell) : refus si un jeton
-        de ``jetons_de_chemin`` désigne un chemin protégé ;
+        de ``jetons_de_chemin`` (options de l'interpréteur sautées, règle
+        I1) désigne un chemin protégé ;
       - outils de ``OUTILS_REFUSES`` (Monitor) : refus ;
       - tout autre outil : autorisé.
 
@@ -665,10 +919,27 @@ def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
       - Grep : chemin ``path`` de ``tool_input``, à défaut ``cwd`` de
         l'entrée, à défaut la racine ; refus si ``est_source(p)`` ou
         ``est_ancetre_de_sources(p)`` ;
-      - outils de ``OUTILS_COMMANDE`` : refus si un jeton désigne un chemin
-        ``q`` avec ``est_source(q)`` ou ``est_ancetre_de_sources(q)`` ;
+      - outils de ``OUTILS_COMMANDE`` (T0.14) : refus si l'une des règles
+        refuse, évaluées dans cet ordre : jetons de ``jetons_du_redacteur``
+        dans l'ordre de la commande, chacun ramené au dépôt (R1 : jeton
+        ramené par rapport au ``cwd``, à défaut la racine ; R2 : partie
+        ``<révision>:<chemin>`` ramenée depuis la racine et depuis le
+        ``cwd``) et refusé s'il désigne un chemin ``q`` avec
+        ``est_source(q)`` ou ``est_ancetre_de_sources(q)`` ; puis R3 : si
+        ``recherche_recursive_implicite`` trouve une recherche, refus si le
+        ``cwd`` (à défaut la racine) est un tel dossier. Citation : le jeton
+        tel qu'écrit (pour R2, le jeton entier), ou le nom de la recherche ;
       - outils de ``OUTILS_REFUSES`` : refus ;
       - tout autre outil (Glob…) : autorisé.
+
+    Deux rôles, règle W3 (b) : un chemin ramené au dépôt qui contient un
+    segment en forme de nom court (``est_nom_court``) est refusé (« nom
+    court Windows dans le dépôt ») pour Write, Edit, NotebookEdit, pour le
+    rédacteur aussi Read et le ``path`` de Grep, pour les jetons de commande
+    examinés qui contiennent ``/`` ou ``\\`` et pour la partie
+    ``<révision>:<chemin>`` d'un jeton du rédacteur ; jamais pour un jeton nu
+    (``HEAD~1``). Ce contrôle vient après celui du périmètre gelé ou des
+    sources, pour chaque chemin ou jeton.
 
     Entrée illisible (pas un objet, ``tool_name`` absent ou non textuel,
     ``tool_input`` absent ou qui n'est pas un objet, champ de chemin ou

@@ -17,6 +17,9 @@
 #   - tests (`tests/*.cpp`) : exécutable `alife_<nom>_tests` lié à Catch2, à
 #     RapidCheck et à son intégration Catch2 ; chaque cas Catch2 devient un test
 #     ctest `<nom>:<cas>`, exécuté avec RC_PARAMS=seed=<BIOME_GRAINE_RAPIDCHECK> ;
+#     si l'intégration Catch2 de RapidCheck manque (ni `rapidcheck_catch` ni
+#     `rapidcheck::rapidcheck_catch`), la configuration échoue avec le code
+#     [ALIFE-RAPIDCHECK-CATCH] (tranche T0.14, interface A2) ;
 #   - benchmarks (`bench/*.cpp`) s'ils existent ;
 #   - enregistrement : propriété globale ALIFE_BRICK_COUCHE_<nom> (la couche)
 #     et liste globale ALIFE_BRICKS.
@@ -125,7 +128,7 @@ function(alife_add_brick nom)
   # Tests : Catch2, RapidCheck et son intégration Catch2 (<rapidcheck/catch.h>).
   file(GLOB_RECURSE tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
   if(BIOME_BUILD_TESTS AND tests)
-    _alife_cibles_rapidcheck(rapidcheck_cibles)
+    _alife_cibles_rapidcheck(${nom} rapidcheck_cibles)
     add_executable(${cible}_tests ${tests})
     target_link_libraries(${cible}_tests PRIVATE
       alife::${nom} Catch2::Catch2WithMain ${rapidcheck_cibles})
@@ -146,7 +149,10 @@ endfunction()
 # Cibles importées de RapidCheck et de son intégration Catch2. Le port vcpkg
 # exporte `rapidcheck` et `rapidcheck_catch` (sans espace de noms) ; les noms
 # avec espace de noms sont acceptés au cas où un port les fournirait.
-function(_alife_cibles_rapidcheck sortie)
+# L'intégration Catch2 est obligatoire (T0.14, interface A2) : son absence
+# arrête la configuration au lieu d'être tolérée en silence. `nom` est le nom
+# de la brique, cité dans le message.
+function(_alife_cibles_rapidcheck nom sortie)
   set(cibles "")
   if(TARGET rapidcheck)
     list(APPEND cibles rapidcheck)
@@ -161,6 +167,10 @@ function(_alife_cibles_rapidcheck sortie)
     list(APPEND cibles rapidcheck_catch)
   elseif(TARGET rapidcheck::rapidcheck_catch)
     list(APPEND cibles rapidcheck::rapidcheck_catch)
+  else()
+    message(FATAL_ERROR
+      "alife_add_brick(${nom}) [ALIFE-RAPIDCHECK-CATCH] : intégration Catch2 de RapidCheck "
+      "introuvable (cible rapidcheck_catch) ; installer RapidCheck avec son intégration Catch2.")
   endif()
   set(${sortie} ${cibles} PARENT_SCOPE)
 endfunction()
