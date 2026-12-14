@@ -532,6 +532,118 @@ def est_ancetre_de_sources(chemin: str) -> bool:
     return len(segments) <= 2 and segments[0].lower() in ("libs", "apps")
 
 
+# ---------------------------------------------------------------------------
+# T0.14 : squelettes (contrat dans « conception/07 Tranches/T0.14 - Ajustements
+# des agents.md », section 1, interface E2). Ces fonctions ne sont pas encore
+# appelées par ``decider`` : l'implémenteur les remplit et les branche.
+# ---------------------------------------------------------------------------
+
+#: Programmes de recherche toujours récursifs (nom de base, casse ignorée, sans ``.exe``).
+PROGRAMMES_RECURSIFS: tuple[str, ...] = ("rg", "ag", "ack", "ack-grep")
+
+#: Programmes de recherche récursifs seulement avec une option récursive.
+PROGRAMMES_GREP: tuple[str, ...] = ("grep", "egrep", "fgrep")
+
+#: Sous-commandes de git qui affichent le contenu de fichiers (``log`` seulement
+#: avec ``-p``, ``--patch`` ou ``-u``).
+SOUS_COMMANDES_GIT_CONTENU: tuple[str, ...] = ("grep", "show", "diff", "log")
+
+#: Options de git qui n'affichent que des noms ou des nombres : ``show``,
+#: ``diff`` et ``log`` ne sont alors pas des lectures de contenu.
+OPTIONS_GIT_NOMS_SEULS: tuple[str, ...] = ("--stat", "--shortstat", "--numstat", "--name-only", "--name-status")
+
+
+def jetons_du_redacteur(commande: str) -> list[tuple[str, bool]]:
+    """Chemins examinés dans une commande du rédacteur de tests, dans l'ordre.
+
+    1. La commande est découpée comme dans ``jetons_de_chemin`` (blancs et
+       ``; | & < > ( ) ` ' " =``, pas au ``\\``).
+    2. **Chaque** jeton est examiné, quel qu'il soit (y compris le jeton qui
+       suit un interpréteur) : couple ``(jeton, False)``.
+    3. Si le jeton contient ``:``, la partie qui suit le premier ``:`` est
+       examinée en plus si elle n'est pas vide (forme ``<révision>:<chemin>``
+       de git) : couple ``(partie, True)``, placé juste après le jeton.
+
+    ``True`` signale une partie à ramener au dépôt à la fois depuis la racine
+    et depuis le ``cwd`` (refus si l'un des deux est interdit) ; ``False``, un
+    jeton ramené comme aujourd'hui (``cwd``, à défaut la racine). Commande
+    vide : liste vide. Fonction pure, ne lève pas pour une chaîne.
+    """
+    raise NotImplementedError("T0.14 : jetons_du_redacteur")
+
+
+def recherche_recursive_implicite(commande: str) -> str | None:
+    """Nom de la recherche récursive qui vise implicitement le dossier courant, sinon ``None``.
+
+    La commande est coupée en segments aux caractères ``;``, ``|``, ``&``,
+    ``(``, ``)``, accent grave et fins de ligne ; chaque segment est découpé
+    en jetons comme dans ``jetons_de_chemin``. Noms de programmes comparés
+    sur leur nom de base (après le dernier ``/`` ou ``\\``, sans ``.exe``,
+    casse ignorée). Un segment est une **recherche récursive** si :
+
+    - il contient un jeton de ``PROGRAMMES_RECURSIFS`` ;
+    - ou il contient un jeton de ``PROGRAMMES_GREP`` et une option
+      récursive : ``--recursive``, ``--dereference-recursive``, ``recurse``,
+      ou un jeton qui commence par un seul ``-`` (pas ``--``) et contient
+      ``r`` ou ``R`` ;
+    - ou il contient le jeton ``git`` suivi, comme premier jeton qui ne
+      commence pas par ``-``, de ``grep``, ``show``, ``diff``, ou ``log``
+      avec ``-p``, ``--patch`` ou ``-u`` dans le segment ; pour ``show``,
+      ``diff`` et ``log``, seulement si aucun jeton de
+      ``OPTIONS_GIT_NOMS_SEULS`` n'est dans le segment.
+
+    Elle est **implicite** si aucun jeton du segment ne contient ``/`` ou
+    ``\\``. Renvoie, pour le premier segment qui est une recherche récursive
+    implicite, ``"rg"``, ``"ag"``, ``"ack"``, ``"ack-grep"``, ``"grep"``,
+    ``"egrep"``, ``"fgrep"``, ``"git grep"``, ``"git show"``, ``"git diff"``
+    ou ``"git log"`` ; ``None`` sinon. Fonction pure.
+    """
+    raise NotImplementedError("T0.14 : recherche_recursive_implicite")
+
+
+def est_nom_court(segment: str) -> bool:
+    """Indique si un segment de chemin a la forme d'un nom court Windows (8.3).
+
+    Forme : 1 à 6 caractères autres que ``~``, ``.``, ``/`` et ``\\``, puis
+    ``~``, puis un ou plusieurs chiffres, puis éventuellement ``.`` et 0 à 3
+    caractères autres que ``.`` (casse ignorée). Exemples vrais : ``BIOME~1``,
+    ``PROGRA~1``, ``VERSIO~1.CPP`` ; faux : ``biome``, ``~1``, ``ABCDEFG~1``,
+    ``x~``, ``x~1.long``. Fonction pure.
+    """
+    raise NotImplementedError("T0.14 : est_nom_court")
+
+
+def abrege(court: str, long: str) -> bool:
+    """Indique si ``court`` (nom court) peut abréger le segment ``long``.
+
+    Vrai si ``est_nom_court(court)`` et si ``long``, mis en majuscules et
+    privé de ses espaces et de ses points, commence par la partie de
+    ``court`` qui précède ``~``, mise en majuscules. Approximation
+    volontairement large (elle ne lit pas le disque) : elle peut reconnaître
+    une abréviation que Windows n'aurait pas produite, ce qui ne donne que
+    des refus en trop. Fonction pure.
+    """
+    raise NotImplementedError("T0.14 : abrege")
+
+
+def forme_simple_windows(chemin: str) -> str:
+    """Retire d'un chemin Windows les préfixes qui ne changent pas sa cible.
+
+    - ``\\\\?\\`` ou ``\\\\.\\`` suivi d'une lettre de lecteur : préfixe retiré
+      (``\\\\?\\C:\\x`` → ``C:\\x``) ;
+    - ``\\\\?\\UNC\\`` : remplacé par ``\\\\`` (``\\\\?\\UNC\\srv\\p\\x`` →
+      ``\\\\srv\\p\\x``), puis la règle suivante s'applique ;
+    - partage administratif ``\\\\<hôte>\\<lettre>$\\reste``, **quel que soit
+      l'hôte** : ``<lettre>:\\reste`` (refus par défaut : un tel chemin sur
+      une autre machine est traité comme local) ;
+    - les mêmes formes écrites avec ``/`` sont reconnues ; le reste du chemin
+      garde ses séparateurs ; tout autre chemin est renvoyé tel quel.
+
+    Fonction pure, sans accès au disque.
+    """
+    raise NotImplementedError("T0.14 : forme_simple_windows")
+
+
 def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
     """Décide si l'appel d'outil décrit par ``entree`` est autorisé pour ``role``.
 

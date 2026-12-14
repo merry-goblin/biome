@@ -157,6 +157,26 @@ def inclusions_interdites(texte: str) -> list[tuple[int, str]]:
     return interdites
 
 
+#: Noms des fichiers de réglages de formatage et d'analyse (T0.14). Seuls
+#: ``.clang-format`` et ``.clang-tidy`` sont admis, et seulement à la racine.
+NOMS_REGLAGES: tuple[str, ...] = (".clang-format", "_clang-format", ".clang-tidy", "_clang-tidy")
+
+
+def reglages_hors_racine(suivis: Iterable[str]) -> list[str]:
+    """Fichiers de réglages interdits parmi les chemins suivis, triés et sans doublon (T0.14).
+
+    Un chemin suivi (relatif à la racine, séparateur ``/``) est retenu si son
+    dernier segment est l'un des ``NOMS_REGLAGES`` (casse ignorée : Windows
+    lirait ``.Clang-Format``) et s'il ne correspond à aucun motif de
+    ``MOTIFS_HORS_STYLE`` (casse ignorée), sauf ``.clang-format`` et
+    ``.clang-tidy`` à la racine (même casse), qui sont admis. Les chemins
+    renvoyés sont écrits tels qu'en entrée.
+    Contrat : « conception/07 Tranches/T0.14 - Ajustements des agents.md »,
+    section 1, interface F2. Fonction pure.
+    """
+    raise NotImplementedError("T0.14 : reglages_hors_racine")
+
+
 def fichiers_suivis(depot: Path) -> list[str]:
     """Fichiers suivis par git dans le dépôt (``git ls-files``), séparateur ``/``."""
     res = _git(depot, "ls-files", "-z")
