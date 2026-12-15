@@ -55,7 +55,7 @@ Une question incertaine (comportement mal connu, seuil inconnu, coût non mesur�
 
 ### 2. Tests → agent `redacteur-tests`
 - Livrables : tests, tableau en français (section 2 de la fiche).
-- Vérifier toi-même : les nouveaux tests compilent et **échouent** ; les anciens restent verts ; chaque critère a au moins un test ; les fichiers du rédacteur passent `python tools/verifier_style.py format` et `python tools/verifier_style.py inclusions` (code 0), car un défaut découvert après la porte coûte une nouvelle porte.
+- Vérifier toi-même : les nouveaux tests compilent et **échouent** ; les anciens restent verts ; chaque critère a au moins un test ; les fichiers du rédacteur passent `python tools/verifier_style.py format --outil clang-format-18` et `python tools/verifier_style.py inclusions` (code 0), car un défaut découvert après la porte coûte une nouvelle porte.
 - Commit : `test(<brique>): tests <id>`.
 
 **PORTE 2** (pour l'outillage et les fondations, c'est l'unique porte, qui couvre aussi la spécification) : présenter la synthèse, le tableau des tests, ce qui n'est pas testé et pourquoi, et un extrait de sortie montrant l'échec. Présenter aussi, s'il y en a, les **exceptions** du champ `porte2_exceptions` (fichiers gelés que l'implémentation pourra modifier, un par ligne ; jamais un test) : validées avec la porte, elles ne pourront plus s'allonger. Après validation explicite : inscrire le hash de ce commit dans la fiche (`porte2_commit`) et committer la fiche.
@@ -64,7 +64,7 @@ Une question incertaine (comportement mal connu, seuil inconnu, coût non mesur�
 
 ### 3. Implémentation → agent `implementeur`
 - Livrables : code, section 3 de la fiche.
-- Vérifier : tests verts en `debug`, `asan`, `tsan` ; `python tools/check_porte2.py fichiers` donne `OK` (aucun fichier du périmètre gelé modifié depuis `porte2_commit` hors exceptions déclarées à la porte) ; nombre de tests inchangé ou accru, aucun test de la porte disparu (le job `integrite` le vérifie sur la PR) ; formatage (`python tools/verifier_style.py format`).
+- Vérifier : tests verts en `debug`, `asan`, `tsan` ; `python tools/check_porte2.py fichiers` donne `OK` (aucun fichier du périmètre gelé modifié depuis `porte2_commit` hors exceptions déclarées à la porte) ; nombre de tests inchangé ou accru, aucun test de la porte disparu (le job `integrite` le vérifie sur la PR) ; formatage (`python tools/verifier_style.py format --outil clang-format-18`).
 - Si l'implémenteur conteste un test : arrêter, présenter le désaccord à Alexandre ; une correction de test repasse par le rédacteur et une nouvelle validation (nouveau `porte2_commit`).
 - **Test corrigé après la porte** (ADR-0042, décision 9) : la correction est faite sur l'ancienne porte (commit de la porte), avant l'implémentation ; les commits d'implémentation déjà faits sont rejoués par-dessus, et le nouveau `porte2_commit` est inscrit dans la fiche avec l'accord d'Alexandre (si la branche était déjà poussée, il la repousse). Si ce n'est pas possible, le relecteur contrôle à la main `git diff <ancienne porte>..<nouvelle porte>` et les commits d'implémentation antérieurs à la nouvelle porte.
 - Tranche à exceptions : voir « Modes d'exécution » (le blocage de l'implémenteur refuse ces fichiers dans Claude Code).
