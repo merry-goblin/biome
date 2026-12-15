@@ -11,7 +11,7 @@ Chaque agent a **un rôle, un contexte minimal et des interdits**. La séparatio
 | Agent | Mission | Lit | Produit | Interdit |
 |---|---|---|---|---|
 | **Architecte** | Concevoir, tenir l'architecture, définir les interfaces | vault, interfaces publiques | notes de brique et de modèle, en-têtes d'interface, critères d'acceptation, ADR | écrire de l'implémentation |
-| **Chercheur** | Trouver et vérifier équations et valeurs de paramètres dans la littérature | publications, notes de modèle | fiches de référence (équation, valeurs, source exacte) | inventer une référence ; marquer « vérifié » sans source consultée |
+| **Chercheur** | Trouver et vérifier équations et valeurs de paramètres dans la littérature, et la documentation technique des outils (Claude Code, CMake, git, compilateurs, GitHub Actions) | publications, notes de modèle, documentation des outils | fiches de référence (équation, valeurs, source exacte) et fiches de référence d'outil | inventer une référence ; marquer « vérifié » sans source consultée |
 | **Rédacteur de tests** | Traduire la spécification en tests | note de brique, en-tête d'interface, fiches de référence | tests qui compilent et échouent | lire `src/` (l'implémentation) |
 | **Implémenteur** | Faire passer les tests | la brique concernée, les en-têtes publics de ses dépendances | code | modifier les tests ; toucher une autre brique |
 | **Relecteur** | Revue indépendante | spécification, tests, diff | rapport de revue (bloquant ou non) | corriger lui-même : il signale |
@@ -45,19 +45,20 @@ Chaque tranche a sa fiche dans `conception/07 Tranches/` (gabarit `_gabarits/Gab
 ## Mise en œuvre avec Claude Code
 - `.claude/agents/<rôle>.md` : un fichier par agent (consigne, outils autorisés, modèle, blocages). Aucun agent ne peut lancer d'autres agents.
 - `.claude/skills/tranche/SKILL.md` : la procédure de l'orchestrateur, lancée par `/tranche <id>`.
-- **Blocages** (hooks `PreToolUse` dans l'en-tête des agents, script `tools/hooks/garde_chemins.py`, livrés par T0.3) : l'implémenteur ne peut pas écrire dans le périmètre gelé (tests, scénarios, fichiers CMake, `tools/`, `.github/`, `.claude/`…) ni citer un fichier gelé dans une commande shell ; le rédacteur de tests ne peut pas lire `src/`. Un échec du blocage lui-même refuse l'appel. Conditions : Claude Code 2.1.295 ou plus, session interactive dans le **dossier exact du dépôt** déclaré de confiance (sinon les blocages sont ignorés sans message) ; essai à blanc à la mise en service. Heuristique pour les commandes shell : la CI reste le juge.
-- Git : les agents travaillent sur une branche et committent ; **aucun agent ne pousse** vers GitHub. Alexandre pousse la branche, ouvre la PR et la fusionne.
+- **Blocages** (hooks `PreToolUse` dans l'en-tête des agents, script `tools/hooks/garde_chemins.py`, livrés par T0.3) : l'implémenteur ne peut pas écrire dans le périmètre gelé (tests, scénarios, fichiers CMake, `tools/`, `.github/`, `.claude/`…) ni citer un fichier gelé dans une commande shell ; le rédacteur de tests ne peut pas lire `src/`, y compris par un jeton nu (`libs`), la forme `<révision>:<chemin>` ou une recherche récursive sans dossier précis (T0.14, [[ADR-0042 Garde-fous et procédure après T0.3]]) ; les chemins Windows détournés (préfixes, partages administratifs, noms courts) sont reconnus pour les deux agents. Un échec du blocage lui-même refuse l'appel. Conditions : Claude Code 2.1.295 ou plus, session interactive dans le **dossier exact du dépôt** déclaré de confiance (sinon les blocages sont ignorés sans message) ; essai à blanc à la mise en service. Heuristique pour les commandes shell : la CI reste le juge pour l'implémenteur, la revue pour le rédacteur (limites dans `tools/README.md`). Dans une tranche à exceptions (champ `porte2_exceptions` non vide), le blocage de l'implémenteur ignore ces exceptions : la procédure prévoit alors l'implémentation en mode conversation, ou une question à Alexandre (`.claude/skills/tranche/SKILL.md`, « Modes d'exécution »).
+- Git : les agents travaillent sur une branche ; **seul l'orchestrateur committe** (les agents ne modifient ni l'index ni l'historique) ; **aucun agent ne pousse** vers GitHub. Alexandre pousse la branche, ouvre la PR et la fusionne.
 - **Garde-fous vérifiés en CI, indépendamment de l'outil** (T0.3) :
   - depuis le commit de la porte, aucun fichier du périmètre gelé n'a changé (hors `porte2_exceptions`) et aucun test n'a disparu, noms comparés (`check_porte2.py`, job `integrite`, [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]) ;
   - le graphe de dépendances respecte les couches et le `src/` d'une brique reste privé (vérifié par CMake) ;
   - options flottantes et avertissements de conversion sur tout le code, graine fixe de RapidCheck ;
-  - formatage, inclusions et clang-tidy (`verifier_style.py`).
+  - formatage, inclusions et clang-tidy (`verifier_style.py`), et aucun réglage de formatage ou d'analyse hors de la racine (T0.14) ;
+  - l'intégration Catch2 de RapidCheck est présente quand une brique a des tests (T0.14).
 - Choix des modèles : le plus puissant pour l'architecte, le chercheur, le rédacteur de tests et le relecteur ; un modèle plus rapide peut suffire pour les tâches mécaniques (mise à jour du vault).
 
 ## Montée en puissance
 | Phase | Fonctionnement | Passage à la suivante |
 |---|---|---|
-| **A. Manuel** | Alexandre déclenche chaque étape. On ajuste les consignes et les gabarits. T0.3 est la première tranche produite ainsi (2026-12-14). | après **deux tranches consécutives** bien déroulées |
+| **A. Manuel** | Alexandre déclenche chaque étape. On ajuste les consignes et les gabarits. T0.3 est la première tranche produite ainsi (2026-12-14) ; T0.14 en tire les ajustements des agents (2026-12-15, en attente de la fusion de sa PR). | après **deux tranches consécutives** bien déroulées |
 | **B. Orchestré** | L'orchestrateur enchaîne les étapes ; Alexandre n'intervient qu'aux portes. | quand les tranches arrivent propres sans retouche significative |
 | **C. Parallèle** | Plusieurs tranches en parallèle sur des briques indépendantes (par exemple `neuro` pendant `flora`), chacune dans son worktree. | — |
 

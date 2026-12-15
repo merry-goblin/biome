@@ -1,14 +1,15 @@
 ---
 tags: [adr]
-statut: proposée
-date: 2026-12-14
+statut: acceptée
+date: 2026-12-15
 ---
 # ADR-0042 Garde-fous et procédure après T0.3
 
 Complète [[ADR-0026 Méthode révisée après audit]] et [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. Issue de la spécification de [[T0.14 - Ajustements des agents]], qui intègre les leçons de [[T0.3 - Garde-fous]], première tranche produite par les agents.
 
 > [!note] Statut
-> Proposée le 2026-12-14 avec la spécification de T0.14. La partie A reprend des décisions déjà validées par Alexandre à la porte de T0.3 (2026-12-14) mais restées sans ADR ; la partie B est soumise à la porte de T0.14 (questions Q1 à Q5 de la fiche).
+> Proposée le 2026-12-14 avec la spécification de T0.14, acceptée le 2026-12-15 à la clôture de T0.14. La partie A reprend des décisions déjà validées par Alexandre à la porte de T0.3 (2026-12-14) mais restées sans ADR ; la partie B correspond aux questions Q1 à Q5 de la fiche, réponses anticipées d'Alexandre du 2026-12-14 (toutes selon les recommandations de l'architecte), confirmées à la porte du 2026-12-14.
+> Suivi : commit de la porte de T0.14 `22311b2772dee6e3a6dfd2d59520933918c8a33d` ; implémentation dans `tools/hooks/garde_chemins.py`, `tools/verifier_style.py`, `cmake/AlifeBrick.cmake` et les définitions sous `.claude/`.
 
 ## Contexte
 T0.3 a livré les garde-fous (contrôle de la porte, blocages des agents, style) et a été produite de bout en bout par les agents, en phase A, en mode conversation. Son déroulement et ses deux revues ont fait apparaître :
