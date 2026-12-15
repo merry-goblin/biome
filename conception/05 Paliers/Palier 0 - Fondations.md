@@ -113,7 +113,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 ## T0.14 Ajustements des agents et de la procédure
 > [!info] Livrée le 2026-12-15, en attente de la fusion de la PR
-> Fiche : [[T0.14 - Ajustements des agents]]. Elle sera « terminée » à la fusion de la PR (porte 3). Essai à blanc des nouveaux blocages à faire après la PR. Ajoutée le 2026-12-14 : décidée à la porte de [[T0.3 - Garde-fous]] (les ajustements des agents passent par une PR séparée). Numérotée après T0.13 pour ne pas décaler les autres tranches ; elle se fait juste après T0.3. Nature : outillage (une seule porte avant l'implémentation). Elle remplit le second critère de T0.2. Décisions : [[ADR-0042 Garde-fous et procédure après T0.3]].
+> Fiche : [[T0.14 - Ajustements des agents]]. Elle sera « terminée » à la fusion de la PR (porte 3). Essai à blanc des nouveaux blocages réussi le 2026-12-15. Ajoutée le 2026-12-14 : décidée à la porte de [[T0.3 - Garde-fous]] (les ajustements des agents passent par une PR séparée). Numérotée après T0.13 pour ne pas décaler les autres tranches ; elle se fait juste après T0.3. Nature : outillage (une seule porte avant l'implémentation). Elle remplit le second critère de T0.2. Décisions : [[ADR-0042 Garde-fous et procédure après T0.3]].
 
 **But.** Intégrer à la procédure et aux agents les leçons de la première tranche produite par les agents, et corriger les limites des garde-fous relevées par les revues de T0.3.
 
