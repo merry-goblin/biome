@@ -18,6 +18,8 @@ Construire **l'usine** avant le produit : un dépôt qui compile sur Windows et 
 flowchart LR
   T1[T0.1 Squelette et build] --> T2[T0.2 Agents et procédure]
   T2 --> T3[T0.3 Garde-fous]
+  T3 --> T14[T0.14 Ajustements des agents]
+  T14 --> T15[T0.15 Dette des garde-fous]
   T3 --> T4[T0.4 core : géométrie, unités, ids]
   T4 --> T7[T0.7 core : temps, calendrier, hash]
   T4 --> T6[T0.6 core : aléatoire à compteur]
@@ -35,7 +37,7 @@ Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 e
 
 ## Conventions de travail du palier
 Voir [[ADR-0026 Méthode révisée après audit]].
-- **Nature** : T0.1 et T0.2 sont des tranches d'outillage ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
+- **Nature** : T0.1, T0.2, T0.14 et T0.15 sont des tranches d'outillage ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
 - **Branche par tranche** : `tranche/T0.n-nom`, poussée par Alexandre ; **une PR par tranche** vers `main`, qui est protégée.
 - **Commit de la porte** : le commit des tests validés est inscrit dans la fiche de tranche ; à partir de T0.3, la CI vérifie qu'aucun test n'a changé depuis.
 - **La fusion de la PR, faite par Alexandre, vaut porte 3.**
@@ -79,14 +81,14 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 - Gabarits de fiche de tranche et de fiche d'expérience.
 
 **Critères d'acceptation (sur pièce)**
-- [x] T0.3 est produite en suivant la procédure de bout en bout, en phase A (Alexandre déclenche chaque agent). Fait le 2026-12-14 ; la fusion de la PR de T0.3 reste à venir.
-- [ ] Les ajustements de prompts issus de cette première tranche sont intégrés. Prévus dans une PR séparée, après la fusion de T0.3 (décision de la porte).
+- [x] T0.3 est produite en suivant la procédure de bout en bout, en phase A (Alexandre déclenche chaque agent). Fait le 2026-12-14 (PR #2 fusionnée).
+- [x] Les ajustements de prompts issus de cette première tranche sont intégrés. Faits dans la tranche [[#T0.14 Ajustements des agents et de la procédure]] (livrée le 2026-12-15) ; la fusion de la PR de T0.14 reste à venir.
 
 ---
 
 ## T0.3 Garde-fous
-> [!info] Livrée le 2026-12-14, en attente de la fusion de la PR
-> Fiche : [[T0.3 - Garde-fous]]. Elle sera « terminée » à la fusion de la PR (porte 3). Écarts avec le contenu ci-dessous, validés à la porte : comparaison des noms de tests (et non du nombre), périmètre gelé élargi ([[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]), formatage vérifié sur tous les fichiers C++, contrôle des inclusions, troisième script `tools/verifier_style.py`, ordre de déclaration des briques non vérifié.
+> [!success] Terminée le 2026-12-14 (PR #2, porte 3)
+> Fiche : [[T0.3 - Garde-fous]]. Essai à blanc des blocages réussi le 2026-12-14. Écarts avec le contenu ci-dessous, validés à la porte : comparaison des noms de tests (et non du nombre), périmètre gelé élargi ([[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]), formatage vérifié sur tous les fichiers C++, contrôle des inclusions, troisième script `tools/verifier_style.py`, ordre de déclaration des briques non vérifié.
 
 **But.** Rendre les règles de la méthode **vérifiables par la machine**, pas seulement par la revue.
 
@@ -106,6 +108,36 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 - [x] Le script de blocage refuse à l'implémenteur une écriture sous `tests/` et l'autorise sous `src/` (tests du script, C15).
 - [x] Un test de propriétés lancé deux fois tire les mêmes cas (C7).
 - [x] Un fichier mal formaté fait échouer la CI (C19 pour le script, C21 pour la présence du contrôle dans le workflow). L'épreuve réelle sera la PR de T0.3.
+
+---
+
+## T0.14 Ajustements des agents et de la procédure
+> [!info] Livrée le 2026-12-15, en attente de la fusion de la PR
+> Fiche : [[T0.14 - Ajustements des agents]]. Elle sera « terminée » à la fusion de la PR (porte 3). Essai à blanc des nouveaux blocages réussi le 2026-12-15. Ajoutée le 2026-12-14 : décidée à la porte de [[T0.3 - Garde-fous]] (les ajustements des agents passent par une PR séparée). Numérotée après T0.13 pour ne pas décaler les autres tranches ; elle se fait juste après T0.3. Nature : outillage (une seule porte avant l'implémentation). Elle remplit le second critère de T0.2. Décisions : [[ADR-0042 Garde-fous et procédure après T0.3]].
+
+**But.** Intégrer à la procédure et aux agents les leçons de la première tranche produite par les agents, et corriger les limites des garde-fous relevées par les revues de T0.3.
+
+**Contenu** (sources : fiche [[T0.3 - Garde-fous]], sections 4 et 6 ; fiche [[T0.2 - Agents et procédure]])
+- Ajustements des définitions d'agents (`chercheur`, `validateur`, `greffier`, et les autres si besoin) et du skill `tranche`, tirés du déroulement de T0.3 : par exemple, le rédacteur passe le contrôle de format sur ses fichiers avant la porte ; procédure quand le commit de la porte change après l'implémentation ; particularités du mode conversation (aller-retour par bundle, fichiers remis à Alexandre et vérifiés par empreinte) ; formulation de l'essai à blanc.
+- Blocages (`tools/hooks/garde_chemins.py`) : commandes du rédacteur qui atteignent `src/` sans refus (recherche récursive sur `libs` ou sur le dépôt, `git grep`, `git show <révision>:libs/…/src/…`) ; formes de chemin Windows non reconnues (`\\?\`, `\\localhost\c$`, noms courts) ; `python -B <script>` refusé à tort à l'implémenteur.
+- Autres suggestions des revues : absence de la cible `rapidcheck_catch` tolérée sans message ; réglages `.clang-format` et `.clang-tidy` de sous-dossiers non gelés (révision de [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]).
+- ADR-0042 : décisions de T0.3 restées sans ADR (Python 3.10 ou plus obligatoire, PowerShell traité comme Bash, Monitor refusé, refus quand le blocage tombe en panne, ajustements des agents en PR séparée).
+
+**Hors périmètre** : graine interne de Catch2 (`--rng-seed`), renvoyée à [[#T0.15 Dette des garde-fous]].
+
+**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
+
+---
+
+## T0.15 Dette des garde-fous
+> [!info] Ajoutée le 2026-12-15
+> Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : à fixer par Alexandre. Nature : outillage (une seule porte avant l'implémentation).
+
+**But.** Traiter la dette laissée par T0.14 sur les garde-fous.
+
+**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »).
+
+**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
 ---
 
@@ -291,6 +323,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - Évaluation des critères : métrique nommée, condition (`inferieur_a`, `superieur_a`, `entre`, `constant_a`, `equilibre_avant`…), instant ou « à tout instant », proportion minimale de graines. Une métrique composée (un rapport, par exemple) est une métrique nommée calculée par la brique qui la produit, pas une expression du fichier de scénario.
 - Trois étages d'exécution ([[ADR-0026 Méthode révisée après audit]]) : fumée (moins de 10 min, à chaque PR), nocturne (sur le PC fixe, par un script local), acceptation de palier (campagne hors CI, rapport versionné).
 - Sorties : rapport lisible, `verdict.toml`, CSV de [[metrics]]. **Code de sortie non nul** si un critère échoue : c'est ce qui permet d'en faire un test de CI.
+- Choisir comment le validateur écrit ses rapports de campagne : ajouter `Write` à sa définition, ou les faire écrire par l'outil de campagne (dette de [[T0.14 - Ajustements des agents]]).
 
 **Critères d'acceptation**
 - [ ] Deux scénarios témoins : l'un doit passer, l'autre échouer, avec le bon verdict pour chaque critère.

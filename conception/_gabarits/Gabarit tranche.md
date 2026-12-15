@@ -25,9 +25,14 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 *Une page en français, sans C++ : ce que fait la tranche, ce qui change pour le projet, ce qui est hors périmètre.*
 
 **Questions fermées**
+*En premier, celles dont la réponse change les tests.*
 1.
 2.
 3.
+
+**Réponses anticipées**
+*Réponses d'Alexandre données avant la rédaction des tests (date, réponse par question) ; sans valeur de porte, confirmées à la porte (ADR-0042). Vide si aucune.*
+-
 
 ## 1. Spécification (architecte)
 **Périmètre**
@@ -51,6 +56,10 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 **Références**
 -
 
+**Mise en service**
+*Sans objet si la tranche ne touche ni `.github/` ni `.claude/` ni les blocages. Sinon : fichiers de `.github/` et `.claude/` à déposer par Alexandre, empreintes SHA-256 vérifiées avant le commit, essai à blanc des blocages (formulation « Essai autorisé : … » de la procédure `/tranche`, actions à essayer et résultat attendu) ; résultat noté ici.*
+-
+
 **Questions ouvertes**
 -
 
@@ -65,7 +74,15 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 **Non testé volontairement, et pourquoi**
 -
 
+**Ambiguïtés relevées**
+*Imprécisions de la spécification rencontrées par le rédacteur de tests, avec le choix fait par les tests ou laissé ouvert.*
+-
+
 > Porte 2 : *date, décision, commit des tests validés (à recopier dans `porte2_commit`), exceptions validées (`porte2_exceptions`)*
+
+**Consignes transmises**
+*Consignes données à un agent après la spécification, numérotées et écrites ici **avant** d'être transmises ; la demande à l'agent y renvoie (ADR-0042).*
+1.
 
 ## 3. Implémentation (implémenteur)
 **Choix**

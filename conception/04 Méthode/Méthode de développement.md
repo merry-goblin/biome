@@ -58,7 +58,14 @@ Pour l'outillage et les fondations, les portes 1 et 2 sont regroupées en une se
 - Le **réglage de paramètres** n'est pas du code : les jeux de paramètres sont des données versionnées, validées par les tests de scénario.
 
 ## Si un test est faux
-L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le rédacteur de tests et la porte 2, et le nouveau commit de la porte est inscrit dans la fiche.
+L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le rédacteur de tests et la porte 2, et le nouveau commit de la porte est inscrit dans la fiche. Quand c'est possible, la correction est faite sur l'ancien commit de la porte, avant l'implémentation, et l'implémentation est rejouée par-dessus : le contrôle automatique couvre alors toute l'implémentation ; sinon le relecteur contrôle à la main les changements antérieurs à la nouvelle porte ([[ADR-0042 Garde-fous et procédure après T0.3]], décision 9).
+
+## Échanges avec les agents et avec Alexandre
+- **Réponses anticipées** : Alexandre peut répondre aux questions fermées avant la rédaction des tests ; ses réponses sont notées dans la fiche, n'ont pas valeur de porte et sont confirmées à la porte.
+- **Consignes écrites** : toute consigne transmise à un agent après la spécification est d'abord écrite dans la fiche (rubrique « Consignes transmises »), puis transmise par renvoi ; le relecteur vérifie que les consignes citées y figurent.
+- **Git** : aucun agent ne modifie l'index ni l'historique ; seul l'orchestrateur committe.
+- **Clôture** : chaque élément de la « Dette identifiée » a une destination (une tranche, un ADR ou « sans suite »).
+- Détail dans [[ADR-0042 Garde-fous et procédure après T0.3]].
 
 ## Après la porte : le périmètre gelé
 [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]], vérifié par `tools/check_porte2.py` (job `integrite` de la CI, relecteur) :

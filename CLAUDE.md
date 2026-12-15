@@ -42,7 +42,7 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 ## Procédure de travail
 Une tranche se produit avec le skill `/tranche <identifiant>` (par exemple `/tranche T0.3`), qui enchaîne les agents de `.claude/agents/` :
 `architecte` → **porte 1** → `redacteur-tests` → **porte 2** → `implementeur` → `relecteur` → `validateur` (si la tranche change un comportement simulé) → `greffier` → **porte 3**.
-Les portes sont des validations d'Alexandre. Aucune ne se saute. Leur nombre dépend de la **nature** de la tranche (ADR-0026) : **outillage et fondations**, une seule porte avant l'implémentation (spécification et tests ensemble), puis fusion de la PR ; **modèle**, trois portes ; **exploration**, aucune porte pendant le travail et une décision à la fin, sur une fiche d'expérience (`conception/10 Expériences/`).
+Les portes sont des validations d'Alexandre. Aucune ne se saute. Leur nombre dépend de la **nature** de la tranche (ADR-0026) : **outillage et fondations**, une seule porte avant l'implémentation (spécification et tests ensemble), puis fusion de la PR ; **modèle**, trois portes ; **exploration**, aucune porte pendant le travail et une décision à la fin, sur une fiche d'expérience (`conception/10 Expériences/`). Alexandre peut répondre aux questions fermées avant la rédaction des tests (« réponses anticipées », notées dans la fiche, sans valeur de porte, confirmées à la porte). Toute consigne transmise à un agent après la spécification est d'abord écrite dans la fiche (rubrique « Consignes transmises »), puis transmise par renvoi.
 
 **Ce qu'on présente à Alexandre est toujours en français, sans C++ à lire** : une page de synthèse avec 3 à 5 questions fermées ; à la porte 2 d'une tranche de modèle, un tableau « critère → ce que vérifie le test ».
 
@@ -53,4 +53,5 @@ Les portes sont des validations d'Alexandre. Aucune ne se saute. Leur nombre dé
 - Le commit des tests validés est inscrit dans la fiche de tranche (`porte2_commit`).
 - Commits conventionnels en français (`feat(core): …`, `test(spatial): …`, `docs(conception): …`), au nom d'Alexandre avec son adresse `noreply` GitHub (`git -c user.name=Alexandre -c user.email=merry-goblin@users.noreply.github.com commit …`), avec les lignes de co-auteur Claude.
 - **Alexandre pousse la branche, ouvre la PR et la fusionne** : la fusion vaut porte 3. Les agents ne fusionnent jamais dans `main`.
+- Les agents ne modifient ni l'index ni l'historique git (pas de `add`, `commit`, `stash`, `checkout`, `switch`, `restore`, `reset`, `rebase`, `merge`, `clean`) : seul l'orchestrateur committe. Ils peuvent lire (`status`, `diff`, `log`).
 - **Ne jamais pousser.**

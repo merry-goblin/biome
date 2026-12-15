@@ -7,8 +7,13 @@ Ligne de commande ::
     python tools/verifier_style.py inclusions [--depot DOSSIER]
     python tools/verifier_style.py tidy       --build DOSSIER [--depot DOSSIER] [--base REVISION] [--outil EXECUTABLE]
 
-- ``format`` : passe ``<outil> --dry-run --Werror`` (défaut ``clang-format``)
-  sur tous les fichiers C++ suivis par git, hors ``sandbox/`` ; une ligne
+- ``format`` : vérifie d'abord qu'aucun fichier de réglages de formatage ou
+  d'analyse (``.clang-format``, ``_clang-format``, ``.clang-tidy``,
+  ``_clang-tidy``, casse ignorée) n'est suivi hors de la racine et de
+  ``sandbox/`` (T0.14, interface F2) : sinon une ligne ``REGLAGES <chemin>``
+  par fichier, puis ``ECHEC``, code 1, sans lancer l'outil. Passe ensuite
+  ``<outil> --dry-run --Werror`` (défaut ``clang-format``) sur tous les
+  fichiers C++ suivis par git, hors ``sandbox/`` ; une ligne
   ``FORMAT <chemin>`` par fichier non conforme.
 - ``inclusions`` : signale toute directive ``#include`` qui contourne
   l'isolement des briques (chemin relatif avec ``..``, segment ``src``,
@@ -25,7 +30,8 @@ git, ``compile_commands.json`` absent du dossier de build, révision inconnue).
 Sorties en UTF-8.
 
 Contrat complet : ``conception/07 Tranches/T0.3 - Garde-fous.md``, section 1,
-interface F. Bibliothèque standard seulement ; Python 3.10 ou plus.
+interface F, complété par ``conception/07 Tranches/T0.14 - Ajustements des
+agents.md``, interface F2. Bibliothèque standard seulement ; Python 3.10 ou plus.
 """
 
 from __future__ import annotations
@@ -157,6 +163,36 @@ def inclusions_interdites(texte: str) -> list[tuple[int, str]]:
     return interdites
 
 
+#: Noms des fichiers de réglages de formatage et d'analyse (T0.14). Seuls
+#: ``.clang-format`` et ``.clang-tidy`` sont admis, et seulement à la racine.
+NOMS_REGLAGES: tuple[str, ...] = (".clang-format", "_clang-format", ".clang-tidy", "_clang-tidy")
+
+
+def reglages_hors_racine(suivis: Iterable[str]) -> list[str]:
+    """Fichiers de réglages interdits parmi les chemins suivis, triés et sans doublon (T0.14).
+
+    Un chemin suivi (relatif à la racine, séparateur ``/``) est retenu si son
+    dernier segment est l'un des ``NOMS_REGLAGES`` (casse ignorée : Windows
+    lirait ``.Clang-Format``) et s'il ne correspond à aucun motif de
+    ``MOTIFS_HORS_STYLE`` (casse ignorée), sauf ``.clang-format`` et
+    ``.clang-tidy`` à la racine (même casse), qui sont admis. Les chemins
+    renvoyés sont écrits tels qu'en entrée.
+    Contrat : « conception/07 Tranches/T0.14 - Ajustements des agents.md »,
+    section 1, interface F2. Fonction pure.
+    """
+    noms = {nom.lower() for nom in NOMS_REGLAGES}
+    retenus: set[str] = set()
+    for chemin in suivis:
+        if chemin.split("/")[-1].lower() not in noms:
+            continue
+        if chemin in (".clang-format", ".clang-tidy"):
+            continue
+        if any(check_porte2.correspond(chemin, motif, ignorer_casse=True) for motif in MOTIFS_HORS_STYLE):
+            continue
+        retenus.add(chemin)
+    return sorted(retenus)
+
+
 def fichiers_suivis(depot: Path) -> list[str]:
     """Fichiers suivis par git dans le dépôt (``git ls-files``), séparateur ``/``."""
     res = _git(depot, "ls-files", "-z")
@@ -251,8 +287,18 @@ def _lancer(commande: Sequence[str], depot: Path, capturer: bool) -> subprocess.
 
 
 def _commande_format(depot: Path, nom_outil: str) -> int:
+    suivis = fichiers_suivis(depot)
+    # T0.14, interface F2 : réglages de formatage ou d'analyse hors de la racine, contrôlés en premier,
+    # avant de chercher l'outil. Lignes REGLAGES puis ECHEC sur la sortie standard, comme FORMAT.
+    reglages = reglages_hors_racine(suivis)
+    if reglages:
+        for chemin in reglages:
+            print(f"REGLAGES {chemin}", flush=True)
+        print(f"ECHEC : {len(reglages)} fichier(s) de réglages de formatage ou d'analyse hors de la racine ; "
+              "seuls .clang-format et .clang-tidy à la racine sont admis (hors sandbox/)", flush=True)
+        return CODE_NON_CONFORME
     outil = _outil(nom_outil)
-    fichiers = _presents(depot, selectionner_pour_format(fichiers_suivis(depot)))
+    fichiers = _presents(depot, selectionner_pour_format(suivis))
     mal_formates: list[str] = []
     for debut in range(0, len(fichiers), _PAQUET_FORMAT):
         paquet = fichiers[debut:debut + _PAQUET_FORMAT]

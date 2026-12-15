@@ -46,6 +46,7 @@ tags: [pilotage, adr]
 | [[ADR-0039 Vent]] | Vent uniforme : odeurs, graines, pollen, feu, rendu visuel | Acceptée |
 | [[ADR-0040 Espèces aquatiques]] | Plantes de berge et aquatiques au palier 3 ; faune aquatique après le palier 11 | Acceptée |
 | [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]] | Fichiers gelés après la porte, exceptions validées à la porte, tests comparés par nom (T0.3) | Acceptée |
+| [[ADR-0042 Garde-fous et procédure après T0.3]] | Décisions de T0.3 sans ADR ; blocages du rédacteur élargis, chemins Windows, réglages à la racine, porte refaite avant l'implémentation, réponses anticipées et consignes écrites (T0.14) | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
 
