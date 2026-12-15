@@ -19,6 +19,7 @@ flowchart LR
   T1[T0.1 Squelette et build] --> T2[T0.2 Agents et procédure]
   T2 --> T3[T0.3 Garde-fous]
   T3 --> T14[T0.14 Ajustements des agents]
+  T14 --> T15[T0.15 Dette des garde-fous]
   T3 --> T4[T0.4 core : géométrie, unités, ids]
   T4 --> T7[T0.7 core : temps, calendrier, hash]
   T4 --> T6[T0.6 core : aléatoire à compteur]
@@ -36,7 +37,7 @@ Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 e
 
 ## Conventions de travail du palier
 Voir [[ADR-0026 Méthode révisée après audit]].
-- **Nature** : T0.1, T0.2 et T0.14 sont des tranches d'outillage ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
+- **Nature** : T0.1, T0.2, T0.14 et T0.15 sont des tranches d'outillage ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
 - **Branche par tranche** : `tranche/T0.n-nom`, poussée par Alexandre ; **une PR par tranche** vers `main`, qui est protégée.
 - **Commit de la porte** : le commit des tests validés est inscrit dans la fiche de tranche ; à partir de T0.3, la CI vérifie qu'aucun test n'a changé depuis.
 - **La fusion de la PR, faite par Alexandre, vaut porte 3.**
@@ -122,7 +123,19 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 - Autres suggestions des revues : absence de la cible `rapidcheck_catch` tolérée sans message ; réglages `.clang-format` et `.clang-tidy` de sous-dossiers non gelés (révision de [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]).
 - ADR-0042 : décisions de T0.3 restées sans ADR (Python 3.10 ou plus obligatoire, PowerShell traité comme Bash, Monitor refusé, refus quand le blocage tombe en panne, ajustements des agents en PR séparée).
 
-**Hors périmètre** : graine interne de Catch2 (`--rng-seed`), à traiter dans une tranche ultérieure.
+**Hors périmètre** : graine interne de Catch2 (`--rng-seed`), renvoyée à [[#T0.15 Dette des garde-fous]].
+
+**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
+
+---
+
+## T0.15 Dette des garde-fous
+> [!info] Ajoutée le 2026-12-15
+> Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : à fixer par Alexandre. Nature : outillage (une seule porte avant l'implémentation).
+
+**But.** Traiter la dette laissée par T0.14 sur les garde-fous.
+
+**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »).
 
 **Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
@@ -310,6 +323,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - Évaluation des critères : métrique nommée, condition (`inferieur_a`, `superieur_a`, `entre`, `constant_a`, `equilibre_avant`…), instant ou « à tout instant », proportion minimale de graines. Une métrique composée (un rapport, par exemple) est une métrique nommée calculée par la brique qui la produit, pas une expression du fichier de scénario.
 - Trois étages d'exécution ([[ADR-0026 Méthode révisée après audit]]) : fumée (moins de 10 min, à chaque PR), nocturne (sur le PC fixe, par un script local), acceptation de palier (campagne hors CI, rapport versionné).
 - Sorties : rapport lisible, `verdict.toml`, CSV de [[metrics]]. **Code de sortie non nul** si un critère échoue : c'est ce qui permet d'en faire un test de CI.
+- Choisir comment le validateur écrit ses rapports de campagne : ajouter `Write` à sa définition, ou les faire écrire par l'outil de campagne (dette de [[T0.14 - Ajustements des agents]]).
 
 **Critères d'acceptation**
 - [ ] Deux scénarios témoins : l'un doit passer, l'autre échouer, avec le bon verdict pour chaque critère.
