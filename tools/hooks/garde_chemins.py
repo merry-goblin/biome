@@ -325,6 +325,45 @@ def _nom_court_dans(relatifs: Sequence[str]) -> bool:
     return any(est_nom_court(segment) for relatif in relatifs for segment in relatif.split("/") if segment)
 
 
+def _suffixes_coupes(chemin: str) -> list[str]:
+    """Suffixes (depuis le ``:``) que le retrait des fins de segments couperait dans ``chemin`` (consigne R3).
+
+    Même découpage que ``_sans_fins_de_segments``, après les préfixes et le
+    partage administratif (W1, W2) : lettre de lecteur ``X:`` du début mise
+    à part, segments autres que ``.`` et ``..`` dont la partie avant le
+    premier ``:`` n'est pas vide.
+    """
+    chemin = _forme_simple(chemin, fins=False)
+    tete = chemin[:2] if re.match(r"[A-Za-z]:", chemin) else ""
+    suffixes: list[str] = []
+    for segment in re.split(r"[\\/]", chemin[len(tete):]):
+        if segment in ("", ".", ".."):
+            continue
+        nom, deux_points, reste = segment.partition(":")
+        if deux_points and nom:
+            suffixes.append(":" + reste)
+    return suffixes
+
+
+def _relatifs_nom_court(jeton: str, racine: str | Sequence[str], cwd: str | None = None) -> list[str]:
+    """Chemins ramenés au dépôt que la règle W3 (b) juge pour un jeton de commande (consigne R8).
+
+    La forme dont le retrait des fins de segments a coupé un ``:`` n'est pas
+    jugée : dans ``HEAD~1:tools/tests/commun.py``, ce retrait donnerait
+    ``HEAD~1/tests/commun.py``, et la révision ``HEAD~1`` serait prise pour un
+    nom court. La partie qui suit le ``:`` reste jugée à part (rédacteur,
+    ``jetons_du_redacteur`` ; ``HEAD:libs/X~1/a`` reste refusé), et la forme
+    sans retrait aussi. Refus par défaut : si l'un des suffixes coupés
+    contient un ``$`` (flux NTFS typé : ``::$DATA``, ``:$DATA``,
+    ``:<nom>:$DATA``, ``:$I30:$INDEX_ALLOCATION``), les deux formes restent
+    jugées, comme avant la consigne R8 (``VCPKG~1.JSO::$DATA`` reste refusé).
+    """
+    suffixes = _suffixes_coupes(jeton)
+    if suffixes and not any("$" in suffixe for suffixe in suffixes):
+        return _relatifs(jeton, racine, cwd, formes=(False,))
+    return _relatifs(jeton, racine, cwd)
+
+
 def _examiner_chemin(role: str, outil: str, entree_outil: dict, champ: str, racine: str | Sequence[str],
                      cwd: str | None, interdit, raison: str) -> Decision:
     chemin = entree_outil.get(champ)
@@ -349,8 +388,9 @@ def _examiner_commande(role: str, outil: str, entree_outil: dict, racine: str | 
         relatifs = _relatifs(jeton, racine, cwd)
         if any(interdit(relatif) for relatif in relatifs):
             return _refus(role, outil, jeton, raison)
-        # W3 (b) : seulement pour un jeton qui contient un séparateur (pas pour un jeton nu comme HEAD~1).
-        if ("/" in jeton or "\\" in jeton) and _nom_court_dans(relatifs):
+        # W3 (b) : seulement pour un jeton qui contient un séparateur (pas pour un jeton nu comme HEAD~1),
+        # sans la forme dont le retrait des fins de segments a coupé un « : » (consigne R8).
+        if ("/" in jeton or "\\" in jeton) and _nom_court_dans(_relatifs_nom_court(jeton, racine, cwd)):
             return _refus(role, outil, jeton, _RAISON_NOM_COURT)
     return _AUTORISE
 
@@ -376,18 +416,28 @@ def _examiner_commande_redacteur(role: str, outil: str, entree_outil: dict, raci
             cite = jeton_entier
             relatifs = _relatifs(jeton, racine)
             relatifs += [r for r in _relatifs(jeton, racine, cwd) if r not in relatifs]
+            courts = _relatifs_nom_court(jeton, racine)
+            courts += [r for r in _relatifs_nom_court(jeton, racine, cwd) if r not in courts]
             raison = (f"ancienne version (<révision>:<chemin>) de {prive} ou d'un dossier qui les contient ; "
                       "viser un fichier précis hors de src/")
         else:
             # R1 : chaque jeton, ramené comme en T0.3 (cwd, à défaut la racine).
             jeton_entier = cite = jeton
             relatifs = _relatifs(jeton, racine, cwd)
-            raison = (f"la commande vise des {prive} ou un dossier qui les contient ; "
-                      "viser un dossier précis écrit avec un « / » (libs/<brique>/include, ./tests)")
+            courts = _relatifs_nom_court(jeton, racine, cwd)
+            if "" in relatifs:
+                # Consigne R11 : la racine elle-même est en cause (cd <racine>, git -C <racine>, « . »).
+                raison = (f"la commande cite la racine du dépôt, qui contient des {prive} ; "
+                          "ne pas écrire la racine (cd <racine>, git -C <racine>, Set-Location <racine>) : "
+                          "utiliser des chemins relatifs au dossier courant (libs/<brique>/include, ./tests)")
+            else:
+                raison = (f"la commande vise des {prive} ou un dossier qui les contient ; "
+                          "viser un dossier précis écrit avec un « / » (libs/<brique>/include, ./tests)")
         if any(_source_ou_ancetre(r) for r in relatifs):
             return _refus(role, outil, cite, raison)
-        # W3 (b) : jeton qui contient un séparateur, et partie <révision>:<chemin> (consigne 8).
-        if (deux_sens or "/" in jeton or "\\" in jeton) and _nom_court_dans(relatifs):
+        # W3 (b) : jeton qui contient un séparateur, et partie <révision>:<chemin> (consigne 8) ; sans la
+        # forme dont le retrait des fins de segments a coupé un « : » (consigne R8).
+        if (deux_sens or "/" in jeton or "\\" in jeton) and _nom_court_dans(courts):
             return _refus(role, outil, cite, _RAISON_NOM_COURT)
     # R3 : recherche récursive sans dossier précis, jugée sur le dossier courant (à défaut la racine) ;
     # git show, git diff et git log, qui ne se limitent pas au dossier courant, sont jugés depuis la racine.
@@ -396,7 +446,9 @@ def _examiner_commande_redacteur(role: str, outil: str, entree_outil: dict, raci
         recherche, depuis_racine = trouve
         relatifs = _relatifs(cwd, racine) if cwd is not None and not depuis_racine else [""]
         if any(_source_ou_ancetre(r) for r in relatifs):
-            if recherche.startswith("git "):
+            if recherche.startswith("git ") and "--full-diff" in _JETON_COMMANDE.findall(commande):
+                conseil = "retirer --full-diff, qui affiche le diff entier des commits malgré « -- »"
+            elif recherche.startswith("git "):
                 conseil = ("écrire le dossier précis après « -- » (git diff origin/main -- libs/<brique>/tests/) "
                            "ou viser un fichier par <révision>:<chemin>")
             else:
@@ -518,16 +570,18 @@ def _liste_racines(racine: str | Sequence[str]) -> list[str]:
     return racines
 
 
-def _relatifs(chemin: str, racine: str | Sequence[str], cwd: str | None = None) -> list[str]:
+def _relatifs(chemin: str, racine: str | Sequence[str], cwd: str | None = None,
+              formes: tuple[bool, ...] = (True, False)) -> list[str]:
     """Chemins relatifs obtenus en ramenant ``chemin`` à chacune des racines (sans doublon).
 
     Chaque racine est essayée avec la forme simple complète (fins de segments
     retirées, consigne R3), puis sans ce retrait : sous Linux, ``x.`` et
     ``x`` sont deux fichiers, et un refus de l'une des formes suffit.
+    ``formes`` restreint les formes essayées (``(False,)`` : sans le retrait).
     """
     resultats: list[str] = []
     for une_racine in _liste_racines(racine):
-        for fins in (True, False):
+        for fins in formes:
             relatif = _chemin_dans_une_racine(chemin, une_racine, cwd, fins)
             if relatif is not None and relatif not in resultats:
                 resultats.append(relatif)
@@ -802,6 +856,10 @@ def recherche_recursive_implicite(commande: str) -> str | None:
       ``<révision>:<chemin>`` avec un chemin non vide, sans commencer par
       ``:`` ; il en faut au moins un.
 
+    Avec ``--full-diff`` (consigne R9 après la contre-revue), la recherche
+    n'est jamais explicite : git affiche alors le diff entier des commits
+    retenus, au-delà des chemins écrits après ``--``.
+
     Refus par défaut (consigne 6 de la fiche) : la sous-commande de git est
     le **premier** jeton qui suit ``git`` parmi ``grep``, ``show``, ``diff``
     et ``log``, même précédé d'options ou d'autres mots (``git -c a=b grep
@@ -859,6 +917,8 @@ def _git_explicite(sous_commande: str, suite: list[tuple[str, bool]]) -> bool:
     mots = [jeton for jeton, _ in suite]
     if any(jeton.startswith(":") for jeton in mots):
         return False  # chemin « magique » (:/, :(top), :!…) ou :<chemin> de l'index : jamais précis
+    if "--full-diff" in mots:
+        return False  # consigne R9 : le diff entier des commits retenus est affiché, la borne -- ne limite rien
     if "--" in mots:
         chemins = mots[mots.index("--") + 1:]
         return bool(chemins) and all(_chemin_git_precis(jeton) for jeton in chemins)
@@ -1055,6 +1115,9 @@ def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
         « magique » (``:/``), sont jugés depuis la racine quel que soit le
         ``cwd``, donc toujours refusés (consigne R1 après la revue). Citation : le jeton
         tel qu'écrit (pour R2, le jeton entier), ou le nom de la recherche ;
+        quand un jeton R1 désigne la racine elle-même (``cd <racine>``,
+        ``git -C <racine>``, ``.``), la raison conseille des chemins relatifs
+        au dossier courant (consigne R11 après la contre-revue) ;
       - outils de ``OUTILS_REFUSES`` : refus ;
       - tout autre outil (Glob…) : autorisé.
 
@@ -1065,7 +1128,11 @@ def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
     examinés qui contiennent ``/`` ou ``\\`` et pour la partie
     ``<révision>:<chemin>`` d'un jeton du rédacteur ; jamais pour un jeton nu
     (``HEAD~1``). Ce contrôle vient après celui du périmètre gelé ou des
-    sources, pour chaque chemin ou jeton.
+    sources, pour chaque chemin ou jeton. Pour un jeton de commande, la
+    forme dont le retrait des fins de segments a coupé un ``:`` n'est pas
+    jugée par W3 (b), sauf si le suffixe coupé contient ``$`` (flux NTFS
+    typé) : ``HEAD~1:tools/tests/commun.py`` passe (consigne R8 après la
+    contre-revue), ``VCPKG~1.JSO::$DATA`` reste refusé.
 
     Entrée illisible (pas un objet, ``tool_name`` absent ou non textuel,
     ``tool_input`` absent ou qui n'est pas un objet, champ de chemin ou
