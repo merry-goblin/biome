@@ -131,20 +131,21 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 ---
 
 ## T0.15 Dette des garde-fous
-> [!info] Ajoutée le 2026-12-15
+> [!info] En cours depuis le 2026-12-16 (phase B) ; ajoutée le 2026-12-15
+> Fiche : [[T0.15 - Dette des garde-fous]].
 > Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : juste après T0.4 (décision d'Alexandre du 2026-12-15). Nature : outillage (une seule porte avant l'implémentation).
 
 **But.** Traiter la dette laissée par T0.14 sur les garde-fous.
 
-**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »). S'y ajoute l'écart de la bibliothèque C de Windows (UCRT) entre Debug et Release pour `sin`, `cos` et les autres fonctions mathématiques, contraire à la règle « Debug = Release » d'ADR-0025 (`CMAKE_MSVC_RUNTIME_LIBRARY` non fixé), relevé par [[Précision de sin et cos]] pendant [[T0.4 - Géométrie, unités, identifiants]] (décision d'Alexandre du 2026-12-16). Report proposé par la clôture de T0.4, à confirmer par Alexandre à la porte 3 : la CI Windows ne lance que `win-release` ; l'identité exacte de `rotation_z` à l'angle 0 (critère C2) avec la bibliothèque de débogage (`ucrtbased.dll`) n'est donc vérifiée nulle part (voir [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]], « Dette identifiée »).
+**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »). S'y ajoute l'écart de la bibliothèque C de Windows (UCRT) entre Debug et Release pour `sin`, `cos` et les autres fonctions mathématiques, contraire à la règle « Debug = Release » d'ADR-0025 (`CMAKE_MSVC_RUNTIME_LIBRARY` non fixé), relevé par [[Précision de sin et cos]] pendant [[T0.4 - Géométrie, unités, identifiants]] (décision d'Alexandre du 2026-12-16). Report de la clôture de T0.4, confirmé par Alexandre le 2026-12-16 : la CI Windows ne lance que `win-release` ; l'identité exacte de `rotation_z` à l'angle 0 (critère C2) avec la bibliothèque de débogage (`ucrtbased.dll`) n'est donc vérifiée nulle part (voir [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]], « Dette identifiée »).
 
 **Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
 ---
 
 ## T0.4 core : géométrie, unités, identifiants
-> [!info] Livrée le 2026-12-16, en attente de la fusion de la PR
-> Fiche : [[T0.4 - Géométrie, unités, identifiants]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-15 (phase B) ; porte unique franchie le 2026-12-16 (commit des tests `4cbaf57`), implémentation `8d4cf67`, retouches après la revue `711ffb3`. Écarts avec l'esquisse ci-dessous, validés à la porte : la puissance est rapportée à la seconde écologique (`Puissance operator/(Energie, DureeEcologique)`, pas de durée générique) ; ajouts : distance, passage du plan à l'espace et retour, `FacteurK`, sauvegarde et restauration du générateur par `Etat`.
+> [!success] Terminée le 2026-12-16 (PR #4, porte 3)
+> Fiche : [[T0.4 - Géométrie, unités, identifiants]]. Ouverte le 2026-12-15 (phase B) ; porte unique franchie le 2026-12-16 (commit des tests `4cbaf57`), implémentation `8d4cf67`, retouches après la revue `711ffb3`. Écarts avec l'esquisse ci-dessous, validés à la porte : la puissance est rapportée à la seconde écologique (`Puissance operator/(Energie, DureeEcologique)`, pas de durée générique) ; ajouts : distance, passage du plan à l'espace et retour, `FacteurK`, sauvegarde et restauration du générateur par `Etat`.
 
 **Contenu**
 - `Vec2`, `Vec3` (float et double) : opérations, norme, normalisation, produit scalaire et vectoriel, rotation autour de Z. Convention **Z vers le haut**, sol = plan XY ([[ADR-0021 Trajectoire vers la 3D]]).
@@ -187,7 +188,7 @@ class GenerateurIds { public: IdEntite suivant(); };
 - `usage` : énumération (mouvement, reproduction, mutation, bruit neuronal…) pour séparer les flux.
 - **Empaquetage des entrées** dans les 192 bits de Philox (clé de 64 bits, compteur de 128 bits) : la clé porte la graine ; le compteur porte l'entité (40 bits), l'usage (8 bits), le numéro de pas de l'horloge concernée (48 bits) et le rang du tirage (32 bits). Pas de hachage des entrées, qui introduirait des collisions. Les limites qui en découlent (nombre d'entités, durée de simulation) sont vérifiées et documentées.
 - Distributions maison : uniforme [0, 1) en float et double, entier borné sans biais (méthode de Lemire), normale (Box-Muller), exponentielle, Bernoulli, Poisson pour de petites moyennes.
-- **Reports de T0.4** (proposés par la clôture, à confirmer par Alexandre à la porte 3 ; [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]]) : préciser dans le contrat de `normalise` (`vecteur.hpp`) qu'un vecteur dont le carré de la norme déborde donne aussi le vecteur nul ; ajouter `[[nodiscard]]` à `GenerateurIds::suivant()` (`identifiant.hpp`), sans casser de test.
+- **Reports de T0.4** (confirmés par Alexandre le 2026-12-16 ; [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]]) : préciser dans le contrat de `normalise` (`vecteur.hpp`) qu'un vecteur dont le carré de la norme déborde donne aussi le vecteur nul ; ajouter `[[nodiscard]]` à `GenerateurIds::suivant()` (`identifiant.hpp`), sans casser de test.
 
 **Interface (esquisse)**
 ```cpp
