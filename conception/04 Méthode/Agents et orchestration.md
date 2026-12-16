@@ -58,8 +58,8 @@ Chaque tranche a sa fiche dans `conception/07 Tranches/` (gabarit `_gabarits/Gab
 ## Montée en puissance
 | Phase | Fonctionnement | Passage à la suivante |
 |---|---|---|
-| **A. Manuel** | Alexandre déclenche chaque étape. On ajuste les consignes et les gabarits. T0.3 est la première tranche produite ainsi (2026-12-14) ; T0.14 en tire les ajustements des agents (2026-12-15, en attente de la fusion de sa PR). | après **deux tranches consécutives** bien déroulées |
-| **B. Orchestré** | L'orchestrateur enchaîne les étapes ; Alexandre n'intervient qu'aux portes. | quand les tranches arrivent propres sans retouche significative |
+| **A. Manuel** | Alexandre déclenche chaque étape. On ajuste les consignes et les gabarits. T0.3 est la première tranche produite ainsi (2026-12-14) ; T0.14 en tire les ajustements des agents (PR #3 fusionnée le 2026-12-15). | après **deux tranches consécutives** bien déroulées |
+| **B. Orchestré** | L'orchestrateur enchaîne les étapes ; Alexandre n'intervient qu'aux portes. Adoptée par Alexandre le 2026-12-15, à partir de T0.4. | quand les tranches arrivent propres sans retouche significative |
 | **C. Parallèle** | Plusieurs tranches en parallèle sur des briques indépendantes (par exemple `neuro` pendant `flora`), chacune dans son worktree. | — |
 
 Un agent **expérimentateur** (balayages de paramètres, rapports d'exploration) pourra s'ajouter quand la voie d'exploration sera active.

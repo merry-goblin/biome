@@ -2,7 +2,7 @@
 tags: [brique]
 couche: 0
 dépend_de: []
-statut: à spécifier
+statut: en cours
 palier: 0
 ---
 # core
@@ -11,7 +11,7 @@ palier: 0
 
 **Responsabilités**
 - `Vec2`, `Vec3` et géométrie (distances, intersections, rayons). Convention : **Z vers le haut**, sol = plan XY ([[ADR-0021 Trajectoire vers la 3D]]).
-- Fonctions trigonométriques **déterministes** (identiques sur toutes les plateformes).
+- Fonctions trigonométriques : celles de la bibliothèque standard (`std::sin`, `std::cos`), reproductibles sur une même machine ([[ADR-0025 Déterminisme sur une même plateforme]] ; le déterminisme entre plateformes n'est plus exigé). Sous Windows, l'égalité Debug = Release n'est pas garantie pour elles (écart de la bibliothèque C, voir [[Précision de sin et cos]] et la tranche T0.15 de [[Palier 0 - Fondations]]).
 - **Types forts pour les unités physiques** (énergie en J, masse en g, temps en s, longueur en m…) : une addition de joules et de grammes ne compile pas.
 - Identifiants d'entités stables et non réutilisés.
 - Générateur pseudo-aléatoire **à compteur** (Philox4x32-10) : un tirage est une fonction pure de (graine, entité, usage, instant, rang). Voir [[ADR-0024 Aléatoire à compteur]].
@@ -26,9 +26,9 @@ palier: 0
 - Aucune dépendance externe hors STL.
 - Même graine → même suite de tirages, sur toutes les plateformes.
 
-**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]].
+**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]]. Livré par [[T0.4 - Géométrie, unités, identifiants]] : `vecteur.hpp`, `quantite.hpp` et `identifiant.hpp` (`libs/core/include/alife/core/`). Cinq grandeurs (longueur, énergie, puissance, durée neuronale, durée écologique) ; la puissance est rapportée à la seconde écologique ; `IdEntite` 0 signifie « aucune entité » ; `GenerateurIds` n'est pas copiable (sauvegarde par `Etat`, déplacement : la source est épuisée).
 
 **Tests clés**
 - Valeurs de référence figées pour le générateur et les distributions.
 - Propriétés géométriques (symétrie, inégalité triangulaire).
-- Compilation refusée pour les opérations entre unités incompatibles (tests de non-compilation).
+- Compilation refusée pour les opérations entre unités incompatibles (tests de non-compilation : six cas `core:non_compilation:…` et un contrôle, plus la table de typage des tests ordinaires).

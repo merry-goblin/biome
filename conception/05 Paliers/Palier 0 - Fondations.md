@@ -20,6 +20,7 @@ flowchart LR
   T2 --> T3[T0.3 Garde-fous]
   T3 --> T14[T0.14 Ajustements des agents]
   T14 --> T15[T0.15 Dette des garde-fous]
+  T4 --> T15
   T3 --> T4[T0.4 core : géométrie, unités, ids]
   T4 --> T7[T0.7 core : temps, calendrier, hash]
   T4 --> T6[T0.6 core : aléatoire à compteur]
@@ -68,8 +69,8 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 ---
 
 ## T0.2 Agents et procédure de tranche
-> [!info] Livrée le 2026-12-09, révisée le 2026-12-11 après l'audit (PR, cérémonie selon la nature, voie d'exploration)
-> Fiche : [[T0.2 - Agents et procédure]]. Les blocages réels des agents arrivent avec T0.3 (livrés, à éprouver par l'essai à blanc d'Alexandre). Les critères ci-dessous se cochent avec la clôture de T0.3.
+> [!success] Terminée le 2026-12-15 (second critère rempli par la PR #3 de T0.14) ; livrée le 2026-12-09, révisée le 2026-12-11 après l'audit (PR, cérémonie selon la nature, voie d'exploration)
+> Fiche : [[T0.2 - Agents et procédure]]. Les blocages réels des agents arrivent avec T0.3 (essais à blanc réussis les 2026-12-14 et 2026-12-15). Les critères ci-dessous se cochent avec la clôture de T0.3.
 
 **But.** Rendre la [[Méthode de développement]] exécutable. Voir [[Agents et orchestration]].
 
@@ -82,7 +83,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 **Critères d'acceptation (sur pièce)**
 - [x] T0.3 est produite en suivant la procédure de bout en bout, en phase A (Alexandre déclenche chaque agent). Fait le 2026-12-14 (PR #2 fusionnée).
-- [x] Les ajustements de prompts issus de cette première tranche sont intégrés. Faits dans la tranche [[#T0.14 Ajustements des agents et de la procédure]] (livrée le 2026-12-15) ; la fusion de la PR de T0.14 reste à venir.
+- [x] Les ajustements de prompts issus de cette première tranche sont intégrés. Faits dans la tranche [[#T0.14 Ajustements des agents et de la procédure]] (PR #3 fusionnée le 2026-12-15).
 
 ---
 
@@ -112,8 +113,8 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 ---
 
 ## T0.14 Ajustements des agents et de la procédure
-> [!info] Livrée le 2026-12-15, en attente de la fusion de la PR
-> Fiche : [[T0.14 - Ajustements des agents]]. Elle sera « terminée » à la fusion de la PR (porte 3). Essai à blanc des nouveaux blocages réussi le 2026-12-15. Ajoutée le 2026-12-14 : décidée à la porte de [[T0.3 - Garde-fous]] (les ajustements des agents passent par une PR séparée). Numérotée après T0.13 pour ne pas décaler les autres tranches ; elle se fait juste après T0.3. Nature : outillage (une seule porte avant l'implémentation). Elle remplit le second critère de T0.2. Décisions : [[ADR-0042 Garde-fous et procédure après T0.3]].
+> [!success] Terminée le 2026-12-15 (PR #3, porte 3)
+> Fiche : [[T0.14 - Ajustements des agents]]. Essai à blanc des nouveaux blocages réussi le 2026-12-15. Ajoutée le 2026-12-14 : décidée à la porte de [[T0.3 - Garde-fous]] (les ajustements des agents passent par une PR séparée). Numérotée après T0.13 pour ne pas décaler les autres tranches ; elle se fait juste après T0.3. Nature : outillage (une seule porte avant l'implémentation). Elle remplit le second critère de T0.2. Décisions : [[ADR-0042 Garde-fous et procédure après T0.3]].
 
 **But.** Intégrer à la procédure et aux agents les leçons de la première tranche produite par les agents, et corriger les limites des garde-fous relevées par les revues de T0.3.
 
@@ -131,21 +132,24 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 ## T0.15 Dette des garde-fous
 > [!info] Ajoutée le 2026-12-15
-> Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : à fixer par Alexandre. Nature : outillage (une seule porte avant l'implémentation).
+> Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : juste après T0.4 (décision d'Alexandre du 2026-12-15). Nature : outillage (une seule porte avant l'implémentation).
 
 **But.** Traiter la dette laissée par T0.14 sur les garde-fous.
 
-**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »).
+**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »). S'y ajoute l'écart de la bibliothèque C de Windows (UCRT) entre Debug et Release pour `sin`, `cos` et les autres fonctions mathématiques, contraire à la règle « Debug = Release » d'ADR-0025 (`CMAKE_MSVC_RUNTIME_LIBRARY` non fixé), relevé par [[Précision de sin et cos]] pendant [[T0.4 - Géométrie, unités, identifiants]] (décision d'Alexandre du 2026-12-16). Report proposé par la clôture de T0.4, à confirmer par Alexandre à la porte 3 : la CI Windows ne lance que `win-release` ; l'identité exacte de `rotation_z` à l'angle 0 (critère C2) avec la bibliothèque de débogage (`ucrtbased.dll`) n'est donc vérifiée nulle part (voir [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]], « Dette identifiée »).
 
 **Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
 ---
 
 ## T0.4 core : géométrie, unités, identifiants
+> [!info] Livrée le 2026-12-16, en attente de la fusion de la PR
+> Fiche : [[T0.4 - Géométrie, unités, identifiants]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-15 (phase B) ; porte unique franchie le 2026-12-16 (commit des tests `4cbaf57`), implémentation `8d4cf67`, retouches après la revue `711ffb3`. Écarts avec l'esquisse ci-dessous, validés à la porte : la puissance est rapportée à la seconde écologique (`Puissance operator/(Energie, DureeEcologique)`, pas de durée générique) ; ajouts : distance, passage du plan à l'espace et retour, `FacteurK`, sauvegarde et restauration du générateur par `Etat`.
+
 **Contenu**
 - `Vec2`, `Vec3` (float et double) : opérations, norme, normalisation, produit scalaire et vectoriel, rotation autour de Z. Convention **Z vers le haut**, sol = plan XY ([[ADR-0021 Trajectoire vers la 3D]]).
 - **Grandeurs typées** légères : `Quantite<Unite, T>`, sans analyse dimensionnelle complète. Au palier 0 : longueur (m), durée (s), énergie (J), puissance (W). Les opérations entre unités sont déclarées explicitement (énergie / durée = puissance) ; les autres ne compilent pas. D'autres unités s'ajoutent quand un palier en a besoin.
-- **Deux unités de temps distinctes** : `SecondeNeuronale` et `SecondeEcologique`, dont l'addition ne compile pas ; la conversion passe explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]], sous réserve de sa validation).
+- **Deux unités de temps distinctes** : `SecondeNeuronale` et `SecondeEcologique`, dont l'addition ne compile pas ; la conversion passe explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]], acceptée le 2026-12-11).
 - `IdEntite` : entier 64 bits **monotone**, jamais réutilisé.
 
 **Interface (esquisse)**
@@ -155,17 +159,17 @@ template <class T> struct Vec3 { T x, y, z; /* +, -, *, dot, cross, norme… */ 
 template <class Unite, class T = double> class Quantite { /* valeur(), +, -, comparaisons */ };
 using Energie = Quantite<unite::Joule>;
 using Puissance = Quantite<unite::Watt>;
-Puissance operator/(Energie, Duree);
+Puissance operator/(Energie, DureeEcologique);
 struct IdEntite { std::uint64_t valeur; auto operator<=>(const IdEntite&) const = default; };
 class GenerateurIds { public: IdEntite suivant(); };
 }
 ```
 
 **Critères d'acceptation**
-- [ ] Propriétés géométriques (RapidCheck) : symétrie, inégalité triangulaire, `cross(a, b) ⟂ a`, normalisation de norme 1.
-- [ ] **Tests de non-compilation** : additionner une énergie et une longueur, ou une seconde neuronale et une seconde écologique, ne compile pas (cible CMake attendue en échec).
-- [ ] Les propriétés en flottant précisent leur tolérance et excluent explicitement les cas dégénérés (vecteur presque nul).
-- [ ] Le générateur d'identifiants ne renvoie jamais deux fois la même valeur, y compris après sauvegarde et restauration de son état.
+- [x] Propriétés géométriques (RapidCheck) : symétrie, inégalité triangulaire, `cross(a, b) ⟂ a`, normalisation de norme 1.
+- [x] **Tests de non-compilation** : additionner une énergie et une longueur, ou une seconde neuronale et une seconde écologique, ne compile pas (cible CMake attendue en échec).
+- [x] Les propriétés en flottant précisent leur tolérance et excluent explicitement les cas dégénérés (vecteur presque nul).
+- [x] Le générateur d'identifiants ne renvoie jamais deux fois la même valeur, y compris après sauvegarde et restauration de son état.
 
 ---
 
@@ -183,6 +187,7 @@ class GenerateurIds { public: IdEntite suivant(); };
 - `usage` : énumération (mouvement, reproduction, mutation, bruit neuronal…) pour séparer les flux.
 - **Empaquetage des entrées** dans les 192 bits de Philox (clé de 64 bits, compteur de 128 bits) : la clé porte la graine ; le compteur porte l'entité (40 bits), l'usage (8 bits), le numéro de pas de l'horloge concernée (48 bits) et le rang du tirage (32 bits). Pas de hachage des entrées, qui introduirait des collisions. Les limites qui en découlent (nombre d'entités, durée de simulation) sont vérifiées et documentées.
 - Distributions maison : uniforme [0, 1) en float et double, entier borné sans biais (méthode de Lemire), normale (Box-Muller), exponentielle, Bernoulli, Poisson pour de petites moyennes.
+- **Reports de T0.4** (proposés par la clôture, à confirmer par Alexandre à la porte 3 ; [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]]) : préciser dans le contrat de `normalise` (`vecteur.hpp`) qu'un vecteur dont le carré de la norme déborde donne aussi le vecteur nul ; ajouter `[[nodiscard]]` à `GenerateurIds::suivant()` (`identifiant.hpp`), sans casser de test.
 
 **Interface (esquisse)**
 ```cpp
