@@ -27,11 +27,7 @@
 // défaut) ; la conversion passe explicitement par FacteurK. Le watt est un joule par seconde
 // écologique.
 //
-// Squelettes (T0.4) : les corps, regroupés en fin de fichier, renvoient NaN (valeur invalide),
-// pour que les tests échouent tant qu'ils ne sont pas écrits ; le constructeur de FacteurK ne
-// vérifie rien. Le constructeur et valeur() de Quantite, qui ne font que porter la valeur, sont
-// déjà écrits. L'implémenteur écrit les autres corps sans changer aucune déclaration ni aucun
-// contrat.
+// Les corps sont regroupés en fin de fichier, après les déclarations et leurs contrats.
 
 namespace alife::core {
 
@@ -164,7 +160,10 @@ constexpr DureeEcologique vers_ecologique(DureeNeuronale duree, FacteurK k) noex
 /// division, jamais une multiplication par 1 / K).
 constexpr DureeNeuronale vers_neuronale(DureeEcologique duree, FacteurK k) noexcept;
 
-// --- Corps (squelettes T0.4 : NaN, à écrire par l'implémenteur) ---------------------------------
+// --- Corps ---------------------------------------------------------------------------------------
+// Source : contrats de la section 1 de la fiche T0.4 (interface Q) ; ADR-0029 pour les deux
+// unités de temps et le facteur K. Chaque opération est l'opération correspondante sur les
+// valeurs, en T, sans conversion intermédiaire (tests C14, bit à bit).
 
 template <class Unite, class T>
 constexpr Quantite<Unite, T>::Quantite(T nombre) noexcept : valeur_{nombre} {}
@@ -175,92 +174,104 @@ constexpr T Quantite<Unite, T>::valeur() const noexcept {
 }
 
 template <class Unite, class T>
-constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator+=(Quantite) noexcept {
-  valeur_ = std::numeric_limits<T>::quiet_NaN();
+constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator+=(Quantite autre) noexcept {
+  valeur_ = valeur_ + autre.valeur_;
   return *this;
 }
 
 template <class Unite, class T>
-constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator-=(Quantite) noexcept {
-  valeur_ = std::numeric_limits<T>::quiet_NaN();
+constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator-=(Quantite autre) noexcept {
+  valeur_ = valeur_ - autre.valeur_;
   return *this;
 }
 
 template <class Unite, class T>
-constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator*=(T) noexcept {
-  valeur_ = std::numeric_limits<T>::quiet_NaN();
+constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator*=(T facteur) noexcept {
+  valeur_ = valeur_ * facteur;
   return *this;
 }
 
 template <class Unite, class T>
-constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator/=(T) noexcept {
-  valeur_ = std::numeric_limits<T>::quiet_NaN();
+constexpr Quantite<Unite, T>& Quantite<Unite, T>::operator/=(T diviseur) noexcept {
+  valeur_ = valeur_ / diviseur;
   return *this;
 }
 
 template <class U, class T>
-constexpr Quantite<U, T> operator+(Quantite<U, T>, Quantite<U, T>) noexcept {
-  return Quantite<U, T>{std::numeric_limits<T>::quiet_NaN()};
+constexpr Quantite<U, T> operator+(Quantite<U, T> a, Quantite<U, T> b) noexcept {
+  return Quantite<U, T>{a.valeur() + b.valeur()};
 }
 
 template <class U, class T>
-constexpr Quantite<U, T> operator-(Quantite<U, T>, Quantite<U, T>) noexcept {
-  return Quantite<U, T>{std::numeric_limits<T>::quiet_NaN()};
+constexpr Quantite<U, T> operator-(Quantite<U, T> a, Quantite<U, T> b) noexcept {
+  return Quantite<U, T>{a.valeur() - b.valeur()};
 }
 
 template <class U, class T>
-constexpr Quantite<U, T> operator-(Quantite<U, T>) noexcept {
-  return Quantite<U, T>{std::numeric_limits<T>::quiet_NaN()};
+constexpr Quantite<U, T> operator-(Quantite<U, T> q) noexcept {
+  return Quantite<U, T>{-q.valeur()};
 }
 
 template <class U, class T>
-constexpr Quantite<U, T> operator*(Quantite<U, T>, std::type_identity_t<T>) noexcept {
-  return Quantite<U, T>{std::numeric_limits<T>::quiet_NaN()};
+constexpr Quantite<U, T> operator*(Quantite<U, T> q, std::type_identity_t<T> facteur) noexcept {
+  return Quantite<U, T>{q.valeur() * facteur};
 }
 
 template <class U, class T>
-constexpr Quantite<U, T> operator*(std::type_identity_t<T>, Quantite<U, T>) noexcept {
-  return Quantite<U, T>{std::numeric_limits<T>::quiet_NaN()};
+constexpr Quantite<U, T> operator*(std::type_identity_t<T> facteur, Quantite<U, T> q) noexcept {
+  return Quantite<U, T>{facteur * q.valeur()};
 }
 
 template <class U, class T>
-constexpr Quantite<U, T> operator/(Quantite<U, T>, std::type_identity_t<T>) noexcept {
-  return Quantite<U, T>{std::numeric_limits<T>::quiet_NaN()};
+constexpr Quantite<U, T> operator/(Quantite<U, T> q, std::type_identity_t<T> diviseur) noexcept {
+  return Quantite<U, T>{q.valeur() / diviseur};
 }
 
 template <class U, class T>
-constexpr T operator/(Quantite<U, T>, Quantite<U, T>) noexcept {
-  return std::numeric_limits<T>::quiet_NaN();
+constexpr T operator/(Quantite<U, T> a, Quantite<U, T> b) noexcept {
+  return a.valeur() / b.valeur();
 }
 
-constexpr Puissance operator/(Energie, DureeEcologique) noexcept {
-  return Puissance{std::numeric_limits<double>::quiet_NaN()};
+// W = J / s écologique (ADR-0029 : bilans d'énergie tenus en temps écologique).
+constexpr Puissance operator/(Energie e, DureeEcologique t) noexcept {
+  return Puissance{e.valeur() / t.valeur()};
 }
 
-constexpr Energie operator*(Puissance, DureeEcologique) noexcept {
-  return Energie{std::numeric_limits<double>::quiet_NaN()};
+// J = W × s écologique.
+constexpr Energie operator*(Puissance p, DureeEcologique t) noexcept {
+  return Energie{p.valeur() * t.valeur()};
 }
 
-constexpr Energie operator*(DureeEcologique, Puissance) noexcept {
-  return Energie{std::numeric_limits<double>::quiet_NaN()};
+constexpr Energie operator*(DureeEcologique t, Puissance p) noexcept {
+  return Energie{t.valeur() * p.valeur()};
 }
 
-constexpr DureeEcologique operator/(Energie, Puissance) noexcept {
-  return DureeEcologique{std::numeric_limits<double>::quiet_NaN()};
+// s écologique = J / W.
+constexpr DureeEcologique operator/(Energie e, Puissance p) noexcept {
+  return DureeEcologique{e.valeur() / p.valeur()};
 }
 
-constexpr FacteurK::FacteurK(double nombre) : valeur_{nombre} {}
+// Test écrit pour que NaN échoue : toute comparaison avec NaN est fausse, donc NaN ne satisfait
+// pas « > 0 ». La borne « <= max » écarte +∞ ; « > 0 » écarte 0, -0, les négatifs et -∞.
+// std::isfinite n'est pas constexpr en C++20 : d'où les deux comparaisons.
+constexpr FacteurK::FacteurK(double nombre) : valeur_{nombre} {
+  if (!(nombre > 0.0 && nombre <= std::numeric_limits<double>::max())) {
+    throw std::invalid_argument("FacteurK : K doit être un réel fini strictement positif");
+  }
+}
 
 constexpr double FacteurK::valeur() const noexcept {
   return valeur_;
 }
 
-constexpr DureeEcologique vers_ecologique(DureeNeuronale, FacteurK) noexcept {
-  return DureeEcologique{std::numeric_limits<double>::quiet_NaN()};
+// Une seconde neuronale représente K secondes écologiques (ADR-0019, ADR-0029).
+constexpr DureeEcologique vers_ecologique(DureeNeuronale duree, FacteurK k) noexcept {
+  return DureeEcologique{duree.valeur() * k.valeur()};
 }
 
-constexpr DureeNeuronale vers_neuronale(DureeEcologique, FacteurK) noexcept {
-  return DureeNeuronale{std::numeric_limits<double>::quiet_NaN()};
+// Une division, jamais une multiplication par 1 / K : celle-ci arrondirait deux fois.
+constexpr DureeNeuronale vers_neuronale(DureeEcologique duree, FacteurK k) noexcept {
+  return DureeNeuronale{duree.valeur() / k.valeur()};
 }
 
 }  // namespace alife::core

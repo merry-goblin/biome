@@ -2,7 +2,6 @@
 #pragma once
 
 #include <cmath>
-#include <limits>
 #include <type_traits>
 
 // Vecteurs du plan et de l'espace (tranche T0.4). Contrat complet : fiche de tranche
@@ -21,9 +20,7 @@
 // (infinis, NaN, dépassements de capacité), le résultat est celui des formules, sans autre
 // garantie.
 //
-// Squelettes (T0.4) : les corps, regroupés en fin de fichier, renvoient NaN (valeur invalide),
-// pour que les tests échouent tant qu'ils ne sont pas écrits. L'implémenteur les écrit, et
-// supprime detail::invalide, sans changer aucune déclaration ni aucun contrat.
+// Les corps sont regroupés en fin de fichier, après les déclarations et leurs contrats.
 
 namespace alife::core {
 
@@ -170,214 +167,233 @@ constexpr Vec3<T> en_3d(Vec2<T> v, std::type_identity_t<T> z = T{}) noexcept;
 template <class T>
 constexpr Vec2<T> horizontal(Vec3<T> v) noexcept;
 
-// --- Corps (squelettes T0.4 : NaN, à écrire par l'implémenteur) ---------------------------------
-
-namespace detail {
-
-/// Valeur des squelettes (T0.4), à supprimer avec eux.
-template <class T>
-constexpr T invalide() noexcept {
-  return std::numeric_limits<T>::quiet_NaN();
-}
-
-}  // namespace detail
+// --- Corps ---------------------------------------------------------------------------------------
+// Source des formules : table F de la fiche T0.4 (section 1), recopiée dans les contrats
+// ci-dessus. Chaque corps l'écrit à la lettre, dans l'ordre indiqué : les tests C4 comparent le
+// résultat, bit à bit, à la même formule calculée composante par composante.
 
 template <class T>
-constexpr Vec2<T> operator+(Vec2<T>, Vec2<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T> operator+(Vec2<T> a, Vec2<T> b) noexcept {
+  return {a.x + b.x, a.y + b.y};
 }
 
 template <class T>
-constexpr Vec2<T> operator-(Vec2<T>, Vec2<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T> operator-(Vec2<T> a, Vec2<T> b) noexcept {
+  return {a.x - b.x, a.y - b.y};
 }
 
 template <class T>
-constexpr Vec2<T> operator-(Vec2<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T> operator-(Vec2<T> v) noexcept {
+  return {-v.x, -v.y};
 }
 
 template <class T>
-constexpr Vec2<T> operator*(Vec2<T>, std::type_identity_t<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T> operator*(Vec2<T> v, std::type_identity_t<T> s) noexcept {
+  return {v.x * s, v.y * s};
 }
 
 template <class T>
-constexpr Vec2<T> operator*(std::type_identity_t<T>, Vec2<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T> operator*(std::type_identity_t<T> s, Vec2<T> v) noexcept {
+  return {s * v.x, s * v.y};
+}
+
+// Une division par composante : multiplier par 1 / s arrondirait deux fois.
+template <class T>
+constexpr Vec2<T> operator/(Vec2<T> v, std::type_identity_t<T> s) noexcept {
+  return {v.x / s, v.y / s};
 }
 
 template <class T>
-constexpr Vec2<T> operator/(Vec2<T>, std::type_identity_t<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
-}
-
-template <class T>
-constexpr Vec2<T>& operator+=(Vec2<T>& a, Vec2<T>) noexcept {
-  a = {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T>& operator+=(Vec2<T>& a, Vec2<T> b) noexcept {
+  a = a + b;
   return a;
 }
 
 template <class T>
-constexpr Vec2<T>& operator-=(Vec2<T>& a, Vec2<T>) noexcept {
-  a = {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T>& operator-=(Vec2<T>& a, Vec2<T> b) noexcept {
+  a = a - b;
   return a;
 }
 
 template <class T>
-constexpr Vec2<T>& operator*=(Vec2<T>& v, std::type_identity_t<T>) noexcept {
-  v = {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T>& operator*=(Vec2<T>& v, std::type_identity_t<T> s) noexcept {
+  v = v * s;
   return v;
 }
 
 template <class T>
-constexpr Vec2<T>& operator/=(Vec2<T>& v, std::type_identity_t<T>) noexcept {
-  v = {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T>& operator/=(Vec2<T>& v, std::type_identity_t<T> s) noexcept {
+  v = v / s;
   return v;
 }
 
 template <class T>
-constexpr Vec3<T> operator+(Vec3<T>, Vec3<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T> operator+(Vec3<T> a, Vec3<T> b) noexcept {
+  return {a.x + b.x, a.y + b.y, a.z + b.z};
 }
 
 template <class T>
-constexpr Vec3<T> operator-(Vec3<T>, Vec3<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T> operator-(Vec3<T> a, Vec3<T> b) noexcept {
+  return {a.x - b.x, a.y - b.y, a.z - b.z};
 }
 
 template <class T>
-constexpr Vec3<T> operator-(Vec3<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T> operator-(Vec3<T> v) noexcept {
+  return {-v.x, -v.y, -v.z};
 }
 
 template <class T>
-constexpr Vec3<T> operator*(Vec3<T>, std::type_identity_t<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T> operator*(Vec3<T> v, std::type_identity_t<T> s) noexcept {
+  return {v.x * s, v.y * s, v.z * s};
 }
 
 template <class T>
-constexpr Vec3<T> operator*(std::type_identity_t<T>, Vec3<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T> operator*(std::type_identity_t<T> s, Vec3<T> v) noexcept {
+  return {s * v.x, s * v.y, s * v.z};
+}
+
+// Une division par composante : multiplier par 1 / s arrondirait deux fois.
+template <class T>
+constexpr Vec3<T> operator/(Vec3<T> v, std::type_identity_t<T> s) noexcept {
+  return {v.x / s, v.y / s, v.z / s};
 }
 
 template <class T>
-constexpr Vec3<T> operator/(Vec3<T>, std::type_identity_t<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
-}
-
-template <class T>
-constexpr Vec3<T>& operator+=(Vec3<T>& a, Vec3<T>) noexcept {
-  a = {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T>& operator+=(Vec3<T>& a, Vec3<T> b) noexcept {
+  a = a + b;
   return a;
 }
 
 template <class T>
-constexpr Vec3<T>& operator-=(Vec3<T>& a, Vec3<T>) noexcept {
-  a = {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T>& operator-=(Vec3<T>& a, Vec3<T> b) noexcept {
+  a = a - b;
   return a;
 }
 
 template <class T>
-constexpr Vec3<T>& operator*=(Vec3<T>& v, std::type_identity_t<T>) noexcept {
-  v = {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T>& operator*=(Vec3<T>& v, std::type_identity_t<T> s) noexcept {
+  v = v * s;
   return v;
 }
 
 template <class T>
-constexpr Vec3<T>& operator/=(Vec3<T>& v, std::type_identity_t<T>) noexcept {
-  v = {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec3<T>& operator/=(Vec3<T>& v, std::type_identity_t<T> s) noexcept {
+  v = v / s;
   return v;
 }
 
 template <class T>
-constexpr T produit_scalaire(Vec2<T>, Vec2<T>) noexcept {
-  return detail::invalide<T>();
+constexpr T produit_scalaire(Vec2<T> a, Vec2<T> b) noexcept {
+  return a.x * b.x + a.y * b.y;
+}
+
+// Parenthèses écrites pour fixer l'ordre de la table F : (x + y) + z.
+template <class T>
+constexpr T produit_scalaire(Vec3<T> a, Vec3<T> b) noexcept {
+  return (a.x * b.x + a.y * b.y) + a.z * b.z;
 }
 
 template <class T>
-constexpr T produit_scalaire(Vec3<T>, Vec3<T>) noexcept {
-  return detail::invalide<T>();
+constexpr T produit_vectoriel(Vec2<T> a, Vec2<T> b) noexcept {
+  return a.x * b.y - a.y * b.x;
+}
+
+// Repère direct (ADR-0021) : x × y = z, y × z = x, z × x = y.
+template <class T>
+constexpr Vec3<T> produit_vectoriel(Vec3<T> a, Vec3<T> b) noexcept {
+  return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
 template <class T>
-constexpr T produit_vectoriel(Vec2<T>, Vec2<T>) noexcept {
-  return detail::invalide<T>();
+constexpr T norme_carree(Vec2<T> v) noexcept {
+  return produit_scalaire(v, v);
 }
 
 template <class T>
-constexpr Vec3<T> produit_vectoriel(Vec3<T>, Vec3<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
+constexpr T norme_carree(Vec3<T> v) noexcept {
+  return produit_scalaire(v, v);
 }
 
 template <class T>
-constexpr T norme_carree(Vec2<T>) noexcept {
-  return detail::invalide<T>();
+T norme(Vec2<T> v) noexcept {
+  return std::sqrt(norme_carree(v));
 }
 
 template <class T>
-constexpr T norme_carree(Vec3<T>) noexcept {
-  return detail::invalide<T>();
+T norme(Vec3<T> v) noexcept {
+  return std::sqrt(norme_carree(v));
 }
 
 template <class T>
-T norme(Vec2<T>) noexcept {
-  return detail::invalide<T>();
+constexpr T distance_carree(Vec2<T> a, Vec2<T> b) noexcept {
+  return norme_carree(a - b);
 }
 
 template <class T>
-T norme(Vec3<T>) noexcept {
-  return detail::invalide<T>();
+constexpr T distance_carree(Vec3<T> a, Vec3<T> b) noexcept {
+  return norme_carree(a - b);
+}
+
+// Symétrique au bit près : b - a est l'opposé exact de a - b (arrondi IEEE 754 symétrique), et
+// le carré efface le signe.
+template <class T>
+T distance(Vec2<T> a, Vec2<T> b) noexcept {
+  return norme(a - b);
 }
 
 template <class T>
-constexpr T distance_carree(Vec2<T>, Vec2<T>) noexcept {
-  return detail::invalide<T>();
+T distance(Vec3<T> a, Vec3<T> b) noexcept {
+  return norme(a - b);
+}
+
+// Le carré de la norme n'est calculé qu'une fois : std::sqrt(carre) est, bit à bit, norme(v).
+// Le test porte sur le carré, comme le dit le contrat : un vecteur dont le carré de la norme
+// s'arrondit à zéro donne le vecteur nul, et jamais une division 0 / 0 (NaN).
+template <class T>
+Vec2<T> normalise(Vec2<T> v) noexcept {
+  const T carre = norme_carree(v);
+  if (carre == T{0}) {
+    return {};
+  }
+  const T longueur = std::sqrt(carre);
+  return {v.x / longueur, v.y / longueur};
 }
 
 template <class T>
-constexpr T distance_carree(Vec3<T>, Vec3<T>) noexcept {
-  return detail::invalide<T>();
+Vec3<T> normalise(Vec3<T> v) noexcept {
+  const T carre = norme_carree(v);
+  if (carre == T{0}) {
+    return {};
+  }
+  const T longueur = std::sqrt(carre);
+  return {v.x / longueur, v.y / longueur, v.z / longueur};
+}
+
+// Matrice de rotation d'angle θ autour de Z, sens trigonométrique vu d'au-dessus (ADR-0021).
+// std::cos et std::sin de T (cosf et sinf en float) : précision dans la fiche de référence
+// « conception/08 Références/Précision de sin et cos.md » (au plus 1 ulp pour la glibc).
+template <class T>
+Vec2<T> rotation_z(Vec2<T> v, std::type_identity_t<T> angle) noexcept {
+  const T c = std::cos(angle);
+  const T s = std::sin(angle);
+  return {v.x * c - v.y * s, v.x * s + v.y * c};
 }
 
 template <class T>
-T distance(Vec2<T>, Vec2<T>) noexcept {
-  return detail::invalide<T>();
+Vec3<T> rotation_z(Vec3<T> v, std::type_identity_t<T> angle) noexcept {
+  const T c = std::cos(angle);
+  const T s = std::sin(angle);
+  return {v.x * c - v.y * s, v.x * s + v.y * c, v.z};
 }
 
 template <class T>
-T distance(Vec3<T>, Vec3<T>) noexcept {
-  return detail::invalide<T>();
+constexpr Vec3<T> en_3d(Vec2<T> v, std::type_identity_t<T> z) noexcept {
+  return {v.x, v.y, z};
 }
 
 template <class T>
-Vec2<T> normalise(Vec2<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
-}
-
-template <class T>
-Vec3<T> normalise(Vec3<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
-}
-
-template <class T>
-Vec2<T> rotation_z(Vec2<T>, std::type_identity_t<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
-}
-
-template <class T>
-Vec3<T> rotation_z(Vec3<T>, std::type_identity_t<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
-}
-
-template <class T>
-constexpr Vec3<T> en_3d(Vec2<T>, std::type_identity_t<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>(), detail::invalide<T>()};
-}
-
-template <class T>
-constexpr Vec2<T> horizontal(Vec3<T>) noexcept {
-  return {detail::invalide<T>(), detail::invalide<T>()};
+constexpr Vec2<T> horizontal(Vec3<T> v) noexcept {
+  return {v.x, v.y};
 }
 
 }  // namespace alife::core

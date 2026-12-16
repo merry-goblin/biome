@@ -1,23 +1,44 @@
 // SPDX-License-Identifier: MIT
 #include "alife/core/identifiant.hpp"
 
+#include <cstdint>
+#include <limits>
 #include <stdexcept>
+#include <utility>
 
-// Squelettes (T0.4) : corps neutres ou « non implémenté », à écrire par l'implémenteur selon le
-// contrat de alife/core/identifiant.hpp.
+// Contrat : alife/core/identifiant.hpp, et fiche T0.4, section 1 (interface I, critères C16 à
+// C19).
 
 namespace alife::core {
 
-GenerateurIds::GenerateurIds(Etat) noexcept {}
+namespace {
 
-GenerateurIds::GenerateurIds(GenerateurIds&&) noexcept {}
+/// Dernier identifiant attribuable : un générateur dont le dernier identifiant vaut cette valeur
+/// est épuisé, et ne revient jamais à 0.
+constexpr std::uint64_t epuise = std::numeric_limits<std::uint64_t>::max();
 
-GenerateurIds& GenerateurIds::operator=(GenerateurIds&&) noexcept {
+}  // namespace
+
+GenerateurIds::GenerateurIds(Etat sauvegarde) noexcept : dernier_{sauvegarde.dernier} {}
+
+// La source devient épuisée : elle ne peut plus attribuer un identifiant que la destination
+// attribuera aussi.
+GenerateurIds::GenerateurIds(GenerateurIds&& source) noexcept
+    : dernier_{std::exchange(source.dernier_, epuise)} {}
+
+// std::exchange lit l'état de la source avant de l'épuiser : en cas d'auto-affectation
+// (g = std::move(g), non spécifiée), l'état est donc conservé.
+GenerateurIds& GenerateurIds::operator=(GenerateurIds&& source) noexcept {
+  dernier_ = std::exchange(source.dernier_, epuise);
   return *this;
 }
 
 IdEntite GenerateurIds::suivant() {
-  throw std::logic_error("non implémenté : GenerateurIds::suivant (T0.4)");
+  if (dernier_ == epuise) {
+    throw std::overflow_error("GenerateurIds : plus aucun identifiant disponible (épuisé)");
+  }
+  ++dernier_;
+  return IdEntite{dernier_};
 }
 
 GenerateurIds::Etat GenerateurIds::etat() const noexcept {
