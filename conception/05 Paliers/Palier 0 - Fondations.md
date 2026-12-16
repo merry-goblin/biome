@@ -136,7 +136,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 **But.** Traiter la dette laissée par T0.14 sur les garde-fous.
 
-**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »).
+**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »). S'y ajoute l'écart de la bibliothèque C de Windows (UCRT) entre Debug et Release pour `sin`, `cos` et les autres fonctions mathématiques, contraire à la règle « Debug = Release » d'ADR-0025 (`CMAKE_MSVC_RUNTIME_LIBRARY` non fixé), relevé par [[Précision de sin et cos]] pendant [[T0.4 - Géométrie, unités, identifiants]] (décision d'Alexandre du 2026-12-16).
 
 **Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
