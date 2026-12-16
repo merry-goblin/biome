@@ -4,6 +4,18 @@
 #include <cmath>
 #include <type_traits>
 
+// MSVC : avertissement C4756 (« overflow in constant arithmetic ») désactivé. En Release,
+// l'optimiseur évalue à la compilation des appels aux composantes immenses (tests C3, « jamais de
+// NaN pour une entrée finie ») : le carré de la norme, en 2D comme en 3D, y déborde vers l'infini,
+// comme le veut le contrat (résultat des formules hors du domaine). Avec /WX, l'avertissement
+// devient l'erreur C2220. C4756 est un avertissement de génération de code : son état compte dans
+// la fonction appelante, où le calcul est déplié, et non à l'endroit de la formule. La
+// désactivation n'est donc pas refermée par un pop en fin d'en-tête ; elle vaut pour le reste de
+// chaque unité de compilation qui inclut cet en-tête.
+#if defined(_MSC_VER)
+#pragma warning(disable : 4756)
+#endif
+
 // Vecteurs du plan et de l'espace (tranche T0.4). Contrat complet : fiche de tranche
 // « conception/07 Tranches/T0.4 - Géométrie, unités, identifiants.md », section 1.
 //
