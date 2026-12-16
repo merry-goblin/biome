@@ -136,20 +136,20 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 **But.** Traiter la dette laissée par T0.14 sur les garde-fous.
 
-**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »). S'y ajoute l'écart de la bibliothèque C de Windows (UCRT) entre Debug et Release pour `sin`, `cos` et les autres fonctions mathématiques, contraire à la règle « Debug = Release » d'ADR-0025 (`CMAKE_MSVC_RUNTIME_LIBRARY` non fixé), relevé par [[Précision de sin et cos]] pendant [[T0.4 - Géométrie, unités, identifiants]] (décision d'Alexandre du 2026-12-16).
+**Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »). S'y ajoute l'écart de la bibliothèque C de Windows (UCRT) entre Debug et Release pour `sin`, `cos` et les autres fonctions mathématiques, contraire à la règle « Debug = Release » d'ADR-0025 (`CMAKE_MSVC_RUNTIME_LIBRARY` non fixé), relevé par [[Précision de sin et cos]] pendant [[T0.4 - Géométrie, unités, identifiants]] (décision d'Alexandre du 2026-12-16). Report proposé par la clôture de T0.4, à confirmer par Alexandre à la porte 3 : la CI Windows ne lance que `win-release` ; l'identité exacte de `rotation_z` à l'angle 0 (critère C2) avec la bibliothèque de débogage (`ucrtbased.dll`) n'est donc vérifiée nulle part (voir [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]], « Dette identifiée »).
 
 **Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
 ---
 
 ## T0.4 core : géométrie, unités, identifiants
-> [!info] En cours depuis le 2026-12-15 (phase B)
-> Fiche : [[T0.4 - Géométrie, unités, identifiants]].
+> [!info] Livrée le 2026-12-16, en attente de la fusion de la PR
+> Fiche : [[T0.4 - Géométrie, unités, identifiants]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-15 (phase B) ; porte unique franchie le 2026-12-16 (commit des tests `4cbaf57`), implémentation `8d4cf67`, retouches après la revue `711ffb3`. Écarts avec l'esquisse ci-dessous, validés à la porte : la puissance est rapportée à la seconde écologique (`Puissance operator/(Energie, DureeEcologique)`, pas de durée générique) ; ajouts : distance, passage du plan à l'espace et retour, `FacteurK`, sauvegarde et restauration du générateur par `Etat`.
 
 **Contenu**
 - `Vec2`, `Vec3` (float et double) : opérations, norme, normalisation, produit scalaire et vectoriel, rotation autour de Z. Convention **Z vers le haut**, sol = plan XY ([[ADR-0021 Trajectoire vers la 3D]]).
 - **Grandeurs typées** légères : `Quantite<Unite, T>`, sans analyse dimensionnelle complète. Au palier 0 : longueur (m), durée (s), énergie (J), puissance (W). Les opérations entre unités sont déclarées explicitement (énergie / durée = puissance) ; les autres ne compilent pas. D'autres unités s'ajoutent quand un palier en a besoin.
-- **Deux unités de temps distinctes** : `SecondeNeuronale` et `SecondeEcologique`, dont l'addition ne compile pas ; la conversion passe explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]], sous réserve de sa validation).
+- **Deux unités de temps distinctes** : `SecondeNeuronale` et `SecondeEcologique`, dont l'addition ne compile pas ; la conversion passe explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]], acceptée le 2026-12-11).
 - `IdEntite` : entier 64 bits **monotone**, jamais réutilisé.
 
 **Interface (esquisse)**
@@ -159,17 +159,17 @@ template <class T> struct Vec3 { T x, y, z; /* +, -, *, dot, cross, norme… */ 
 template <class Unite, class T = double> class Quantite { /* valeur(), +, -, comparaisons */ };
 using Energie = Quantite<unite::Joule>;
 using Puissance = Quantite<unite::Watt>;
-Puissance operator/(Energie, Duree);
+Puissance operator/(Energie, DureeEcologique);
 struct IdEntite { std::uint64_t valeur; auto operator<=>(const IdEntite&) const = default; };
 class GenerateurIds { public: IdEntite suivant(); };
 }
 ```
 
 **Critères d'acceptation**
-- [ ] Propriétés géométriques (RapidCheck) : symétrie, inégalité triangulaire, `cross(a, b) ⟂ a`, normalisation de norme 1.
-- [ ] **Tests de non-compilation** : additionner une énergie et une longueur, ou une seconde neuronale et une seconde écologique, ne compile pas (cible CMake attendue en échec).
-- [ ] Les propriétés en flottant précisent leur tolérance et excluent explicitement les cas dégénérés (vecteur presque nul).
-- [ ] Le générateur d'identifiants ne renvoie jamais deux fois la même valeur, y compris après sauvegarde et restauration de son état.
+- [x] Propriétés géométriques (RapidCheck) : symétrie, inégalité triangulaire, `cross(a, b) ⟂ a`, normalisation de norme 1.
+- [x] **Tests de non-compilation** : additionner une énergie et une longueur, ou une seconde neuronale et une seconde écologique, ne compile pas (cible CMake attendue en échec).
+- [x] Les propriétés en flottant précisent leur tolérance et excluent explicitement les cas dégénérés (vecteur presque nul).
+- [x] Le générateur d'identifiants ne renvoie jamais deux fois la même valeur, y compris après sauvegarde et restauration de son état.
 
 ---
 
@@ -187,6 +187,7 @@ class GenerateurIds { public: IdEntite suivant(); };
 - `usage` : énumération (mouvement, reproduction, mutation, bruit neuronal…) pour séparer les flux.
 - **Empaquetage des entrées** dans les 192 bits de Philox (clé de 64 bits, compteur de 128 bits) : la clé porte la graine ; le compteur porte l'entité (40 bits), l'usage (8 bits), le numéro de pas de l'horloge concernée (48 bits) et le rang du tirage (32 bits). Pas de hachage des entrées, qui introduirait des collisions. Les limites qui en découlent (nombre d'entités, durée de simulation) sont vérifiées et documentées.
 - Distributions maison : uniforme [0, 1) en float et double, entier borné sans biais (méthode de Lemire), normale (Box-Muller), exponentielle, Bernoulli, Poisson pour de petites moyennes.
+- **Reports de T0.4** (proposés par la clôture, à confirmer par Alexandre à la porte 3 ; [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]]) : préciser dans le contrat de `normalise` (`vecteur.hpp`) qu'un vecteur dont le carré de la norme déborde donne aussi le vecteur nul ; ajouter `[[nodiscard]]` à `GenerateurIds::suivant()` (`identifiant.hpp`), sans casser de test.
 
 **Interface (esquisse)**
 ```cpp
