@@ -4,7 +4,7 @@
 
 Aucune dépendance hors bibliothèque standard.
 
-État : géométrie, grandeurs typées et identifiants livrés (tranche T0.4). L'aléatoire déterministe et le hash d'état arrivent avec T0.6, le temps et le calendrier avec T0.7.
+État : géométrie, grandeurs typées et identifiants livrés (tranche T0.4). L'aléatoire déterministe arrive avec T0.6 ; le temps, le calendrier et le hash d'état avec T0.7.
 
 En-têtes publics (`include/alife/core/`) :
 - `version.hpp` : version du projet (T0.1).

@@ -254,8 +254,9 @@ constexpr DureeEcologique operator/(Energie e, Puissance p) noexcept {
 // Test écrit pour que NaN échoue : toute comparaison avec NaN est fausse, donc NaN ne satisfait
 // pas « > 0 ». La borne « <= max » écarte +∞ ; « > 0 » écarte 0, -0, les négatifs et -∞.
 // std::isfinite n'est pas constexpr en C++20 : d'où les deux comparaisons.
+// (max)() entre parenthèses : pas d'expansion de la macro max de <windows.h> sans NOMINMAX.
 constexpr FacteurK::FacteurK(double nombre) : valeur_{nombre} {
-  if (!(nombre > 0.0 && nombre <= std::numeric_limits<double>::max())) {
+  if (!(nombre > 0.0 && nombre <= (std::numeric_limits<double>::max)())) {
     throw std::invalid_argument("FacteurK : K doit être un réel fini strictement positif");
   }
 }
