@@ -34,7 +34,7 @@ Option C.
 - (+) L'écart devient visible et borné : la bibliothèque est choisie par écrit, la CI teste les deux configurations, et un test compare Debug et Release sur le calcul du projet (et, sous Linux, sur les fonctions mathématiques).
 - (−) Sous Windows, déboguer en Debug un comportement vu en Release peut ne pas le reproduire dès qu'une fonction mathématique intervient.
 - (−) Le job Windows de la CI dure plus longtemps (une seconde compilation et une seconde exécution des tests).
-- Fait à la clôture de T0.15 : règle 3 de `CLAUDE.md`, [[Conventions de code]], note [[core]], [[Précision de sin et cos]] (renvoi vers le test). `libs/core/CLAUDE.md` reste à mettre à jour par l'orchestrateur (la clôture ne touche pas à `libs/`). Le constat de l'essai E1 sous Windows se fera sur la PR de T0.15.
+- Fait à la clôture de T0.15 : règle 3 de `CLAUDE.md`, [[Conventions de code]], note [[core]], [[Précision de sin et cos]] (renvoi vers le test). `libs/core/CLAUDE.md` est à jour. Le constat de l'essai E1 sous Windows se fera sur la PR de T0.15.
 
 ## Liens
 [[ADR-0025 Déterminisme sur une même plateforme]] · [[ADR-0007 Déterminisme et reproductibilité]] · [[Précision de sin et cos]] · [[Catch2, CMake et MSVC - questions de T0.15]] · [[T0.4 - Géométrie, unités, identifiants]] · [[T0.15 - Dette des garde-fous]]
