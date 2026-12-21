@@ -16,7 +16,9 @@
 #     de la brique et pour les briques qui en dépendent, même indirectement) ;
 #   - tests (`tests/*.cpp`) : exécutable `alife_<nom>_tests` lié à Catch2, à
 #     RapidCheck et à son intégration Catch2 ; chaque cas Catch2 devient un test
-#     ctest `<nom>:<cas>`, exécuté avec RC_PARAMS=seed=<BIOME_GRAINE_RAPIDCHECK> ;
+#     ctest `<nom>:<cas>`, exécuté avec l'option `--rng-seed=<graine de Catch2>`
+#     et l'environnement RC_PARAMS=seed=<graine de RapidCheck> (graines sous
+#     leur forme décimale normalisée, voir plus bas) ;
 #     si l'intégration Catch2 de RapidCheck manque (ni `rapidcheck_catch` ni
 #     `rapidcheck::rapidcheck_catch`), la configuration échoue avec le code
 #     [ALIFE-RAPIDCHECK-CATCH] (tranche T0.14, interface A2) ;
@@ -31,34 +33,79 @@
 # Les briques sont déclarées dans libs/CMakeLists.txt par couche croissante
 # (convention) ; une dépendance doit être déclarée avant (vérifié).
 #
-# Graine de RapidCheck (ADR-0010) : variable de cache BIOME_GRAINE_RAPIDCHECK,
-# entier décimal de 0 à 2^64 - 1, 20261209 par défaut. RapidCheck écrit
-# lui-même « Using configuration: seed=<graine> » sur la sortie d'erreur à sa
-# première utilisation : ctest --output-on-failure l'affiche avec l'échec.
+# Graines fixes (ADR-0010), vérifiées à l'inclusion du module : une valeur qui
+# n'est pas un entier décimal, ou qui dépasse sa borne, arrête la configuration
+# avec le code [ALIFE-GRAINE-INVALIDE] et le nom de la variable. Zéros de tête
+# admis ; les bornes se jugent sur la forme décimale normalisée (sans zéros de
+# tête, `0` pour une valeur faite de zéros), qui est aussi la graine transmise
+# aux tests (T0.15, interfaces A3 et A4).
+#   - BIOME_GRAINE_RAPIDCHECK : entier de 0 à 2^64 - 1, 20261209 par défaut ;
+#     transmise par RC_PARAMS=seed=<graine>. RapidCheck écrit lui-même
+#     « Using configuration: seed=<graine> » sur la sortie d'erreur à sa
+#     première utilisation : ctest --output-on-failure l'affiche avec l'échec.
+#   - BIOME_GRAINE_CATCH2 : graine interne de Catch2 (générateurs aléatoires
+#     GENERATE(random(...)), ordre aléatoire), entier de 0 à 2^32 - 1 (Catch2
+#     n'accepte qu'un entier de 32 bits), 20261209 par défaut ; transmise par
+#     l'option --rng-seed=<graine> de chaque cas (EXTRA_ARGS de
+#     catch_discover_tests, sans effet sur la découverte). Un seul argument,
+#     avec « = » : à partir de Catch2 3.16.1 (vcpkg), CatchAddTests.cmake met
+#     EXTRA_ARGS entre guillemets, si bien que deux arguments
+#     (--rng-seed <graine>) deviendraient un seul jeton « --rng-seed;<graine> »,
+#     refusé par Catch2 ; la forme avec « = » est lue par Catch2 3.4 comme par
+#     3.16.1. Catch2 lit cette option en base 0 : sans la normalisation,
+#     `012345` serait lu en octal.
+#     Catch2 écrit « Randomness seeded to: <graine> » au début de chaque cas,
+#     visible avec ctest -V ou avec la sortie d'un échec.
 
 include_guard(GLOBAL)
 
 set(BIOME_GRAINE_RAPIDCHECK "20261209" CACHE STRING
   "Graine fixe de RapidCheck pour tous les tests (entier de 0 à 2^64 - 1)")
+set(BIOME_GRAINE_CATCH2 "20261209" CACHE STRING
+  "Graine fixe interne de Catch2 pour tous les tests (entier de 0 à 2^32 - 1)")
 
-# Graine hors bornes : refus à la configuration plutôt qu'à l'exécution des
-# tests (RapidCheck s'arrêterait sur une erreur de lecture de RC_PARAMS).
-if(NOT BIOME_GRAINE_RAPIDCHECK MATCHES "^[0-9]+$")
-  message(FATAL_ERROR
-    "[ALIFE-GRAINE-INVALIDE] : BIOME_GRAINE_RAPIDCHECK (« ${BIOME_GRAINE_RAPIDCHECK} ») "
-    "doit être un entier décimal de 0 à 18446744073709551615.")
-endif()
-string(REGEX REPLACE "^0+([0-9])" "\\1" _alife_graine_chiffres "${BIOME_GRAINE_RAPIDCHECK}")
-string(LENGTH "${_alife_graine_chiffres}" _alife_graine_longueur)
-if(_alife_graine_longueur GREATER 20
-   OR (_alife_graine_longueur EQUAL 20
-       AND _alife_graine_chiffres STRGREATER "18446744073709551615"))
-  message(FATAL_ERROR
-    "[ALIFE-GRAINE-INVALIDE] : BIOME_GRAINE_RAPIDCHECK (« ${BIOME_GRAINE_RAPIDCHECK} ») "
-    "dépasse 18446744073709551615 (2^64 - 1).")
-endif()
-unset(_alife_graine_chiffres)
-unset(_alife_graine_longueur)
+# Vérifie la graine contenue dans la variable `variable` (entier décimal de 0
+# à `borne`, zéros de tête admis) et écrit sa forme décimale normalisée dans
+# `sortie`. Graine invalide : refus à la configuration plutôt qu'à l'exécution
+# des tests. `borne_texte` est la borne telle qu'écrite dans le message.
+function(_alife_graine_normalisee variable borne borne_texte sortie)
+  set(valeur "${${variable}}")
+  # Une seule correspondance (REGEX MATCH) : `0*` gourmand laisse au moins un
+  # chiffre au groupe, qui ne commence donc par 0 que s'il vaut 0. Une
+  # substitution (REGEX REPLACE "^0+([0-9])") se répéterait sur la chaîne.
+  if(NOT valeur MATCHES "^0*([0-9]+)$")
+    message(FATAL_ERROR
+      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${valeur} ») "
+      "doit être un entier décimal de 0 à ${borne}.")
+  endif()
+  set(chiffres "${CMAKE_MATCH_1}")
+  string(LENGTH "${chiffres}" longueur)
+  string(LENGTH "${borne}" longueur_borne)
+  # Même nombre de chiffres, sans zéro de tête : l'ordre des chaînes est celui
+  # des nombres.
+  if(longueur GREATER longueur_borne
+     OR (longueur EQUAL longueur_borne AND chiffres STRGREATER borne))
+    message(FATAL_ERROR
+      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${valeur} ») "
+      "dépasse ${borne} (${borne_texte}).")
+  endif()
+  set(${sortie} "${chiffres}" PARENT_SCOPE)
+endfunction()
+
+# Graines des deux bibliothèques, sous leur forme normalisée (`sortie_rapidcheck`,
+# `sortie_catch2`).
+function(_alife_graines sortie_rapidcheck sortie_catch2)
+  _alife_graine_normalisee(BIOME_GRAINE_RAPIDCHECK "18446744073709551615" "2^64 - 1" rapidcheck)
+  _alife_graine_normalisee(BIOME_GRAINE_CATCH2 "4294967295" "2^32 - 1" catch2)
+  set(${sortie_rapidcheck} "${rapidcheck}" PARENT_SCOPE)
+  set(${sortie_catch2} "${catch2}" PARENT_SCOPE)
+endfunction()
+
+# Vérification à l'inclusion du module (le résultat est recalculé par
+# alife_add_brick, qui peut être appelée depuis un autre dossier).
+_alife_graines(_alife_graine_rapidcheck _alife_graine_catch2)
+unset(_alife_graine_rapidcheck)
+unset(_alife_graine_catch2)
 
 function(alife_add_brick nom)
   cmake_parse_arguments(PARSE_ARGV 1 ARG "" "COUCHE" "DEPENDS")
@@ -129,13 +176,15 @@ function(alife_add_brick nom)
   file(GLOB_RECURSE tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
   if(BIOME_BUILD_TESTS AND tests)
     _alife_cibles_rapidcheck(${nom} rapidcheck_cibles)
+    _alife_graines(graine_rapidcheck graine_catch2)
     add_executable(${cible}_tests ${tests})
     target_link_libraries(${cible}_tests PRIVATE
       alife::${nom} Catch2::Catch2WithMain ${rapidcheck_cibles})
     catch_discover_tests(${cible}_tests
       TEST_PREFIX "${nom}:"
       DISCOVERY_MODE PRE_TEST
-      PROPERTIES ENVIRONMENT "RC_PARAMS=seed=${BIOME_GRAINE_RAPIDCHECK}")
+      EXTRA_ARGS --rng-seed=${graine_catch2}
+      PROPERTIES ENVIRONMENT "RC_PARAMS=seed=${graine_rapidcheck}")
   endif()
 
   # Benchmarks

@@ -92,7 +92,7 @@ class RechercheRecursiveImplicite(unittest.TestCase):
                 self.assertEqual(garde.recherche_recursive_implicite(commande), attendu)
 
     def test_E2_premier_segment_et_noms_seuls(self):
-        """Interface E2 (docstring) : segments coupés à ; | & ( ) et accent grave ; options « noms seuls » par segment."""
+        """Interface E2 (docstring) : segments coupés à ; | & ( ) et accent grave ; options « noms seuls » par segment, sauf avec une option de contenu (T0.15, A5)."""
         cas = {
             "git status; git grep x": "git grep",
             "rg x | grep -r y": "rg",
@@ -100,7 +100,7 @@ class RechercheRecursiveImplicite(unittest.TestCase):
             "git diff --stat && git show HEAD": "git show",
             "git diff --numstat": None,
             "git show --name-status HEAD": None,
-            "git log -p --shortstat": None,
+            "git log -p --shortstat": "git log",
             "echo `git grep x`": "git grep",
             "grep -r x a/b; ls": None,
             "grep --color x": None,

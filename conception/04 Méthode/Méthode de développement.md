@@ -92,4 +92,4 @@ Les phénomènes attendus sont observés ([[ADR-0028 Réalisme jugé sur des ph�
 - Git sur **GitHub** ([[ADR-0009 Dépôt GitHub et licence MIT]]) ; `main` **protégée** : contrôles obligatoires `linux (asan)`, `linux (tsan)`, `linux (release)`, `windows`, `style` et `integrite` (réglés à la main par Alexandre), fusion par Alexandre seulement.
 - Une branche et une PR par tranche. Claude crée la branche et committe ; **Alexandre pousse** la branche, ouvre la PR et la fusionne.
 - Commits conventionnels en français (`feat(flora): …`, `test(neuro): …`, `docs(conception): …`), au nom d'Alexandre avec son adresse `noreply` GitHub.
-- CI sur deux cibles : **Linux/Clang** (sanitizers complets) et **Windows/MSVC** (la plateforme d'Alexandre).
+- CI sur deux cibles : **Linux/Clang** (sanitizers complets) et **Windows/MSVC** (la plateforme d'Alexandre), ce dernier en Release puis en Debug (T0.15, [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]).
