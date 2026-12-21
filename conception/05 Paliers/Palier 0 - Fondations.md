@@ -132,7 +132,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 ## T0.15 Dette des garde-fous
 > [!info] Livrée le 2026-12-21, en attente de la fusion de la PR
-> Fiche : [[T0.15 - Dette des garde-fous]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-16 (phase B) ; ajoutée le 2026-12-15 ; porte unique franchie le 2026-12-21 (commit des tests `86e4be2`, cinq exceptions au périmètre gelé), implémentation `028bf7f`, corrections après la revue `c51b7e9`. Décision : [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] (acceptée). Reste à constater sur la PR : job `windows` vert en Release et en Debug, et quatre jobs verts avec Catch2 3.16.1 (critère C16 de la fiche).
+> Fiche : [[T0.15 - Dette des garde-fous]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-16 (phase B) ; ajoutée le 2026-12-15 ; porte unique franchie le 2026-12-21 (commit des tests `86e4be2`, cinq exceptions au périmètre gelé), implémentation `028bf7f`, corrections après la revue `c51b7e9`. Essai à blanc des blocages réussi le 2026-12-21. Décision : [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] (acceptée). Reste à constater sur la PR : job `windows` vert en Release et en Debug, et quatre jobs verts avec Catch2 3.16.1 (critère C16 de la fiche).
 > Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : juste après T0.4 (décision d'Alexandre du 2026-12-15). Nature : outillage (une seule porte avant l'implémentation).
 
 **But.** Traiter la dette laissée par T0.14 sur les garde-fous.
