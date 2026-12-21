@@ -25,8 +25,25 @@
 # Les en-têtes des bibliothèques tierces (cibles importées : Catch2, RapidCheck,
 # toml++) sont des en-têtes système, externes sous MSVC : les avertissements ne
 # s'y appliquent pas.
+#
+# Bibliothèque C de Windows (tranche T0.15, interface B2 ; ADR-0043) : fixée
+# explicitement, bibliothèque de débogage en Debug et ordinaire en Release,
+# liées dynamiquement (CMAKE_MSVC_RUNTIME_LIBRARY vaut
+# MultiThreaded$<$<CONFIG:Debug>:Debug>DLL, la valeur par défaut de CMake,
+# désormais écrite). Variable ordinaire : elle l'emporte sur une valeur donnée
+# à la configuration (-DCMAKE_MSVC_RUNTIME_LIBRARY=...). Elle initialise la
+# propriété MSVC_RUNTIME_LIBRARY de tout exécutable et de toute bibliothèque
+# créés après l'inclusion de ce module (pas de ceux créés avant, ni des essais
+# de compilation de project()) ; posée sur toutes les plateformes, elle est
+# sans effet hors de MSVC. Sous Windows, les fonctions mathématiques de la
+# bibliothèque C (sin, cos, exp...) peuvent donner des résultats différents
+# entre Debug et Release : écart admis pour elles seules (ADR-0043), la règle
+# « Debug = Release » tient pour le reste du calcul.
 
 include_guard(GLOBAL)
+
+# Avant toute création de cible, y compris alife_options ci-dessous.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>DLL")
 
 option(BIOME_WERROR "Traiter les avertissements comme des erreurs" ON)
 set(BIOME_SANITIZE "" CACHE STRING
