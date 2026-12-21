@@ -16,7 +16,7 @@
 #     de la brique et pour les briques qui en dépendent, même indirectement) ;
 #   - tests (`tests/*.cpp`) : exécutable `alife_<nom>_tests` lié à Catch2, à
 #     RapidCheck et à son intégration Catch2 ; chaque cas Catch2 devient un test
-#     ctest `<nom>:<cas>`, exécuté avec l'option `--rng-seed <graine de Catch2>`
+#     ctest `<nom>:<cas>`, exécuté avec l'option `--rng-seed=<graine de Catch2>`
 #     et l'environnement RC_PARAMS=seed=<graine de RapidCheck> (graines sous
 #     leur forme décimale normalisée, voir plus bas) ;
 #     si l'intégration Catch2 de RapidCheck manque (ni `rapidcheck_catch` ni
@@ -46,9 +46,14 @@
 #   - BIOME_GRAINE_CATCH2 : graine interne de Catch2 (générateurs aléatoires
 #     GENERATE(random(...)), ordre aléatoire), entier de 0 à 2^32 - 1 (Catch2
 #     n'accepte qu'un entier de 32 bits), 20261209 par défaut ; transmise par
-#     l'option --rng-seed <graine> de chaque cas (EXTRA_ARGS de
-#     catch_discover_tests, sans effet sur la découverte). Catch2 lit cette
-#     option en base 0 : sans la normalisation, `012345` serait lu en octal.
+#     l'option --rng-seed=<graine> de chaque cas (EXTRA_ARGS de
+#     catch_discover_tests, sans effet sur la découverte). Un seul argument,
+#     avec « = » : à partir de Catch2 3.16.1 (vcpkg), CatchAddTests.cmake met
+#     EXTRA_ARGS entre guillemets, si bien que deux arguments
+#     (--rng-seed <graine>) deviendraient un seul jeton « --rng-seed;<graine> »,
+#     refusé par Catch2 ; la forme avec « = » est lue par Catch2 3.4 comme par
+#     3.16.1. Catch2 lit cette option en base 0 : sans la normalisation,
+#     `012345` serait lu en octal.
 #     Catch2 écrit « Randomness seeded to: <graine> » au début de chaque cas,
 #     visible avec ctest -V ou avec la sortie d'un échec.
 
@@ -178,7 +183,7 @@ function(alife_add_brick nom)
     catch_discover_tests(${cible}_tests
       TEST_PREFIX "${nom}:"
       DISCOVERY_MODE PRE_TEST
-      EXTRA_ARGS --rng-seed ${graine_catch2}
+      EXTRA_ARGS --rng-seed=${graine_catch2}
       PROPERTIES ENVIRONMENT "RC_PARAMS=seed=${graine_rapidcheck}")
   endif()
 
