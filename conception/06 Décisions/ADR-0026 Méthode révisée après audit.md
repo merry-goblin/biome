@@ -38,7 +38,7 @@ Alexandre n'a jamais à lire de C++.
 
 **7. Des statuts d'ADR plus précis** : « proposée », « acceptée », « acceptée sous réserve de mesure » (avec le critère de confirmation écrit dans l'ADR), « remplacée ».
 
-**8. Phase B** (enchaînement automatique entre les portes) dès que deux tranches consécutives se sont bien déroulées en phase A, et qu'Alexandre l'accepte (précision du 2026-12-21, alignée sur `.claude/skills/tranche/SKILL.md`).
+**8. Phase B** (enchaînement automatique entre les portes) dès que deux tranches consécutives se sont bien déroulées en phase A.
 
 ## Conséquences
 - (+) Le temps d'Alexandre va aux décisions, pas aux détails ; les règles sont vérifiées par la machine.

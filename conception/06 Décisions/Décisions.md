@@ -48,6 +48,7 @@ tags: [pilotage, adr]
 | [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]] | Fichiers gelés après la porte, exceptions validées à la porte, tests comparés par nom (T0.3) | Acceptée |
 | [[ADR-0042 Garde-fous et procédure après T0.3]] | Décisions de T0.3 sans ADR ; blocages du rédacteur élargis, chemins Windows, réglages à la racine, porte refaite avant l'implémentation, réponses anticipées et consignes écrites (T0.14) | Acceptée |
 | [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] | Sous Windows, écart Debug/Release admis pour les seules fonctions mathématiques ; bibliothèque C fixée, CI Windows en Debug et en Release (T0.15) | Acceptée |
+| [[ADR-0044 Changements de documentation hors tranche]] | Branche `docs/<nom>`, PR et entrée de journal pour la documentation hors tranche ; jamais de décision sans ADR | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
 
