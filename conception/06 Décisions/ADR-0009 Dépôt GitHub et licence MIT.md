@@ -5,6 +5,9 @@ date: 2026-12-09
 ---
 # ADR-0009 Dépôt GitHub et licence MIT
 
+> [!note] Complétée depuis
+> Par [[ADR-0026 Méthode révisée après audit]] (une PR par tranche, protection de `main`) et par [[ADR-0044 Changements de documentation hors tranche]] (documentation hors tranche, départ de `main` récupéré sur GitHub).
+
 ## Contexte
 Il faut un hébergement, une CI et une licence.
 

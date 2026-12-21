@@ -49,9 +49,11 @@ Les portes sont des validations d'Alexandre. Aucune ne se saute. Leur nombre dé
 **À chaque porte, et chaque fois qu'Alexandre doit lire quelque chose**, lui donner la liste des fichiers à lire avec leur **chemin exact depuis `biome\`** (par exemple `biome\.claude\agents\architecte.md`). Pour une note du vault, préciser aussi son dossier et son titre tels qu'ils apparaissent dans Obsidian (par exemple `07 Tranches` › `T0.3 - Garde-fous`).
 
 ## Git
-- Une branche par tranche : `tranche/T<palier>.<n>-<nom>` (exploration : `exploration/E<n>-<nom>` ; documentation hors tranche : `docs/<nom>`, avec une entrée de journal et jamais de décision sans ADR, ADR-0044). `main` est protégée.
+- Une branche par tranche : `tranche/T<palier>.<n>-<nom>` (exploration : `exploration/E<n>-<nom>` ; documentation hors tranche : `docs/<nom>`). `main` est protégée.
+- **Toute branche part de `main` récupéré sur GitHub** (`git fetch origin`, puis `main` avancé sur `origin/main`). Une tranche « livrée » peut déjà être fusionnée : l'historique de `main` fait foi, et la première branche ouverte après la fusion inscrit sa porte 3.
+- Branche `docs/<nom>` : PR et entrée de journal ; seulement le vault, les `CLAUDE.md`, les `README.md` et le corps des consignes d'agents ; jamais de décision sans ADR. Règles : `conception/06 Décisions/ADR-0044 Changements de documentation hors tranche.md`.
 - Le commit des tests validés est inscrit dans la fiche de tranche (`porte2_commit`).
 - Commits conventionnels en français (`feat(core): …`, `test(spatial): …`, `docs(conception): …`), au nom d'Alexandre avec son adresse `noreply` GitHub (`git -c user.name=Alexandre -c user.email=merry-goblin@users.noreply.github.com commit …`), avec les lignes de co-auteur Claude.
-- **Alexandre pousse la branche, ouvre la PR et la fusionne** : la fusion vaut porte 3. Les agents ne fusionnent jamais dans `main`.
+- **Alexandre pousse la branche, ouvre la PR et la fusionne** : la fusion d'une PR de tranche vaut porte 3. Les agents ne fusionnent jamais dans `main`.
 - Les agents ne modifient ni l'index ni l'historique git (pas de `add`, `commit`, `stash`, `checkout`, `switch`, `restore`, `reset`, `rebase`, `merge`, `clean`) : seul l'orchestrateur committe. Ils peuvent lire (`status`, `diff`, `log`).
 - **Ne jamais pousser.**

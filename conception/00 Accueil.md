@@ -6,7 +6,7 @@ tags: [moc]
 Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur métabolisme et sont en compétition involontaire. Le comportement des animaux émerge à la fois de l'**évolution** et d'un **apprentissage neurophysiologique** au cours de leur vie.
 
 > [!info] Statut
-> **Palier 0 en cours** (fondations). L'état de chaque tranche est suivi dans [[Palier 0 - Fondations]] ; l'ordre des paliers est dans [[Feuille de route]].
+> **Palier 0 en cours** (fondations). L'état de chaque tranche est suivi dans [[Palier 0 - Fondations]] ; l'ordre des paliers est dans [[Feuille de route]]. Une tranche « livrée » peut déjà être fusionnée : l'historique de `main` sur GitHub fait foi.
 
 ## Vue d'ensemble visuelle
 [Whiteboard « Architecture et méthode »](https://claude.ai/artifact/VoohMpomJYbKS55axXqhNe) : briques en couches, cycle énergie et matière, chaîne de production d'une tranche, feuille de route, horloges.
@@ -35,6 +35,7 @@ Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur méta
 - [[Stratégie de tests]]
 - [[Agents et orchestration]]
 - [[Conventions de code]]
+- Documentation hors tranche : [[ADR-0044 Changements de documentation hors tranche]]
 
 ## Pilotage
 - [[Feuille de route]] et [[Palier 0 - Fondations]] (en cours)
@@ -44,7 +45,7 @@ Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur méta
 - [[Décisions]] (index des ADR)
 - [[Questions ouvertes]]
 - [[Journal de conception]]
-- Audits : [[Audit 2026-12-10]] et [[Audit 2026-12-10 - réponse et décisions]]
+- Audits : [[Audit 2026-12-10]] et [[Audit 2026-12-10 - réponse et décisions]] ; [[Audit 2026-12-21 - clarté du vault]] et [[Audit 2026-12-21 - documentation hors tranche]]
 
 ## Gabarits
 Le dossier `_gabarits` contient les modèles de notes (ADR, brique, expérience, modèle, palier, tranche). Dans Obsidian, déclarez-le comme dossier du plugin « Modèles ».

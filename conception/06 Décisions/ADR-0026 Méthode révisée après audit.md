@@ -8,7 +8,7 @@ date: 2026-12-11
 Complète [[ADR-0008 Tests écrits avant le code par un agent distinct]] et [[ADR-0009 Dépôt GitHub et licence MIT]]. Issue de l'[[Audit 2026-12-10]] (constats A9, A10, A11, A14, A23) et des décisions d'Alexandre (Q6, Q9, Q11).
 
 > [!warning] Modifiée depuis
-> Les garde-fous des § 2 et 3 ont été précisés par [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]] (périmètre gelé, exceptions déclarées à la porte, tests comparés par leur nom et non plus comptés) et par [[ADR-0042 Garde-fous et procédure après T0.3]] (blocages élargis). Les règles en vigueur sont dans [[Méthode de développement]] et [[Agents et orchestration]].
+> Les garde-fous des § 2 et 3 ont été précisés par [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]] (périmètre gelé, exceptions déclarées à la porte, tests comparés par leur nom et non plus comptés) et par [[ADR-0042 Garde-fous et procédure après T0.3]] (blocages élargis). Les règles en vigueur sont dans [[Méthode de développement]] et [[Agents et orchestration]]. Complétée par [[ADR-0044 Changements de documentation hors tranche]] (documentation hors tranche).
 
 ## Contexte
 L'audit montre que trois portes sur chaque tranche pèseraient des centaines d'heures sur le temps libre d'Alexandre (1 à 2 h par jour), au risque de devenir des validations de façade ; que les interdits des agents n'étaient que des consignes ; que la CI ne voyait ni les branches ni les tags ; et qu'aucune place n'était faite à l'exploration.
