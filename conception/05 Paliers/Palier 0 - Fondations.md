@@ -38,7 +38,7 @@ Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 e
 
 ## Conventions de travail du palier
 Voir [[ADR-0026 Méthode révisée après audit]].
-- **Nature** : T0.1, T0.2, T0.14, T0.15 et T0.16 (proposée) sont des tranches d'outillage ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
+- **Nature** : T0.1, T0.2, T0.14 et T0.15 sont des tranches d'outillage (T0.16, proposée, est sans suite) ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
 - **Branche par tranche** : `tranche/T0.n-nom`, poussée par Alexandre ; **une PR par tranche** vers `main`, qui est protégée.
 - **Commit de la porte** : le commit des tests validés est inscrit dans la fiche de tranche ; à partir de T0.3, la CI vérifie qu'aucun test n'a changé depuis.
 - **La fusion de la PR, faite par Alexandre, vaut porte 3.**
@@ -132,7 +132,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 ## T0.15 Dette des garde-fous
 > [!success] Terminée le 2026-12-21 (PR #5, porte 3)
-> Fiche : [[T0.15 - Dette des garde-fous]]. PR #5 fusionnée le 2026-12-21 (commit `5c73ce6`) ; porte 3 inscrite le 2026-12-22 par la branche `docs/clarte-vault` ([[ADR-0044 Changements de documentation hors tranche]], point 7). Destinations de dette proposées (T0.16) : à confirmer par Alexandre. Ouverte le 2026-12-16 (phase B) ; ajoutée le 2026-12-15 ; porte unique franchie le 2026-12-21 (commit des tests `86e4be2`, cinq exceptions au périmètre gelé), implémentation `028bf7f`, corrections après la revue `c51b7e9`. Essai à blanc des blocages réussi le 2026-12-21. Décision : [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] (acceptée). Reste à constater sur la PR : job `windows` vert en Release et en Debug, et quatre jobs verts avec Catch2 3.16.1 (critère C16 de la fiche).
+> Fiche : [[T0.15 - Dette des garde-fous]]. PR #5 fusionnée le 2026-12-21 (commit `5c73ce6`) ; porte 3 inscrite le 2026-12-22 par la branche `docs/clarte-vault` ([[ADR-0044 Changements de documentation hors tranche]], point 7). Destination de dette proposée (T0.16) : sans suite, choix d'Alexandre du 2026-12-22. Constat de C16 : à confirmer par Alexandre. Ouverte le 2026-12-16 (phase B) ; ajoutée le 2026-12-15 ; porte unique franchie le 2026-12-21 (commit des tests `86e4be2`, cinq exceptions au périmètre gelé), implémentation `028bf7f`, corrections après la revue `c51b7e9`. Essai à blanc des blocages réussi le 2026-12-21. Décision : [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] (acceptée). Reste à constater sur la PR : job `windows` vert en Release et en Debug, et quatre jobs verts avec Catch2 3.16.1 (critère C16 de la fiche).
 > Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : juste après T0.4 (décision d'Alexandre du 2026-12-15). Nature : outillage (une seule porte avant l'implémentation).
 
 **But.** Traiter la dette laissée par T0.14 sur les garde-fous.
@@ -141,13 +141,13 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 **Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche (17 critères, C1 à C17).
 
-**Suite proposée** (par la clôture, à confirmer par Alexandre à la porte 3) : [[#T0.16 Garde-fous : options de contenu et noms à deux-points final]].
+**Suite proposée** par la clôture : [[#T0.16 Garde-fous : options de contenu et noms à deux-points final]], classée sans suite par Alexandre le 2026-12-22.
 
 ---
 
 ## T0.16 Garde-fous : options de contenu et noms à deux-points final
-> [!question] Proposée par la clôture de [[T0.15 - Dette des garde-fous]] (2026-12-21), à confirmer par Alexandre à la porte 3 de T0.15
-> Nature : outillage (une seule porte avant l'implémentation). Numérotée à la suite de T0.15 ; moment dans le palier à fixer par Alexandre. Aucune fiche pour l'instant.
+> [!note] Sans suite (choix d'Alexandre du 2026-12-22)
+> Proposée par la clôture de [[T0.15 - Dette des garde-fous]] (2026-12-21). Les deux trous sont improbables par accident, et le second est rattrapé par la CI (job `integrite`) ; ils restent écrits dans les limites de `tools/README.md`. À rouvrir si un incident réel montre un agent qui franchit un blocage par l'un de ces chemins. Aucune fiche. La numérotation des autres tranches est conservée.
 
 **But.** Traiter la dette de blocage laissée par T0.15 ([[T0.15 - Dette des garde-fous#6. Clôture (greffier)]], « Dette identifiée »).
 
