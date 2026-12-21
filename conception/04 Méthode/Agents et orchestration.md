@@ -50,7 +50,7 @@ Chaque tranche a sa fiche dans `conception/07 Tranches/` (gabarit `_gabarits/Gab
 - **Garde-fous vérifiés en CI, indépendamment de l'outil** (T0.3) :
   - depuis le commit de la porte, aucun fichier du périmètre gelé n'a changé (hors `porte2_exceptions`) et aucun test n'a disparu, noms comparés (`check_porte2.py`, job `integrite`, [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]) ;
   - le graphe de dépendances respecte les couches et le `src/` d'une brique reste privé (vérifié par CMake) ;
-  - options flottantes et avertissements de conversion sur tout le code, graine fixe de RapidCheck ;
+  - options flottantes et avertissements de conversion sur tout le code, graine fixe de RapidCheck et de Catch2 ;
   - formatage, inclusions et clang-tidy (`verifier_style.py`), et aucun réglage de formatage ou d'analyse hors de la racine (T0.14) ;
   - l'intégration Catch2 de RapidCheck est présente quand une brique a des tests (T0.14).
 - Choix des modèles : le plus puissant pour l'architecte, le chercheur, le rédacteur de tests et le relecteur ; un modèle plus rapide peut suffire pour les tâches mécaniques (mise à jour du vault).

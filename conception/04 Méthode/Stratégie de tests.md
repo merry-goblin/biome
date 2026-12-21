@@ -74,6 +74,8 @@ proportion_graines_min = 0.9
 ## Outillage retenu
 - **Catch2 v3** : tests N1 à N3, avec une syntaxe en sections lisible comme une spécification et des micro-benchmarks intégrés.
 - **RapidCheck** : tests de propriétés N2, avec une **graine fixe** pour tous les tests (posée par `alife_add_brick`), affichée en cas d'échec. Les propriétés en flottant précisent leurs tolérances.
+- **Graine de Catch2** : fixe aussi (`BIOME_GRAINE_CATCH2`, 20261209 par défaut, entier de 0 à 2³² − 1 ; `--rng-seed=<graine>` posé par `alife_add_brick`) ; `Randomness seeded to: <graine>` apparaît dans la sortie de chaque cas (T0.15). Les valeurs tirées par Catch2 ne sont jamais figées dans un test : elles diffèrent d'une version de Catch2 à l'autre.
+- **CI Windows** : le job `windows` compile et teste en Release puis en Debug ; le test `outils:debug_release` compare Debug et Release (calcul du projet, fonctions mathématiques hors MSVC, valeurs exactes de `sin` et `cos` en ±0) ([[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]).
 - **Google Benchmark** : budgets N6, si les micro-benchmarks de Catch2 ne suffisent pas. En CI, mesure en nombre d'instructions (cachegrind) : les runners partagés sont trop instables pour mesurer un temps.
 - **app-headless** : exécute N4 et N5 et produit un rapport (verdicts, courbes).
 - **Sanitizers** : ASan, UBSan et TSan sous Linux/Clang. TSan est indispensable pour le parallélisme.

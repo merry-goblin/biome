@@ -7,7 +7,7 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 2. **Ne jamais modifier un fichier du périmètre gelé après le commit de la porte** (inscrit dans la fiche de tranche ; la CI le vérifie avec `tools/check_porte2.py`, ADR-0041). Périmètre gelé : tests et benchmarks, `scenarios/` (sauf `scenarios/rapports/`), `tools/`, `cmake/`, tout `CMakeLists.txt` et `*.cmake`, `CMakePresets.json`, `vcpkg.json`, `vcpkg-configuration.json`, `.clang-format`, `.clang-tidy`, `.github/`, `.claude/`. Aucun test ne doit disparaître (noms comparés en CI). Seule exception : une tranche d'outillage peut déclarer à la porte, dans `porte2_exceptions` de sa fiche, les fichiers gelés (jamais un test) qu'elle doit modifier. Après la porte, ne pas fusionner `main` dans la branche. Si un test semble faux, le signaler ; la correction repasse par le rédacteur de tests et une nouvelle validation.
 3. **Déterminisme sur une même machine** (ADR-0025) :
    - aléatoire uniquement via `alife::core` (générateur à compteur), jamais `<random>` ;
-   - jamais de « fast math », jamais de contraction FMA (Debug et Release doivent donner les mêmes résultats) ;
+   - jamais de « fast math », jamais de contraction FMA (Debug et Release doivent donner les mêmes résultats ; seule exception, sous Windows : les fonctions mathématiques de la bibliothèque standard, ADR-0043) ;
    - résultat identique quel que soit le nombre de threads ;
    - le temps de simulation est un entier 64 bits de microsecondes ;
    - aucun parcours de conteneur non ordonné qui influence un résultat.

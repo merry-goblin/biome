@@ -38,7 +38,7 @@ Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 e
 
 ## Conventions de travail du palier
 Voir [[ADR-0026 Méthode révisée après audit]].
-- **Nature** : T0.1, T0.2, T0.14 et T0.15 sont des tranches d'outillage ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
+- **Nature** : T0.1, T0.2, T0.14, T0.15 et T0.16 (proposée) sont des tranches d'outillage ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
 - **Branche par tranche** : `tranche/T0.n-nom`, poussée par Alexandre ; **une PR par tranche** vers `main`, qui est protégée.
 - **Commit de la porte** : le commit des tests validés est inscrit dans la fiche de tranche ; à partir de T0.3, la CI vérifie qu'aucun test n'a changé depuis.
 - **La fusion de la PR, faite par Alexandre, vaut porte 3.**
@@ -131,15 +131,31 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 ---
 
 ## T0.15 Dette des garde-fous
-> [!info] En cours depuis le 2026-12-16 (phase B) ; ajoutée le 2026-12-15
-> Fiche : [[T0.15 - Dette des garde-fous]].
+> [!info] Livrée le 2026-12-21, en attente de la fusion de la PR
+> Fiche : [[T0.15 - Dette des garde-fous]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-16 (phase B) ; ajoutée le 2026-12-15 ; porte unique franchie le 2026-12-21 (commit des tests `86e4be2`, cinq exceptions au périmètre gelé), implémentation `028bf7f`, corrections après la revue `c51b7e9`. Décision : [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] (acceptée). Reste à constater sur la PR : job `windows` vert en Release et en Debug, et quatre jobs verts avec Catch2 3.16.1 (critère C16 de la fiche).
 > Décidée par Alexandre à la clôture de [[T0.14 - Ajustements des agents]]. Moment dans le palier : juste après T0.4 (décision d'Alexandre du 2026-12-15). Nature : outillage (une seule porte avant l'implémentation).
 
 **But.** Traiter la dette laissée par T0.14 sur les garde-fous.
 
 **Contenu** : les éléments A5, S10, S12 et S13 et la graine interne de Catch2 (`--rng-seed`), décrits dans la section 6 de [[T0.14 - Ajustements des agents#6. Clôture (greffier)]] (« Dette identifiée »). S'y ajoute l'écart de la bibliothèque C de Windows (UCRT) entre Debug et Release pour `sin`, `cos` et les autres fonctions mathématiques, contraire à la règle « Debug = Release » d'ADR-0025 (`CMAKE_MSVC_RUNTIME_LIBRARY` non fixé), relevé par [[Précision de sin et cos]] pendant [[T0.4 - Géométrie, unités, identifiants]] (décision d'Alexandre du 2026-12-16). Report de la clôture de T0.4, confirmé par Alexandre le 2026-12-16 : la CI Windows ne lance que `win-release` ; l'identité exacte de `rotation_z` à l'angle 0 (critère C2) avec la bibliothèque de débogage (`ucrtbased.dll`) n'est donc vérifiée nulle part (voir [[T0.4 - Géométrie, unités, identifiants#6. Clôture (greffier)]], « Dette identifiée »).
 
-**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
+**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche (17 critères, C1 à C17).
+
+**Suite proposée** (par la clôture, à confirmer par Alexandre à la porte 3) : [[#T0.16 Garde-fous : options de contenu et noms à deux-points final]].
+
+---
+
+## T0.16 Garde-fous : options de contenu et noms à deux-points final
+> [!question] Proposée par la clôture de [[T0.15 - Dette des garde-fous]] (2026-12-21), à confirmer par Alexandre à la porte 3 de T0.15
+> Nature : outillage (une seule porte avant l'implémentation). Numérotée à la suite de T0.15 ; moment dans le palier à fixer par Alexandre. Aucune fiche pour l'instant.
+
+**But.** Traiter la dette de blocage laissée par T0.15 ([[T0.15 - Dette des garde-fous#6. Clôture (greffier)]], « Dette identifiée »).
+
+**Contenu**
+- Règle du rédacteur sur l'historique (A5) : options de contenu absentes de la liste, `--binary`, options courtes groupées contenant `p`, `u` ou `W` (`-pW`, `-pu`), options de patch des fusions `-c`, `--dd`, `--remerge-diff`. La règle change : elle repasse par Alexandre.
+- Règle de l'implémenteur sur les chemins Windows (S12) : un segment coupé dont le suffixe est vide (`VCPKG~1.JSO:`) est gardé tel quel, donc autorisé ; vérifier d'abord si Windows ouvre `nom:` comme le flux principal, puis ne garder un segment que si son suffixe n'est pas vide, ou documenter la limite.
+
+**Critères d'acceptation** : à fixer par l'architecte dans la fiche de tranche.
 
 ---
 

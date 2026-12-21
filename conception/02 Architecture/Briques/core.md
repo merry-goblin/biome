@@ -11,7 +11,7 @@ palier: 0
 
 **Responsabilités**
 - `Vec2`, `Vec3` et géométrie (distances, intersections, rayons). Convention : **Z vers le haut**, sol = plan XY ([[ADR-0021 Trajectoire vers la 3D]]).
-- Fonctions trigonométriques : celles de la bibliothèque standard (`std::sin`, `std::cos`), reproductibles sur une même machine ([[ADR-0025 Déterminisme sur une même plateforme]] ; le déterminisme entre plateformes n'est plus exigé). Sous Windows, l'égalité Debug = Release n'est pas garantie pour elles (écart de la bibliothèque C, voir [[Précision de sin et cos]] et la tranche T0.15 de [[Palier 0 - Fondations]]).
+- Fonctions trigonométriques : celles de la bibliothèque standard (`std::sin`, `std::cos`), reproductibles sur une même machine ([[ADR-0025 Déterminisme sur une même plateforme]] ; le déterminisme entre plateformes n'est plus exigé). Sous Windows, l'égalité Debug = Release n'est pas garantie pour elles : écart admis et rendu visible par [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] (bibliothèque C fixée, CI en Debug et en Release, test `outils:debug_release` ; voir [[Précision de sin et cos]]). Le critère C2 de [[T0.4 - Géométrie, unités, identifiants]] (`rotation_z` à l'angle 0) est vérifié par la CI Windows en Debug depuis T0.15 (constat sur la PR).
 - **Types forts pour les unités physiques** (énergie en J, masse en g, temps en s, longueur en m…) : une addition de joules et de grammes ne compile pas.
 - Identifiants d'entités stables et non réutilisés.
 - Générateur pseudo-aléatoire **à compteur** (Philox4x32-10) : un tirage est une fonction pure de (graine, entité, usage, instant, rang). Voir [[ADR-0024 Aléatoire à compteur]].
