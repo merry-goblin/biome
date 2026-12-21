@@ -70,7 +70,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 ## T0.2 Agents et procédure de tranche
 > [!success] Terminée le 2026-12-15 (second critère rempli par la PR #3 de T0.14) ; livrée le 2026-12-09, révisée le 2026-12-11 après l'audit (PR, cérémonie selon la nature, voie d'exploration)
-> Fiche : [[T0.2 - Agents et procédure]]. Les blocages réels des agents arrivent avec T0.3 (essais à blanc réussis les 2026-12-14 et 2026-12-15). Les critères ci-dessous se cochent avec la clôture de T0.3.
+> Fiche : [[T0.2 - Agents et procédure]]. Les blocages réels des agents arrivent avec T0.3 (essais à blanc réussis les 2026-12-14 et 2026-12-15).
 
 **But.** Rendre la [[Méthode de développement]] exécutable. Voir [[Agents et orchestration]].
 
@@ -96,7 +96,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 **Contenu**
 - **Règle des couches à la configuration CMake** : `alife_add_brick` refuse une dépendance vers une brique de couche supérieure, ou vers une brique non encore déclarée. Les briques sont déclarées par couche croissante, ce qui rend les cycles impossibles.
 - **En-têtes privés inaccessibles** : seul `include/` est public ; inclure le `src/` d'une autre brique ne compile pas.
-- **`tools/check_porte2.py`** : lit le commit de la porte dans la fiche de tranche, et échoue si, depuis ce commit, un fichier sous `libs/*/tests/`, un critère de scénario, un fichier CMake ou `vcpkg.json` a changé, ou si **le nombre de tests découverts** a diminué. Lancé par la CI sur chaque PR de tranche.
+- **`tools/check_porte2.py`** : lit le commit de la porte dans la fiche de tranche, et échoue si, depuis ce commit, un fichier sous `libs/*/tests/`, un critère de scénario, un fichier CMake ou `vcpkg.json` a changé, ou si un test découvert a disparu (noms comparés, [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]). Lancé par la CI sur chaque PR de tranche.
 - **Blocages des agents** (hooks `PreToolUse` dans `.claude/agents/`, script `tools/hooks/garde_chemins.py`) : l'implémenteur ne peut pas modifier `tests/`, `scenarios/` ni les fichiers CMake ; le rédacteur de tests ne peut pas lire `src/`. Actifs dans Claude Code, une fois le dossier déclaré de confiance.
 - **Graine fixe de RapidCheck** (`RC_PARAMS="seed=…"`) posée par `alife_add_brick` pour tous les tests, et affichée en cas d'échec.
 - **Options de compilation** : options flottantes appliquées à tout le projet (y compris les briques réduites à des en-têtes et les applications) ; avertissements de conversion (`-Wconversion`, `-Wfloat-conversion`, `-Wdouble-promotion`, `-Wshadow` et équivalents MSVC).

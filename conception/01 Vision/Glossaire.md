@@ -15,6 +15,7 @@ tags: [vision, glossaire]
 | **Calcicole, calcifuge** | Plante qui préfère un sol calcaire (calcicole) ou qui le fuit et préfère un sol acide (calcifuge). Voir [[ADR-0031 Acidité du sol]]. |
 | **Calendrier** | Durée d'un jour en temps neuronal et nombre de jours par an. Voir [[ADR-0019 Calendrier compressé]]. |
 | **Champ** | Grandeur continue dans l'espace (eau du sol, nutriments, odeurs…), calculée sur un maillage grossier. Voir [[Espace 2D et champs]]. |
+| **Commit de la porte** | Commit des tests validés à la porte, inscrit dans le champ `porte2_commit` de la fiche de tranche. La CI vérifie qu'aucun fichier du périmètre gelé n'a changé depuis. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
 | **Compartiment** | Morceau de neurone (soma ou portion de dendrite) avec son propre voltage, son calcium et ses populations de canaux. |
 | **DEB** | Théorie des budgets énergétiques dynamiques : cadre du métabolisme (réserves, structure, entretien, reproduction). |
 | **Échelle de cerveaux** | Niveaux de cerveau B0 (réflexes) à B4 (astrocytes, neuromodulateurs), derrière la même interface. Voir [[ADR-0027 Échelle de cerveaux et amorçage]]. |
@@ -30,14 +31,20 @@ tags: [vision, glossaire]
 | **Forme de vie** | Stratégie végétale (herbacée annuelle, vivace clonale, arbuste, arbre) : une région de l'espace génétique. Une forme compte plusieurs espèces. |
 | **Graine aléatoire** | *Seed* du générateur pseudo-aléatoire. À ne pas confondre avec les **semences** des plantes. |
 | **Horloge** | Fréquence à laquelle un système est mis à jour (neurones, corps, plantes, climat). |
+| **Jalon** | Résultat visible annoncé par la [[Feuille de route]] à la fin d'un palier (par exemple la « première démo » à la fin du palier 1). Ce n'est pas un niveau de découpage. |
 | **Lessivage** | Perte de nutriments emportés par l'eau qui traverse le sol. |
 | **Mare temporaire** | Eau de surface qui s'assèche à la saison sèche. Voir [[ADR-0037 Eau de surface et soif]]. |
+| **Livrée, terminée** | Statuts d'une tranche. **Livrée** : clôture faite, PR à fusionner. **Terminée** : PR fusionnée par Alexandre, ce qui vaut porte 3. Voir [[Palier 0 - Fondations]]. |
 | **Matière morte** | Nécromasse et déchets. Stock qui restitue des nutriments au sol. |
 | **Morphologie** | Forme du corps : segments, dimensions, articulations, muscles, position des capteurs. Génétique. |
+| **Nature d'une tranche** | Outillage, fondations, modèle ou exploration. Elle fixe le nombre de portes et ce qu'Alexandre reçoit. Voir [[Méthode de développement]], « Natures de tranche et portes ». |
 | **Neuromodulateur** | Substance diffuse (dopamine, sérotonine…) qui module l'excitabilité et la plasticité d'une région. |
 | **Norme de réaction** | Règle génétique qui associe un phénotype à un environnement (« si l'ombre dépasse X, allonger la tige de Y »). |
+| **Orchestrateur** | Rôle qui enchaîne les étapes d'une tranche : il lance les agents, leur transmet les livrables, rappelle les portes, et il est le seul à committer. Procédure : `.claude/skills/tranche/SKILL.md`. Voir [[Agents et orchestration]]. |
 | **Palier** | Étape majeure de la feuille de route, validée par des tests de scénario. Voir [[Feuille de route]]. |
+| **Périmètre gelé** | Fichiers qui ne doivent plus changer après le commit de la porte (tests, scénarios, fichiers CMake, `tools/`, `.github/`, `.claude/`…), sauf les exceptions déclarées à la porte. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
 | **pH du sol** | Acidité du sol, de 3,5 (très acide) à 8,5 (calcaire). Règle la tolérance des plantes et la décomposition. Voir [[ADR-0031 Acidité du sol]]. |
+| **Phase (A, B, C)** | Degré d'automatisation du pilotage des tranches : A, manuel (Alexandre déclenche chaque étape) ; B, orchestré (Alexandre n'intervient qu'aux portes) ; C, parallèle. Voir [[Agents et orchestration]], « Montée en puissance ». |
 | **Phénomène observable** | Comportement attendu dans le biome, attribué à un mécanisme par une expérience de contrôle. Voir [[ADR-0028 Réalisme jugé sur des phénomènes observables]]. |
 | **Plan de corps** | Description d'un corps (segments, articulations, capteurs, actionneurs) produite par `bodydev` à partir du génome. |
 | **Plante de berge, plante aquatique** | Plante qui supporte un sol gorgé d'eau (berge) ou de l'eau libre (aquatique). Voir [[ADR-0040 Espèces aquatiques]]. |

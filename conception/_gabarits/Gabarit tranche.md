@@ -8,6 +8,7 @@ statut: spécification
 branche: tranche/T0.0-nom
 pr:
 porte1:
+porte2:
 porte2_commit:
 porte2_exceptions: []
 porte3:
@@ -16,7 +17,7 @@ porte3:
 
 Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de développement]].
 
-**Nature** : outillage, fondations ou modèle. Outillage et fondations : une seule porte avant l'implémentation (sections 1 et 2 ensemble), puis fusion de la PR. Modèle : trois portes.
+**Nature** : outillage, fondations ou modèle. Outillage et fondations : une seule porte avant l'implémentation (sections 1 et 2 ensemble), puis fusion de la PR. Modèle : trois portes. Pilotage : phase A ou B. Mode d'exécution : conversation reliée au PC, ou Claude Code.
 
 > [!info] Champ `porte2_exceptions`
 > Liste YAML (en ligne ou en bloc) de fichiers du périmètre gelé que l'implémentation de cette tranche devra modifier (tranche d'outillage : CMake, scripts de `tools/`, CI, agents). Un chemin exact par élément ; un motif qui commence par `*` est mis entre guillemets. Rempli par l'architecte, validé par Alexandre à la porte, lu par `tools/check_porte2.py` **dans la fiche au commit de la porte** : une exception ajoutée ensuite est sans effet. Un fichier de test n'y figure jamais. Vide : aucune exception (cas général). Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]].

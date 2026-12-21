@@ -7,6 +7,9 @@ date: 2026-12-11
 
 Complète [[ADR-0008 Tests écrits avant le code par un agent distinct]] et [[ADR-0009 Dépôt GitHub et licence MIT]]. Issue de l'[[Audit 2026-12-10]] (constats A9, A10, A11, A14, A23) et des décisions d'Alexandre (Q6, Q9, Q11).
 
+> [!warning] Modifiée depuis
+> Les garde-fous des § 2 et 3 ont été précisés par [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]] (périmètre gelé, exceptions déclarées à la porte, tests comparés par leur nom et non plus comptés) et par [[ADR-0042 Garde-fous et procédure après T0.3]] (blocages élargis). Les règles en vigueur sont dans [[Méthode de développement]] et [[Agents et orchestration]].
+
 ## Contexte
 L'audit montre que trois portes sur chaque tranche pèseraient des centaines d'heures sur le temps libre d'Alexandre (1 à 2 h par jour), au risque de devenir des validations de façade ; que les interdits des agents n'étaient que des consignes ; que la CI ne voyait ni les branches ni les tags ; et qu'aucune place n'était faite à l'exploration.
 
@@ -35,7 +38,7 @@ Alexandre n'a jamais à lire de C++.
 
 **7. Des statuts d'ADR plus précis** : « proposée », « acceptée », « acceptée sous réserve de mesure » (avec le critère de confirmation écrit dans l'ADR), « remplacée ».
 
-**8. Phase B** (enchaînement automatique entre les portes) dès que deux tranches consécutives se sont bien déroulées en phase A.
+**8. Phase B** (enchaînement automatique entre les portes) dès que deux tranches consécutives se sont bien déroulées en phase A, et qu'Alexandre l'accepte (précision du 2026-12-21, alignée sur `.claude/skills/tranche/SKILL.md`).
 
 ## Conséquences
 - (+) Le temps d'Alexandre va aux décisions, pas aux détails ; les règles sont vérifiées par la machine.

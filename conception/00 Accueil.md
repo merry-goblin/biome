@@ -6,7 +6,7 @@ tags: [moc]
 Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur métabolisme et sont en compétition involontaire. Le comportement des animaux émerge à la fois de l'**évolution** et d'un **apprentissage neurophysiologique** au cours de leur vie.
 
 > [!info] Statut
-> **Palier 0 en cours** (fondations). T0.1 est terminée ; la conception a été révisée le 2026-12-11 après un audit indépendant. Voir [[Feuille de route]] et [[Palier 0 - Fondations]].
+> **Palier 0 en cours** (fondations). L'état de chaque tranche est suivi dans [[Palier 0 - Fondations]] ; l'ordre des paliers est dans [[Feuille de route]].
 
 ## Vue d'ensemble visuelle
 [Whiteboard « Architecture et méthode »](https://claude.ai/artifact/VoohMpomJYbKS55axXqhNe) : briques en couches, cycle énergie et matière, chaîne de production d'une tranche, feuille de route, horloges.
@@ -47,4 +47,4 @@ Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur méta
 - Audits : [[Audit 2026-12-10]] et [[Audit 2026-12-10 - réponse et décisions]]
 
 ## Gabarits
-Le dossier `_gabarits` contient les modèles de notes (ADR, brique, modèle, palier, tranche). Dans Obsidian, déclarez-le comme dossier du plugin « Modèles ».
+Le dossier `_gabarits` contient les modèles de notes (ADR, brique, expérience, modèle, palier, tranche). Dans Obsidian, déclarez-le comme dossier du plugin « Modèles ».

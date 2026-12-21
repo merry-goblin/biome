@@ -8,16 +8,16 @@ statut: validé (révisé le 2026-12-11 après l'audit)
 Chaque agent a **un rôle, un contexte minimal et des interdits**. La séparation des rôles apporte la qualité : les tests ne sont pas écrits par l'implémenteur, et la revue est faite par un agent qui n'a pas vu le raisonnement de l'implémenteur. Le contexte minimal apporte l'économie : un agent ne charge que la brique sur laquelle il travaille.
 
 ## Les agents
-| Agent | Mission | Lit | Produit | Interdit |
-|---|---|---|---|---|
-| **Architecte** | Concevoir, tenir l'architecture, définir les interfaces | vault, interfaces publiques | notes de brique et de modèle, en-têtes d'interface, critères d'acceptation, ADR | écrire de l'implémentation |
-| **Chercheur** | Trouver et vérifier équations et valeurs de paramètres dans la littérature, et la documentation technique des outils (Claude Code, CMake, git, compilateurs, GitHub Actions) | publications, notes de modèle, documentation des outils | fiches de référence (équation, valeurs, source exacte) et fiches de référence d'outil | inventer une référence ; marquer « vérifié » sans source consultée |
-| **Rédacteur de tests** | Traduire la spécification en tests | note de brique, en-tête d'interface, fiches de référence | tests qui compilent et échouent | lire `src/` (l'implémentation) |
-| **Implémenteur** | Faire passer les tests | la brique concernée, les en-têtes publics de ses dépendances | code | modifier les tests ; toucher une autre brique |
-| **Relecteur** | Revue indépendante | spécification, tests, diff | rapport de revue (bloquant ou non) | corriger lui-même : il signale |
-| **Validateur de simulation** | Lancer et interpréter les scénarios | scénarios, métriques | rapport : verdicts, courbes, hypothèses en cas d'échec | modifier les critères pour les faire passer |
-| **Greffier** | Tenir le vault à jour | diff fusionné, notes | statuts, journal, liens | changer une décision sans ADR |
-| **Orchestrateur** | Enchaîner les étapes d'une tranche | état de la tranche | transmissions entre agents, rappels de portes | sauter une porte |
+| Agent | Mission | Lit | Produit | Interdit | Modèle |
+|---|---|---|---|---|---|
+| **Architecte** | Concevoir, tenir l'architecture, définir les interfaces | vault, interfaces publiques | notes de brique et de modèle, en-têtes d'interface, critères d'acceptation, ADR | écrire de l'implémentation | le plus puissant (`opus`) |
+| **Chercheur** | Trouver et vérifier équations et valeurs de paramètres dans la littérature, et la documentation technique des outils (Claude Code, CMake, git, compilateurs, GitHub Actions) | publications, notes de modèle, documentation des outils | fiches de référence (équation, valeurs, source exacte) et fiches de référence d'outil | inventer une référence ; marquer « vérifié » sans source consultée | le plus puissant (`opus`) |
+| **Rédacteur de tests** | Traduire la spécification en tests | note de brique, en-tête d'interface, fiches de référence | tests qui compilent et échouent | lire `src/` (l'implémentation) | le plus puissant (`opus`) |
+| **Implémenteur** | Faire passer les tests | la brique concernée, les en-têtes publics de ses dépendances | code | modifier les tests ; toucher une autre brique | celui de la session (`inherit`) |
+| **Relecteur** | Revue indépendante | spécification, tests, diff | rapport de revue (bloquant ou non) | corriger lui-même : il signale | le plus puissant (`opus`) |
+| **Validateur de simulation** | Lancer et interpréter les scénarios | scénarios, métriques | rapport : verdicts, courbes, hypothèses en cas d'échec | modifier les critères pour les faire passer | celui de la session (`inherit`) |
+| **Greffier** | Tenir le vault à jour | diff de la branche, notes | statuts, journal, liens | changer une décision sans ADR | plus rapide (`sonnet`) |
+| **Orchestrateur** | Enchaîner les étapes d'une tranche | état de la tranche | transmissions entre agents, rappels de portes | sauter une porte | celui de la session principale |
 
 Plus tard, si besoin : un **profileur** (performance) et un **analyste écologique** (exploration des résultats d'expériences).
 
@@ -53,7 +53,7 @@ Chaque tranche a sa fiche dans `conception/07 Tranches/` (gabarit `_gabarits/Gab
   - options flottantes et avertissements de conversion sur tout le code, graine fixe de RapidCheck et de Catch2 ;
   - formatage, inclusions et clang-tidy (`verifier_style.py`), et aucun réglage de formatage ou d'analyse hors de la racine (T0.14) ;
   - l'intégration Catch2 de RapidCheck est présente quand une brique a des tests (T0.14).
-- Choix des modèles : le plus puissant pour l'architecte, le chercheur, le rédacteur de tests et le relecteur ; un modèle plus rapide peut suffire pour les tâches mécaniques (mise à jour du vault).
+- Choix des modèles (colonne « Modèle », tirée de l'en-tête de `.claude/agents/<rôle>.md`) : le plus puissant pour l'architecte, le chercheur, le rédacteur de tests et le relecteur ; un modèle plus rapide peut suffire pour les tâches mécaniques (mise à jour du vault).
 
 ## Montée en puissance
 | Phase | Fonctionnement | Passage à la suivante |
