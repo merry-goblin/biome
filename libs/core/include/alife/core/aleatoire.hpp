@@ -137,9 +137,18 @@ class FluxAleatoire {
   /// compteur : champs déjà répartis (voir Aleatoire), le mot 0 étant le premier bloc.
   FluxAleatoire(ClePhilox cle, BlocPhilox compteur) noexcept;
 
+  /// Lève std::overflow_error s'il reste moins de `nombre` mots à partir du mot de rang `rang`.
+  static void exiger(std::uint64_t rang, std::uint64_t nombre);
+
+  /// Mot de ce rang, inférieur à 2^34. Ne change pas la position ; calcule le bloc du mot
+  /// seulement si ce n'est pas celui gardé en mémoire.
+  std::uint32_t mot_de_rang(std::uint64_t rang) noexcept;
+
   ClePhilox cle_{};
-  BlocPhilox compteur_{};
+  BlocPhilox compteur_{};     ///< compteur_[0] : numéro du bloc gardé dans bloc_
+  BlocPhilox bloc_{};         ///< dernier bloc calculé, si bloc_calcule_
   std::uint64_t position_{};  ///< prochain mot, depuis le mot 0 du bloc 0 ; 2^34 : flux épuisé
+  bool bloc_calcule_{false};
 };
 
 /// Source des tirages d'une simulation : ne contient que la graine. Copiable, sans état

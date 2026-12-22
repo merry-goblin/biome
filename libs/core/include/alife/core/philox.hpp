@@ -33,11 +33,29 @@ using ClePhilox = std::array<std::uint32_t, 2>;
 /// k0 += 0x9E3779B9 et k1 += 0xBB67AE85 (modulo 2^32). Pas de permutation finale.
 [[nodiscard]] constexpr BlocPhilox philox4x32_10(BlocPhilox compteur, ClePhilox cle) noexcept;
 
-// --- Corps (squelette) --------------------------------------------------------------------------
+// --- Corps --------------------------------------------------------------------------------------
 
-// Squelette (T0.6) : valeur neutre, à remplacer par l'implémenteur.
-constexpr BlocPhilox philox4x32_10(BlocPhilox /*compteur*/, ClePhilox /*cle*/) noexcept {
-  return {};
+constexpr BlocPhilox philox4x32_10(BlocPhilox compteur, ClePhilox cle) noexcept {
+  // Constantes et tours : Salmon et al. 2011 et Random123 (fiche, question 1).
+  constexpr std::uint64_t multiplicateur_0 = 0xD2511F53U;
+  constexpr std::uint64_t multiplicateur_1 = 0xCD9E8D57U;
+  constexpr std::uint32_t increment_0 = 0x9E3779B9U;
+  constexpr std::uint32_t increment_1 = 0xBB67AE85U;
+  constexpr int tours = 10;
+
+  for (int tour = 0; tour < tours; ++tour) {
+    if (tour > 0) {
+      cle[0] += increment_0;
+      cle[1] += increment_1;
+    }
+    const std::uint64_t produit_0 = multiplicateur_0 * compteur[0];
+    const std::uint64_t produit_1 = multiplicateur_1 * compteur[2];
+    compteur = {static_cast<std::uint32_t>(produit_1 >> 32U) ^ compteur[1] ^ cle[0],
+                static_cast<std::uint32_t>(produit_1),
+                static_cast<std::uint32_t>(produit_0 >> 32U) ^ compteur[3] ^ cle[1],
+                static_cast<std::uint32_t>(produit_0)};
+  }
+  return compteur;
 }
 
 }  // namespace alife::core
