@@ -16,6 +16,6 @@ En-têtes publics (`include/alife/core/`) :
 
 Aléatoire, règles d'emploi que `core` ne peut pas vérifier : un usage appartient à un seul système, donc à une seule horloge ; un seul flux par entité, usage et pas (ou des plages de blocs disjointes) ; le numéro de pas d'une horloge ne revient jamais en arrière. Les valeurs d'`Usage` sont figées : on en ajoute, on n'en renumérote jamais. `mot`, `uniforme`, `uniformef`, `entier` et `bernoulli` donnent les mêmes valeurs partout ; `normale`, `exponentielle` et `poisson`, pour un même binaire seulement.
 
-Les formules des vecteurs et l'ordre de leurs opérations sont fixés (table F de la fiche T0.4) : ne pas les « simplifier », les tests les comparent bit à bit. Il en va de même des formules des tirages (table D de la fiche T0.6).
+Les formules des vecteurs et l'ordre de leurs opérations sont fixés (table F de la fiche T0.4) : ne pas les « simplifier », les tests les comparent bit à bit. Les formules des tirages (table D de la fiche T0.6) sont fixées elles aussi, mais les tests ne les vérifient pas toutes au bit près, et une « simplification » peut donc leur échapper : seuls `mot`, `uniforme`, `uniformef`, `entier` et `bernoulli` sont comparés bit à bit ; `normale` et `exponentielle` le sont à une tolérance de 10⁻¹³, `poisson` par des statistiques et des cas extrêmes.
 
 Contrat détaillé : `conception/02 Architecture/Briques/core.md`, `conception/05 Paliers/Palier 0 - Fondations.md`, et les fiches de tranche de `conception/07 Tranches/`.
