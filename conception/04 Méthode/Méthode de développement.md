@@ -15,7 +15,7 @@ Voir aussi [[ADR-0008 Tests écrits avant le code par un agent distinct]] et [[A
 6. **Des petites tranches.** Une tranche est une capacité testable, livrée dans une PR courte.
 7. **Une cérémonie proportionnée au risque.** Le temps d'Alexandre va aux décisions, pas aux détails ; il n'a jamais à lire de C++.
 8. **Explorer avant de construire.** Ce qui est incertain passe d'abord par la voie d'exploration ; les seuils d'acceptation se fixent après.
-9. **Le vault fait partie du produit.** Il est mis à jour à chaque fusion, et toute décision donne lieu à un ADR.
+9. **Le vault fait partie du produit.** Il est mis à jour à chaque fusion, et toute décision donne lieu à un ADR ; un choix de pilotage est consigné dans le journal et la note du palier (définitions au [[Glossaire]], [[ADR-0044 Changements de documentation hors tranche]]).
 
 ## Natures de tranche et portes
 | Nature | Exemples | Portes | Ce qu'Alexandre reçoit |
@@ -91,5 +91,16 @@ Les phénomènes attendus sont observés ([[ADR-0028 Réalisme jugé sur des ph�
 ## Gestion de configuration
 - Git sur **GitHub** ([[ADR-0009 Dépôt GitHub et licence MIT]]) ; `main` **protégée** : contrôles obligatoires `linux (asan)`, `linux (tsan)`, `linux (release)`, `windows`, `style` et `integrite` (réglés à la main par Alexandre), fusion par Alexandre seulement.
 - Une branche et une PR par tranche. Claude crée la branche et committe ; **Alexandre pousse** la branche, ouvre la PR et la fusionne.
+- Hors tranche, une correction de documentation passe par une branche `docs/<nom>`, une PR et une entrée de journal ; elle ne change jamais une décision sans ADR ([[ADR-0044 Changements de documentation hors tranche]], pas à pas dans « Travail hors tranche » ci-dessous).
 - Commits conventionnels en français (`feat(flora): …`, `test(neuro): …`, `docs(conception): …`), au nom d'Alexandre avec son adresse `noreply` GitHub.
 - CI sur deux cibles : **Linux/Clang** (sanitizers complets) et **Windows/MSVC** (la plateforme d'Alexandre), ce dernier en Release puis en Debug (T0.15, [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]).
+
+## Travail hors tranche
+Règles : [[ADR-0044 Changements de documentation hors tranche]]. Pas à pas :
+1. **Qui.** La session principale (Claude), qui tient le rôle d'orchestrateur : elle seule committe. Elle peut confier une vérification à un agent existant, dans les limites de sa définition ; aucun agent ne committe ni ne pousse.
+2. **Partir de `main` à jour** : `git fetch origin`, `main` avancé sur `origin/main`, puis `git switch -c docs/<nom>` (ADR-0044, point 6).
+3. **Porte 3 en retard** : si une tranche a été fusionnée sans que sa porte 3 soit inscrite, l'inscrire d'abord (point 7).
+4. **Corriger** seulement les fichiers permis (points 3 et 4). Pendant une tranche ouverte, ne toucher ni sa fiche ni sa rubrique dans la note du palier (point 8).
+5. **S'arrêter** devant une décision : sans ADR décidé par Alexandre, ne rien changer et lui demander (point 5). Un ADR accepté ne se réécrit pas (point 9).
+6. **Fichiers de `.claude/`** : préparés par la session, déposés par Alexandre ; leurs empreintes SHA-256 sont vérifiées avant le commit (`.claude/skills/tranche/SKILL.md`, « Modes d'exécution »). Avant ce commit, et avant tout commit qui touche `CLAUDE.md` ou le gabarit de tranche, lancer `python tools/tests/test_agents.py` et `python tools/tests/test_agents_textes.py` : ces tests vérifient l'en-tête des agents et des expressions obligatoires de ces textes, et la CI les relance.
+7. **Clore** : une entrée datée au [[Journal de conception]], un commit `docs(conception): …` au nom d'Alexandre. Alexandre pousse la branche et ouvre la PR, qui attend les six contrôles obligatoires ; il la fusionne.

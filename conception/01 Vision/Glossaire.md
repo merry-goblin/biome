@@ -10,13 +10,17 @@ tags: [vision, glossaire]
 | **ADR** | *Architecture Decision Record*. Note courte qui consigne une décision, son contexte et ses conséquences. Voir [[Décisions]]. |
 | **Advection** | Transport d'une grandeur par un courant : ici, les odeurs portées par le vent. |
 | **Autofécondation** | Reproduction d'une plante avec son propre pollen, quand aucun partenaire compatible n'est en fleur à portée. |
+| **Branche `docs/`** | Branche d'une correction de documentation faite hors d'une tranche : PR, entrée de journal, jamais de décision sans ADR. Voir [[ADR-0044 Changements de documentation hors tranche]]. |
 | **Brique** | Bibliothèque indépendante avec un but unique, ses propres tests et une interface publique. Voir [[Catalogue des briques]]. |
 | **Caduque, persistante** | Plante qui perd ses feuilles à la mauvaise saison (caduque) ou qui les garde (persistante). Voir [[ADR-0034 Économie et phénologie des feuilles]]. |
 | **Calcicole, calcifuge** | Plante qui préfère un sol calcaire (calcicole) ou qui le fuit et préfère un sol acide (calcifuge). Voir [[ADR-0031 Acidité du sol]]. |
 | **Calendrier** | Durée d'un jour en temps neuronal et nombre de jours par an. Voir [[ADR-0019 Calendrier compressé]]. |
 | **Champ** | Grandeur continue dans l'espace (eau du sol, nutriments, odeurs…), calculée sur un maillage grossier. Voir [[Espace 2D et champs]]. |
+| **Choix de pilotage** | Choix d'Alexandre qui organise le travail : ordre et moment des tranches, statuts, passage d'une phase à l'autre, destinations de dette. Consigné dans le journal et la note du palier, sans ADR. Voir [[ADR-0044 Changements de documentation hors tranche]], point 5. |
+| **Commit de la porte** | Commit des tests validés à la porte, inscrit dans le champ `porte2_commit` de la fiche de tranche. La CI vérifie qu'aucun fichier du périmètre gelé n'a changé depuis. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
 | **Compartiment** | Morceau de neurone (soma ou portion de dendrite) avec son propre voltage, son calcium et ses populations de canaux. |
 | **DEB** | Théorie des budgets énergétiques dynamiques : cadre du métabolisme (réserves, structure, entretien, reproduction). |
+| **Décision** | Choix d'Alexandre qui fixe une règle durable du projet : architecture, modèle, règle de méthode, périmètre. Toute décision a un ADR. À distinguer d'un choix de pilotage. Voir [[ADR-0044 Changements de documentation hors tranche]], point 5. |
 | **Échelle de cerveaux** | Niveaux de cerveau B0 (réflexes) à B4 (astrocytes, neuromodulateurs), derrière la même interface. Voir [[ADR-0027 Échelle de cerveaux et amorçage]]. |
 | **Économie des feuilles** | Compromis entre feuilles fines, bon marché et brèves, et feuilles épaisses, coûteuses et durables. Voir [[ADR-0034 Économie et phénologie des feuilles]]. |
 | **Effectif** | Nombre de canaux ou de récepteurs d'un type donné dans un compartiment ou une synapse. |
@@ -30,14 +34,20 @@ tags: [vision, glossaire]
 | **Forme de vie** | Stratégie végétale (herbacée annuelle, vivace clonale, arbuste, arbre) : une région de l'espace génétique. Une forme compte plusieurs espèces. |
 | **Graine aléatoire** | *Seed* du générateur pseudo-aléatoire. À ne pas confondre avec les **semences** des plantes. |
 | **Horloge** | Fréquence à laquelle un système est mis à jour (neurones, corps, plantes, climat). |
+| **Jalon** | Résultat visible annoncé par la [[Feuille de route]] à la fin d'un palier (par exemple la « première démo » à la fin du palier 1). Ce n'est pas un niveau de découpage. |
 | **Lessivage** | Perte de nutriments emportés par l'eau qui traverse le sol. |
 | **Mare temporaire** | Eau de surface qui s'assèche à la saison sèche. Voir [[ADR-0037 Eau de surface et soif]]. |
+| **Livrée, terminée** | Statuts d'une tranche. **Livrée** : clôture faite, PR à fusionner. **Terminée** : PR fusionnée par Alexandre, ce qui vaut porte 3. La première branche ouverte après la fusion l'inscrit ; d'ici là, l'historique de `main` sur GitHub fait foi ([[ADR-0044 Changements de documentation hors tranche]], point 7). Voir [[Palier 0 - Fondations]]. |
 | **Matière morte** | Nécromasse et déchets. Stock qui restitue des nutriments au sol. |
 | **Morphologie** | Forme du corps : segments, dimensions, articulations, muscles, position des capteurs. Génétique. |
+| **Nature d'une tranche** | Outillage, fondations, modèle ou exploration. Elle fixe le nombre de portes et ce qu'Alexandre reçoit. Voir [[Méthode de développement]], « Natures de tranche et portes ». |
 | **Neuromodulateur** | Substance diffuse (dopamine, sérotonine…) qui module l'excitabilité et la plasticité d'une région. |
 | **Norme de réaction** | Règle génétique qui associe un phénotype à un environnement (« si l'ombre dépasse X, allonger la tige de Y »). |
+| **Orchestrateur** | Rôle qui enchaîne les étapes d'une tranche : il lance les agents, leur transmet les livrables, rappelle les portes, et il est le seul à committer. Procédure : `.claude/skills/tranche/SKILL.md`. Hors tranche, la session principale tient ce rôle ([[Méthode de développement]], « Travail hors tranche »). Voir [[Agents et orchestration]]. |
 | **Palier** | Étape majeure de la feuille de route, validée par des tests de scénario. Voir [[Feuille de route]]. |
+| **Périmètre gelé** | Fichiers qui ne doivent plus changer après le commit de la porte (tests, scénarios, fichiers CMake, `tools/`, `.github/`, `.claude/`…), sauf les exceptions déclarées à la porte. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
 | **pH du sol** | Acidité du sol, de 3,5 (très acide) à 8,5 (calcaire). Règle la tolérance des plantes et la décomposition. Voir [[ADR-0031 Acidité du sol]]. |
+| **Phase (A, B, C)** | Degré d'automatisation du pilotage des tranches : A, manuel (Alexandre déclenche chaque étape) ; B, orchestré (Alexandre n'intervient qu'aux portes) ; C, parallèle. Voir [[Agents et orchestration]], « Montée en puissance ». |
 | **Phénomène observable** | Comportement attendu dans le biome, attribué à un mécanisme par une expérience de contrôle. Voir [[ADR-0028 Réalisme jugé sur des phénomènes observables]]. |
 | **Plan de corps** | Description d'un corps (segments, articulations, capteurs, actionneurs) produite par `bodydev` à partir du génome. |
 | **Plante de berge, plante aquatique** | Plante qui supporte un sol gorgé d'eau (berge) ou de l'eau libre (aquatique). Voir [[ADR-0040 Espèces aquatiques]]. |
@@ -46,7 +56,7 @@ tags: [vision, glossaire]
 | **Pollinisation** | Choix du père d'une semence : une plante voisine compatible, en fleur, dans le rayon de pollinisation. Voir [[ADR-0032 Espèces fondatrices et pollinisation]]. |
 | **Population de canaux** | Ensemble des canaux d'un même type dans un compartiment, décrit par un effectif et une fraction ouverte commune. |
 | **Porte** | Point de validation humaine dans le cycle d'une tranche ; leur nombre dépend de la nature de la tranche. Voir [[ADR-0026 Méthode révisée après audit]]. |
-| **PR** | *Pull request* : demande de fusion d'une branche dans `main` sur GitHub. Une par tranche ; sa fusion par Alexandre vaut porte 3. |
+| **PR** | *Pull request* : demande de fusion d'une branche dans `main` sur GitHub. Une par tranche, ou par branche `docs/` ; la fusion d'une PR de tranche par Alexandre vaut porte 3. |
 | **Pré-croissance** | Phase où la végétation pousse seule, très vite, avant l'introduction des animaux. |
 | **Profil** | Jeu de paramètres cohérent (`mini`, `standard`, `grand`) fixant taille du monde et effectifs. |
 | **Rejet** | Nouvel individu végétal produit par reproduction végétative (stolon, drageon), génétiquement identique au parent. |

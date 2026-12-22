@@ -13,7 +13,7 @@ tags: [pilotage, adr]
 | [[ADR-0006 Briques indépendantes]] | Découpage en bibliothèques et graphe acyclique | Acceptée |
 | [[ADR-0007 Déterminisme et reproductibilité]] | Rejeu à l'identique (modifiée par ADR-0025) | Acceptée |
 | [[ADR-0008 Tests écrits avant le code par un agent distinct]] | Méthode de production du code (complétée par ADR-0026) | Acceptée |
-| [[ADR-0009 Dépôt GitHub et licence MIT]] | Hébergement, CI, licence, qui pousse | Acceptée |
+| [[ADR-0009 Dépôt GitHub et licence MIT]] | Hébergement, CI, licence, qui pousse (complétée par ADR-0044) | Acceptée |
 | [[ADR-0010 Outillage de tests et format des scénarios]] | Catch2 v3, RapidCheck, TOML | Acceptée |
 | [[ADR-0011 Taille du monde paramétrable et profils]] | Profils mini, standard, grand | Acceptée |
 | [[ADR-0012 Topologie du monde]] | Tore par défaut, murs en option | Acceptée |
@@ -30,7 +30,7 @@ tags: [pilotage, adr]
 | [[ADR-0023 Morphologie génétique]] | Corps paramétrique, puis graphe génératif à la Karl Sims | Acceptée |
 | [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre | Acceptée |
 | [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée | Acceptée |
-| [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration | Acceptée |
+| [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration (modifiée par ADR-0041 et ADR-0042, complétée par ADR-0044) | Acceptée |
 | [[ADR-0027 Échelle de cerveaux et amorçage]] | Cerveaux B0 à B4, fondateurs conçus à la main, plafonds par profil | Acceptée |
 | [[ADR-0028 Réalisme jugé sur des phénomènes observables]] | Fidélité des mécanismes et phénomènes dans le biome | Acceptée |
 | [[ADR-0029 Échelle du temps et des processus]] | Deux unités de temps, bilans en temps écologique | Acceptée |
@@ -48,7 +48,8 @@ tags: [pilotage, adr]
 | [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]] | Fichiers gelés après la porte, exceptions validées à la porte, tests comparés par nom (T0.3) | Acceptée |
 | [[ADR-0042 Garde-fous et procédure après T0.3]] | Décisions de T0.3 sans ADR ; blocages du rédacteur élargis, chemins Windows, réglages à la racine, porte refaite avant l'implémentation, réponses anticipées et consignes écrites (T0.14) | Acceptée |
 | [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] | Sous Windows, écart Debug/Release admis pour les seules fonctions mathématiques ; bibliothèque C fixée, CI Windows en Debug et en Release (T0.15) | Acceptée |
+| [[ADR-0044 Changements de documentation hors tranche]] | Documentation hors tranche (branche `docs/<nom>`, PR, journal) ; décision et choix de pilotage ; départ de `main` à jour ; porte 3 inscrite par la première branche après la fusion | Acceptée |
 
-Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée.
+Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 
 Nouvelle décision : copier `_gabarits/Gabarit ADR`, numéroter à la suite, ajouter une ligne ici.

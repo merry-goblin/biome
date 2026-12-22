@@ -40,9 +40,9 @@ Une question incertaine (comportement mal connu, seuil inconnu, coût non mesur�
 ## Étapes
 
 ### 0. Préparation
-1. Noter d'abord la porte 3 de la tranche précédente dans sa fiche (date de fusion, lien de la PR, commit de fusion) ; ce changement est committé avec l'ouverture de la nouvelle tranche.
+1. Noter d'abord la porte 3 de la tranche précédente, et de toute autre tranche fusionnée depuis la dernière inscription (l'historique de `origin/main` fait foi, pas le vault), sauf si une branche `docs/` l'a déjà fait (ADR-0044, point 7) : dans sa fiche (champs `statut`, `pr` et `porte3`, et ligne « Porte 3 » : date de fusion, lien de la PR, commit de fusion), dans la note du palier (« terminée ») et dans le journal. Ce changement est committé avec l'ouverture de la nouvelle tranche.
 2. Lire la tranche dans `conception/05 Paliers/` : identifiant, brique, nature.
-3. Partir de `main` à jour : `git switch main`, puis `git switch -c tranche/<id>-<nom-court>`.
+3. Partir de `main` récupéré sur GitHub (ADR-0044, point 6) : `git fetch origin`, `git switch main`, `git merge --ff-only origin/main`, puis `git switch -c tranche/<id>-<nom-court>`. En conversation, ce `fetch` se fait sur le PC d'Alexandre avant tout paquet git.
 4. Créer la fiche `conception/07 Tranches/<id> - <titre>.md` depuis `conception/_gabarits/Gabarit tranche.md`.
 
 ### 1. Spécification → agent `architecte`

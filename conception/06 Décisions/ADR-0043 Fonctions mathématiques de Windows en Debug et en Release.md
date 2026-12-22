@@ -17,7 +17,7 @@ Sous Windows, le projet ne fixe pas la bibliothèque C : CMake prend sa valeur p
 
 Options envisagées (fiche de T0.15, Q1) :
 - **A. Bibliothèque C ordinaire aussi en Debug.** Tient la règle, si la bibliothèque est la seule cause d'écart. Mais la build Debug perd les contrôles de la bibliothèque de débogage (itérateurs vérifiés, tas de débogage), les bibliothèques tierces doivent être prises en version Release dans la build Debug, et surtout le compilateur peut, en Release, remplacer ces fonctions par ses propres versions vectorisées, dont Microsoft n'exige pas qu'elles donnent les mêmes bits que la bibliothèque en `/fp:precise` (documenté pour Visual Studio 2012, non démenti depuis : [[Catch2, CMake et MSVC - questions de T0.15]], RC3). Même bibliothèque C dans les deux configurations ne suffirait donc pas à tenir la règle.
-- **B. Bibliothèque C liée statiquement** (piste de Microsoft). La Debug et la Release lient encore deux bibliothèques distinctes (`libucrtd.lib`, `libucrt.lib`), dont l'égalité n'est pas documentée (essai E2 de [[Précision de sin et cos]]) ; toutes les dépendances vcpkg sont à recompiler en liaison statique.
+- **B. Bibliothèque C liée statiquement** (piste de Microsoft). La Debug et la Release lient encore deux bibliothèques distinctes (`libucrtd.lib`, `libucrt.lib`), dont l'égalité n'est pas documentée (essai M2 de [[Précision de sin et cos]]) ; toutes les dépendances vcpkg sont à recompiler en liaison statique.
 - **C. Écart admis, limité aux fonctions mathématiques sous Windows**, et rendu visible : bibliothèque C fixée explicitement, CI Windows en Debug et en Release, test qui compare Debug et Release.
 - Écartées d'emblée : une bibliothèque mathématique propre au projet (c'était la tranche T0.5, supprimée par ADR-0025) ; l'option `/Zc:cmath` de MSVC (expérimentale, désactivée par défaut, absente du compilateur de la CI).
 
@@ -34,7 +34,7 @@ Option C.
 - (+) L'écart devient visible et borné : la bibliothèque est choisie par écrit, la CI teste les deux configurations, et un test compare Debug et Release sur le calcul du projet (et, sous Linux, sur les fonctions mathématiques).
 - (−) Sous Windows, déboguer en Debug un comportement vu en Release peut ne pas le reproduire dès qu'une fonction mathématique intervient.
 - (−) Le job Windows de la CI dure plus longtemps (une seconde compilation et une seconde exécution des tests).
-- Fait à la clôture de T0.15 : règle 3 de `CLAUDE.md`, [[Conventions de code]], note [[core]], [[Précision de sin et cos]] (renvoi vers le test). `libs/core/CLAUDE.md` est à jour. Le constat de l'essai E1 sous Windows se fera sur la PR de T0.15.
+- Fait à la clôture de T0.15 : règle 3 de `CLAUDE.md`, [[Conventions de code]], note [[core]], [[Précision de sin et cos]] (renvoi vers le test). `libs/core/CLAUDE.md` est à jour. Le constat de l'essai M1 sous Windows se fera sur la PR de T0.15.
 
 ## Liens
 [[ADR-0025 Déterminisme sur une même plateforme]] · [[ADR-0007 Déterminisme et reproductibilité]] · [[Précision de sin et cos]] · [[Catch2, CMake et MSVC - questions de T0.15]] · [[T0.4 - Géométrie, unités, identifiants]] · [[T0.15 - Dette des garde-fous]]

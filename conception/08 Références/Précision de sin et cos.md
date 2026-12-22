@@ -7,6 +7,9 @@ date: 2026-12-15
 
 Fiche demandée par le point ouvert QO2 de [[T0.4 - Géométrie, unités, identifiants]] : précision de `std::sin` et `std::cos`, utilisés par `rotation_z` (critères C2 et C9, table des tolérances). Elle porte sur deux bibliothèques mathématiques, pas sur un modèle scientifique. Toutes les sources ont été consultées le **2026-12-15**. L'outil de consultation a servi certaines pages depuis une copie en cache (datée de septembre à décembre 2026). Les fichiers de la glibc sont lus à l'étiquette `glibc-2.39` : ils sont figés.
 
+> [!note] Essais renommés
+> Les essais de cette fiche s'appelaient E1 à E4 jusqu'au 2026-12-21. Ils sont devenus M1 à M4 pour ne pas les confondre avec les explorations E1 à E4 de la [[Feuille de route]].
+
 **Périmètre**
 - Linux : glibc 2.39, celle d'Ubuntu 24.04 (paquet `libc6` 2.39-0ubuntu8.x, S7), sur x86-64 ; Clang 18 avec libstdc++.
 - Windows : Visual Studio 2022 (générateur `Visual Studio 17 2022`), x64, Universal CRT (UCRT). L'UCRT est un composant de Windows (S10) : sa version dépend de la machine, pas de Visual Studio.
@@ -82,21 +85,21 @@ Citations brèves : une par source au plus, le reste est reformulé.
 - Les mesures publiées ne tranchent pas. S18 ne vérifie pas le signe de zéro et écarte les résultats nuls de ses statistiques. De plus, 0,530 ulp n'exclut pas que `cosf(0)` vaille le `float` juste inférieur à 1 (1 − 2⁻²⁴) : avec la définition de l'ulp de S18 (ulp(1) = 2⁻²³ en `float`), cet écart vaut 0,5 ulp.
 - Les implémentations courantes renvoient x et 1 pour un argument minuscule. Le résultat attendu est très probable, mais rien de publié ne l'établit.
 
-**Statut : à vérifier** (essai E1).
+**Statut : à vérifier** (essai M1).
 
 ## 3. Mêmes résultats bit à bit sous Linux et sous Windows ?
 
 **Réponse : non. Rien ne le garantit, et des écarts sont établis ou très probables.**
 - Aucune des deux bibliothèques n'arrondit correctement (S1, S8). Deux fonctions non correctement arrondies, d'algorithmes différents, ne donnent pas les mêmes bits partout.
 - `float` : les deux mesures exhaustives (S18) donnent des maxima différents, 0,561 ulp (glibc) et 0,530 ulp (UCRT). `sinf` de la glibc et `sinf` de l'UCRT diffèrent donc sur au moins un `float` ; de même pour `cosf`. Rien ne dit si c'est dans [−2π, 2π].
-- `double`, dans le domaine : en x = −0x1.9200634d4471fp-1, `cos` de l'UCRT s'écarte de 0,897 ulp du résultat exact (S18). La glibc annonce environ 0,55 ulp au plus (S3). Si cette annonce est juste, les deux résultats ne peuvent pas coïncider. À confirmer par l'essai E3.
+- `double`, dans le domaine : en x = −0x1.9200634d4471fp-1, `cos` de l'UCRT s'écarte de 0,897 ulp du résultat exact (S18). La glibc annonce environ 0,55 ulp au plus (S3). Si cette annonce est juste, les deux résultats ne peuvent pas coïncider. À confirmer par l'essai M3.
 - Même une seule bibliothèque ne garantit rien d'une machine à l'autre :
   - glibc : la variante dépend du processeur (S5). Indice que les variantes ne sont pas équivalentes bit à bit : la glibc 2.35 donnait des résultats différents pour `sincos` et pour `sin`/`cos` appelés séparément (S2 : « [29193] math: sincos produces a different output than sin/cos », corrigé en 2.36). Exemple chiffré (S20, non officiel) : en x = 1.2475784324341769870869711667182855308055877685546875, `cos` donne 0x1.453e098c304bp-2 et `sincos` 0x1.453e098c304afp-2. La cause n'a pas pu être lue.
   - UCRT : résultats variables selon la version de Windows, le processeur, et entre Debug et Release. S8 : « you might get different results for these functions on different operating system versions or between debug and release builds ». Microsoft propose de lier l'UCRT statiquement pour obtenir des résultats constants (S8).
 - Seules les valeurs en 0 peuvent être attendues identiques sur les deux systèmes, et seulement si le point 2 se vérifie sous Windows.
 - Pour mémoire : MSVC 14.52 (compilateur 19.52) propose `/Zc:cmath`, expérimental et désactivé par défaut. Il remplace les fonctions mathématiques de l'UCRT par celles de LLVM-libc, qui visent l'arrondi correct, à la compilation comme à l'exécution (S12, S13). Le projet ne l'utilise pas.
 
-**Statut : vérifié** pour l'absence de garantie (S1, S8, S12). **Partiellement vérifié** pour l'existence d'écarts dans [−2π, 2π] : déduite de S3 et S18, à constater par l'essai E3.
+**Statut : vérifié** pour l'absence de garantie (S1, S8, S12). **Partiellement vérifié** pour l'existence d'écarts dans [−2π, 2π] : déduite de S3 et S18, à constater par l'essai M3.
 
 ## 4. Conséquences pour les tolérances de C9 et l'identité exacte de C2
 
@@ -121,7 +124,7 @@ Calculs du chercheur, à relire : modèle standard d'arrondi (u = ε/2), premier
 - Retour : deux rotations. Si la bibliothèque est symétrique (`cos(−θ) == cos(θ)`, `sin(−θ) == −sin(θ)`), le produit des deux matrices vaut ρ² fois l'identité. Sinon la borne reste 2kε.
 - Ces estimations sont inférieures aux « bornes théoriques » de la fiche de tranche (6,5ε ; 12ε ; 6ε), qui sont donc prudentes. La fiche ne dit pas si ses 12ε comptent l'arrondi de α + β ; l'estimation ci-dessus le compte.
 
-**Quarts et demi-tours (C2).** Valeurs exactes des composantes attendues nulles (calcul à la main, à confirmer par l'essai E3) :
+**Quarts et demi-tours (C2).** Valeurs exactes des composantes attendues nulles (calcul à la main, à confirmer par l'essai M3) :
 
 | Valeur | `double` | `float` |
 |---|---|---|
@@ -134,19 +137,19 @@ Ces écarts viennent de l'arrondi de π dans `std::numbers::pi_v<T>`, pas de la 
 - x = −0 et y < 0 : x' = (−0) − (−0) = +0 ;
 - x > 0 et y = −0 : y' = (+0) + (−0) = +0.
 
-L'identité tient donc pour `==`, qui confond −0 et +0, pas bit à bit. Sous Linux : confirmée (point 2). Sous Windows : suspendue à l'essai E1.
+L'identité tient donc pour `==`, qui confond −0 et +0, pas bit à bit. Sous Linux : confirmée (point 2). Sous Windows : suspendue à l'essai M1.
 
 **Conclusion.** Les tolérances de C9 (16ε, 32ε) et de C2 (4ε) suffisent largement. Elles absorbent jusqu'à environ 8 ulp d'erreur de `sin` et `cos` (cas le plus serré : la composition). En face : au plus 1 ulp documenté pour la glibc, environ 1,5 ulp « dans la plupart des cas » documenté pour l'UCRT, moins de 0,9 ulp mesuré pour les deux. L'identité exacte de C2 tient sous Linux. Sous Windows, elle repose sur des valeurs en 0 non documentées.
 
-**Statut : partiellement vérifié.** Calcul du chercheur, non relu, sur des entrées vérifiées (glibc) ou partiellement vérifiées (UCRT). Identité en 0 sous Windows : à vérifier (E1).
+**Statut : partiellement vérifié.** Calcul du chercheur, non relu, sur des entrées vérifiées (glibc) ou partiellement vérifiées (UCRT). Identité en 0 sous Windows : à vérifier (M1).
 
 ## Points incertains (récapitulatif)
-1. **UCRT en 0** : `sin(±0) == ±0` (signe compris) et `cos(±0) == 1`, en `float` et en `double`. Non documenté. **Essai E1** : sous Windows, en `win-debug` puis en `win-release`, afficher les bits (`std::bit_cast`) de `std::sin` et `std::cos` en +0 et en −0, en `float` et en `double`, avec des arguments que le compilateur ne peut pas connaître (lus dans une variable `volatile`). Attendu : `0x0000000000000000`, `0x8000000000000000`, `0x3FF0000000000000` en `double` ; `0x00000000`, `0x80000000`, `0x3F800000` en `float`. Le test C2 joue ce rôle s'il tourne sous Windows. *Suite (clôture de T0.15, 2026-12-21)* : cet essai est repris par le bloc 3 de `outils:debug_release` ([[T0.15 - Dette des garde-fous]], critère C13), joué en Debug et en Release par la CI Windows ; son résultat sous MSVC se constate sur la PR (C16) et n'est pas consigné ici.
-2. **UCRT, Debug et Release** : écarts annoncés par Microsoft (S8), non chiffrés. **Essai E2** : calculer `sin` et `cos` d'une liste fixe d'angles (par exemple un million d'angles répartis dans [−2π, 2π], en `float` et en `double`) en `win-debug` et en `win-release` ; écrire les bits dans un fichier ; comparer octet par octet. Refaire avec l'UCRT liée statiquement (`/MTd`, `/MT`).
-3. **Linux et Windows** : écarts dans [−2π, 2π] déduits, non constatés. **Essai E3** : la même liste d'angles sous Linux (`debug`) et sous Windows ; y ajouter x = −0x1.9200634d4471fp-1 (`cos`, `double`) et les angles π/2 et π de C2. Attendu : quelques écarts d'un ulp.
-4. **Erreur de l'UCRT installée chez Alexandre** : seule l'UCRT du Windows SDK 10.0.22621 a été mesurée (S18, S19). **Essai E4** : comparer à une référence correctement arrondie (MPFR, ou CORE-MATH) ; exhaustif en `float` sur [−2π, 2π], par échantillon en `double` ; noter les versions de `ucrtbase.dll` et de `ucrtbased.dll`.
-5. **Évaluation à la compilation** : en Release, un appel `std::sin(constante)` peut être évalué par le compilateur. LLVM le fait avec la bibliothèque mathématique de la machine de compilation (S21 : « LLVM uses host routines for constant-folding math functions » ; non officiel, 2019, non vérifié pour Clang 18) : même résultat qu'à l'exécution sur la même machine. MSVC sans `/Zc:cmath` : non documenté dans les pages consultées. **Essai E5** : compiler en `win-release` une fonction qui appelle `rotation_z` avec un angle constant ; lire l'assembleur (`/FAs`) : appel de `sin`/`cos` ou constante ; comparer la valeur à celle de E1 ou E3.
-6. **Variantes `ifunc` de la glibc** : deux machines Linux (par exemple le poste d'Alexandre et le runner de la CI) peuvent exécuter des variantes différentes (S5). Écarts possibles, non mesurés. Sans effet sur ADR-0025 (même machine). **Essai** : E3 sur deux machines, l'une avec FMA et AVX2, l'autre sans.
+1. **UCRT en 0** : `sin(±0) == ±0` (signe compris) et `cos(±0) == 1`, en `float` et en `double`. Non documenté. **Essai M1** : sous Windows, en `win-debug` puis en `win-release`, afficher les bits (`std::bit_cast`) de `std::sin` et `std::cos` en +0 et en −0, en `float` et en `double`, avec des arguments que le compilateur ne peut pas connaître (lus dans une variable `volatile`). Attendu : `0x0000000000000000`, `0x8000000000000000`, `0x3FF0000000000000` en `double` ; `0x00000000`, `0x80000000`, `0x3F800000` en `float`. Le test C2 joue ce rôle s'il tourne sous Windows. *Suite (clôture de T0.15, 2026-12-21)* : cet essai est repris par le bloc 3 de `outils:debug_release` ([[T0.15 - Dette des garde-fous]], critère C13), joué en Debug et en Release par la CI Windows ; son résultat sous MSVC se constate sur la PR (C16) et n'est pas consigné ici.
+2. **UCRT, Debug et Release** : écarts annoncés par Microsoft (S8), non chiffrés. **Essai M2** : calculer `sin` et `cos` d'une liste fixe d'angles (par exemple un million d'angles répartis dans [−2π, 2π], en `float` et en `double`) en `win-debug` et en `win-release` ; écrire les bits dans un fichier ; comparer octet par octet. Refaire avec l'UCRT liée statiquement (`/MTd`, `/MT`).
+3. **Linux et Windows** : écarts dans [−2π, 2π] déduits, non constatés. **Essai M3** : la même liste d'angles sous Linux (`debug`) et sous Windows ; y ajouter x = −0x1.9200634d4471fp-1 (`cos`, `double`) et les angles π/2 et π de C2. Attendu : quelques écarts d'un ulp.
+4. **Erreur de l'UCRT installée chez Alexandre** : seule l'UCRT du Windows SDK 10.0.22621 a été mesurée (S18, S19). **Essai M4** : comparer à une référence correctement arrondie (MPFR, ou CORE-MATH) ; exhaustif en `float` sur [−2π, 2π], par échantillon en `double` ; noter les versions de `ucrtbase.dll` et de `ucrtbased.dll`.
+5. **Évaluation à la compilation** : en Release, un appel `std::sin(constante)` peut être évalué par le compilateur. LLVM le fait avec la bibliothèque mathématique de la machine de compilation (S21 : « LLVM uses host routines for constant-folding math functions » ; non officiel, 2019, non vérifié pour Clang 18) : même résultat qu'à l'exécution sur la même machine. MSVC sans `/Zc:cmath` : non documenté dans les pages consultées. **Essai E5** : compiler en `win-release` une fonction qui appelle `rotation_z` avec un angle constant ; lire l'assembleur (`/FAs`) : appel de `sin`/`cos` ou constante ; comparer la valeur à celle de M1 ou M3.
+6. **Variantes `ifunc` de la glibc** : deux machines Linux (par exemple le poste d'Alexandre et le runner de la CI) peuvent exécuter des variantes différentes (S5). Écarts possibles, non mesurés. Sans effet sur ADR-0025 (même machine). **Essai** : M3 sur deux machines, l'une avec FMA et AVX2, l'autre sans.
 
 ## Conséquences pour la fiche T0.4
 Sans modifier la fiche ; à reprendre par l'architecte.
@@ -168,4 +171,4 @@ Sans modifier la fiche ; à reprendre par l'architecte.
 - Section 1 de la fiche : les calculs sur les vecteurs donnent des « résultats identiques au bit près en Debug et en Release ». Sous Windows, Microsoft prévient que l'UCRT peut donner des résultats différents entre Debug et Release (S8).
 - Le projet ne fixe pas `CMAKE_MSVC_RUNTIME_LIBRARY` (ni `CMakePresets.json`, ni `cmake/AlifeOptions.cmake`). CMake prend alors `MultiThreaded$<$<CONFIG:Debug>:Debug>DLL` (S17) : `/MDd` et `ucrtbased.dll` en Debug, `/MD` et `ucrtbase.dll` en Release (S10).
 - Pour `rotation_z`, seule fonction de T0.4 qui appelle `sin` et `cos`, l'égalité Debug = Release n'est donc pas garantie sous Windows. Aucun critère de T0.4 ne compare Debug et Release : aucun test n'échoue pour autant.
-- Le point dépasse T0.4 : il touche la règle d'ADR-0025 selon laquelle « les builds Debug et Release d'une même plateforme donnent les mêmes résultats », pour tout usage de `sin`, `cos`, `exp`… sous Windows. Piste de Microsoft : lier l'UCRT statiquement (S8). Mais `/MT` et `/MTd` lient deux bibliothèques distinctes (`libucrt.lib`, `libucrtd.lib`, S10), dont l'égalité n'est pas documentée (essai E2). Toute correction touche `cmake/` ou `CMakePresets.json` (périmètre gelé) : à traiter par une tranche d'outillage ou un amendement d'ADR-0025, pas par T0.4.
+- Le point dépasse T0.4 : il touche la règle d'ADR-0025 selon laquelle « les builds Debug et Release d'une même plateforme donnent les mêmes résultats », pour tout usage de `sin`, `cos`, `exp`… sous Windows. Piste de Microsoft : lier l'UCRT statiquement (S8). Mais `/MT` et `/MTd` lient deux bibliothèques distinctes (`libucrt.lib`, `libucrtd.lib`, S10), dont l'égalité n'est pas documentée (essai M2). Toute correction touche `cmake/` ou `CMakePresets.json` (périmètre gelé) : à traiter par une tranche d'outillage ou un amendement d'ADR-0025, pas par T0.4.

@@ -95,12 +95,15 @@ Une ou deux espèces de carnivores, d'abord à cerveau B0, puis évolutifs ; imm
 ## P9 — Cerveaux B3 et B4
 Compartiments dendritiques et canaux comptés (B3), puis astrocytes et neuromodulateurs supplémentaires (B4), chacun devant battre le niveau précédent sur la batterie comportementale.
 **Phénomènes attendus** : plateaux NMDA déclenchés par des entrées groupées sur une branche ; régulation homéostatique par les effectifs de canaux.
+**Critères** : fixés à la spécification du palier.
 
 ## P10 — Passage en 3D
 Relief, gravité, ombrage selon la direction du soleil, vision en élévation, visualiseur 3D ([[ADR-0021 Trajectoire vers la 3D]]). La préparation se limite d'ici là aux positions en 3D et à l'axe Z vers le haut.
+**Phénomènes attendus et critères** : fixés à la spécification du palier.
 
 ## P11 — Corps articulés évolutifs et marche
 Morphologie en graphe génératif, muscles antagonistes, générateurs de rythme, labo de locomotion ([[ADR-0020 Corps articulés et muscles]], [[ADR-0023 Morphologie génétique]]). Sélection explicite autorisée dans le labo de locomotion pour amorcer la marche.
+**Phénomènes attendus et critères** : fixés à la spécification du palier.
 
 ## Au-delà du palier 11
 Faune aquatique : nage, chaînes alimentaires de l'eau, amphibiens ([[ADR-0040 Espèces aquatiques]]). Non planifiée ; rien dans les choix actuels ne l'empêche.
