@@ -197,6 +197,8 @@ class GenerateurIds { public: IdEntite suivant(); };
 ---
 
 ## T0.6 core : aléatoire à compteur
+> Ouverte le 2026-12-22, avant T0.7 et T0.8 (choix de pilotage d'Alexandre). Fiche : [[T0.6 - Aléatoire à compteur]].
+
 **But.** Un aléatoire **sans état**, identique quel que soit l'ordre d'exécution. Voir [[ADR-0024 Aléatoire à compteur]].
 
 **Contenu**
