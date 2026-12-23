@@ -61,7 +61,8 @@ struct NumeroPas {
 
 /// Suite de tirages d'une entité (ou du monde), pour un usage et un pas. Obtenue par
 /// Aleatoire::flux ou Aleatoire::flux_monde. Objet léger et local à une fonction ; non
-/// synchronisé : un flux n'est employé que par un thread.
+/// synchronisé : un flux n'est employé que par un thread. Il ne dépend plus de l'Aleatoire qui l'a
+/// ouvert : il reste valable, avec les mêmes tirages, après la destruction de celui-ci.
 ///
 /// La suite est faite de mots de 32 bits : les quatre mots du bloc premier_bloc, d'indice
 /// croissant, puis ceux du bloc suivant, etc. Chaque tirage prend les mots suivants, dans l'ordre,
@@ -176,7 +177,8 @@ class Aleatoire {
   /// direct : le flux ouvert au bloc b est la suite du flux ouvert au bloc 0, après 4 * b mots.
   ///
   /// Lève std::invalid_argument pour IdEntite{0}, « aucune entité » (tirage du monde : voir
-  /// flux_monde) ; std::out_of_range si l'entité dépasse entite_max ou le pas pas_max.
+  /// flux_monde) ; std::out_of_range si l'entité dépasse entite_max ou le pas pas_max. Si l'entité
+  /// et le pas sont tous deux invalides, c'est l'erreur sur l'entité qui est levée.
   [[nodiscard]] FluxAleatoire flux(IdEntite entite, Usage usage, NumeroPas pas,
                                    std::uint32_t premier_bloc = 0) const;
 
