@@ -5,3 +5,4 @@
 
 # Couche 0 — Fondations
 add_subdirectory(core)
+add_subdirectory(spatial)
