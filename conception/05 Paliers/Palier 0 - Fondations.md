@@ -161,7 +161,8 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 ---
 
 ## T0.17 Durée des tests
-> Ouverte le 2026-12-23, juste après T0.7 et avant T0.8 (choix de pilotage d'Alexandre du même jour). Nature : outillage (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.17 - Durée des tests]].
+> [!info] Livrée le 2026-12-23, en attente de la fusion de la PR
+> Fiche : [[T0.17 - Durée des tests]]. Ouverte le 2026-12-23, juste après T0.7 et avant T0.8 (choix de pilotage d'Alexandre) ; porte unique franchie le 2026-12-23 (commit des tests `b2b3d47`, quatre exceptions, aucun test), implémentation `4df930a`, revue `5b910c4` ; `ci.yml` est déposé avec la PR. Vérifié sous Linux ; le constat en CI (C6, dont Windows) reste à faire. Décision : [[ADR-0045 Sobriété et durée des tests]].
 > Proposée à la clôture de [[T0.7 - Temps, calendrier, hash]], après une question d'Alexandre à la porte sur le nombre et la durée des tests.
 
 **But.** Réduire le temps d'attente des tests, en CI et en local, sans perdre un seul contrôle.
@@ -285,6 +286,7 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 - Vérification de la contrainte : côté du monde ≥ 2 × portée maximale déclarée.
 - **Report de T0.6, décidé** (Q5) : mesurer le coût d'un tirage, en nombre d'instructions, dans `libs/core/bench/` : `mot`, `uniforme`, `normale`, et l'ouverture d'un flux suivie d'un tirage ([[ADR-0024 Aléatoire à compteur]]). Regarder deux coûts : les sept contrôles de fin de flux de `normale` et la division faite à chaque appel d'`entier` (section 4 de la fiche).
 - **Report de T0.6** (confirmé par Alexandre le 2026-12-23 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : un délai court par test dans ctest, pour qu'une boucle sans fin échoue vite ; passé à [[#T0.17 Durée des tests]] (choix d'Alexandre du 2026-12-23) : plus rien à faire ici.
+- **Report de T0.17** (proposé, à confirmer par Alexandre à la porte 3 ; [[T0.17 - Durée des tests#6. Clôture (greffier)]]) : contrôler que l'étape Debug de Windows, seule à y lancer les garde-fous, tourne aussi dans un passage vert (`if`, `continue-on-error`), et refuser `--label-exclude`. À faire avec le prochain changement de `ci.yml` (benchmark en CI), avant la porte.
 
 **Interface (esquisse)**
 ```cpp

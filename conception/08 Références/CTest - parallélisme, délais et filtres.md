@@ -86,7 +86,7 @@ Déjà établi ailleurs, non repris ici :
 | `tsan` | 66,4 s | 37,8 s | non mesuré | 7,2 s |
 
 - `outils:porte_fichiers` dure 17,6 s sur 63,6 s de tests `outils`, soit 28 %. **À 4 processeurs, il borne à lui seul la durée de la suite.** Estimation pour la CI Linux (33,7 s de tests `outils` en séquence) : pas moins de 9 à 10 s. Durée par test sous Windows : inconnue.
-- Les 33 tests `outils` ont aussi passé trois fois de suite à `-j4` (`debug`). Chaque module écrit dans son propre sous-dossier de `travail/`. Seul `outils:porte_tests` touche au dossier principal, en lecture (`ctest --show-only`).
+- Les 33 tests `outils` ont aussi passé trois fois de suite à `-j4` (`debug`). Chaque module écrit dans son propre sous-dossier de `travail/`. Seul `outils:porte_tests` touchait alors au dossier principal (`ctest --show-only`). Correction à la clôture de T0.17 : ce n'est pas une simple lecture. `ctest --show-only`, lancé par `outils:porte_tests` et `outils:durees` dans la construction en cours, réécrit `Testing/Temporary/LastTest.log` ; le verdict n'est pas touché, mais ce journal est inutilisable après un passage complet.
 
 **Statut : vérifié** (sous Linux).
 

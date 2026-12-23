@@ -33,6 +33,7 @@ Aucune hors bibliothèque standard.
 
 ## Commandes de la brique
 - Tests : `ctest --preset debug -R "^core:"` ; sans les essais de compilation (plus lents) : ajouter `-LE non_compilation`
+- Tout le projet sans garde-fous ni essais de compilation : `ctest --preset debug -LE "outils|non_compilation"` (deux options `-LE` ne s'additionnent pas)
 - Essais de compilation seuls : `ctest --preset debug -R "^core:non_compilation:"`
 - Tests de l'aléatoire : `ctest --preset debug -R "^core:C[0-9]+ aleatoire"`
 - Tests de T0.7 (temps, calendrier, hash) : `ctest --preset debug -R "^core:C[0-9]+ T07"`
@@ -48,7 +49,7 @@ Aucune hors bibliothèque standard.
 - `rotation_z` utilise `std::sin` et `std::cos` : sous Windows, Debug et Release n'ont pas la même bibliothèque C, leurs résultats peuvent différer (écart admis par l'ADR-0043, `conception/06 Décisions/ADR-0043 Fonctions mathématiques de Windows en Debug et en Release.md` ; le test `outils:debug_release` compare Debug et Release). Les tests qui comparent bit à bit une rotation utilisent des angles inconnus du compilateur (lus dans une variable `volatile` ou générés).
 - Aléatoire : les formules des tirages (table D de la fiche T0.6) et le nombre de mots pris sont fixés. Seuls les tirages exacts sont comparés bit à bit ; une « simplification » de `normale`, `exponentielle` ou `poisson` peut passer les tests et changer les tirages.
 - Aléatoire : ne pas figer dans un test une valeur de `normale`, `exponentielle` ou `poisson` (hors cas extrêmes). Si un test statistique échoue, ne jamais changer la graine pour le faire passer.
-- Aléatoire : une boucle sans fin (`poisson`, `entier`) n'échoue qu'au délai par défaut de ctest (25 minutes).
+- Aléatoire : une boucle sans fin (`poisson`, `entier`) est arrêtée par le délai de 60 s par test.
 - Temps et calendrier : constantes toujours en 64 bits (`24 * 240'000'000` déborde en `int`) ; pas de `long` (32 bits sous Windows).
 - Écrire `Pas{…}` entre accolades : `Pas(2.5)` compile et tronque à 2, seuls les avertissements l'arrêtent.
 - Secondes : diviser par 1 000 000, jamais multiplier par 0,000001 (résultats différents).
