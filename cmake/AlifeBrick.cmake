@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: MIT
 #
-# alife_add_brick(<nom> COUCHE <0-4> [DEPENDS <brique>...])
+# alife_add_brick(<nom> COUCHE <0-4> [DELAI_TESTS <secondes>] [DEPENDS <brique>...])
 #
 # Déclare une brique (conception/02 Architecture/Catalogue des briques ;
 # tranche T0.3, interface A) :
-#   - vérifie, dans cet ordre, les arguments, la couche, l'unicité du nom, puis
-#     pour chaque dépendance (dans l'ordre donné) qu'elle est une brique déjà
-#     déclarée et que sa couche est inférieure ou égale ; la première
-#     vérification en échec arrête la configuration avec un code stable
-#     [ALIFE-ARGUMENTS], [ALIFE-COUCHE-INVALIDE], [ALIFE-DOUBLON],
-#     [ALIFE-DEP-INCONNUE] ou [ALIFE-COUCHE] ;
+#   - vérifie, dans cet ordre, les arguments, la couche, le délai des tests,
+#     l'unicité du nom, puis pour chaque dépendance (dans l'ordre donné) qu'elle
+#     est une brique déjà déclarée et que sa couche est inférieure ou égale ; la
+#     première vérification en échec arrête la configuration avec un code stable
+#     [ALIFE-ARGUMENTS], [ALIFE-COUCHE-INVALIDE], [ALIFE-DELAI],
+#     [ALIFE-DOUBLON], [ALIFE-DEP-INCONNUE] ou [ALIFE-COUCHE] ;
 #   - bibliothèque `alife_<nom>`, alias `alife::<nom>` ; statique si `src/`
 #     contient des sources, d'interface sinon ; liée à ses dépendances ;
 #   - seul `include/` est public, `src/` reste privé (y compris pour les tests
@@ -18,7 +18,8 @@
 #     RapidCheck et à son intégration Catch2 ; chaque cas Catch2 devient un test
 #     ctest `<nom>:<cas>`, exécuté avec l'option `--rng-seed=<graine de Catch2>`
 #     et l'environnement RC_PARAMS=seed=<graine de RapidCheck> (graines sous
-#     leur forme décimale normalisée, voir plus bas) ;
+#     leur forme décimale normalisée, voir plus bas), et arrêté par ctest au
+#     bout du délai DELAI_TESTS (propriété TIMEOUT, voir plus bas) ;
 #     si l'intégration Catch2 de RapidCheck manque (ni `rapidcheck_catch` ni
 #     `rapidcheck::rapidcheck_catch`), la configuration échoue avec le code
 #     [ALIFE-RAPIDCHECK-CATCH] (tranche T0.14, interface A2) ;
@@ -32,6 +33,14 @@
 #
 # Les briques sont déclarées dans libs/CMakeLists.txt par couche croissante
 # (convention) ; une dépendance doit être déclarée avant (vérifié).
+#
+# Délai des tests (ADR-0045 ; tranche T0.17, interface D) : DELAI_TESTS est la
+# durée accordée à chaque cas Catch2 de la brique, en secondes, entier de 1 à
+# 600 écrit sans zéro de tête ; 60 si l'argument est absent. Il arrête un test
+# bloqué, il ne mesure pas la vitesse. Une brique n'en demande un plus long que
+# pour un test long légitime ; au-delà de 600, le test relève de l'étage
+# nocturne. La demande s'écrit dans libs/<nom>/CMakeLists.txt, fichier gelé :
+# elle se décide donc avant la porte de la tranche.
 #
 # Graines fixes (ADR-0010), vérifiées à l'inclusion du module : une valeur qui
 # n'est pas un entier décimal, ou qui dépasse sa borne, arrête la configuration
@@ -108,7 +117,7 @@ unset(_alife_graine_rapidcheck)
 unset(_alife_graine_catch2)
 
 function(alife_add_brick nom)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "COUCHE" "DEPENDS")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "COUCHE;DELAI_TESTS" "DEPENDS")
 
   # 1. Arguments inconnus.
   if(ARG_UNPARSED_ARGUMENTS)
@@ -123,14 +132,27 @@ function(alife_add_brick nom)
       "alife_add_brick(${nom}) [ALIFE-COUCHE-INVALIDE] : COUCHE doit valoir 0, 1, 2, 3 ou 4.")
   endif()
 
-  # 3. Doublon.
+  # 3. Délai des tests hors de 1 à 600. La présence du mot-clé se lit dans ARGN :
+  # sans valeur, ou avec une valeur vide (politique CMP0174 ancienne), il laisse
+  # ARG_DELAI_TESTS non définie, comme s'il était absent.
+  set(delai_tests 60)
+  if("DELAI_TESTS" IN_LIST ARGN)
+    set(delai_tests "${ARG_DELAI_TESTS}")
+  endif()
+  if(NOT delai_tests MATCHES "^[1-9][0-9]*$" OR delai_tests GREATER 600)
+    message(FATAL_ERROR
+      "alife_add_brick(${nom}) [ALIFE-DELAI] : DELAI_TESTS (« ${delai_tests} ») doit être un "
+      "nombre entier de secondes de 1 à 600, sans zéro de tête.")
+  endif()
+
+  # 4. Doublon.
   get_property(deja_declaree GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${nom} SET)
   if(deja_declaree)
     message(FATAL_ERROR
       "alife_add_brick(${nom}) [ALIFE-DOUBLON] : la brique ${nom} est déjà déclarée.")
   endif()
 
-  # 4 et 5, dépendance par dépendance : déclarée avant, couche inférieure ou égale.
+  # 5 et 6, dépendance par dépendance : déclarée avant, couche inférieure ou égale.
   foreach(dep IN LISTS ARG_DEPENDS)
     get_property(dep_declaree GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${dep} SET)
     if(NOT dep_declaree)
@@ -184,7 +206,9 @@ function(alife_add_brick nom)
       TEST_PREFIX "${nom}:"
       DISCOVERY_MODE PRE_TEST
       EXTRA_ARGS --rng-seed=${graine_catch2}
-      PROPERTIES ENVIRONMENT "RC_PARAMS=seed=${graine_rapidcheck}")
+      PROPERTIES
+        ENVIRONMENT "RC_PARAMS=seed=${graine_rapidcheck}"
+        TIMEOUT ${delai_tests})
   endif()
 
   # Benchmarks

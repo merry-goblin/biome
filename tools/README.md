@@ -9,7 +9,7 @@ Codes de sortie communs : **0** conforme (ou sans objet), **1** manquement, **2*
 | `check_porte2.py` | intégrité de la porte : fichiers gelés, tests disparus | CI (job `integrite`), relecteur, orchestrateur |
 | `hooks/garde_chemins.py` | blocages des agents `implementeur` et `redacteur-tests` dans Claude Code | Claude Code (hook `PreToolUse` des définitions d'agents) |
 | `verifier_style.py` | formatage, inclusions, analyse statique | CI (jobs `style` et `linux (release)`) |
-| `tests/` | tests de ces scripts et des modules CMake (`outils:<nom>` dans ctest) | `ctest` |
+| `tests/` | tests des garde-fous : ces scripts, les modules CMake, les presets et la CI (`outils:<nom>` dans ctest) | `ctest` ; CI (jobs `linux (release)` et `windows`, en Debug) |
 
 ## `check_porte2.py` — contrôle de la porte (ADR-0041)
 
@@ -102,4 +102,27 @@ python tools/verifier_style.py tidy       --build DOSSIER [--depot DOSSIER] [--b
 
 ## Tests (`tools/tests/`)
 
-Un test ctest par module `test_*.py`, nommé `outils:<module sans test_>` : `ctest --preset debug -R "^outils:"`. Ils configurent et compilent des projets CMake de test (`tools/tests/projets/`) avec les mêmes outils que la compilation principale, et créent des dépôts git de test sous le dossier de build. Le test `outils:style_format` n'est enregistré que si un outil de formatage est trouvé ou désigné (`-DBIOME_CLANG_FORMAT=<outil>`).
+Un test ctest par module `test_*.py`, nommé `outils:<module sans test_>`, avec l'étiquette `outils`. Ils configurent et compilent des projets CMake de test (`tools/tests/projets/`) avec les mêmes outils que la compilation principale, et créent des dépôts git de test sous le dossier de build. Le test `outils:style_format` n'est enregistré que si un outil de formatage est trouvé ou désigné (`-DBIOME_CLANG_FORMAT=<outil>`).
+
+Durée et délais : `conception/06 Décisions/ADR-0045 Sobriété et durée des tests.md` et `conception/07 Tranches/T0.17 - Durée des tests.md`, section 1.
+
+| Besoin | Linux | Windows |
+|---|---|---|
+| Tous les jours : tout, sauf les garde-fous | `ctest --preset debug -LE outils` | `ctest --preset win-debug -LE outils` |
+| Garde-fous seuls | `ctest --preset debug -R "^outils:"` | `ctest --preset win-debug -R "^outils:"` |
+| Tous les tests | `ctest --preset debug` | `ctest --preset win-debug` |
+
+- **Quand lancer les garde-fous en local** : une fois, dans une seule configuration, avant de rendre un travail qui touche `tools/`, `cmake/`, un `CMakeLists.txt`, `CMakePresets.json`, `.github/`, `.claude/` ou `conception/_gabarits/`, et avant chaque porte et chaque PR. Sinon, la commande de tous les jours suffit : la CI les relance. `cmake --workflow --preset debug` lance tous les tests.
+- **En CI**, ils tournent une fois par plateforme : job `linux (release)`, et job `windows` en Debug. Ailleurs, `-LE '^outils$'` les écarte de l'exécution. Ils restent enregistrés dans chaque configuration, et aucun preset ne porte de filtre : le job `integrite` compare la liste complète du preset `release`.
+- **Piège** : deux options `-LE` ne s'additionnent pas. Un test n'est retiré que s'il correspond à toutes : `-LE outils -LE non_compilation` ne retire plus rien. Écrire `-LE "outils|non_compilation"`.
+- **Quatre tests à la fois** dans tous les presets (`test-base`, dans `CMakePresets.json`) ; `-j <n>` l'emporte sur la ligne de commande (`-j 1` : un par un).
+
+Chaque test a une limite de temps (propriété `TIMEOUT` de ctest), qui arrête un test bloqué et le marque `***Timeout`. Le module `outils:durees` vérifie qu'aucun test n'en est dépourvu.
+
+| Tests | Limite | Où elle est fixée |
+|---|---|---|
+| Cas d'une brique | 60 s, ou la valeur de `DELAI_TESTS` | `cmake/AlifeBrick.cmake` ; `libs/<brique>/CMakeLists.txt` |
+| Essais de compilation de `core` | 300 s | `libs/core/CMakeLists.txt` |
+| Garde-fous | 1200 s | `tools/tests/CMakeLists.txt` |
+
+Une brique qui a un test long légitime demande plus dans sa déclaration, avant la porte de sa tranche : `alife_add_brick(<nom> COUCHE <n> DELAI_TESTS <secondes> DEPENDS …)`, entier de 1 à 600 sans zéro de tête. Toute autre valeur arrête la configuration avec le code `[ALIFE-DELAI]`. Au-delà de 600 s, le test relève de l'étage nocturne. Les limites des essais de compilation et des garde-fous restent au-dessus de leurs délais internes (240 s et 900 s), sinon le message clair du test serait perdu.
