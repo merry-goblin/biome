@@ -1,17 +1,20 @@
 # SPDX-License-Identifier: MIT
 #
-# Intégration continue (tranche T0.3, interface G ; T0.15, interface G2).
+# Intégration continue (tranche T0.3, interface G ; T0.15, interface G2 ; T0.17, interface G).
 # Jobs, qui servent de contrôles obligatoires pour main :
-#   linux (asan), linux (tsan), linux (release)  compilation et tous les tests ;
-#                                                analyse statique en release
-#   windows                                      compilation et tous les tests (MSVC),
-#                                                en Release puis en Debug (ADR-0043)
+#   linux (asan), linux (tsan), linux (release)  compilation et tests des briques ;
+#                                                garde-fous et analyse statique en release
+#   windows                                      compilation et tests des briques (MSVC),
+#                                                en Release puis en Debug (ADR-0043) ;
+#                                                garde-fous en Debug
 #   style                                        formatage et inclusions
 #   integrite                                    PR seulement : fichiers gelés et tests
 #                                                disparus depuis la porte (ADR-0041)
 # Règles : droits en lecture seule, actions épinglées par hash (version en
 # commentaire), délai maximal par job, outils Clang nommés avec leur version,
 # commit de vcpkg lu dans vcpkg.json (champ builtin-baseline) et nulle part ailleurs.
+# Garde-fous (tests outils:…, étiquette outils) : une fois par plateforme (ADR-0045), dans
+# linux (release) et windows (Debug) seulement ; ailleurs, exclus par -LE '^outils$'.
 name: CI
 
 on:
@@ -88,7 +91,12 @@ jobs:
         run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Tests (briques et garde-fous)
+        if: matrix.preset == 'release'
         run: ctest --preset ${{ matrix.preset }}
+
+      - name: Tests (briques, sans les garde-fous)
+        if: matrix.preset != 'release'
+        run: ctest --preset ${{ matrix.preset }} -LE '^outils$'
 
       - name: Analyse statique des sources modifiées
         if: matrix.preset == 'release'
@@ -137,8 +145,8 @@ jobs:
       - name: Compilation (Release)
         run: cmake --build --preset win-release
 
-      - name: Tests (briques et garde-fous, Release)
-        run: ctest --preset win-release
+      - name: Tests (briques, sans les garde-fous, Release)
+        run: ctest --preset win-release -LE '^outils$'
 
       # Debug (T0.15, interface G2) : bibliothèque C de débogage, autre que celle de la
       # Release (ADR-0043). Les étapes Debug tournent aussi après un échec en Release,
