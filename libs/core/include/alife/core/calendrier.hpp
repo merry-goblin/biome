@@ -2,6 +2,8 @@
 #pragma once
 
 #include <cstdint>
+#include <limits>
+#include <stdexcept>
 
 #include "alife/core/quantite.hpp"
 #include "alife/core/temps.hpp"
@@ -99,11 +101,16 @@ class Calendrier {
   std::int64_t jours_par_an_;
 };
 
-// --- Corps (squelettes) -------------------------------------------------------------------------
-// Squelette (T0.7) : le constructeur garde la valeur sans la vérifier. À compléter par
-// l'implémenteur. valeur() est définitif.
+// --- Corps ---------------------------------------------------------------------------------------
 
-constexpr FacteurAnnuel::FacteurAnnuel(double nombre) : valeur_{nombre} {}
+// Même contrôle que FacteurK (quantite.hpp) : la comparaison est écrite pour que NaN échoue, et
+// std::isfinite n'est pas constexpr en C++20. (max)() entre parenthèses : pas d'expansion de la
+// macro max de <windows.h> sans NOMINMAX.
+constexpr FacteurAnnuel::FacteurAnnuel(double nombre) : valeur_{nombre} {
+  if (!(nombre > 0.0 && nombre <= (std::numeric_limits<double>::max)())) {
+    throw std::invalid_argument("FacteurAnnuel : f_an doit être un réel fini strictement positif");
+  }
+}
 
 constexpr double FacteurAnnuel::valeur() const noexcept {
   return valeur_;

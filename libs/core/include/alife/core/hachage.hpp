@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include <bit>
 #include <concepts>
 #include <cstdint>
 
@@ -72,13 +73,32 @@ class HacheurEtat {
   /// continuer à ajouter ensuite.
   [[nodiscard]] std::uint64_t valeur() const noexcept;
 
-  // Squelette (T0.7) : partie privée (h et n) à écrire par l'implémenteur.
+ private:
+  /// Ajoute un mot m de 64 bits, déjà converti. Le mélange reste ainsi dans src/hachage.cpp : il ne
+  /// fait pas partie de l'interface.
+  void ajouter_mot(std::uint64_t mot) noexcept;
+
+  std::uint64_t etat_{};    ///< h
+  std::uint64_t nombre_{};  ///< n : nombre de valeurs ajoutées
 };
 
-// --- Corps (squelettes) -------------------------------------------------------------------------
-// Squelette (T0.7) : sans effet, à remplacer par l'implémenteur.
+// --- Corps ---------------------------------------------------------------------------------------
 
+// Conversion en mot : fiche « SplitMix64 et hacheur 64 bits », questions 4 (entiers) et 5
+// (flottants). Elle est injective pour chaque type, ce que demande la garantie « un seul bit
+// changé suffit ».
 template <Hachable T>
-void HacheurEtat::ajouter(T /*donnee*/) noexcept {}
+void HacheurEtat::ajouter(T donnee) noexcept {
+  if constexpr (std::same_as<T, double>) {
+    ajouter_mot(std::bit_cast<std::uint64_t>(donnee));
+  } else if constexpr (std::same_as<T, float>) {
+    ajouter_mot(std::uint64_t{std::bit_cast<std::uint32_t>(donnee)});
+  } else if constexpr (std::signed_integral<T>) {
+    // En deux temps : l'extension du signe est explicite (avertissement C4826 de MSVC).
+    ajouter_mot(static_cast<std::uint64_t>(static_cast<std::int64_t>(donnee)));
+  } else {
+    ajouter_mot(static_cast<std::uint64_t>(donnee));
+  }
+}
 
 }  // namespace alife::core

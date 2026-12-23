@@ -3,6 +3,7 @@
 
 #include <compare>
 #include <cstdint>
+#include <stdexcept>
 
 #include "alife/core/aleatoire.hpp"
 #include "alife/core/quantite.hpp"
@@ -108,17 +109,25 @@ class Instant {
 /// pour faire une microseconde (x < 0,5) ; std::overflow_error si elle est finie et x >= 2^63.
 [[nodiscard]] Pas vers_pas(DureeNeuronale duree);
 
-// --- Corps (squelettes) -------------------------------------------------------------------------
-// Squelettes (T0.7) : les deux constructeurs gardent la valeur sans la vérifier. À compléter par
-// l'implémenteur. microsecondes() est définitif.
+// --- Corps ---------------------------------------------------------------------------------------
+// Seulement ce qui doit être constexpr (périodes et instants constants du programme) ; le reste
+// est dans src/temps.cpp. Dans une constante, une valeur refusée est une erreur de compilation.
 
-constexpr Pas::Pas(std::int64_t nombre) : microsecondes_{nombre} {}
+constexpr Pas::Pas(std::int64_t nombre) : microsecondes_{nombre} {
+  if (nombre < 1) {
+    throw std::invalid_argument("Pas : la durée doit être d'au moins une microseconde");
+  }
+}
 
 constexpr std::int64_t Pas::microsecondes() const noexcept {
   return microsecondes_;
 }
 
-constexpr Instant::Instant(std::int64_t nombre) : microsecondes_{nombre} {}
+constexpr Instant::Instant(std::int64_t nombre) : microsecondes_{nombre} {
+  if (nombre < 0) {
+    throw std::invalid_argument("Instant : rien n'existe avant le début de la simulation");
+  }
+}
 
 constexpr std::int64_t Instant::microsecondes() const noexcept {
   return microsecondes_;
