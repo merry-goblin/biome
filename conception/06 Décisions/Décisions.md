@@ -49,6 +49,7 @@ tags: [pilotage, adr]
 | [[ADR-0042 Garde-fous et procédure après T0.3]] | Décisions de T0.3 sans ADR ; blocages du rédacteur élargis, chemins Windows, réglages à la racine, porte refaite avant l'implémentation, réponses anticipées et consignes écrites (T0.14) | Acceptée |
 | [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] | Sous Windows, écart Debug/Release admis pour les seules fonctions mathématiques ; bibliothèque C fixée, CI Windows en Debug et en Release (T0.15) | Acceptée |
 | [[ADR-0044 Changements de documentation hors tranche]] | Documentation hors tranche (branche `docs/<nom>`, PR, journal) ; décision et choix de pilotage ; départ de `main` à jour ; porte 3 inscrite par la première branche après la fusion | Acceptée |
+| [[ADR-0045 Sobriété et durée des tests]] | Tests sobres hors des fondations, budget de 10 s par brique lu à la porte, limite de 60 s par test vérifiée en CI, garde-fous une fois par plateforme (T0.17) | Proposée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 
