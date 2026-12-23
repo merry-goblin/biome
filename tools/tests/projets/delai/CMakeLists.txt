@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: MIT
+#
+# Projet de test du délai par brique (T0.17, interface D, critère C3). Seule la
+# configuration est utilisée : rien n'est compilé, aucun test n'est découvert.
+# Catch2 et RapidCheck sont représentés par des cibles importées vides, et
+# catch_discover_tests par la fonction ci-dessous, qui écrit dans
+# <build>/proprietes.txt une ligne « <cible>|<propriété>|<valeur> » par
+# propriété reçue. Les refus se vérifient à part, sans projet : refus.cmake.
+cmake_minimum_required(VERSION 3.25)
+project(essai_delai LANGUAGES CXX)
+
+if(NOT DEFINED BIOME_RACINE)
+  message(FATAL_ERROR "essai_delai : BIOME_RACINE est obligatoire.")
+endif()
+
+set(BIOME_BUILD_TESTS ON)
+set(BIOME_BUILD_BENCHMARKS OFF)
+
+list(APPEND CMAKE_MODULE_PATH "${BIOME_RACINE}/cmake")
+include(AlifeOptions)
+include(AlifeBrick)
+
+foreach(_essai_cible IN ITEMS Catch2::Catch2WithMain rapidcheck rapidcheck_catch)
+  add_library(${_essai_cible} INTERFACE IMPORTED)
+endforeach()
+
+file(WRITE "${CMAKE_BINARY_DIR}/proprietes.txt" "")
+# Mêmes mots-clés que la fonction de Catch2 (3.4 à 3.16).
+function(catch_discover_tests cible)
+  cmake_parse_arguments(PARSE_ARGV 1 ESSAI ""
+    "TEST_PREFIX;TEST_SUFFIX;WORKING_DIRECTORY;TEST_LIST;REPORTER;OUTPUT_DIR;OUTPUT_PREFIX;OUTPUT_SUFFIX;DISCOVERY_MODE"
+    "TEST_SPEC;EXTRA_ARGS;PROPERTIES;DL_PATHS;DL_FRAMEWORK_PATHS")
+  while(ESSAI_PROPERTIES)
+    list(POP_FRONT ESSAI_PROPERTIES _essai_nom _essai_valeur)
+    file(APPEND "${CMAKE_BINARY_DIR}/proprietes.txt" "${cible}|${_essai_nom}|${_essai_valeur}\n")
+  endwhile()
+endfunction()
+
+# declarer(<arguments de alife_add_brick>...) : le même dossier sert à chaque brique.
+macro(declarer nom)
+  set(ESSAI_ARGUMENTS ${nom} ${ARGN})
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/brique" "briques/${nom}")
+endmacro()
+
+declarer(ordinaire COUCHE 0)
+declarer(lente COUCHE 0 DELAI_TESTS 120)
+declarer(minimale COUCHE 0 DELAI_TESTS 1)
+declarer(maximale COUCHE 0 DELAI_TESTS 600 DEPENDS ordinaire)

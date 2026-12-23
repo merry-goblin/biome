@@ -79,4 +79,8 @@ foreach(_module IN LISTS _biome_modules)
     ENVIRONMENT "${_biome_env}"
     TIMEOUT 1200
     LABELS "outils")
+  # Le plus long, de loin : lancé en premier (T0.17). Effet sur l'ordre seulement, jamais sur le verdict.
+  if(_nom STREQUAL "porte_fichiers")
+    set_tests_properties("outils:${_nom}" PROPERTIES COST 100)
+  endif()
 endforeach()
