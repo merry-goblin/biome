@@ -23,7 +23,7 @@ tags: [pilotage, adr]
 | [[ADR-0016 Neuromodulateurs génériques et progressifs]] | Dopamine d'abord (B1-B2), puis NA, ACh, 5-HT (B4) | Acceptée |
 | [[ADR-0017 Reproduction animale propre à chaque espèce]] | Mode de reproduction génétique | Acceptée |
 | [[ADR-0018 Sens et actions initiaux]] | Vision en couleurs, odorat, « mordre » unique | Acceptée |
-| [[ADR-0019 Calendrier compressé]] | Jour de 4 min, année de 24 jours | Acceptée sous réserve de mesure |
+| [[ADR-0019 Calendrier compressé]] | Jour de 4 min, année de 24 jours (précisée par T0.7 : numérotation, départ, saisons) | Acceptée sous réserve de mesure |
 | [[ADR-0020 Corps articulés et muscles]] | Corps articulés, muscles antagonistes, marche (palier 11) | Acceptée |
 | [[ADR-0021 Trajectoire vers la 3D]] | 2D prête pour la 3D, passage au palier 10 | Acceptée |
 | [[ADR-0022 Moteur physique Jolt]] | Jolt dès le palier 6, sans multithread, verrouillé en 2D puis libre en 3D | Acceptée |

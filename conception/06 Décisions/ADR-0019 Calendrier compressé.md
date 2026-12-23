@@ -5,6 +5,9 @@ date: 2026-12-09
 ---
 # ADR-0019 Calendrier compressé
 
+> [!note] Précisée par T0.7
+> [[T0.7 - Temps, calendrier, hash]] (porte du 2026-12-23) : jours et années sont numérotés **à partir de 0** ; la simulation commence **par défaut** le premier jour du printemps à minuit ; les quatre saisons sont égales, donc le nombre de jours par an est un **multiple de 4** ; un jour dure **au plus 24 h neuronales**. La décision ne change pas.
+
 ## Contexte
 [[ADR-0003 Compression du temps écologique]] introduit un facteur K entre temps neuronal et temps écologique, sans en fixer la valeur. En réalité, un seul facteur ne suffit pas : avec 365 jours par an et une journée de quelques minutes, une année durerait une journée de calcul et les saisons seraient trop lentes par rapport à la vie d'un animal.
 

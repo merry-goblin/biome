@@ -36,6 +36,7 @@ Le bouton « accélérer » ne change rien aux modèles : il fait tourner la bou
 
 ## Déterminisme et parallélisme
 - **Temps compté en microsecondes entières** (64 bits), jamais en flottant.
+- **Le pas n d'une horloge commence à n × période**, sans décalage : toutes les horloges commencent un pas à l'instant 0 ([[T0.7 - Temps, calendrier, hash]]).
 - **Double tampon** : on lit l'état `t` et on écrit l'état `t+1`.
 - **Parallélisme par lots d'entités**, avec un ordre de fusion fixé par identifiant d'entité.
 - **Résolution des conflits** en phase séquentielle ou par partage proportionnel, toujours dans un ordre stable.
