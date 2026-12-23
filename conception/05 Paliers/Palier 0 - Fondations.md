@@ -197,8 +197,8 @@ class GenerateurIds { public: IdEntite suivant(); };
 ---
 
 ## T0.6 core : aléatoire à compteur
-> [!info] Livrée le 2026-12-23, en attente de la fusion de la PR
-> Fiche : [[T0.6 - Aléatoire à compteur]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-22, avant T0.7 et T0.8 (choix de pilotage d'Alexandre) ; porte unique franchie le 2026-12-23 (commit des tests `d827250`), implémentation `be8eb7e`, correction après la revue `d1671f2`. Critères cochés d'après les tests sous Linux ; l'implémentation n'a pas encore été compilée sous Windows (job `windows` de la PR).
+> [!success] Terminée le 2026-12-23 (PR #7, porte 3)
+> Fiche : [[T0.6 - Aléatoire à compteur]]. PR #7 fusionnée le 2026-12-23 (commit `503dbc5`). Ouverte le 2026-12-22, avant T0.7 et T0.8 (choix de pilotage d'Alexandre) ; porte unique franchie le 2026-12-23 (commit des tests `d827250`), implémentation `be8eb7e`, correction après la revue `d1671f2`. Critères vérifiés sous Linux, puis sous Windows en Release et en Debug (CI de `main` à `503dbc5`).
 > Écarts avec l'esquisse ci-dessous, validés à la porte : le flux reçoit un **numéro de pas** (`NumeroPas`) et non un `Instant` ; `Usage` tient sur 8 bits ; `Reproduction` et `Mutation` ne sont pas encore créés (les tranches concernées les ajouteront) ; ajouts : usages `PlacementInitial`, `Climat` et `Essai`, `flux_monde`, accès direct par numéro de bloc, `philox4x32_10` publique.
 
 **But.** Un aléatoire **sans état**, identique quel que soit l'ordre d'exécution. Voir [[ADR-0024 Aléatoire à compteur]].
@@ -232,12 +232,14 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 ---
 
 ## T0.7 core : temps, calendrier, hash d'état
+> Ouverte le 2026-12-23, avant T0.8 (choix de pilotage d'Alexandre). Phase B, mode conversation. Fiche : [[T0.7 - Temps, calendrier, hash]].
+
 **Contenu**
 - **Temps de simulation** : `Instant` et `Pas` en **entiers 64 bits de microsecondes de temps neuronal** ([[ADR-0015 Précision numérique mixte]]). Toutes les périodes d'horloge (250 µs, 500 µs, 10 ms…) sont des entiers.
 - **Calendrier** ([[ADR-0019 Calendrier compressé]], [[ADR-0029 Échelle du temps et des processus]]) : durée d'un jour (par défaut 240 000 000 µs, soit 4 min), jours par an (24) ; conversions vers jour, année, saison, heure du jour ; **les deux facteurs de compression**, K pour le jour et f_an pour l'année.
 - Conversion explicite entre `Instant` et les durées physiques (`Quantite` en secondes écologiques ou neuronales).
 - **Hacheur d'état** 64 bits (mélange de type SplitMix64) : ajout d'entiers, et de flottants par leur **représentation binaire**.
-- **Reports de T0.6** (proposés par la clôture, à confirmer par Alexandre à la porte 3 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : tester l'échec d'`entier` après des rejets qui franchissent un bloc (cas prêt à l'emploi en section 4 de la fiche) ; comparer `poisson` à sa formule recalculée dans le test ; écrire dans le contrat (`aleatoire.hpp`) que, si l'entité et le pas sont invalides, l'erreur sur l'entité l'emporte, et qu'un flux reste valable après la destruction de l'`Aleatoire` qui l'a ouvert.
+- **Reports de T0.6** (confirmés par Alexandre le 2026-12-23 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : tester l'échec d'`entier` après des rejets qui franchissent un bloc (cas prêt à l'emploi en section 4 de la fiche) ; comparer `poisson` à sa formule recalculée dans le test ; écrire dans le contrat (`aleatoire.hpp`) que, si l'entité et le pas sont invalides, l'erreur sur l'entité l'emporte, et qu'un flux reste valable après la destruction de l'`Aleatoire` qui l'a ouvert.
 
 **Critères d'acceptation**
 - [ ] Conversions exactes aux bornes (premier et dernier instant d'un jour, d'une année).
@@ -253,7 +255,7 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 - Résultats **triés par distance puis par identifiant**.
 - Vérification de la contrainte : côté du monde ≥ 2 × portée maximale déclarée.
 - **Report de T0.6, décidé** (Q5) : mesurer le coût d'un tirage, en nombre d'instructions, dans `libs/core/bench/` : `mot`, `uniforme`, `normale`, et l'ouverture d'un flux suivie d'un tirage ([[ADR-0024 Aléatoire à compteur]]). Regarder deux coûts : les sept contrôles de fin de flux de `normale` et la division faite à chaque appel d'`entier` (section 4 de la fiche).
-- **Report de T0.6** (proposé, à confirmer par Alexandre à la porte 3 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : un délai court par test dans ctest, pour qu'une boucle sans fin échoue vite ; ici ou dans la prochaine tranche d'outillage. Fichiers du périmètre gelé : à changer avant la porte, ou par une exception déclarée par une tranche d'outillage.
+- **Report de T0.6** (confirmé par Alexandre le 2026-12-23 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : un délai court par test dans ctest, pour qu'une boucle sans fin échoue vite ; ici ou dans la prochaine tranche d'outillage. Fichiers du périmètre gelé : à changer avant la porte, ou par une exception déclarée par une tranche d'outillage.
 
 **Interface (esquisse)**
 ```cpp
