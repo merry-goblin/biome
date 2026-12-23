@@ -25,10 +25,14 @@ palier: 0
 **Invariants**
 - Aucune dépendance externe hors STL.
 - Même graine → même suite de tirages, sur toutes les plateformes, pour les tirages exacts (`mot`, `uniforme`, `uniformef`, `entier`, `bernoulli`). `normale`, `exponentielle` et `poisson` : pour un même binaire seulement ([[ADR-0025 Déterminisme sur une même plateforme]], [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]) ; leur consommation de mots est partout la même.
+- Un `Instant` n'est jamais négatif, un `Pas` jamais nul ; un dépassement de 2⁶³ − 1 µs est une erreur, jamais une valeur fausse.
+- Calendrier : numéros à partir de 0 ; l'instant 0 est minuit, premier jour du printemps ; quatre saisons égales ; un jour dure au plus 86 400 s neuronales (K ≥ 1).
+- Hash : mêmes valeurs, de mêmes types, dans le même ordre : même hash sur toutes les plateformes (`char` et `wchar_t` exceptés au-delà de l'ASCII). La construction est figée.
 
-**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]]. Livré par [[T0.4 - Géométrie, unités, identifiants]] : `vecteur.hpp`, `quantite.hpp` et `identifiant.hpp` (`libs/core/include/alife/core/`). Cinq grandeurs (longueur, énergie, puissance, durée neuronale, durée écologique) ; la puissance est rapportée à la seconde écologique ; `IdEntite` 0 signifie « aucune entité » ; `GenerateurIds` n'est pas copiable (sauvegarde par `Etat`, déplacement : la source est épuisée). Livré par [[T0.6 - Aléatoire à compteur]] : `philox.hpp` et `aleatoire.hpp` (`Aleatoire`, `FluxAleatoire`, huit tirages ; Poisson jusqu'à la moyenne 10). Un usage appartient à un seul système ; les valeurs d'`Usage` sont figées.
+**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]]. Livré par [[T0.4 - Géométrie, unités, identifiants]] : `vecteur.hpp`, `quantite.hpp` et `identifiant.hpp` (`libs/core/include/alife/core/`). Cinq grandeurs (longueur, énergie, puissance, durée neuronale, durée écologique) ; la puissance est rapportée à la seconde écologique ; `IdEntite` 0 signifie « aucune entité » ; `GenerateurIds` n'est pas copiable (sauvegarde par `Etat`, déplacement : la source est épuisée). Livré par [[T0.6 - Aléatoire à compteur]] : `philox.hpp` et `aleatoire.hpp` (`Aleatoire`, `FluxAleatoire`, huit tirages ; Poisson jusqu'à la moyenne 10). Un usage appartient à un seul système ; les valeurs d'`Usage` sont figées. Livré par [[T0.7 - Temps, calendrier, hash]] : `temps.hpp` (`Instant`, `Pas`, numéros de pas, conversions en secondes), `calendrier.hpp` (`Calendrier`, `Date`, `Saison`, `FacteurAnnuel`) et `hachage.hpp` (`HacheurEtat`).
 
 **Tests clés**
 - Valeurs de référence figées pour le générateur et les tirages exacts ; tolérances et statistiques pour les autres lois.
 - Propriétés géométriques (symétrie, inégalité triangulaire).
+- Calendrier exact aux bornes ; un seul bit changé change le hash ; vecteurs publiés de SplitMix64.
 - Compilation refusée pour les opérations entre unités incompatibles (tests de non-compilation : six cas `core:non_compilation:…` et un contrôle, plus la table de typage des tests ordinaires).

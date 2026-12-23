@@ -8,6 +8,7 @@
 - Interface publique : `include/alife/core/`
   - `vecteur.hpp`, `quantite.hpp`, `identifiant.hpp` (T0.4)
   - `philox.hpp` (fonction de base ; les modèles ne l'appellent pas) et `aleatoire.hpp` (`Aleatoire`, `FluxAleatoire` ; T0.6)
+  - `temps.hpp` (`Instant`, `Pas`), `calendrier.hpp` (`Calendrier`), `hachage.hpp` (`HacheurEtat`) (T0.7)
 
 ## Dépendances autorisées
 Aucune hors bibliothèque standard.
@@ -23,10 +24,18 @@ Aucune hors bibliothèque standard.
 - Le numéro de pas d'une horloge ne revient jamais en arrière.
 - Valeurs d'`Usage` figées : en ajouter (premier numéro libre de 5 à 239, avec son système et son horloge), ne jamais renuméroter, supprimer ni réemployer. 240 à 255 : tests, benchmarks, prototypes (`Essai` = 255).
 
+## Règles d'emploi du hacheur (non vérifiables par `core`)
+- La taille d'une liste avant ses éléments.
+- Un ordre de parcours fixe (par identifiant), jamais celui d'un conteneur non ordonné.
+- Un hacheur, un seul thread.
+- Mêmes types d'une exécution à l'autre : le type n'entre pas dans le hash, mais fixe la conversion en mot. Les types de `core` s'ajoutent champ par champ.
+- Du texte : sa taille, puis des octets non signés.
+
 ## Commandes de la brique
 - Tests : `ctest --preset debug -R "^core:"` ; sans les essais de compilation (plus lents) : ajouter `-LE non_compilation`
 - Essais de compilation seuls : `ctest --preset debug -R "^core:non_compilation:"`
 - Tests de l'aléatoire : `ctest --preset debug -R "^core:C[0-9]+ aleatoire"`
+- Tests de T0.7 (temps, calendrier, hash) : `ctest --preset debug -R "^core:C[0-9]+ T07"`
 - Benchmarks (aucun pour `core` à ce jour) : `cmake --preset bench && cmake --build --preset bench`, puis `build/bench/libs/core/alife_core_bench`
 
 ## Pièges connus
@@ -40,3 +49,7 @@ Aucune hors bibliothèque standard.
 - Aléatoire : les formules des tirages (table D de la fiche T0.6) et le nombre de mots pris sont fixés. Seuls les tirages exacts sont comparés bit à bit ; une « simplification » de `normale`, `exponentielle` ou `poisson` peut passer les tests et changer les tirages.
 - Aléatoire : ne pas figer dans un test une valeur de `normale`, `exponentielle` ou `poisson` (hors cas extrêmes). Si un test statistique échoue, ne jamais changer la graine pour le faire passer.
 - Aléatoire : une boucle sans fin (`poisson`, `entier`) n'échoue qu'au délai par défaut de ctest (25 minutes).
+- Temps et calendrier : constantes toujours en 64 bits (`24 * 240'000'000` déborde en `int`) ; pas de `long` (32 bits sous Windows).
+- Écrire `Pas{…}` entre accolades : `Pas(2.5)` compile et tronque à 2, seuls les avertissements l'arrêtent.
+- Secondes : diviser par 1 000 000, jamais multiplier par 0,000001 (résultats différents).
+- Hacheur : la construction est figée (la changer change tous les hash de référence).
