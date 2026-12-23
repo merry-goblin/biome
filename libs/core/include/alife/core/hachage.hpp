@@ -41,14 +41,15 @@ template <class T>
 concept Hachable = (std::integral<T> && sizeof(T) <= sizeof(std::uint64_t)) ||
                    std::same_as<T, float> || std::same_as<T, double>;
 
-/// Hash de 64 bits d'une suite de valeurs. Mêmes valeurs dans le même ordre, même hash, sur toutes
-/// les plateformes. Copiable.
+/// Hash de 64 bits d'une suite de valeurs. Mêmes valeurs (au bit près pour les flottants), de mêmes
+/// types, dans le même ordre : même hash, sur toutes les plateformes. Copiable.
 ///
-/// Garanti : deux suites de même longueur qui ne diffèrent que par une valeur ont des hash
-/// différents ; un seul bit changé suffit. Seulement probable (exception : une fois sur 2^64) :
-/// deux suites qui diffèrent autrement (deux valeurs échangées, plusieurs valeurs changées,
-/// longueurs différentes) ont des hash différents. Aucune protection contre une collision
-/// fabriquée exprès.
+/// Garanti : deux suites de même longueur et de mêmes types, rang par rang, qui ne diffèrent que
+/// par une valeur ont des hash différents ; un seul bit changé suffit. Seulement probable
+/// (exception : une fois sur 2^64) : deux suites de même longueur et de mêmes types qui diffèrent
+/// par plusieurs valeurs (deux valeurs échangées, par exemple), ou deux suites de longueurs
+/// différentes, ont des hash différents. Entre types différents, le hash peut être le même : voir
+/// ajouter. Aucune protection contre une collision fabriquée exprès.
 ///
 /// Construction, figée : la changer change tous les hash de référence (T0.13). Calcul sur 64 bits
 /// non signés, modulo 2^64, avec g = 0x9E3779B97F4A7C15 :
@@ -64,8 +65,15 @@ class HacheurEtat {
   ///   - entier signé : extension du signe (-1 donne FFFFFFFFFFFFFFFF) ;
   ///   - entier non signé, bool : complété par des zéros ;
   ///   - double : ses 64 bits ; float : ses 32 bits, complétés par des zéros.
-  /// Bits bruts, sans normalisation : -0 et +0 diffèrent, deux NaN de bits différents aussi. Le
-  /// type n'entre pas dans le hash : l'entier 5 donne le même mot en 32 et en 64 bits.
+  /// Bits bruts, sans normalisation : -0 et +0 diffèrent, deux NaN de bits différents aussi.
+  ///
+  /// Seul le mot entre dans le hash, pas le type : l'entier 5 donne le même mot en 32 et en 64
+  /// bits ; -1 signé et 2^64 - 1 non signé donnent aussi le même mot. En revanche, 1 en float et 1
+  /// en double donnent deux mots différents.
+  ///
+  /// char et wchar_t : au-delà de l'ASCII, la valeur d'un caractère peut dépendre de la plateforme
+  /// (signe de char ; taille et signe de wchar_t), donc le hash aussi. Du texte s'ajoute en octets
+  /// non signés (unsigned char), après sa taille.
   template <Hachable T>
   void ajouter(T donnee) noexcept;
 
