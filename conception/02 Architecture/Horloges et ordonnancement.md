@@ -39,5 +39,5 @@ Le bouton « accélérer » ne change rien aux modèles : il fait tourner la bou
 - **Double tampon** : on lit l'état `t` et on écrit l'état `t+1`.
 - **Parallélisme par lots d'entités**, avec un ordre de fusion fixé par identifiant d'entité.
 - **Résolution des conflits** en phase séquentielle ou par partage proportionnel, toujours dans un ordre stable.
-- **Un flux aléatoire par entité**, dérivé de la graine globale et de l'identifiant. Le résultat ne dépend donc pas de l'ordre d'exécution des threads.
+- **Un flux aléatoire par entité, par usage et par pas**, dérivé aussi de la graine globale ([[ADR-0024 Aléatoire à compteur]]). Le résultat ne dépend donc pas de l'ordre d'exécution des threads. Un usage appartient à un seul système, donc à une seule horloge : deux horloges peuvent avoir le même numéro de pas sans confondre leurs tirages.
 - Un test vérifie que le hash de l'état après N pas est identique avec 1, 2, 8 et 16 threads. Voir [[Stratégie de tests]].

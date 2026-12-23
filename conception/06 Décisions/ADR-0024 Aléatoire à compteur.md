@@ -5,6 +5,9 @@ date: 2026-12-09
 ---
 # ADR-0024 Aléatoire à compteur
 
+> [!note] Précisée par T0.6
+> [[T0.6 - Aléatoire à compteur]] (porte du 2026-12-23) : l'« instant » de la décision est le **numéro de pas** de l'horloge à laquelle appartient l'usage ; le coût d'un tirage sera mesuré en T0.8. La décision ne change pas.
+
 ## Contexte
 [[ADR-0007 Déterminisme et reproductibilité]] exige des résultats identiques quel que soit le nombre de threads. La conception initiale prévoyait un générateur PCG avec un flux par entité : chaque entité porte alors un état qui évolue à chaque tirage, qu'il faut sauvegarder, et dont l'avancement dépend de l'ordre des tirages.
 

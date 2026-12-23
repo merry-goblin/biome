@@ -57,7 +57,8 @@ class GenerateurIds {
 
   /// Attribue l'identifiant suivant, etat().dernier + 1, et le retient comme dernier. Si le
   /// générateur est épuisé, lève std::overflow_error sans changer l'état (jamais de retour à 0).
-  IdEntite suivant();
+  /// Ignorer le résultat perd l'identifiant : avertissement du compilateur ([[nodiscard]], T0.6).
+  [[nodiscard]] IdEntite suivant();
 
   /// État courant, pour une sauvegarde.
   Etat etat() const noexcept;

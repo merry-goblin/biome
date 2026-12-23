@@ -28,7 +28,7 @@ tags: [pilotage, adr]
 | [[ADR-0021 Trajectoire vers la 3D]] | 2D prête pour la 3D, passage au palier 10 | Acceptée |
 | [[ADR-0022 Moteur physique Jolt]] | Jolt dès le palier 6, sans multithread, verrouillé en 2D puis libre en 3D | Acceptée |
 | [[ADR-0023 Morphologie génétique]] | Corps paramétrique, puis graphe génératif à la Karl Sims | Acceptée |
-| [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre | Acceptée |
+| [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre (précisée par T0.6 : numéro de pas) | Acceptée |
 | [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée | Acceptée |
 | [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration (modifiée par ADR-0041 et ADR-0042, complétée par ADR-0044) | Acceptée |
 | [[ADR-0027 Échelle de cerveaux et amorçage]] | Cerveaux B0 à B4, fondateurs conçus à la main, plafonds par profil | Acceptée |

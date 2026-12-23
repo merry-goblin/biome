@@ -197,6 +197,10 @@ class GenerateurIds { public: IdEntite suivant(); };
 ---
 
 ## T0.6 core : aléatoire à compteur
+> [!info] Livrée le 2026-12-23, en attente de la fusion de la PR
+> Fiche : [[T0.6 - Aléatoire à compteur]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-22, avant T0.7 et T0.8 (choix de pilotage d'Alexandre) ; porte unique franchie le 2026-12-23 (commit des tests `d827250`), implémentation `be8eb7e`, correction après la revue `d1671f2`. Critères cochés d'après les tests sous Linux ; l'implémentation n'a pas encore été compilée sous Windows (job `windows` de la PR).
+> Écarts avec l'esquisse ci-dessous, validés à la porte : le flux reçoit un **numéro de pas** (`NumeroPas`) et non un `Instant` ; `Usage` tient sur 8 bits ; `Reproduction` et `Mutation` ne sont pas encore créés (les tranches concernées les ajouteront) ; ajouts : usages `PlacementInitial`, `Climat` et `Essai`, `flux_monde`, accès direct par numéro de bloc, `philox4x32_10` publique.
+
 **But.** Un aléatoire **sans état**, identique quel que soit l'ordre d'exécution. Voir [[ADR-0024 Aléatoire à compteur]].
 
 **Contenu**
@@ -220,10 +224,10 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 ```
 
 **Critères d'acceptation**
-- [ ] Les vecteurs de test publiés de Philox4x32-10 sont reproduits.
-- [ ] Moyenne et variance de chaque distribution dans les tolérances sur 10⁶ tirages.
-- [ ] **Indépendance à l'ordre** : tirer les flux de 1 000 entités dans un ordre aléatoire donne les mêmes valeurs par entité que dans l'ordre croissant.
-- [ ] Un dépassement des limites d'empaquetage (entité ou pas trop grand) est détecté explicitement.
+- [x] Les vecteurs de test publiés de Philox4x32-10 sont reproduits.
+- [x] Moyenne et variance de chaque distribution dans les tolérances sur 10⁶ tirages.
+- [x] **Indépendance à l'ordre** : tirer les flux de 1 000 entités dans un ordre aléatoire donne les mêmes valeurs par entité que dans l'ordre croissant.
+- [x] Un dépassement des limites d'empaquetage (entité ou pas trop grand) est détecté explicitement.
 
 ---
 
@@ -233,6 +237,7 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 - **Calendrier** ([[ADR-0019 Calendrier compressé]], [[ADR-0029 Échelle du temps et des processus]]) : durée d'un jour (par défaut 240 000 000 µs, soit 4 min), jours par an (24) ; conversions vers jour, année, saison, heure du jour ; **les deux facteurs de compression**, K pour le jour et f_an pour l'année.
 - Conversion explicite entre `Instant` et les durées physiques (`Quantite` en secondes écologiques ou neuronales).
 - **Hacheur d'état** 64 bits (mélange de type SplitMix64) : ajout d'entiers, et de flottants par leur **représentation binaire**.
+- **Reports de T0.6** (proposés par la clôture, à confirmer par Alexandre à la porte 3 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : tester l'échec d'`entier` après des rejets qui franchissent un bloc (cas prêt à l'emploi en section 4 de la fiche) ; comparer `poisson` à sa formule recalculée dans le test ; écrire dans le contrat (`aleatoire.hpp`) que, si l'entité et le pas sont invalides, l'erreur sur l'entité l'emporte, et qu'un flux reste valable après la destruction de l'`Aleatoire` qui l'a ouvert.
 
 **Critères d'acceptation**
 - [ ] Conversions exactes aux bornes (premier et dernier instant d'un jour, d'une année).
@@ -247,6 +252,8 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 - Requêtes : disque, k plus proches, cône, rayon (premier disque touché). Filtre par catégorie (masque de bits).
 - Résultats **triés par distance puis par identifiant**.
 - Vérification de la contrainte : côté du monde ≥ 2 × portée maximale déclarée.
+- **Report de T0.6, décidé** (Q5) : mesurer le coût d'un tirage, en nombre d'instructions, dans `libs/core/bench/` : `mot`, `uniforme`, `normale`, et l'ouverture d'un flux suivie d'un tirage ([[ADR-0024 Aléatoire à compteur]]). Regarder deux coûts : les sept contrôles de fin de flux de `normale` et la division faite à chaque appel d'`entier` (section 4 de la fiche).
+- **Report de T0.6** (proposé, à confirmer par Alexandre à la porte 3 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : un délai court par test dans ctest, pour qu'une boucle sans fin échoue vite ; ici ou dans la prochaine tranche d'outillage. Fichiers du périmètre gelé : à changer avant la porte, ou par une exception déclarée par une tranche d'outillage.
 
 **Interface (esquisse)**
 ```cpp
@@ -283,6 +290,7 @@ class Index {
 - **Identifiants des naissances** attribués en phase séquentielle, dans un ordre stable.
 - Pool de threads maison (`std::jthread`), sans dépendance externe, avec un **point d'extension** pour que d'autres bibliothèques (le moteur physique plus tard) puissent l'utiliser.
 - Le rythme d'affichage (temps réel, accéléré) relève des applications : `sched` avance aussi vite qu'on le lui demande.
+- **Reports de T0.6** ([[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : contrôler à l'enregistrement qu'un usage aléatoire n'est déclaré que par un système (**décidé**, Q3) ; le contexte d'un système fournit le `NumeroPas` (section 1 de la fiche, « Hors périmètre »).
 
 **Interface (esquisse)**
 ```cpp

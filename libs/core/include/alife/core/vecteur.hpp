@@ -154,7 +154,9 @@ T distance(Vec3<T> a, Vec3<T> b) noexcept;
 
 /// Vecteur unitaire de même direction : chaque composante divisée par norme(v). Si
 /// norme_carree(v) == 0 (vecteur nul, ou trop petit pour que le carré de sa norme soit
-/// représentable), renvoie le vecteur nul : jamais de NaN pour une entrée finie.
+/// représentable), renvoie le vecteur nul. Un vecteur fini si grand que norme_carree(v) déborde
+/// vers l'infini (norme au-delà de 1,8e19 en float, de 1,3e154 en double) donne lui aussi le
+/// vecteur nul, au signe des zéros près (précisé par T0.6) : jamais de NaN pour une entrée finie.
 template <class T>
 Vec2<T> normalise(Vec2<T> v) noexcept;
 template <class T>

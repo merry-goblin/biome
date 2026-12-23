@@ -14,7 +14,7 @@ palier: 0
 - Fonctions trigonométriques : celles de la bibliothèque standard (`std::sin`, `std::cos`), reproductibles sur une même machine ([[ADR-0025 Déterminisme sur une même plateforme]] ; le déterminisme entre plateformes n'est plus exigé). Sous Windows, l'égalité Debug = Release n'est pas garantie pour elles : écart admis et rendu visible par [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]] (bibliothèque C fixée, CI en Debug et en Release, test `outils:debug_release` ; voir [[Précision de sin et cos]]). Le critère C2 de [[T0.4 - Géométrie, unités, identifiants]] (`rotation_z` à l'angle 0) est vérifié par la CI Windows en Debug depuis T0.15 (constat sur la PR).
 - **Types forts pour les unités physiques** (énergie en J, masse en g, temps en s, longueur en m…) : une addition de joules et de grammes ne compile pas.
 - Identifiants d'entités stables et non réutilisés.
-- Générateur pseudo-aléatoire **à compteur** (Philox4x32-10) : un tirage est une fonction pure de (graine, entité, usage, instant, rang). Voir [[ADR-0024 Aléatoire à compteur]].
+- Générateur pseudo-aléatoire **à compteur** (Philox4x32-10) : un tirage est une fonction pure de (graine, entité, usage, numéro de pas, rang). Voir [[ADR-0024 Aléatoire à compteur]].
 - **Distributions maison** (uniforme, normale, exponentielle…). Les distributions de `<random>` ne produisent pas les mêmes valeurs d'un compilateur à l'autre.
 - **Temps** en entiers 64 bits de microsecondes de temps neuronal, et conversions vers le calendrier (jours, années).
 - **Deux unités de temps physiques distinctes**, `SecondeNeuronale` et `SecondeEcologique`, converties explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]]).
@@ -24,11 +24,11 @@ palier: 0
 
 **Invariants**
 - Aucune dépendance externe hors STL.
-- Même graine → même suite de tirages, sur toutes les plateformes.
+- Même graine → même suite de tirages, sur toutes les plateformes, pour les tirages exacts (`mot`, `uniforme`, `uniformef`, `entier`, `bernoulli`). `normale`, `exponentielle` et `poisson` : pour un même binaire seulement ([[ADR-0025 Déterminisme sur une même plateforme]], [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]) ; leur consommation de mots est partout la même.
 
-**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]]. Livré par [[T0.4 - Géométrie, unités, identifiants]] : `vecteur.hpp`, `quantite.hpp` et `identifiant.hpp` (`libs/core/include/alife/core/`). Cinq grandeurs (longueur, énergie, puissance, durée neuronale, durée écologique) ; la puissance est rapportée à la seconde écologique ; `IdEntite` 0 signifie « aucune entité » ; `GenerateurIds` n'est pas copiable (sauvegarde par `Etat`, déplacement : la source est épuisée).
+**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]]. Livré par [[T0.4 - Géométrie, unités, identifiants]] : `vecteur.hpp`, `quantite.hpp` et `identifiant.hpp` (`libs/core/include/alife/core/`). Cinq grandeurs (longueur, énergie, puissance, durée neuronale, durée écologique) ; la puissance est rapportée à la seconde écologique ; `IdEntite` 0 signifie « aucune entité » ; `GenerateurIds` n'est pas copiable (sauvegarde par `Etat`, déplacement : la source est épuisée). Livré par [[T0.6 - Aléatoire à compteur]] : `philox.hpp` et `aleatoire.hpp` (`Aleatoire`, `FluxAleatoire`, huit tirages ; Poisson jusqu'à la moyenne 10). Un usage appartient à un seul système ; les valeurs d'`Usage` sont figées.
 
 **Tests clés**
-- Valeurs de référence figées pour le générateur et les distributions.
+- Valeurs de référence figées pour le générateur et les tirages exacts ; tolérances et statistiques pour les autres lois.
 - Propriétés géométriques (symétrie, inégalité triangulaire).
 - Compilation refusée pour les opérations entre unités incompatibles (tests de non-compilation : six cas `core:non_compilation:…` et un contrôle, plus la table de typage des tests ordinaires).
