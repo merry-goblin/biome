@@ -24,6 +24,7 @@ flowchart LR
   T3 --> T4[T0.4 core : géométrie, unités, ids]
   T4 --> T7[T0.7 core : temps, calendrier, hash]
   T4 --> T6[T0.6 core : aléatoire à compteur]
+  T7 --> T17[T0.17 Durée des tests]
   T4 --> T8[T0.8 spatial]
   T7 --> T9[T0.9 sched]
   T6 --> T9
@@ -34,11 +35,11 @@ flowchart LR
   T11 --> T12[T0.12 Scénarios et app-headless]
   T12 --> T13[T0.13 Acceptation du palier]
 ```
-Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 et T0.7, T0.10 attend T0.7. On pourra paralléliser quand la procédure sera rodée.
+Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 et T0.7, T0.10 attend T0.7. T0.17 (outillage) se fait juste après T0.7, avant T0.8 (choix de pilotage d'Alexandre du 2026-12-23). On pourra paralléliser quand la procédure sera rodée.
 
 ## Conventions de travail du palier
 Voir [[ADR-0026 Méthode révisée après audit]].
-- **Nature** : T0.1, T0.2, T0.14 et T0.15 sont des tranches d'outillage (T0.16, proposée, est sans suite) ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
+- **Nature** : T0.1, T0.2, T0.14, T0.15 et T0.17 sont des tranches d'outillage (T0.16, proposée, est sans suite) ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
 - **Branche par tranche** : `tranche/T0.n-nom`, poussée par Alexandre ; **une PR par tranche** vers `main`, qui est protégée.
 - **Commit de la porte** : le commit des tests validés est inscrit dans la fiche de tranche ; à partir de T0.3, la CI vérifie qu'aucun test n'a changé depuis.
 - **La fusion de la PR, faite par Alexandre, vaut porte 3.**
@@ -160,8 +161,10 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 ---
 
 ## T0.17 Durée des tests
-> [!note] Proposée, non décidée
-> Proposée à la clôture de [[T0.7 - Temps, calendrier, hash]] (2026-12-23), après une question d'Alexandre à la porte sur le nombre et la durée des tests. Le choix revient à Alexandre. Nature proposée : outillage. Moment conseillé : après T0.7, avant T0.8. Elle n'est ni dans le diagramme ni dans l'ordre des tranches.
+> Ouverte le 2026-12-23, juste après T0.7 et avant T0.8 (choix de pilotage d'Alexandre du même jour). Nature : outillage (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.17 - Durée des tests]].
+> Proposée à la clôture de [[T0.7 - Temps, calendrier, hash]], après une question d'Alexandre à la porte sur le nombre et la durée des tests.
+
+**But.** Réduire le temps d'attente des tests, en CI et en local, sans perdre un seul contrôle.
 
 **Constat** (CI de la branche à `0d8c3c2`, 208 tests).
 
@@ -172,12 +175,14 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 | Autres | 164 | environ 1 s | environ 10 s |
 | Total | 208 | 36,7 s | 207,4 s |
 
-**Contenu proposé**
+**Contenu**
 - Tests lancés en parallèle.
 - Tests `outils:` lancés une seule fois par plateforme, et non dans chaque configuration.
-- Un délai court par test (report de T0.6, aujourd'hui noté en [[#T0.8 spatial : index horizontal et topologie]]).
+- Un délai court par test (report de T0.6, d'abord noté en [[#T0.8 spatial : index horizontal et topologie]]).
 
 Les fichiers concernés sont gelés : exceptions à déclarer à la porte, `.github/` appliqué par Alexandre.
+
+**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
 ---
 
@@ -254,8 +259,8 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 ---
 
 ## T0.7 core : temps, calendrier, hash d'état
-> [!info] Livrée le 2026-12-23, en attente de la fusion de la PR
-> Fiche : [[T0.7 - Temps, calendrier, hash]]. Elle sera « terminée » à la fusion de la PR (porte 3). Ouverte le 2026-12-23, avant T0.8 (choix de pilotage d'Alexandre) ; porte unique franchie le 2026-12-23 (commit des tests `0d8c3c2`), implémentation `1357b6c`, correction après la revue `458c1fb` (contrat du hacheur précisé). Critères cochés d'après les tests sous Linux ; l'implémentation n'a pas encore été compilée sous Windows (job `windows` de la PR).
+> [!success] Terminée le 2026-12-23 (PR #8, porte 3)
+> Fiche : [[T0.7 - Temps, calendrier, hash]]. PR #8 fusionnée le 2026-12-23 (commit `6831da3`). Ouverte le 2026-12-23, avant T0.8 (choix de pilotage d'Alexandre) ; porte unique franchie le 2026-12-23 (commit des tests `0d8c3c2`), implémentation `1357b6c`, correction après la revue `458c1fb` (contrat du hacheur précisé). Critères cochés d'après les tests sous Linux ; Windows : contrôle `windows` de la PR, exigé pour la fusion.
 > Écarts avec l'esquisse ci-dessous, validés à la porte : l'ordre d'ajout est presque certain et non garanti ; des secondes vers un `Instant`, on passe par un `Pas` ; ajouts : `numero_pas` et `debut_pas`, type `FacteurAnnuel`, jour limité à 86 400 s neuronales, nombre de valeurs mélangé au hash.
 
 **Contenu**
@@ -279,7 +284,7 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 - Résultats **triés par distance puis par identifiant**.
 - Vérification de la contrainte : côté du monde ≥ 2 × portée maximale déclarée.
 - **Report de T0.6, décidé** (Q5) : mesurer le coût d'un tirage, en nombre d'instructions, dans `libs/core/bench/` : `mot`, `uniforme`, `normale`, et l'ouverture d'un flux suivie d'un tirage ([[ADR-0024 Aléatoire à compteur]]). Regarder deux coûts : les sept contrôles de fin de flux de `normale` et la division faite à chaque appel d'`entier` (section 4 de la fiche).
-- **Report de T0.6** (confirmé par Alexandre le 2026-12-23 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : un délai court par test dans ctest, pour qu'une boucle sans fin échoue vite ; ici ou dans la prochaine tranche d'outillage. Fichiers du périmètre gelé : à changer avant la porte, ou par une exception déclarée par une tranche d'outillage. La clôture de T0.7 propose de le faire dans [[#T0.17 Durée des tests]].
+- **Report de T0.6** (confirmé par Alexandre le 2026-12-23 ; [[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : un délai court par test dans ctest, pour qu'une boucle sans fin échoue vite ; passé à [[#T0.17 Durée des tests]] (choix d'Alexandre du 2026-12-23) : plus rien à faire ici.
 
 **Interface (esquisse)**
 ```cpp
@@ -317,7 +322,7 @@ class Index {
 - Pool de threads maison (`std::jthread`), sans dépendance externe, avec un **point d'extension** pour que d'autres bibliothèques (le moteur physique plus tard) puissent l'utiliser.
 - Le rythme d'affichage (temps réel, accéléré) relève des applications : `sched` avance aussi vite qu'on le lui demande.
 - **Reports de T0.6** ([[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : contrôler à l'enregistrement qu'un usage aléatoire n'est déclaré que par un système (**décidé**, Q3) ; le contexte d'un système fournit le `NumeroPas` (section 1 de la fiche, « Hors périmètre »).
-- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : le numéro de pas d'une horloge ne revient jamais en arrière, et la divisibilité des périodes pour le sous-cyclage (**décidé** à la porte). Proposés, à confirmer par Alexandre à la porte 3, ici au premier emploi du hacheur, au plus tard en T0.13 : vérifier le hash au bit près au-delà de 50 valeurs ; combler trois petits trous de test (NaN en `float`, produit de `vers_pas`, année démesurée avec un jour ordinaire), décrits en section 4 de la fiche.
+- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : le numéro de pas d'une horloge ne revient jamais en arrière, et la divisibilité des périodes pour le sous-cyclage (**décidé** à la porte). Confirmés par Alexandre le 2026-12-23, ici au premier emploi du hacheur, au plus tard en T0.13 : vérifier le hash au bit près au-delà de 50 valeurs ; combler trois petits trous de test (NaN en `float`, produit de `vers_pas`, année démesurée avec un jour ordinaire), décrits en section 4 de la fiche.
 
 **Interface (esquisse)**
 ```cpp
@@ -375,7 +380,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ## T0.12 Scénarios et app-headless
 **Contenu**
 - Lecture des scénarios TOML ([[ADR-0010 Outillage de tests et format des scénarios]]) : sections `scenario`, `monde`, `population_initiale`, `evenements`, `criteres`. Erreurs avec numéro de ligne.
-- **Report de T0.7** (proposé, à confirmer par Alexandre à la porte 3 ; [[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : réglage de la date de départ d'un scénario. Par défaut, le premier jour du printemps à minuit (précision d'Alexandre à la porte de T0.7) ; T0.7 ne livre aucun réglage.
+- **Report de T0.7** (confirmé par Alexandre le 2026-12-23 ; [[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : réglage de la date de départ d'un scénario. Par défaut, le premier jour du printemps à minuit (précision d'Alexandre à la porte de T0.7) ; T0.7 ne livre aucun réglage.
 - Jeux de graines aléatoires nommés : `scenarios/graines/reference_20.toml`.
 - Exécutable **`biome-headless`** : `biome-headless run <scénario> [--threads N] [--sortie <dossier>]`. Les graines tournent en parallèle.
 - Évaluation des critères : métrique nommée, condition (`inferieur_a`, `superieur_a`, `entre`, `constant_a`, `equilibre_avant`…), instant ou « à tout instant », proportion minimale de graines. Une métrique composée (un rapport, par exemple) est une métrique nommée calculée par la brique qui la produit, pas une expression du fichier de scénario.
@@ -395,7 +400,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - `scenarios/p0/particules.toml` : profil `mini`, 20 graines, critères de conservation, de confinement et de déterminisme.
 - `scenarios/reference/hashes-<plateforme>.toml` : hash final attendu pour chaque graine, **par plateforme** ([[ADR-0025 Déterminisme sur une même plateforme]]).
 - Script de campagne nocturne pour le PC fixe d'Alexandre : scénarios complets et benchmarks, rapport et historique des mesures.
-- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors) ; les trous de test du hacheur, s'ils n'ont pas été comblés en T0.9 (proposé).
+- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors) ; les trous de test du hacheur, s'ils n'ont pas été comblés en T0.9.
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
