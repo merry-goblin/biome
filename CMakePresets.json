@@ -94,7 +94,7 @@
       "name": "test-base",
       "hidden": true,
       "output": { "outputOnFailure": true },
-      "execution": { "noTestsAction": "error" }
+      "execution": { "noTestsAction": "error", "jobs": 4 }
     },
     { "name": "debug", "inherits": "test-base", "configurePreset": "debug" },
     { "name": "release", "inherits": "test-base", "configurePreset": "release" },

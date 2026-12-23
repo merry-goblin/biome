@@ -27,6 +27,13 @@ Deux familles répondent à deux questions :
 
 Pas de runner GitHub auto-hébergé : sur un dépôt public, du code proposé par n'importe qui pourrait s'exécuter sur la machine ([[ADR-0026 Méthode révisée après audit]]).
 
+## Sobriété et durée
+La règle : [[ADR-0045 Sobriété et durée des tests]]. En pratique :
+- **Budget par brique** : mesuré sous Linux, dans l'espace de travail des agents, et écrit dans la section 2 de la fiche.
+- **Limite par test de brique** : 60 s ; `DELAI_TESTS` pour en demander plus (`tools/README.md`, « Tests »).
+- **Garde-fous** : en CI, une fois par plateforme. Commandes et moment de les lancer en local : `CLAUDE.md`.
+- **Chercher la cause d'un échec** : après un passage complet, `Testing/Temporary/LastTest.log` est inutilisable (`outils:porte_tests` et `outils:durees` le réécrivent) ; lire la sortie à l'écran.
+
 ## Règles pour les tests de simulation (N4, N5)
 - **Plusieurs graines aléatoires** : un jeu de référence fixe. Un critère s'exprime en proportion, jamais sur une exécution unique. Le nombre de graines dépend du coût du scénario : 20 pour un scénario court, moins pour une campagne longue.
 - **Un plan statistique par critère**, écrit avant la campagne : test utilisé, seuil, puissance visée. Pour une ablation, **plan apparié** : les mêmes graines dans les deux bras, et les mêmes poids initiaux pour les animaux avec et sans plasticité.

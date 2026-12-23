@@ -16,7 +16,7 @@ Fiche demandée par le point ouvert QO1 de [[T0.4 - Géométrie, unités, identi
 **Ce que le projet utilise réellement** (lu dans `CMakePresets.json`, `.github/workflows/ci.yml`, `cmake/AlifeOptions.cmake`, `cmake/AlifeBrick.cmake`, `tools/tests/`) :
 - Linux : générateur Ninja, une seule configuration. `CMAKE_BUILD_TYPE` est posé par chaque preset : `Debug`, `Release`, ou `RelWithDebInfo` pour `asan` et `tsan`. CI : presets `asan`, `tsan`, `release`.
 - Windows : générateur `Visual Studio 17 2022`, x64, plusieurs configurations. Les presets de construction et de test fixent la configuration (`Debug` ou `Release`), donc `ctest -C`. CI : `win-release`, runner `windows-2022`.
-- `ctest --preset <x>` sans `-j` : ni le CI ni les presets de test (leur bloc `execution` ne contient que `noTestsAction`) ne lancent les tests en parallèle. Le parallélisme ne vient que d'un `-j` local ou de `CTEST_PARALLEL_LEVEL`.
+- `ctest --preset <x>` sans `-j` : ni le CI ni les presets de test (leur bloc `execution` ne contient que `noTestsAction`) ne lancent les tests en parallèle. Le parallélisme ne vient que d'un `-j` local ou de `CTEST_PARALLEL_LEVEL`. *Depuis T0.17 (2026-12-23), ce n'est plus vrai : les presets de test lancent quatre tests à la fois (`jobs`).*
 - Couleurs : ni les presets ni le CI ne définissent `CMAKE_COLOR_DIAGNOSTICS` ou `CLICOLOR_FORCE`.
 - Options : posées par `add_compile_options` au dossier racine, donc reçues aussi par les cibles créées dans `libs/core`. `-Werror` (Clang) ou `/WX` (MSVC) par défaut (`BIOME_WERROR`).
 - Précédent : les tests des garde-fous de T0.3 (`tools/tests/commun.py`, `test_isolement.py`) lancent déjà, depuis ctest, `cmake --build <dossier> --config <conf> [--target <cible>]`, sous Ninja comme sous Visual Studio, sorties capturées, et attendent un échec de compilation. Ils construisent dans leurs propres dossiers (`tools/tests/travail`), pas dans le dossier principal. Ils passent en CI, dont les jobs sont des contrôles obligatoires de `main`.
@@ -95,7 +95,7 @@ Citations brèves : une par source au plus, le reste est reformulé. Le code sou
 - **`RESOURCE_LOCK` suffit entre ces tests.** S14 : « If multiple tests specify the same resource lock, they are guaranteed not to run concurrently. »
   - Sous `ctest -j`, les tests N passent donc un par un. Les autres tests peuvent tourner en même temps ; aucun ne construit dans le dossier principal (les tests des garde-fous construisent dans leurs propres dossiers).
   - Limite : le verrou ne protège pas d'une construction lancée hors de ctest au même moment (terminal, IDE).
-  - En CI, ctest tourne sans `-j` : la question ne s'y pose pas.
+  - En CI, ctest tourne sans `-j` : la question ne s'y pose pas. *Depuis T0.17, ce n'est plus vrai : quatre tests à la fois par les presets ; le verrou est donc nécessaire en CI aussi.*
   - Délai et attente : le délai `TIMEOUT` porte sur le processus du test (S15) ; un test qui attend le verrou n'est pas encore lancé. Déduit, pas écrit dans les pages lues.
 - **Recherches `CONFIGURE_DEPENDS`.** CMake ajoute à la cible de contrôle du système de construction une nouvelle exécution des recherches marquées, à chaque construction ; si le résultat change, il régénère (S6 : « there is still a cost to perform the check on every rebuild »). Avec Ninja, c'est l'étape « Re-checking globbed directories... » (S19) ; avec Visual Studio, le projet de contrôle. Pour les tests N :
   - chaque test relance ce contrôle : coût faible, une ligne de plus dans la sortie capturée, sans effet sur N5 ;

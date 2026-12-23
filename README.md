@@ -34,7 +34,7 @@ Simulation d'un biome en 2D continu, puis en 3D : une flore plastique et une fau
 
 Autres configurations : `win-release` ; sous Linux `release`, `asan` (AddressSanitizer + UndefinedBehaviorSanitizer), `tsan` (ThreadSanitizer), `bench` (benchmarks).
 
-Les tests des garde-fous (règles d'architecture, blocages des agents, contrôle de la porte) s'appellent `outils:<nom>` : `ctest --preset debug -R "^outils:"` pour eux seuls. Voir [`tools/README.md`](tools/README.md).
+Les tests des garde-fous (règles d'architecture, blocages des agents, contrôle de la porte) s'appellent `outils:<nom>` : `ctest --preset debug -R "^outils:"` pour eux seuls, `ctest --preset debug -LE outils` (`win-debug` sous Windows) pour tout le reste, au quotidien. Voir [`tools/README.md`](tools/README.md).
 
 ## Organisation
 | Dossier | Contenu |

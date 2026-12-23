@@ -23,6 +23,7 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 | Compiler | `cmake --build --preset debug` | `cmake --build --preset win-debug` |
 | Tests d'une brique | `ctest --preset debug -R "^core:"` | `ctest --preset win-debug -R "^core:"` |
 | Sanitizers | presets `asan`, `tsan` | — |
+| Tests de tous les jours (sans les garde-fous) | `ctest --preset debug -LE outils` | `ctest --preset win-debug -LE outils` |
 | Tests des garde-fous seuls | `ctest --preset debug -R "^outils:"` | `ctest --preset win-debug -R "^outils:"` |
 | Formatage (corriger) | `clang-format -i <fichiers>` | idem |
 | Formatage (vérifier, comme la CI) | `python tools/verifier_style.py format --outil clang-format-18` | — |
@@ -30,10 +31,12 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 | Analyse statique | `python tools/verifier_style.py tidy --build build/debug --outil clang-tidy-18` | — |
 | Fichiers gelés depuis la porte | `python tools/check_porte2.py fichiers` | idem |
 
+Lancer les garde-fous une fois, dans une seule configuration, avant de rendre un travail qui touche `tools/`, `cmake/`, un `CMakeLists.txt`, `CMakePresets.json`, `.github/`, `.claude/` ou `conception/_gabarits/`, et avant chaque porte et chaque PR.
+
 `VCPKG_ROOT` doit pointer vers une installation de vcpkg. Python 3.10 ou plus est nécessaire pour configurer le projet avec ses tests (`BIOME_BUILD_TESTS`). Détail des scripts : `tools/README.md`.
 
 ## Organisation
-- `libs/<brique>/` : `include/alife/<brique>/` (public), `src/` (privé), `tests/`, `bench/`, `README.md`, `CLAUDE.md`. Déclaration : `alife_add_brick(<nom> COUCHE <n> DEPENDS ...)`.
+- `libs/<brique>/` : `include/alife/<brique>/` (public), `src/` (privé), `tests/`, `bench/`, `README.md`, `CLAUDE.md`. Déclaration : `alife_add_brick(<nom> COUCHE <n> [DELAI_TESTS <secondes>] DEPENDS ...)` (60 s par test par défaut, ADR-0045).
 - `apps/` : applications. `scenarios/` : scénarios TOML. `tools/` : scripts de contrôle.
 - Catalogue des briques et couches : `conception/02 Architecture/Catalogue des briques.md`.
 - Palier en cours et ses tranches : `conception/05 Paliers/`.
