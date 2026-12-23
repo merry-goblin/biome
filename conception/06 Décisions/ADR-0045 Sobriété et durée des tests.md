@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-23
 ---
 # ADR-0045 Sobriété et durée des tests
@@ -8,7 +8,7 @@ date: 2026-12-23
 Complète [[ADR-0010 Outillage de tests et format des scénarios]] et [[ADR-0026 Méthode révisée après audit]] (trois étages de tests). Issue de [[T0.17 - Durée des tests]].
 
 > [!note] Statut
-> Proposée le 2026-12-23 avec la spécification de T0.17 ; correspond aux questions Q1, Q2 et Q4 de la fiche.
+> Acceptée par Alexandre le 2026-12-23, à la porte de T0.17 (questions Q1, Q2 et Q4 de la fiche).
 
 ## Contexte
 Après T0.7, le projet compte 208 tests pour une seule brique, et Alexandre s'en est étonné. Mesure faite, le nombre n'est pas le problème : les 164 tests ordinaires de `core` prennent environ une seconde sous Linux. Les 33 tests des garde-fous prennent environ 90 % du temps, et la CI les rejoue dans cinq passages, alors que leur résultat ne dépend presque pas de la configuration. De plus, 164 tests n'ont aucune limite de temps : une boucle sans fin n'est arrêtée que par la limite du job, une heure.
