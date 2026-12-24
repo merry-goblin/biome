@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-24
 ---
 # ADR-0049 Format des mesures et des sorties
@@ -8,7 +8,7 @@ date: 2026-12-24
 Précise [[metrics]]. Issue de la spécification de [[T0.10 - Séries, événements, export]] (questions Q1 à Q4).
 
 > [!note] Statut
-> Proposée ; soumise à Alexandre à la porte de T0.10.
+> Acceptée par Alexandre le 2026-12-24, à la porte de T0.10 (questions Q1 à Q4 de la fiche).
 
 ## Contexte
 Chaque exécution laisse des fichiers dans `runs/<scénario>/<graine>/`. Des scripts d'analyse, le visualiseur et les rapports de campagne vont s'appuyer sur leur forme : la changer plus tard casserait tout cela. Elle doit donc être fixée une fois.
