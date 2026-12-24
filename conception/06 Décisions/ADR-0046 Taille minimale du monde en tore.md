@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-23
 ---
 # ADR-0046 Taille minimale du monde en tore
@@ -8,7 +8,7 @@ date: 2026-12-23
 Modifie la contrainte de taille d'[[ADR-0012 Topologie du monde]], reprise par [[ADR-0011 Taille du monde paramétrable et profils]]. Issue de la spécification de [[T0.8 - Index spatial et topologie]] (question Q3).
 
 > [!note] Statut
-> Proposée le 2026-12-23 avec la spécification de T0.8 ; à accepter ou à changer à la porte de la tranche.
+> Acceptée par Alexandre le 2026-12-24, à la porte de T0.8 (question Q3 de la fiche).
 
 ## Contexte
 ADR-0012 demande que le côté d'un monde en tore vaille au moins deux fois la plus grande portée de vision, pour qu'un animal ne puisse pas se voir lui-même ou voir deux fois la même chose. Deux défauts sont apparus en spécifiant l'index spatial :

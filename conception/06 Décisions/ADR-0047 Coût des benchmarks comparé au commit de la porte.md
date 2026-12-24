@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-23
 ---
 # ADR-0047 Coût des benchmarks comparé au commit de la porte
@@ -8,7 +8,7 @@ date: 2026-12-23
 Précise le niveau N6 de [[Stratégie de tests]] et complète [[ADR-0010 Outillage de tests et format des scénarios]]. Issue de la spécification de [[T0.8 - Index spatial et topologie]] (question Q4), qui livre le premier benchmark.
 
 > [!note] Statut
-> Proposée le 2026-12-23 avec la spécification de T0.8 ; à accepter ou à changer à la porte de la tranche.
+> Acceptée par Alexandre le 2026-12-24, à la porte de T0.8 (question Q4 de la fiche).
 
 ## Contexte
 La CI mesure les benchmarks en nombre d'instructions, car ses machines sont trop irrégulières pour mesurer un temps. Le palier 0 dit qu'« une régression de plus de 10 % fait échouer le job », sans dire par rapport à quoi. Le même programme ne donne pas partout le même compte : jusqu'à 7,4 % d'écart en essai selon le processeur, et GitHub n'en garantit pas le modèle ([[Cachegrind - compter les instructions en CI]], section 3).
