@@ -69,12 +69,19 @@ struct Inscription {
 /// Fait avancer le temps. Tient les threads et l'ordre des systèmes ; ne connaît aucun état de la
 /// simulation. Les threads sont créés à la construction et arrêtés à la destruction.
 ///
-/// Employé par un seul thread à la fois. Plusieurs ordonnanceurs sont indépendants : des graines
-/// différentes peuvent tourner en même temps, chacune avec son ordonnanceur et son thread.
+/// Employé par un seul thread à la fois ; sched ne détecte pas le contraire. Seule exception, ses
+/// propres lots, qui tournent dans plusieurs threads à la fois : maintenant() y est permis, ajouter
+/// et avancer_jusqua y sont refusés sans rien modifier. Plusieurs ordonnanceurs sont indépendants :
+/// des graines différentes peuvent tourner en même temps, chacune avec son ordonnanceur et son
+/// thread.
 ///
 /// Après une erreur sortie d'un système, la simulation est à moitié faite : l'ordonnanceur est
 /// arrêté pour de bon. ajouter et avancer_jusqua lèvent alors std::logic_error ; maintenant() rend
 /// l'instant de l'erreur ; la destruction reste possible.
+///
+/// Si un appel a plusieurs raisons d'être refusé, le moment l'emporte sur les arguments :
+/// std::logic_error d'abord, std::invalid_argument ensuite. Entre plusieurs arguments fautifs, le
+/// message en décrit un ; lequel n'est pas promis.
 class Ordonnanceur {
  public:
   /// Plus grand nombre de threads accepté : arrête une faute de frappe avant le système.
@@ -95,13 +102,13 @@ class Ordonnanceur {
   ~Ordonnanceur();
 
   /// Inscrit un système, qui doit vivre aussi longtemps que l'ordonnanceur. Son premier pas est le
-  /// pas 0, à l'instant 0.
+  /// pas 0, à l'instant 0. Un objet ne s'inscrit qu'une fois : deux horloges, deux objets.
   ///
   /// Lève std::logic_error si le temps a déjà avancé (maintenant() > 0), pendant un avancement, ou
-  /// après une erreur. Lève std::invalid_argument si le nom est vide ou déjà pris, si la période
-  /// fine ne divise pas la période, ou si un usage est déjà déclaré, par un autre système (le
-  /// message cite les deux noms) ou deux fois dans cette inscription. Après un refus, rien n'a
-  /// changé.
+  /// après une erreur. Lève std::invalid_argument si cet objet est déjà inscrit ici, même sous un
+  /// autre nom, si le nom est vide ou déjà pris, si la période fine ne divise pas la période, ou si
+  /// un usage est déjà déclaré, par un autre système (le message cite les deux noms) ou deux fois
+  /// dans cette inscription. Après un refus, rien n'a changé.
   void ajouter(const Inscription& inscription, Systeme& systeme);
 
   /// Exécute, dans l'ordre du temps, tous les pas qui commencent avant `fin`, à partir de
@@ -113,14 +120,18 @@ class Ordonnanceur {
   /// trois phases, dans l'ordre des priorités puis des inscriptions.
   ///
   /// Lève std::invalid_argument si fin < maintenant() : le temps ne recule jamais, et rien ne
-  /// change. Lève std::logic_error depuis un système, ou après une erreur. Une exception sortie
-  /// d'un système sort d'ici telle quelle : ni ses phases suivantes ni les systèmes suivants ne
-  /// sont appelés, et l'ordonnanceur est arrêté.
+  /// change. Lève std::logic_error depuis un système, ou après une erreur, quel que soit `fin`. Une
+  /// exception sortie d'un système sort d'ici telle quelle : ni ses phases suivantes ni les
+  /// systèmes suivants ne sont appelés, et l'ordonnanceur est arrêté.
   void avancer_jusqua(core::Instant fin);
 
-  /// Instant atteint : tous les pas qui commencent avant lui sont faits, aucun de ceux qui
-  /// commencent à lui ou après. 0 au départ, puis `fin` après avancer_jusqua(fin). C'est tout
-  /// l'état de l'ordonnanceur : il n'y aura que lui à sauvegarder dans un instantané.
+  /// Entre deux avancements, l'instant atteint : tous les pas qui commencent avant lui sont faits,
+  /// aucun de ceux qui commencent à lui ou après. 0 au départ, puis `fin` après
+  /// avancer_jusqua(fin). C'est alors tout l'état de l'ordonnanceur : il n'y aura que lui à
+  /// sauvegarder dans un instantané.
+  ///
+  /// Pendant un avancement, depuis une phase ou un lot : l'instant où commence le pas en cours,
+  /// comme Contexte::maintenant(). C'est aussi celui qui reste après une erreur.
   [[nodiscard]] core::Instant maintenant() const noexcept;
 
  private:

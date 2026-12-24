@@ -51,9 +51,11 @@
 namespace alife::sched {
 
 /// Ce qui s'additionne sans changer de type : entiers d'au moins 32 bits, float, double,
-/// core::Energie, core::Vec3… Ni bool, ni char, ni short : leur somme est un int.
+/// core::Energie, core::Vec3… Ni bool, ni char, ni short : leur somme est un int. Le type a une
+/// valeur par défaut et se copie, comme tout ce qui se range dans un tableau ; cette valeur
+/// n'entre jamais dans une somme.
 template <class T>
-concept Sommable = std::copyable<T> && requires(const T& a, const T& b) {
+concept Sommable = std::semiregular<T> && requires(const T& a, const T& b) {
   { a + b } -> std::same_as<T>;
 };
 
