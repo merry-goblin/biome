@@ -106,9 +106,15 @@ Index::Axe Index::decouper(float cote, double cellule_minimale) const {
           espace_.topologie() == Topologie::Tore};
 }
 
-/// Marge d'arrondi d'une recherche qui porte à `longueur` : bien plus que l'erreur des verdicts,
-/// de quelques 2^-24 fois la longueur ou le côté du monde (fiche V, section 3), et bien moins
-/// qu'une cellule (0,5 mm pour 250 m).
+/// Marge d'arrondi d'une recherche qui porte à `longueur` : 0,5 mm pour 250 m, bien moins qu'une
+/// cellule. Elle couvre largement l'erreur sur la distance d'un centre et, pour un regard, sur b et
+/// h : quelques 2^-24 fois la longueur ou le côté du monde (fiche V, section 3).
+///
+/// Elle ne couvre pas l'erreur sur la distance d'impact t : pour un regard rasant, la racine
+/// amplifie celle de h, et t peut être faux de plusieurs millimètres. C'est sans danger, car
+/// h * h + racine * racine vaut toujours R * R, à l'arrondi près : l'impact calculé glisse le long
+/// du bord du disque, sans jamais s'éloigner du centre de plus de R. Les bornes et l'arrêt de
+/// visiter_trajet ne supposent rien d'autre de t ; ils ne doivent pas compter sur sa précision.
 double Index::marge(double longueur) const {
   const auto cote = static_cast<double>(std::max(espace_.taille().x, espace_.taille().y));
   return 0x1p-19 * (longueur + cote);
@@ -251,7 +257,8 @@ void Index::visiter_trajet(Vec2<float> depart, Vec2<float> u, float portee, Filt
   }
   for (int tranche = debut;; tranche += sens) {
     visiter_tranches(tranche, tranche);
-    // Les centres à venir sont au-delà du bord de sortie de cette tranche.
+    // Les centres à venir sont au-delà du bord de sortie de cette tranche, et tout impact est à
+    // `rayon` au plus de son centre (voir marge).
     const double bord = (sens > 0 ? tranche + 1 : tranche) * axe_long.metres_par_cellule;
     const double restant = (bord - depart_long) * sens - rayon;
     if (tranche == fin || fini((restant / avance - arrondi) * norme_u)) {

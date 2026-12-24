@@ -10,8 +10,10 @@ Ligne de commande ::
   construits dans DOSSIER (``libs/<brique>/alife_<brique>_bench``), et écrit
   leurs comptes. Un cas qui n'a pas pu être mesuré est noté avec sa raison ;
   il n'arrête pas les autres. Une ligne ``COMPTE <nom> : <instructions>`` ou
-  ``NON MESURE <nom> : <raison>`` par cas. Code 0, même si des cas n'ont pas
-  été mesurés : c'est ``comparer`` qui juge.
+  ``NON MESURE <nom> : <raison>`` par cas. Si le programme a échoué, la raison
+  donne son code de sortie et la dernière ligne qu'il a écrite, sans compter le
+  bilan de Catch2. Code 0, même si des cas n'ont pas été mesurés : c'est
+  ``comparer`` qui juge.
 - ``comparer`` : juge les mesures de la tête par rapport à celles de la base.
   Une ligne par cas, dans l'ordre des noms, puis ``OK …`` (code 0) ou
   ``ECHEC …`` (code 1). Règles : fonction ``comparer``.
@@ -133,6 +135,21 @@ def _lancer(commande: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
         raise ErreurMesure(f"arrêté au bout de {DELAI} s") from exc
 
 
+def _echec(res: subprocess.CompletedProcess[bytes]) -> str:
+    """Raison, sur une ligne : code de sortie, puis dernière ligne écrite par le programme, s'il y en a une.
+
+    Lue sur la sortie standard, où écrit Catch2, à défaut sur la sortie d'erreur. Ne comptent ni le bilan de Catch2
+    (après une ligne de « = »), qui est le même pour tous les échecs, ni les lignes de Valgrind (``==<pid>==``).
+    """
+    raison = f"code de sortie {res.returncode}"
+    for sortie in (res.stdout, res.stderr):
+        texte = re.split(r"^={20,}\s*$", sortie.decode("utf-8", errors="replace"), maxsplit=1, flags=re.M)[0]
+        lignes = [" ".join(ligne.split()) for ligne in texte.splitlines() if not re.match(r"==\d+==", ligne)]
+        if any(lignes):
+            return f"{raison}, dernière ligne : « {[ligne for ligne in lignes if ligne][-1][:200]} »"
+    return raison
+
+
 def noms_des_cas(programme: Sequence[str]) -> list[str]:
     """Noms des cas d'un benchmark, dans l'ordre donné par ``<programme> --list-tests --verbosity quiet`` (un par ligne).
 
@@ -144,7 +161,7 @@ def noms_des_cas(programme: Sequence[str]) -> list[str]:
     except OSError as exc:
         raise ErreurMesure(f"le benchmark ne se lance pas : {exc.strerror or exc}") from exc
     if res.returncode != 0:
-        raise ErreurMesure(f"liste des cas : code de sortie {res.returncode}")
+        raise ErreurMesure(f"liste des cas : {_echec(res)}")
     noms = [ligne.strip() for ligne in res.stdout.decode("utf-8", errors="replace").splitlines() if ligne.strip()]
     if not noms:
         raise ErreurMesure("liste des cas vide")
@@ -174,7 +191,7 @@ def mesurer_cas(valgrind: Sequence[str], programme: Sequence[str], nom: str) -> 
             raise ErreurConfiguration(f"Valgrind ne se lance pas ({valgrind[0]}) : {exc.strerror or exc}") from exc
         # À vérifier d'abord : un programme qui plante laisse quand même un fichier, avec un petit total.
         if res.returncode != 0:
-            raise ErreurMesure(f"code de sortie {res.returncode}")
+            raise ErreurMesure(_echec(res))
         try:
             texte = fichier.read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
@@ -207,7 +224,8 @@ def comparer(base: Mesures, tete: Mesures, seuil: int = SEUIL) -> Verdict:
     - ``DISPARU`` : dans ``base.comptes`` ou ``base.echecs``, mais nulle part dans ``tete`` ; manquement : un benchmark
       de la porte, même sans mesure, ne disparaît pas sans bruit ;
     - ``SANS BASE`` : dans ``tete.comptes``, mais pas dans ``base.comptes`` (benchmark nouveau, ou code encore à
-      l'état de squelette dans la base) ; ce n'est pas un manquement ;
+      l'état de squelette dans la base) ; ce n'est pas un manquement ; s'il est dans ``base.echecs``, la ligne donne
+      la raison, pour ne pas confondre une panne à la porte avec un benchmark nouveau ;
     - ``HAUSSE`` : ``tete × 100 > base × (100 + seuil)``, en entiers ; manquement ;
     - ``MESURE`` : tout autre cas, baisse comprise.
 
@@ -224,7 +242,8 @@ def comparer(base: Mesures, tete: Mesures, seuil: int = SEUIL) -> Verdict:
         elif apres is None:
             lignes.append(f"DISPARU {nom}")
         elif avant is None:
-            lignes.append(f"SANS BASE {nom} : {apres}")
+            panne = f" (base non mesurée : {base.echecs[nom]})" if nom in base.echecs else ""
+            lignes.append(f"SANS BASE {nom} : {apres}{panne}")
             manquement = False
         else:
             manquement = apres * 100 > avant * (100 + seuil)
