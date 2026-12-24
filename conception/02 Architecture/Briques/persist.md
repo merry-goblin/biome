@@ -10,7 +10,7 @@ palier: 3
 **But.** Sauvegarder, recharger et bifurquer une simulation.
 
 **Responsabilités**
-- Instantané binaire complet et versionné. Les générateurs aléatoires n'ont pas d'état à sauvegarder ([[ADR-0024 Aléatoire à compteur]]) ; l'état du moteur physique, lui, est sauvegardé.
+- Instantané binaire complet et versionné. Les générateurs aléatoires n'ont pas d'état à sauvegarder ([[ADR-0024 Aléatoire à compteur]]) ; l'état du moteur physique, lui, est sauvegardé. L'état de l'ordonnanceur est un seul instant ([[ADR-0048 Ordre des systèmes et lots de taille fixe]]) ; la reprise à cet instant reste à écrire dans [[sched]].
 - Migration des anciens formats, ou refus explicite.
 - Bifurcation : à partir d'un instantané, lancer plusieurs suites avec des commandes différentes.
 

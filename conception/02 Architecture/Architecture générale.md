@@ -67,4 +67,6 @@ biome/                   ← dépôt GitHub merry-goblin/biome
 4. **Résolution** déterministe des conflits (deux herbivores sur la même plante, par exemple) dans un ordre stable par identifiant d'entité.
 5. **Application** : on obtient l'état `t+1`, puis les métriques sont émises.
 
+Les étapes 2 à 5 se font **système par système** : un système les parcourt toutes avant que le suivant commence, et le suivant lit ce qu'il vient d'écrire. « t » et « t+1 » s'entendent à l'intérieur d'un système ([[ADR-0048 Ordre des systèmes et lots de taille fixe]]).
+
 Voir [[Horloges et ordonnancement]].

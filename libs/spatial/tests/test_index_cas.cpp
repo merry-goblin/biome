@@ -3,6 +3,8 @@
 // section 1 : C7 (disque), C8 (k_plus_proches), C9 (cone), C10 (premier_impact). Chacun attrape un
 // défaut que le hasard ne voit pas, ou presque jamais. Chaque réponse est comparée à la valeur
 // écrite dans la table, et à la recherche exhaustive d'outils_spatial.hpp.
+//
+// Cas G20 à G24 et complément des mondes : tranche T0.9, C20.
 
 #include <cmath>
 #include <cstddef>
@@ -51,9 +53,26 @@ struct Trouve {
   float distance;
 };
 
+/// Le même monde, complété par des éléments que rien ne peut trouver : aucune catégorie. L'index
+/// borne son nombre de cellules d'après le nombre d'éléments (T0.8) ; sans ce complément, un monde
+/// de quelques éléments aurait des cellules bien plus grandes que celles de la table, et plusieurs
+/// cas ne verraient plus leur défaut. Ajoutés après les autres, ils ne changent aucun indice.
+Monde completer(Monde monde) {
+  const float cellule = monde.reglages.taille_cellule;
+  const auto cellules = [&](float cote) {
+    return static_cast<std::size_t>(std::ceil(cote / cellule));
+  };
+  const std::size_t nombre = cellules(monde.cotes.x) * cellules(monde.cotes.y) / 4 + 1;
+  while (monde.elements.size() < nombre) {
+    monde.elements.push_back({IdEntite{1}, {0.0F, 0.0F}, 0.0F, 0U});
+  }
+  return monde;
+}
+
 /// La réponse est celle de la table, et celle de l'exhaustif, indices compris.
-void repond(const Monde& monde, Sorte sorte, const Requete& requete,
+void repond(const Monde& monde_de_la_table, Sorte sorte, const Requete& requete,
             const std::vector<Trouve>& attendus) {
+  const Monde monde = completer(monde_de_la_table);
   INFO(texte(monde) << texte(requete));
   const std::vector<Resultat> obtenus = demander(sorte, construire(monde), requete);
   CHECK(obtenus == exhaustif(sorte, monde, requete));
@@ -260,8 +279,8 @@ TEST_CASE("C10 T08 - regard cas construits G13 a G19", "[spatial][index][C10]") 
            regard({10.0F, 50.0F}, est, 39.5F), {{1, 39.0F}});
   }
   SECTION("G18 regard par le coin du tore") {
-    const Monde monde =
-        monde_des_regards(tore, {disque_en(1, 2.0F, 2.0F, 1.0F), disque_en(2, 98.0F, 98.0F, 1.0F)});
+    const Monde monde = completer(monde_des_regards(
+        tore, {disque_en(1, 2.0F, 2.0F, 1.0F), disque_en(2, 98.0F, 98.0F, 1.0F)}));
     // La table ne donne que l'identifiant : la distance (centre moins 1 m, à l'arrondi près) est
     // celle de l'exhaustif.
     for (const auto& [depart, id] : {std::pair{95.0F, 2U}, std::pair{99.5F, 1U}}) {
@@ -284,4 +303,38 @@ TEST_CASE("C10 T08 - regard cas construits G13 a G19", "[spatial][index][C10]") 
     repond(monde_des_regards(tore, {disque_en(1, 10.125F, 10.375F, rayon)}), impact,
            regard({10.0F, 10.0F}, {2.0F, 1.0F}), {{1, 0.0F}});
   }
+}
+
+// --- Tranche T0.9, C20 : cas G20 à G24 ----------------------------------------------------------
+
+TEST_CASE("C20 T09 - regard cas construits G20 a G22 et G24", "[spatial][index][C20]") {
+  constexpr Sorte impact = Sorte::PremierImpact;
+
+  SECTION("G20 bande visitee trop etroite en biais") {
+    repond(monde_des_regards(tore, {disque_en(1, 14.9F, 20.4F, 3.0F)}), impact,
+           regard({10.0F, 11.5F}, {1.0F, 1.0F}), {{1, 8.75807285F}});
+  }
+  SECTION("G21 centre en arriere du depart") {
+    repond(monde_des_regards(tore, {disque_en(1, 9.25F, 13.25F, 3.0F)}), impact,
+           regard({10.5F, 10.5F}, {1.0F, 1.0F}), {{1, 0.0606598854F}});
+  }
+  SECTION("G22 marge d arrondi du trajet") {
+    Monde monde = monde_des_regards(tore, {disque_en(1, 20.0F, 2.5F, 0x1.199998p+1F)});
+    monde.reglages.taille_cellule = 2.5F;
+    repond(monde, impact, regard({10.0F, 0x1.333338p-2F}), {{1, 10.0F}});
+  }
+  SECTION("G24 direction minuscule") {
+    repond(monde_des_regards(tore, {disque_en(1, 55.0F, 11.5F, 3.0F)}), impact,
+           regard({10.0F, 11.5F}, {2.7e-23F, 0.0F}), {{1, 29.4571953F}});
+  }
+}
+
+TEST_CASE("C20 T09 - k plus proches cas construit G23", "[spatial][index][C20]") {
+  // Marge d'arrêt des anneaux : les deux éléments sont à la même distance, et l'identifiant les
+  // départage ; s'arrêter dès que l'élément 2 est trouvé donnerait une réponse fausse.
+  constexpr float x = 0x1.4ccccep+1F;
+  constexpr float ecart = 0x1.d99998p+2F;
+  repond(
+      monde_carre(100.0F, 5.0F, tore, {disque_en(2, x, 2.5F + ecart), disque_en(1, 10.0F, 2.5F)}),
+      Sorte::KPlusProches, proches_de({x, 2.5F}, 1), {{1, ecart}});
 }

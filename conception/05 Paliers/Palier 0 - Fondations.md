@@ -278,8 +278,8 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 ---
 
 ## T0.8 spatial : index horizontal et topologie
-> [!info] Livrée le 2026-12-24, en attente de la fusion de la PR
-> Fiche : [[T0.8 - Index spatial et topologie]]. Ouverte le 2026-12-23, après T0.17 (fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 (commit des tests `d3c7b96`, trois exceptions, aucun test), implémentation `68d489d`, revue `d2fe7aa`, corrections `6a87011`, contre-revue `29488b4`. Vérifié sous Linux. Reste à constater sur la PR : [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]. Décisions : [[ADR-0046 Taille minimale du monde en tore]], [[ADR-0047 Coût des benchmarks comparé au commit de la porte]].
+> [!success] Terminée le 2026-12-24 (PR #10, porte 3)
+> Fiche : [[T0.8 - Index spatial et topologie]]. PR #10 fusionnée le 2026-12-24 (commit `736544f`). Ouverte le 2026-12-23, après T0.17 (fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 (commit des tests `d3c7b96`, trois exceptions, aucun test), implémentation `68d489d`, revue `d2fe7aa`, corrections `6a87011`, contre-revue `29488b4`. Vérifié sous Linux, puis sur la PR (six jobs verts, dont `windows` en Release et en Debug, et l'étape de coût ; comptes dans la fiche, C22). Décisions : [[ADR-0046 Taille minimale du monde en tore]], [[ADR-0047 Coût des benchmarks comparé au commit de la porte]].
 > Écarts avec le texte ci-dessous, validés à la porte : en tore, le côté doit dépasser 2 × (portée + rayon) ; la translation n'est exacte que sur une grille de pas 2ᵏ ; la hausse de 10 % se mesure contre le commit de la porte ; le temps réel sur le PC fixe passe à [[#T0.13 Acceptation du palier]]. L'interface livrée est dans la fiche (section 1), pas dans l'esquisse.
 
 **Contenu** (voir [[spatial]])
@@ -313,23 +313,27 @@ class Index {
 - [x] **Propriété** : sur des nuages aléatoires, chaque requête donne exactement le résultat d'une recherche exhaustive, en tore et en murs.
 - [x] Tore : translater tout le monde ne change aucun résultat (sur la grille, voir ci-dessus).
 - [x] Un monde trop petit pour la portée déclarée est refusé avec un message clair.
-- [ ] **Benchmark de référence** (profil `grand`) : requête disque de 5 m parmi 50 000 entités sur 250 × 250 m. Mesuré en **nombre d'instructions** en CI (les runners partagés sont trop instables pour mesurer un temps) ; le temps réel est mesuré sur le PC fixe d'Alexandre. Une régression de plus de 10 % en instructions fait échouer le job. *Benchmark et script livrés ; à cocher quand l'étape de CI aura tourné sur la PR (C22) ; temps réel reporté à T0.13.*
+- [x] **Benchmark de référence** (profil `grand`) : requête disque de 5 m parmi 50 000 entités sur 250 × 250 m. Mesuré en **nombre d'instructions** en CI (les runners partagés sont trop instables pour mesurer un temps) ; le temps réel est mesuré sur le PC fixe d'Alexandre. Une régression de plus de 10 % en instructions fait échouer le job. *Fait : étape de coût verte sur la PR #10 (C22 de la fiche) ; temps réel reporté à T0.13.*
 
 ---
 
 ## T0.9 sched : horloges, phases, parallélisme déterministe
+> [!info] Livrée le 2026-12-24, en attente de la fusion de la PR
+> Fiche : [[T0.9 - Horloges, phases, parallélisme]]. Ouverte le 2026-12-24 (`48d115f`), après T0.8 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 (commit des tests `805c1d3`, aucune exception), implémentation `e12b3bd`, revue `34b11bb`, corrections de texte `6b54ce2`, contre-revue `721e933`. Vérifié sous Linux. Reste à constater sur la PR : [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]. Décision : [[ADR-0048 Ordre des systèmes et lots de taille fixe]].
+> Écarts avec le texte ci-dessous, validés à la porte : une horloge est une période, sans nom ; les systèmes passent l'un après l'autre, et « lire t, écrire t+1 » ne vaut qu'à l'intérieur d'un système ; le sous-cyclage n'égale l'horloge fine que sous condition ; le point d'extension du pool passe au palier 11 ([[Feuille de route]]). L'interface livrée est dans la fiche (section 1), pas dans l'esquisse.
+
 **Contenu** (voir [[sched]] et [[Horloges et ordonnancement]])
-- Horloges nommées, de période entière en µs. Systèmes rattachés à une horloge, avec une **priorité** qui fixe l'ordre à instant égal.
-- Trois phases par système : **préparer** (parallèle, lit l'état t, écrit des intentions), **résoudre** (séquentiel, ordre stable), **appliquer** (parallèle, écrit l'état t+1).
+- Horloges nommées, de période entière en µs (remplacé : une horloge est une période, sans nom). Systèmes rattachés à une horloge, avec une **priorité** qui fixe l'ordre à instant égal.
+- Trois phases par système : **préparer** (parallèle, lit l'état t, écrit des intentions), **résoudre** (séquentiel, ordre stable), **appliquer** (parallèle, écrit l'état t+1). « t » et « t+1 » ne valent qu'à l'intérieur d'un système ([[ADR-0048 Ordre des systèmes et lots de taille fixe]]).
 - Découpage en **lots de taille fixe, indépendante du nombre de threads** ; les résultats des lots sont fusionnés dans l'ordre des lots. C'est ce qui garantit le même résultat avec 1 ou 16 threads.
 - **Sous-cyclage** : un système enregistré sur l'horloge du corps peut avancer en interne de N pas d'une horloge plus fine, entité par entité, sans synchronisation (c'est le cas du cerveau : ses entrées ne changent qu'au pas du corps).
 - **Double tampon limité à l'état lu par d'autres entités** ; l'état privé d'une entité (son cerveau, par exemple) n'est pas dupliqué.
 - **Identifiants des naissances** attribués en phase séquentielle, dans un ordre stable.
-- Pool de threads maison (`std::jthread`), sans dépendance externe, avec un **point d'extension** pour que d'autres bibliothèques (le moteur physique plus tard) puissent l'utiliser.
+- Pool de threads maison (`std::jthread`), sans dépendance externe, avec un **point d'extension** pour que d'autres bibliothèques (le moteur physique plus tard) puissent l'utiliser. **Point d'extension reporté au palier 11** (question 4 de la fiche).
 - Le rythme d'affichage (temps réel, accéléré) relève des applications : `sched` avance aussi vite qu'on le lui demande.
-- **Reports de T0.6** ([[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : contrôler à l'enregistrement qu'un usage aléatoire n'est déclaré que par un système (**décidé**, Q3) ; le contexte d'un système fournit le `NumeroPas` (section 1 de la fiche, « Hors périmètre »).
-- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : le numéro de pas d'une horloge ne revient jamais en arrière, et la divisibilité des périodes pour le sous-cyclage (**décidé** à la porte). Confirmés par Alexandre le 2026-12-23, ici au premier emploi du hacheur, au plus tard en T0.13 : vérifier le hash au bit près au-delà de 50 valeurs ; combler trois petits trous de test (NaN en `float`, produit de `vers_pas`, année démesurée avec un jour ordinaire), décrits en section 4 de la fiche.
-- **Reports de T0.8** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]), au plus tard en T0.13, avec les trous de test de T0.7 : compléter les mondes de `repond` (`libs/spatial/tests/test_index_cas.cpp`) par des éléments de catégorie 0 et ajouter les cas G20 à G24 (remarques R1 et R3 de la revue) ; écrire le domaine des longueurs dans le contrat de `spatial` (R6).
+- **Reports de T0.6** ([[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : contrôler à l'enregistrement qu'un usage aléatoire n'est déclaré que par un système (**décidé**, Q3) ; le contexte d'un système fournit le `NumeroPas` (section 1 de la fiche, « Hors périmètre »). **Fait**.
+- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : le numéro de pas d'une horloge ne revient jamais en arrière, et la divisibilité des périodes pour le sous-cyclage (**décidé** à la porte). Confirmés par Alexandre le 2026-12-23, ici au premier emploi du hacheur, au plus tard en T0.13 : vérifier le hash au bit près au-delà de 50 valeurs ; combler trois petits trous de test (NaN en `float`, produit de `vers_pas`, année démesurée avec un jour ordinaire), décrits en section 4 de la fiche. **Fait** (C18, C19 de la fiche T0.9).
+- **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]), au plus tard en T0.13, avec les trous de test de T0.7 : compléter les mondes de `repond` (`libs/spatial/tests/test_index_cas.cpp`) par des éléments de catégorie 0 et ajouter les cas G20 à G24 (remarques R1 et R3 de la revue) ; écrire le domaine des longueurs dans le contrat de `spatial` (R6). **Fait** (C20 de la fiche T0.9 ; domaine dans `index.hpp`).
 
 **Interface (esquisse)**
 ```cpp
@@ -346,11 +350,13 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ```
 
 **Critères d'acceptation**
-- [ ] Sur une durée donnée, chaque système est appelé exactement le nombre de fois attendu.
-- [ ] À instant égal, l'ordre d'exécution suit les priorités, puis l'ordre d'enregistrement.
-- [ ] **Hash identique avec 1, 2, 8 et 16 threads** sur un système de test qui fait des sommes et des tirages aléatoires.
-- [ ] Un système sous-cyclé de N pas donne le même résultat qu'un système enregistré directement sur l'horloge fine.
-- [ ] Aucun signalement de ThreadSanitizer.
+- [x] Sur une durée donnée, chaque système est appelé exactement le nombre de fois attendu.
+- [x] À instant égal, l'ordre d'exécution suit les priorités, puis l'ordre d'enregistrement.
+- [x] **Hash identique avec 1, 2, 8 et 16 threads** sur un système de test qui fait des sommes et des tirages aléatoires.
+- [x] Un système sous-cyclé de N pas donne le même résultat qu'un système enregistré directement sur l'horloge fine, **à la condition** que tout système qui écrit ses entrées ou lit ses sorties ait une période multiple de la sienne et passe avant lui ([[ADR-0048 Ordre des systèmes et lots de taille fixe]], point 8 ; autres conditions : table S de la fiche).
+- [x] Aucun signalement de ThreadSanitizer.
+
+*Cochés sur les constats faits sous Linux (sections 3 et 4 de la fiche) ; Windows et la CI restent à constater sur la PR (C22).*
 
 ---
 
@@ -364,6 +370,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - [ ] Séries exactes sur un système de test.
 - [ ] **Le hash d'état est identique avec et sans métriques.**
 - [ ] Les CSV produits sont relus et validés contre leur schéma.
+
+**Report de T0.9** (proposé, à confirmer par Alexandre à la porte 3 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]), au plus tard en T0.13, et avant toute modification de `libs/sched/src/pool.cpp` : combler les trous de test R4 à R7 et R11 de la revue (cas décrits en section 4 de la fiche).
 
 ---
 
@@ -407,8 +415,10 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - `scenarios/p0/particules.toml` : profil `mini`, 20 graines, critères de conservation, de confinement et de déterminisme.
 - `scenarios/reference/hashes-<plateforme>.toml` : hash final attendu pour chaque graine, **par plateforme** ([[ADR-0025 Déterminisme sur une même plateforme]]).
 - Script de campagne nocturne pour le PC fixe d'Alexandre : scénarios complets et benchmarks, rapport et historique des mesures.
-- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors) ; les trous de test du hacheur, s'ils n'ont pas été comblés en T0.9.
-- **Reports de T0.8** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]) ; les compléments de la table G et le domaine des longueurs, s'ils n'ont pas été faits en T0.9.
+- **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors). Les trous de test du hacheur ont été comblés en T0.9.
+- **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]). Les compléments de la table G et le domaine des longueurs ont été faits en T0.9.
+- **Report de T0.9** (hors périmètre validé à la porte ; section 1 de la fiche) : temps réel des boucles à plusieurs threads.
+- **Reports de T0.9** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11, s'ils n'ont pas été comblés en T0.10.
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
