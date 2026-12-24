@@ -173,6 +173,25 @@ class Echeance {
   std::atomic<bool> depassee_{false};
 };
 
+/// Boucle de n lots où chacun attend l'arrivée de tous les autres. Rend vrai s'ils se sont trouvés
+/// tous ensemble. `erreur` : tous les lots lèvent ensuite une erreur, attrapée ici.
+inline bool tous_ensemble(const Contexte& contexte, std::size_t n, bool erreur = false) {
+  Echeance echeance;
+  std::atomic<std::size_t> arrives{0};
+  try {
+    contexte.pour_chaque_lot(Decoupage{n, 1}, [&](const Lot&) {
+      ++arrives;
+      echeance.attendre([&] { return arrives == n; });
+      if (erreur) {
+        throw ErreurDEssai{"rendez-vous"};
+      }
+    });
+  } catch (const ErreurDEssai&) {
+    return erreur && !echeance.depassee();
+  }
+  return !erreur && !echeance.depassee();
+}
+
 }  // namespace alife::sched::tests
 
 // --- Affichage par Catch2 -----------------------------------------------------------------------
