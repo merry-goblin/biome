@@ -278,8 +278,8 @@ class FluxAleatoire { public: double uniforme(); float uniformef(); double norma
 ---
 
 ## T0.8 spatial : index horizontal et topologie
-> [!info] Livrée le 2026-12-24, en attente de la fusion de la PR
-> Fiche : [[T0.8 - Index spatial et topologie]]. Ouverte le 2026-12-23, après T0.17 (fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 (commit des tests `d3c7b96`, trois exceptions, aucun test), implémentation `68d489d`, revue `d2fe7aa`, corrections `6a87011`, contre-revue `29488b4`. Vérifié sous Linux. Reste à constater sur la PR : [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]. Décisions : [[ADR-0046 Taille minimale du monde en tore]], [[ADR-0047 Coût des benchmarks comparé au commit de la porte]].
+> [!success] Terminée le 2026-12-24 (PR #10, porte 3)
+> Fiche : [[T0.8 - Index spatial et topologie]]. PR #10 fusionnée le 2026-12-24 (commit `736544f`). Ouverte le 2026-12-23, après T0.17 (fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 (commit des tests `d3c7b96`, trois exceptions, aucun test), implémentation `68d489d`, revue `d2fe7aa`, corrections `6a87011`, contre-revue `29488b4`. Vérifié sous Linux, puis sur la PR (six jobs verts, dont `windows` en Release et en Debug, et l'étape de coût ; comptes dans la fiche, C22). Décisions : [[ADR-0046 Taille minimale du monde en tore]], [[ADR-0047 Coût des benchmarks comparé au commit de la porte]].
 > Écarts avec le texte ci-dessous, validés à la porte : en tore, le côté doit dépasser 2 × (portée + rayon) ; la translation n'est exacte que sur une grille de pas 2ᵏ ; la hausse de 10 % se mesure contre le commit de la porte ; le temps réel sur le PC fixe passe à [[#T0.13 Acceptation du palier]]. L'interface livrée est dans la fiche (section 1), pas dans l'esquisse.
 
 **Contenu** (voir [[spatial]])
@@ -313,11 +313,14 @@ class Index {
 - [x] **Propriété** : sur des nuages aléatoires, chaque requête donne exactement le résultat d'une recherche exhaustive, en tore et en murs.
 - [x] Tore : translater tout le monde ne change aucun résultat (sur la grille, voir ci-dessus).
 - [x] Un monde trop petit pour la portée déclarée est refusé avec un message clair.
-- [ ] **Benchmark de référence** (profil `grand`) : requête disque de 5 m parmi 50 000 entités sur 250 × 250 m. Mesuré en **nombre d'instructions** en CI (les runners partagés sont trop instables pour mesurer un temps) ; le temps réel est mesuré sur le PC fixe d'Alexandre. Une régression de plus de 10 % en instructions fait échouer le job. *Benchmark et script livrés ; à cocher quand l'étape de CI aura tourné sur la PR (C22) ; temps réel reporté à T0.13.*
+- [x] **Benchmark de référence** (profil `grand`) : requête disque de 5 m parmi 50 000 entités sur 250 × 250 m. Mesuré en **nombre d'instructions** en CI (les runners partagés sont trop instables pour mesurer un temps) ; le temps réel est mesuré sur le PC fixe d'Alexandre. Une régression de plus de 10 % en instructions fait échouer le job. *Fait : étape de coût verte sur la PR #10 (C22 de la fiche) ; temps réel reporté à T0.13.*
 
 ---
 
 ## T0.9 sched : horloges, phases, parallélisme déterministe
+> [!info] En cours
+> Ouverte le 2026-12-24, après T0.8 (choix de pilotage d'Alexandre). Nature : fondations (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.9 - Horloges, phases, parallélisme]].
+
 **Contenu** (voir [[sched]] et [[Horloges et ordonnancement]])
 - Horloges nommées, de période entière en µs. Systèmes rattachés à une horloge, avec une **priorité** qui fixe l'ordre à instant égal.
 - Trois phases par système : **préparer** (parallèle, lit l'état t, écrit des intentions), **résoudre** (séquentiel, ordre stable), **appliquer** (parallèle, écrit l'état t+1).
@@ -329,7 +332,7 @@ class Index {
 - Le rythme d'affichage (temps réel, accéléré) relève des applications : `sched` avance aussi vite qu'on le lui demande.
 - **Reports de T0.6** ([[T0.6 - Aléatoire à compteur#6. Clôture (greffier)]]) : contrôler à l'enregistrement qu'un usage aléatoire n'est déclaré que par un système (**décidé**, Q3) ; le contexte d'un système fournit le `NumeroPas` (section 1 de la fiche, « Hors périmètre »).
 - **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : le numéro de pas d'une horloge ne revient jamais en arrière, et la divisibilité des périodes pour le sous-cyclage (**décidé** à la porte). Confirmés par Alexandre le 2026-12-23, ici au premier emploi du hacheur, au plus tard en T0.13 : vérifier le hash au bit près au-delà de 50 valeurs ; combler trois petits trous de test (NaN en `float`, produit de `vers_pas`, année démesurée avec un jour ordinaire), décrits en section 4 de la fiche.
-- **Reports de T0.8** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]), au plus tard en T0.13, avec les trous de test de T0.7 : compléter les mondes de `repond` (`libs/spatial/tests/test_index_cas.cpp`) par des éléments de catégorie 0 et ajouter les cas G20 à G24 (remarques R1 et R3 de la revue) ; écrire le domaine des longueurs dans le contrat de `spatial` (R6).
+- **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]), au plus tard en T0.13, avec les trous de test de T0.7 : compléter les mondes de `repond` (`libs/spatial/tests/test_index_cas.cpp`) par des éléments de catégorie 0 et ajouter les cas G20 à G24 (remarques R1 et R3 de la revue) ; écrire le domaine des longueurs dans le contrat de `spatial` (R6).
 
 **Interface (esquisse)**
 ```cpp
@@ -408,7 +411,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - `scenarios/reference/hashes-<plateforme>.toml` : hash final attendu pour chaque graine, **par plateforme** ([[ADR-0025 Déterminisme sur une même plateforme]]).
 - Script de campagne nocturne pour le PC fixe d'Alexandre : scénarios complets et benchmarks, rapport et historique des mesures.
 - **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors) ; les trous de test du hacheur, s'ils n'ont pas été comblés en T0.9.
-- **Reports de T0.8** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]) ; les compléments de la table G et le domaine des longueurs, s'ils n'ont pas été faits en T0.9.
+- **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]) ; les compléments de la table G et le domaine des longueurs, s'ils n'ont pas été faits en T0.9.
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
