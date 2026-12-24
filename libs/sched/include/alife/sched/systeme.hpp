@@ -4,7 +4,9 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <type_traits>
+#include <vector>
 
 #include "alife/core/aleatoire.hpp"
 #include "alife/core/temps.hpp"
@@ -49,6 +51,8 @@
 //   8. une pile de thread n'est que de 1 Mo sous Windows : pas de récursion profonde dans un lot.
 
 namespace alife::sched {
+
+class Pool;  // privé : src/pool.hpp
 
 /// Ce qui s'additionne sans changer de type : entiers d'au moins 32 bits, float, double,
 /// core::Energie, core::Vec3… Ni bool, ni char, ni short : leur somme est un int. Le type a une
@@ -133,18 +137,24 @@ class Contexte {
   [[nodiscard]] T sommer(const Decoupage& decoupage, T depart, const Calcul& calcul) const;
 
  private:
-  // Squelette (T0.9) : partie privée à compléter par l'implémenteur.
-  friend class Ordonnanceur;
+  friend class Inscrit;  // privé : src/ordonnanceur.cpp ; crée le contexte et suit les phases
 
-  Contexte(core::Instant maintenant_du_pas, core::NumeroPas numero_du_pas, core::Pas periode_du_pas,
-           core::Pas periode_des_sous_pas) noexcept;
+  /// Appelle, avec ce lot, l'action dont voici l'adresse.
+  using Appel = void (*)(const void* action, const Lot& lot);
 
-  [[noreturn]] static void non_implemente();
+  Contexte(Pool& pool, core::Instant maintenant_du_pas, core::NumeroPas numero_du_pas,
+           core::Pas periode_du_pas, core::Pas periode_des_sous_pas) noexcept;
 
-  core::Instant maintenant_{};
-  core::NumeroPas numero_{};
+  void exiger_boucles_permises() const;
+  void executer(const Decoupage& decoupage, const void* action, Appel appeler) const;
+
+  Pool* pool_;
+  core::Instant maintenant_;
+  core::NumeroPas numero_;
   core::Pas periode_;
   core::Pas periode_fine_;
+  std::uint64_t nombre_sous_pas_;
+  bool boucles_permises_{true};  // faux pendant resoudre
 };
 
 /// Un morceau de la simulation, exécuté à chaque pas de son horloge : mouvement, croissance,
@@ -185,16 +195,29 @@ class Systeme {
 };
 
 // --- Corps ---------------------------------------------------------------------------------------
-// Squelettes (T0.9), à remplacer par l'implémenteur.
+// Seulement les deux boucles, qui sont des modèles. Elles ne passent au pool, privé, que l'adresse
+// de l'action et la fonction qui sait l'appeler : aucune réservation de mémoire par boucle.
 
 template <ActionDeLot Action>
-void Contexte::pour_chaque_lot(const Decoupage& /*decoupage*/, const Action& /*action*/) const {
-  non_implemente();
+void Contexte::pour_chaque_lot(const Decoupage& decoupage, const Action& action) const {
+  // Une lambda de plus, car l'action peut être une simple fonction, dont l'adresse ne se convertit
+  // pas en const void*.
+  const auto appel = [&action](const Lot& lot) { static_cast<void>(std::invoke(action, lot)); };
+  using TypeAppel = decltype(appel);  // const compris
+  executer(decoupage, &appel,
+           [](const void* adresse, const Lot& lot) { (*static_cast<TypeAppel*>(adresse))(lot); });
 }
 
 template <Sommable T, PartielDeLot<T> Calcul>
-T Contexte::sommer(const Decoupage& /*decoupage*/, T /*depart*/, const Calcul& /*calcul*/) const {
-  non_implemente();
+T Contexte::sommer(const Decoupage& decoupage, T depart, const Calcul& calcul) const {
+  exiger_boucles_permises();  // avant de réserver le tableau
+  std::vector<T> partiels(decoupage.nombre_lots());
+  pour_chaque_lot(decoupage,
+                  [&](const Lot& lot) { partiels[lot.numero] = std::invoke(calcul, lot); });
+  for (const T& partiel : partiels) {
+    depart = depart + partiel;
+  }
+  return depart;
 }
 
 }  // namespace alife::sched

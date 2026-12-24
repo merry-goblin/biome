@@ -3,24 +3,26 @@
 
 #include <cstdint>
 #include <stdexcept>
+#include <string>
 
 #include "alife/core/aleatoire.hpp"
 #include "alife/core/temps.hpp"
+#include "alife/sched/lots.hpp"
+#include "pool.hpp"
 
 // Contrat : alife/sched/systeme.hpp, et fiche T0.9, section 1.
-//
-// Squelettes (T0.9), à remplacer par l'implémenteur : nombre_sous_pas rend toujours 0 ; sous_pas et
-// les deux boucles lèvent std::runtime_error, qu'aucun contrat de la brique n'emploie. Définitifs :
-// les quatre autres accesseurs du contexte, et les trois phases par défaut, qui ne font rien.
 
 namespace alife::sched {
 
-Contexte::Contexte(core::Instant maintenant_du_pas, core::NumeroPas numero_du_pas,
+Contexte::Contexte(Pool& pool, core::Instant maintenant_du_pas, core::NumeroPas numero_du_pas,
                    core::Pas periode_du_pas, core::Pas periode_des_sous_pas) noexcept
-    : maintenant_{maintenant_du_pas},
+    : pool_{&pool},
+      maintenant_{maintenant_du_pas},
       numero_{numero_du_pas},
       periode_{periode_du_pas},
-      periode_fine_{periode_des_sous_pas} {}
+      periode_fine_{periode_des_sous_pas},
+      nombre_sous_pas_{static_cast<std::uint64_t>(periode_du_pas.microsecondes() /
+                                                  periode_des_sous_pas.microsecondes())} {}
 
 core::Instant Contexte::maintenant() const noexcept {
   return maintenant_;
@@ -39,15 +41,30 @@ core::Pas Contexte::periode_fine() const noexcept {
 }
 
 std::uint64_t Contexte::nombre_sous_pas() const noexcept {
-  return 0;
+  return nombre_sous_pas_;
 }
 
-core::NumeroPas Contexte::sous_pas(std::uint64_t /*rang*/) const {
-  non_implemente();
+core::NumeroPas Contexte::sous_pas(std::uint64_t rang) const {
+  if (rang >= nombre_sous_pas_) {
+    throw std::out_of_range("alife::sched, contexte : petit pas de rang " + std::to_string(rang) +
+                            " demandé, sur " + std::to_string(nombre_sous_pas_) +
+                            " numérotés à partir de 0");
+  }
+  // Au plus le nombre de petits pas en 2^63 microsecondes : aucun débordement.
+  return core::NumeroPas{numero_.valeur * nombre_sous_pas_ + rang};
 }
 
-void Contexte::non_implemente() {
-  throw std::runtime_error("alife::sched, contexte : non implémenté (T0.9)");
+void Contexte::exiger_boucles_permises() const {
+  if (!boucles_permises_) {
+    throw std::logic_error(
+        "alife::sched, contexte : aucune boucle par lots dans la phase resoudre, qui est "
+        "séquentielle ; la lancer dans preparer ou dans appliquer");
+  }
+}
+
+void Contexte::executer(const Decoupage& decoupage, const void* action, Appel appeler) const {
+  exiger_boucles_permises();
+  pool_->executer(decoupage, action, appeler);
 }
 
 void Systeme::preparer(const Contexte& /*contexte*/) {}

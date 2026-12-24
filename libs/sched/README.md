@@ -4,12 +4,14 @@
 
 Dépend de `core` seulement (temps, usages aléatoires).
 
-État : spécifié par la tranche T0.9, en cours.
+État : implémenté (tranche T0.9).
 
 En-têtes publics (`include/alife/sched/`) :
 - `ordonnanceur.hpp` : `Ordonnanceur` (nombre de threads, `ajouter`, `avancer_jusqua`, `maintenant`) et `Inscription` (nom, période, priorité, période fine, usages aléatoires). C'est ce qu'emploie la brique qui compose la simulation (`world`).
 - `systeme.hpp` : `Systeme`, à dériver, avec ses trois phases (`preparer`, `resoudre`, `appliquer`), et `Contexte`, qui donne le pas en cours et les deux boucles parallèles : `pour_chaque_lot` et `sommer`.
 - `lots.hpp` : `Decoupage` et `Lot`, les morceaux de taille fixe d'une boucle parallèle.
+
+Privé (`src/`) : `pool.hpp` et `pool.cpp`, les threads. Ce qui les synchronise est expliqué en tête de `pool.hpp`.
 
 Règles d'emploi :
 - **Une horloge est une période**, en microsecondes de temps neuronal. Son pas n commence à n × période.

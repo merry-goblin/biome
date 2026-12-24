@@ -45,7 +45,9 @@ class Decoupage {
   [[nodiscard]] Lot lot(std::size_t numero) const;
 
  private:
-  // Squelette (T0.9) : partie privée à compléter par l'implémenteur.
+  std::size_t nombre_elements_;
+  std::size_t taille_lot_;
+  std::size_t nombre_lots_;  // calculé une fois : une division par boucle, et non par lot
 };
 
 }  // namespace alife::sched
