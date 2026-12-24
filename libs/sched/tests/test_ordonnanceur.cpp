@@ -19,6 +19,7 @@
 
 #include "alife/core/aleatoire.hpp"
 #include "alife/core/temps.hpp"
+#include "alife/sched/lots.hpp"
 #include "alife/sched/ordonnanceur.hpp"
 #include "alife/sched/systeme.hpp"
 #include "outils_sched.hpp"
@@ -27,7 +28,9 @@ namespace {
 
 using namespace alife::sched::tests;
 using alife::sched::Contexte;
+using alife::sched::Decoupage;
 using alife::sched::Inscription;
+using alife::sched::Lot;
 using alife::sched::Ordonnanceur;
 using alife::sched::Systeme;
 
@@ -179,6 +182,40 @@ TEST_CASE("C2 T09 - nombre d appels et numeros de la table A", "[sched][ordonnan
     }
     ordonnanceur.avancer_jusqua(Instant{ligne.fin});
     CHECK(appels == ligne.appels);
+    CHECK(ecarts == 0);
+  }
+}
+
+TEST_CASE("C2 T09 - instant de l ordonnanceur pendant un avancement", "[sched][ordonnanceur][C2]") {
+  for (const std::size_t nb_threads : {1U, 8U}) {
+    INFO(nb_threads << " threads");
+    std::array<int, 2> phases{};  // par système
+    int ecarts = 0;               // phases ou lots où les deux instants diffèrent
+    const Ordonnanceur* courant = nullptr;
+    const auto comparer = [&](std::size_t rang, bool boucle) {
+      return [&, rang, boucle](const Contexte& contexte) {
+        ++phases[rang];
+        ecarts += courant->maintenant() == contexte.maintenant() ? 0 : 1;
+        if (boucle) {  // le même instant, lu par huit lots
+          std::array<Instant, 8> lus{};
+          contexte.pour_chaque_lot(Decoupage{lus.size(), 1}, [&](const Lot& lot) {
+            lus[lot.numero] = courant->maintenant();
+          });
+          ecarts += std::count(lus.begin(), lus.end(), contexte.maintenant()) == 8 ? 0 : 1;
+        }
+      };
+    };
+    SystemeDEssai rapide{{comparer(0, true), comparer(0, false), comparer(0, true)}};
+    SystemeDEssai lent{{comparer(1, false), comparer(1, false), comparer(1, false)}};
+    Ordonnanceur ordonnanceur{nb_threads};
+    courant = &ordonnanceur;
+    ordonnanceur.ajouter({.nom = "rapide", .periode = Pas{10}}, rapide);
+    ordonnanceur.ajouter({.nom = "lent", .periode = Pas{15}}, lent);
+    for (const std::int64_t fin : {25, 47}) {  // ni l'une ni l'autre n'est le début d'un pas
+      ordonnanceur.avancer_jusqua(Instant{fin});
+      CHECK(ordonnanceur.maintenant() == Instant{fin});
+    }
+    CHECK(phases == std::array<int, 2>{15, 12});  // instants 0, 10, 20, 30, 40 ; 0, 15, 30, 45
     CHECK(ecarts == 0);
   }
 }
@@ -358,9 +395,11 @@ class Troupeau {
     ordonnanceur_.ajouter({.nom = "wapiti", .periode = Pas{10}}, wapiti_);
   }
 
-  /// Ce que lève cette inscription, sur un système qui ne doit jamais tourner.
-  Erreur refuser(const Inscription& inscription, std::string& message) {
-    return erreur_de([&] { ordonnanceur_.ajouter(inscription, refuse_); }, &message);
+  /// Ce que lève cette inscription, sur un système qui ne doit jamais tourner ou, si
+  /// `deja_inscrit`, sur l'objet du premier inscrit.
+  Erreur refuser(const Inscription& inscription, bool deja_inscrit, std::string& message) {
+    SystemeDEssai& systeme = deja_inscrit ? zebre_ : refuse_;
+    return erreur_de([&] { ordonnanceur_.ajouter(inscription, systeme); }, &message);
   }
 
   /// Inscrit le nouveau système, puis fait le pas 0 de tous ; rend le journal.
@@ -392,6 +431,7 @@ TEST_CASE("C5 T09 - inscription refusee puis corrigee", "[sched][ordonnanceur][C
     Inscription refusee;
     Inscription corrigee;
     std::vector<std::string> noms_cites;
+    bool objet_deja_inscrit{};
   };
   const Pas dix{10};
   const std::vector<Refus> table{
@@ -417,12 +457,19 @@ TEST_CASE("C5 T09 - inscription refusee puis corrigee", "[sched][ordonnanceur][C
        {.nom = "xerus", .periode = dix, .usages = {Usage::Climat, Usage::Essai, Usage::Climat}},
        {.nom = "xerus", .periode = dix, .usages = {Usage::Climat, Usage::Essai}},
        {}},
+      // Accepté, le zèbre tournerait deux fois par pas.
+      {"objet du premier inscrit sous un autre nom",
+       {.nom = "xerus", .periode = dix},
+       {.nom = "xerus", .periode = dix},
+       {},
+       true},
   };
   for (const Refus& refus : table) {
     INFO(refus.cas);
     Troupeau troupeau;
     std::string message;
-    CHECK(troupeau.refuser(refus.refusee, message) == Erreur::ArgumentInvalide);
+    CHECK(troupeau.refuser(refus.refusee, refus.objet_deja_inscrit, message) ==
+          Erreur::ArgumentInvalide);
     INFO("message : " << message);
     for (const std::string& nom : refus.noms_cites) {
       CHECK(message.find(nom) != std::string::npos);
@@ -438,8 +485,16 @@ TEST_CASE("C5 T09 - inscription refusee une fois le temps avance", "[sched][ordo
   Ordonnanceur ordonnanceur{1};
   ordonnanceur.ajouter({.nom = "premier", .periode = Pas{10}}, premier);
   ordonnanceur.avancer_jusqua(Instant{1});
-  CHECK(erreur_de([&] { ordonnanceur.ajouter({.nom = "second", .periode = Pas{10}}, second); }) ==
+  const auto inscrire = [&](const Inscription& inscription, Systeme& systeme) {
+    return erreur_de([&] { ordonnanceur.ajouter(inscription, systeme); });
+  };
+  CHECK(inscrire({.nom = "second", .periode = Pas{10}}, second) == Erreur::Logique);
+  // Inscription fautive en plus : le moment l'emporte sur les arguments.
+  CHECK(inscrire({.nom = "", .periode = Pas{10}}, second) == Erreur::Logique);
+  CHECK(inscrire({.nom = "premier", .periode = Pas{10}}, second) == Erreur::Logique);
+  CHECK(inscrire({.nom = "second", .periode = Pas{10}, .periode_fine = Pas{3}}, second) ==
         Erreur::Logique);
+  CHECK(inscrire({.nom = "second", .periode = Pas{10}}, premier) == Erreur::Logique);
   ordonnanceur.avancer_jusqua(Instant{11});
   CHECK(difference(suite, suite_naive({{10, 0}}, 11)) == "");
 }

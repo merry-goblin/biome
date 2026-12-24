@@ -162,6 +162,18 @@ concept boucle_acceptee =
       contexte.pour_chaque_lot(lots, action);
     };
 
+/// Nombre additionnable et copiable, avec ou sans valeur par défaut ; rien d'autre ne change.
+template <bool AvecDefaut>
+struct Nombre {
+  Nombre()
+    requires AvecDefaut
+  = default;
+  explicit Nombre(double nombre) : valeur{nombre} {}
+  Nombre operator+(const Nombre& autre) const { return Nombre{valeur + autre.valeur}; }
+
+  double valeur{};
+};
+
 struct ActionConstante {
   void operator()(const Lot& /*lot*/) const {}
 };
@@ -177,12 +189,14 @@ TEST_CASE("C8 T09 - types de sommes acceptes et refuses", "[sched][sommes][C8]")
   STATIC_REQUIRE(sommable<std::uint64_t, std::uint64_t>);
   STATIC_REQUIRE(sommable<Energie, Energie>);
   STATIC_REQUIRE(sommable<Vec3<double>, Vec3<double>>);
+  STATIC_REQUIRE(sommable<Nombre<true>, Nombre<true>>);
 
   STATIC_REQUIRE_FALSE(sommable<int, double>);
   STATIC_REQUIRE_FALSE(sommable<double, float>);
   STATIC_REQUIRE_FALSE(sommable<bool, bool>);
   STATIC_REQUIRE_FALSE(sommable<short, short>);
   STATIC_REQUIRE_FALSE(sommable<std::uint8_t, std::uint8_t>);
+  STATIC_REQUIRE_FALSE(sommable<Nombre<false>, Nombre<false>>);
 
   STATIC_REQUIRE(boucle_acceptee<ActionConstante>);
   STATIC_REQUIRE_FALSE(boucle_acceptee<ActionModifiable>);

@@ -221,12 +221,19 @@ TEST_CASE("C14 T09 - appels interdits depuis un systeme", "[sched][erreurs][C14]
           [&] { courant->ajouter({.nom = "jamais", .periode = Pas{1}}, jamais_inscrit); });
     };
     const auto avancer = [&] { return erreur_de([&] { courant->avancer_jusqua(Instant{1000}); }); };
-    // Au pas 0 seulement : maintenant() vaut 0, le refus d'ajouter vient donc bien de l'avancement.
-    // Le nombre de phases arrête la récursion d'un ordonnanceur qui accepterait d'avancer.
+    // Au pas 0, maintenant() vaut 0 : le refus d'ajouter vient donc bien de l'avancement. Le nombre
+    // de phases arrête la récursion d'un ordonnanceur qui accepterait d'avancer. Au pas 1,
+    // l'instant visé est passé.
     const auto essayer = [&](const Contexte& contexte) {
       if (contexte.numero().valeur == 0 && ++phases <= 3) {
         depuis_les_phases.push_back(ajouter());
         depuis_les_phases.push_back(avancer());
+        // Inscription fautive en plus : le moment l'emporte sur les arguments.
+        depuis_les_phases.push_back(
+            erreur_de([&] { courant->ajouter({.nom = "", .periode = Pas{1}}, jamais_inscrit); }));
+      }
+      if (contexte.numero().valeur == 1) {
+        depuis_les_phases.push_back(erreur_de([&] { courant->avancer_jusqua(Instant{5}); }));
       }
     };
     SystemeDEssai systeme{
@@ -264,7 +271,7 @@ TEST_CASE("C14 T09 - appels interdits depuis un systeme", "[sched][erreurs][C14]
     ordonnanceur.avancer_jusqua(Instant{11});
 
     // Le système a attrapé tous ces refus : la simulation continue, sans pas refait ni perdu.
-    CHECK(depuis_les_phases == std::vector<Erreur>(6, Erreur::Logique));
+    CHECK(depuis_les_phases == std::vector<Erreur>(12, Erreur::Logique));
     CHECK(boucles_dans_resoudre == std::vector<Erreur>(8, Erreur::Logique));
     CHECK(lots_de_resoudre == 0);
     const auto refuse = [](Erreur erreur) { return erreur == Erreur::Logique; };
