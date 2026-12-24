@@ -44,7 +44,7 @@ class Pool::Boucle {
 
   /// Prend des lots et les exécute, tant qu'il en reste, malgré les erreurs : aucune ne sort d'ici.
   /// Appelée par chacun des threads qui se partagent la boucle ; rend l'erreur du plus petit numéro
-  /// parmi les lots qu'il a faits. Au retour, tous les lots sont pris, pas forcément finis.
+  /// parmi les lots de cet appel. Au retour, tous les lots sont pris, pas forcément finis.
   ///
   /// Quel thread prend quel lot change d'une exécution à l'autre, mais ne se voit pas : un lot ne
   /// connaît que son numéro et ses bornes.
@@ -127,10 +127,20 @@ void Pool::executer(const Decoupage& lots, const void* action, Appel appeler) {
 
 /// Propose la boucle aux ouvriers, avec `renforts` places, et en réveille autant.
 ///
-/// Toutes les places finissent par être prises, sauf si l'appelant ferme la boucle avant : un
-/// ouvrier appelé dort sur sa condition, et la notification le réveille, ou ne dort pas encore, et
-/// lira places_ sous le verrou avant de dormir. Un ouvrier non appelé, encore éveillé après la
-/// boucle d'avant, peut prendre une place ; l'appelé qui n'en trouve plus se rendort.
+/// Aucun réveil ne se perd. Un ouvrier appelé dort sur sa condition, et la notification le
+/// réveille, ou ne dort pas encore, et lira places_ sous le verrou avant de dormir. Un ouvrier non
+/// appelé, encore éveillé après la boucle d'avant, peut prendre une place ; l'appelé qui n'en
+/// trouve plus se rendort. Toutes les places finissent donc par être prises, sauf si l'appelant
+/// ferme avant.
+///
+/// Avec au moins autant de threads que de lots, tous les lots peuvent tourner en même temps, parce
+/// qu'un ouvrier ne quitte une boucle que lorsque tous ses lots sont pris. Tant qu'il reste un lot
+/// à prendre, aucun ouvrier entré n'est ressorti : les places vont à des ouvriers différents.
+///
+/// Ensuite, un ouvrier qui sort peut reprendre aussitôt une place restante, et entrer ainsi
+/// plusieurs fois dans la même boucle. C'est courant quand les lots sont courts, et sans danger :
+/// s'il reste une place, l'appelant n'a pas encore fermé, et la boucle est valable ; il n'y a plus
+/// de lot à prendre, donc pas d'erreur à rendre ; et chaque entrée consomme une place.
 ///
 /// noexcept, comme fermer : une erreur du verrou laisserait des ouvriers sur une boucle détruite ;
 /// mieux vaut alors arrêter le programme.
@@ -188,7 +198,7 @@ void Pool::servir(std::size_t rang) {
 
     garde.lock();
     boucle.erreur_des_ouvriers().garder_la_plus_petite(std::move(erreur));
-    --presents_;  // dernier contact avec cette boucle
+    --presents_;  // dernier contact avec cette boucle, sauf s'il y entre de nouveau (ouvrir)
     if (presents_ == 0) {
       plus_personne_.notify_one();
     }

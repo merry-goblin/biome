@@ -60,13 +60,15 @@ class Pool {
   std::mutex verrou_;
 
   /// Une condition par ouvrier, où lui seul dort. Avec une condition commune à tous, un notify_one
-  /// peut rester sans effet : défaut de la glibc depuis la version 2.27 (rapport 25847), où un
-  /// dormeur lent prend le signal destiné à un autre. Il faut pour cela plusieurs dormeurs.
+  /// peut rester sans effet : défaut de la glibc (rapport 25847, qui le date de la version 2.27),
+  /// pas encore corrigé dans Ubuntu 24.04 (2.39-0ubuntu8.14, décembre 2026). Un dormeur lent croit
+  /// avoir pris un signal destiné à d'autres, le « rend », et fausse ainsi les comptes. Il faut
+  /// pour cela que d'autres dorment sur la même condition.
   std::vector<std::condition_variable> reveils_;
 
   std::condition_variable plus_personne_;  ///< presents_ est tombé à 0 ; seul l'appelant y dort
   Boucle* boucle_{};                       ///< la boucle à partager ; valable si places_ > 0
-  std::size_t places_{};                   ///< ouvriers qui peuvent encore y entrer
+  std::size_t places_{};                   ///< entrées encore permises
   std::size_t presents_{};                 ///< ouvriers entrés et pas encore sortis
   bool arret_{};                           ///< les ouvriers doivent finir
 

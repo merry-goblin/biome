@@ -50,7 +50,8 @@ core::NumeroPas Contexte::sous_pas(std::uint64_t rang) const {
                             " demandé, sur " + std::to_string(nombre_sous_pas_) +
                             " numérotés à partir de 0");
   }
-  // Au plus le nombre de petits pas en 2^63 microsecondes : aucun débordement.
+  // Aucun débordement : le pas commence avant 2^63 microsecondes et en dure moins de 2^63. Il finit
+  // donc avant 2^64, et le numéro de son dernier petit pas est plus petit encore.
   return core::NumeroPas{numero_.valeur * nombre_sous_pas_ + rang};
 }
 

@@ -23,7 +23,7 @@
 
 ## Pièges connus
 - Interdits : `std::counting_semaphore` et `std::binary_semaphore` (blocage définitif avec libstdc++), `std::atomic_thread_fence` (non vue par ThreadSanitizer), l'attente active, `thread_local`, un pool statique. Détail : `conception/08 Références/Threads standard et ThreadSanitizer.md`.
-- Une condition par thread qui dort, jamais une condition commune à plusieurs ouvriers : `notify_one` peut alors perdre un réveil (défaut de la glibc depuis la 2.27, rapport 25847).
+- Une condition par thread qui dort, jamais une condition commune à plusieurs ouvriers : `notify_one` peut alors perdre un réveil (défaut de la glibc, rapport 25847, qui le date de la 2.27 ; pas corrigé dans Ubuntu 24.04 en décembre 2026). Un dormeur lent croit avoir pris un signal, le « rend », et fausse les comptes.
 - Les lots lisent sans verrou l'état du pool, du contexte et de l'ordonnanceur : ne l'écrire que dans le thread de l'appelant, hors de toute boucle (raisonnement en tête de `src/pool.hpp`).
 - Exception dans un lot : la ranger, **quitter le `catch`**, puis prendre le verrou ; sinon ThreadSanitizer signale une fausse course.
 - ThreadSanitizer ne prouve pas le déterminisme : une somme faite sous verrou, dans l'ordre d'arrivée, est fausse et ne donne aucun signalement. Seul le hash la voit.
