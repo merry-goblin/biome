@@ -10,6 +10,9 @@ Précise le niveau N6 de [[Stratégie de tests]] et complète [[ADR-0010 Outilla
 > [!note] Statut
 > Acceptée par Alexandre le 2026-12-24, à la porte de T0.8 (question Q4 de la fiche).
 
+> [!note] Précision (revue de T0.8, R2)
+> Point 4 : relever le seuil dans `ci.yml` ne suffit pas. Deux modules de test comparent les commandes mot à mot ; le rédacteur de tests doit les changer avant la porte, puis les remettre à la tranche suivante. Mode d'emploi : `tools/README.md`, section `mesurer_instructions.py`.
+
 ## Contexte
 La CI mesure les benchmarks en nombre d'instructions, car ses machines sont trop irrégulières pour mesurer un temps. Le palier 0 dit qu'« une régression de plus de 10 % fait échouer le job », sans dire par rapport à quoi. Le même programme ne donne pas partout le même compte : jusqu'à 7,4 % d'écart en essai selon le processeur, et GitHub n'en garantit pas le modèle ([[Cachegrind - compter les instructions en CI]], section 3).
 

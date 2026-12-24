@@ -16,7 +16,7 @@ Deux familles répondent à deux questions :
 | **N3 Fidélité des modèles** | Le modèle reproduit-il un comportement de référence connu ? | diffusion = gaussienne analytique ; courbe fréquence-courant d'un neurone ; dépression synaptique de Tsodyks-Markram ; fenêtre de plasticité sous protocoles d'appariement ; étiolement à l'ombre. Les références neuronales sont des traces générées avec Brian2 ou NEST et versionnées | à chaque commit |
 | **N4 Scénario écologique** | La simulation complète atteint-elle les critères du palier ? | « une monoculture atteint un équilibre de biomasse en moins de N jours dans 95 % des graines » | fumée à chaque PR ; nocturne sur le PC fixe ; campagne d'acceptation par palier |
 | **N5 Expérience comportementale** | Un mécanisme apporte-t-il ce qu'on attend ? | **ablation** : animaux avec plasticité contre sans plasticité dans un environnement variable ; la différence doit être significative | nocturne et campagne d'acceptation |
-| **N6 Performance** | Respecte-t-on les budgets ? | coût par neurone-pas, requêtes spatiales, temps par jour simulé | à chaque PR en **nombre d'instructions** ; en temps réel sur le PC fixe |
+| **N6 Performance** | Respecte-t-on les budgets ? | coût par neurone-pas, requêtes spatiales, temps par jour simulé | à chaque PR de tranche en **nombre d'instructions**, contre le commit de la porte, hausse de plus de 10 % refusée ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]) ; en temps réel sur le PC fixe (T0.13) |
 
 ## Trois étages d'exécution
 | Étage | Durée | Où | Contenu |

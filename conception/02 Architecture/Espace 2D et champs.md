@@ -7,7 +7,7 @@ statut: validé
 ## Taille et topologie
 - Taille du monde et taille des cellules des champs : **paramètres de scénario**, avec des profils `mini`, `standard`, `grand` à densités constantes. Voir [[ADR-0011 Taille du monde paramétrable et profils]].
 - **Tore par défaut** (pas d'effets de bord, essentiel pour les petits mondes), **murs en option**. Voir [[ADR-0012 Topologie du monde]].
-- Contrainte : côté du monde ≥ 2 × portée maximale de perception.
+- Contrainte, en tore : plus petit côté > 2 × (plus grande portée des regards et des cônes + plus grand rayon), vérifiée à la création de l'index ([[ADR-0046 Taille minimale du monde en tore]]). Pour l'odorat, qui passe par les champs : côté ≥ 2 × sa portée ([[ADR-0012 Topologie du monde]]).
 
 ## Préparer la 3D
 Voir [[ADR-0021 Trajectoire vers la 3D]].
