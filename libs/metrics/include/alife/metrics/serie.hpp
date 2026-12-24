@@ -126,6 +126,7 @@ class Serie {
  private:
   DefinitionSerie definition_;
   std::size_t fenetres_max_;
+  std::uint64_t duree_;  // d'une fenêtre : période * 2^k ; peut dépasser 2^63 - 1
   std::vector<Fenetre> fenetres_{};
   std::optional<Mesure> derniere_{};
 };

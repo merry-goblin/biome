@@ -4,13 +4,15 @@
 
 Dépend de `core` seulement (temps, identifiants). Ne connaît ni l'état simulé, ni `sched`.
 
-État : spécifié par la tranche T0.10, en cours.
+État : implémenté (tranche T0.10).
 
 En-têtes publics (`include/alife/metrics/`) :
 - `registre.hpp` : `Registre`, toutes les mesures d'une exécution. On y ajoute des séries et des types d'événements ; on y retrouve une série par son nom. Les règles d'emploi y sont.
 - `serie.hpp` : `Serie` (`mesurer`, `fenetres`, `derniere`), `Fenetre`, `DefinitionSerie`.
 - `evenements.hpp` : `Evenements` (`noter`, `nombre`, `evenement`), `DefinitionEvenements`, `Champ`.
 - `export.hpp` : `exporter`, qui écrit les fichiers.
+
+Privé (`src/`) : `regles.hpp` et `regles.cpp`, la forme des textes d'une déclaration, commune aux séries et aux événements. Tout ce qui touche au disque est dans `export.cpp`.
 
 Règles d'emploi :
 - **Une exécution, un registre.** Un seul thread à la fois : mesurer et noter depuis la phase `resoudre` d'un système, ou entre deux avancements ; jamais depuis un lot.
