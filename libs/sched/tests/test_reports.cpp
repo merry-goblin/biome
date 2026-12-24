@@ -40,19 +40,19 @@ TEST_CASE("C12 T10 - plus petit numero parmi les ouvriers", "[sched][reports][C1
       INFO(n << " threads, passage " << passage);
       Echeance echeance;
       std::atomic<std::size_t> arrives{0};
-      std::vector<std::atomic<bool>> finis(n + 1);
-      finis[n] = true;
+      // Le lot k attend le signal k + 1 : la fin du lot suivant ou, pour le dernier, l'arrivée de
+      // tous. Chacun attend donc que tous soient arrivés, puis que le suivant ait fini.
+      std::vector<Signal> signaux(n + 1);
       std::size_t lot_de_l_appelant = n;
       const std::string message = message_d_essai([&] {
         dans_une_phase(n, [&](const Contexte& contexte) {
           const std::thread::id appelant = std::this_thread::get_id();
           contexte.pour_chaque_lot(Decoupage{n, 1}, [&](const Lot& lot) {
-            ++arrives;
-            echeance.attendre([&] { return arrives == n; });
-            echeance.attendre([&] { return finis[lot.numero + 1].load(); });
-            // Laisse au lot suivant le temps de sortir pour de bon, avec son erreur.
-            std::this_thread::sleep_for(std::chrono::microseconds{200});
-            finis[lot.numero] = true;
+            if (++arrives == n) {
+              signaux[n].donner();
+            }
+            echeance.attendre_signal(signaux[lot.numero + 1]);
+            signaux[lot.numero].donner();
             if (std::this_thread::get_id() == appelant) {
               lot_de_l_appelant = lot.numero;
               return;

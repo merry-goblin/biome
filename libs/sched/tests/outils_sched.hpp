@@ -11,10 +11,12 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -141,6 +143,31 @@ inline void dans_une_phase(std::size_t nb_threads, const SystemeDEssai::Phase& t
 
 // --- Attentes entre lots ------------------------------------------------------------------------
 
+/// Signal donné une fois, attendu par un seul thread, qui se réveille aussitôt. Pour une longue
+/// chaîne de lots qui s'attendent l'un l'autre : Echeance::attendre fait de petites pauses, et sous
+/// Windows la plus courte dure environ 16 ms.
+class Signal {
+ public:
+  void donner() {
+    {
+      const std::lock_guard verrou{mutex_};
+      donne_ = true;
+    }
+    condition_.notify_one();
+  }
+
+  /// Rend faux si le signal n'est pas donné avant cet instant.
+  bool attendre_jusqua(std::chrono::steady_clock::time_point fin) {
+    std::unique_lock verrou{mutex_};
+    return condition_.wait_until(verrou, fin, [this] { return donne_; });
+  }
+
+ private:
+  std::mutex mutex_{};
+  std::condition_variable condition_{};
+  bool donne_{false};
+};
+
 /// Échéance commune à tous les lots d'une boucle. Un ordonnanceur correct ne l'atteint jamais, même
 /// sur une machine très chargée : elle ne sert qu'à faire échouer vite un ordonnanceur fautif, au
 /// lieu de le laisser bloqué.
@@ -163,6 +190,15 @@ class Echeance {
       }
     }
     return true;
+  }
+
+  /// De même pour un signal.
+  bool attendre_signal(Signal& attendu) {
+    if (attendu.attendre_jusqua(fin_)) {
+      return true;
+    }
+    depassee_ = true;
+    return false;
   }
 
   [[nodiscard]] bool depassee() const { return depassee_; }

@@ -195,10 +195,23 @@ TEST_CASE("C3 T10 - propriete - fenetres du calcul direct", "[metrics][series][C
 
 // --- C4 : valeurs particulières -----------------------------------------------------------------
 
+namespace {
+
+/// « somme ; moyenne ; minimum ; maximum », dans l'ordre des colonnes de la table V.
+std::string resume(const Fenetre& fenetre) {
+  return texte(fenetre.somme) + " ; " + texte(fenetre.moyenne()) + " ; " + texte(fenetre.minimum) +
+         " ; " + texte(fenetre.maximum);
+}
+
+/// Mesure finie dont le double dépasse le plus grand nombre possible.
+constexpr double geante = 1.7e308;
+
+}  // namespace
+
 TEST_CASE("C4 T10 - table V", "[metrics][series][C4]") {
   struct Ligne {
     std::vector<double> mesures;
-    std::string attendu;  ///< somme, moyenne, minimum, maximum
+    std::string attendu;  ///< voir resume
   };
   const std::string tout_nan = "nan ; nan ; nan ; nan";
   const std::string tout_zero = "0 ; 0 ; 0 ; 0";  // -0 s'écrirait « -0 »
@@ -212,6 +225,9 @@ TEST_CASE("C4 T10 - table V", "[metrics][series][C4]") {
       {{-0.0, 0.0}, tout_zero},
       {{0.0, -0.0}, tout_zero},
       {{0.1, 0.1, 0.1}, texte(0.1 + 0.1 + 0.1) + " ; 0.1 ; 0.1 ; 0.1"},
+      // La somme déborde : la moyenne est la borne du même côté.
+      {{geante, geante}, "inf ; 1.7e+308 ; 1.7e+308 ; 1.7e+308"},
+      {{-geante, -geante}, "-inf ; -1.7e+308 ; -1.7e+308 ; -1.7e+308"},
   };
   for (const Ligne& ligne : table) {
     Serie serie{de_periode(1), 1};
@@ -225,11 +241,21 @@ TEST_CASE("C4 T10 - table V", "[metrics][series][C4]") {
       ++instant;
     }
     REQUIRE(serie.fenetres().size() == 1);
-    const Fenetre& fenetre = serie.fenetres().front();
-    CHECK(texte(fenetre.somme) + " ; " + texte(fenetre.moyenne()) + " ; " + texte(fenetre.minimum) +
-              " ; " + texte(fenetre.maximum) ==
-          ligne.attendu);
+    CHECK(resume(serie.fenetres().front()) == ligne.attendu);
   }
+
+  // Débordements opposés : deux sommes infinies de signes contraires, réunies par une fusion.
+  Serie serie{de_periode(1), 2};
+  std::int64_t instant = 0;
+  for (const double valeur : {geante, geante, -geante, -geante}) {
+    serie.mesurer(Instant{instant++}, valeur);
+  }
+  CHECK(fenetres_de(serie) ==
+        Textes{"[0, 2[ 2 ; inf ; 1.7e+308 ; 1.7e+308", "[2, 4[ 2 ; -inf ; -1.7e+308 ; -1.7e+308"});
+  serie.mesurer(Instant{4}, 0.0);
+  CHECK(fenetres_de(serie) ==
+        Textes{"[0, 4[ 4 ; nan ; -1.7e+308 ; 1.7e+308", "[4, 8[ 1 ; 0 ; 0 ; 0"});
+  CHECK(resume(serie.fenetres().front()) == "nan ; nan ; -1.7e+308 ; 1.7e+308");
 }
 
 TEST_CASE("C4 T10 - NaN limite a sa fenetre jusqu a la fusion", "[metrics][series][C4]") {
