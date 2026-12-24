@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 #
-# Intégration continue (tranche T0.3, interface G ; T0.15, interface G2 ; T0.17, interface G).
+# Intégration continue (tranche T0.3, interface G ; T0.15, interface G2 ; T0.17, interface G ;
+# T0.8, interface G).
 # Jobs, qui servent de contrôles obligatoires pour main :
 #   linux (asan), linux (tsan), linux (release)  compilation et tests des briques ;
 #                                                garde-fous et analyse statique en release
@@ -9,7 +10,8 @@
 #                                                garde-fous en Debug
 #   style                                        formatage et inclusions
 #   integrite                                    PR seulement : fichiers gelés et tests
-#                                                disparus depuis la porte (ADR-0041)
+#                                                disparus depuis la porte (ADR-0041),
+#                                                coût des benchmarks (ADR-0047)
 # Règles : droits en lecture seule, actions épinglées par hash (version en
 # commentaire), délai maximal par job, outils Clang nommés avec leur version,
 # commit de vcpkg lu dans vcpkg.json (champ builtin-baseline) et nulle part ailleurs.
@@ -225,7 +227,7 @@ jobs:
         if: steps.porte.outputs.commit != ''
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q ninja-build clang-18 clang-format-18
+          sudo apt-get install -y -q ninja-build clang-18 clang-format-18 valgrind
 
       - name: Commit de vcpkg (vcpkg.json, builtin-baseline)
         if: steps.porte.outputs.commit != ''
@@ -265,7 +267,7 @@ jobs:
           for arbre in porte tete; do
             (
               cd "$arbre"
-              cmake --preset release -DCMAKE_CXX_COMPILER=clang++-18 -DBIOME_CLANG_FORMAT=clang-format-18
+              cmake --preset release -DCMAKE_CXX_COMPILER=clang++-18 -DBIOME_CLANG_FORMAT=clang-format-18 -DBIOME_BUILD_BENCHMARKS=ON
               cmake --build --preset release
               ctest --preset release --show-only=json-v1 > "$GITHUB_WORKSPACE/tests-$arbre.json"
             )
@@ -274,3 +276,10 @@ jobs:
       - name: Aucun test disparu depuis la porte
         if: steps.porte.outputs.commit != ''
         run: python tete/tools/check_porte2.py tests --porte tests-porte.json --courant tests-tete.json
+
+      - name: Coût des benchmarks depuis la porte
+        if: steps.porte.outputs.commit != ''
+        run: |
+          python tete/tools/mesurer_instructions.py mesurer --build porte/build/release --sortie instructions-porte.json
+          python tete/tools/mesurer_instructions.py mesurer --build tete/build/release --sortie instructions-tete.json
+          python tete/tools/mesurer_instructions.py comparer --base instructions-porte.json --tete instructions-tete.json
