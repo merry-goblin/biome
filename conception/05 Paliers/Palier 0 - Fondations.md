@@ -318,8 +318,8 @@ class Index {
 ---
 
 ## T0.9 sched : horloges, phases, parallélisme déterministe
-> [!info] Livrée le 2026-12-24, en attente de la fusion de la PR
-> Fiche : [[T0.9 - Horloges, phases, parallélisme]]. Ouverte le 2026-12-24 (`48d115f`), après T0.8 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 (commit des tests `805c1d3`, aucune exception), implémentation `e12b3bd`, revue `34b11bb`, corrections de texte `6b54ce2`, contre-revue `721e933`. Vérifié sous Linux. Reste à constater sur la PR : [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]. Décision : [[ADR-0048 Ordre des systèmes et lots de taille fixe]].
+> [!success] Terminée le 2026-12-24 (PR #11, porte 3)
+> Fiche : [[T0.9 - Horloges, phases, parallélisme]]. PR #11 fusionnée le 2026-12-24 (commit `b3a29f4`). Ouverte le 2026-12-24 (`48d115f`), après T0.8 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 (commit des tests `805c1d3`, aucune exception), implémentation `e12b3bd`, revue `34b11bb`, corrections de texte `6b54ce2`, contre-revue `721e933`. Vérifié sous Linux, puis sur la PR (six jobs verts, dont `windows` en Release et en Debug, et `tsan` ; comptes dans la fiche, C22). Décision : [[ADR-0048 Ordre des systèmes et lots de taille fixe]].
 > Écarts avec le texte ci-dessous, validés à la porte : une horloge est une période, sans nom ; les systèmes passent l'un après l'autre, et « lire t, écrire t+1 » ne vaut qu'à l'intérieur d'un système ; le sous-cyclage n'égale l'horloge fine que sous condition ; le point d'extension du pool passe au palier 11 ([[Feuille de route]]). L'interface livrée est dans la fiche (section 1), pas dans l'esquisse.
 
 **Contenu** (voir [[sched]] et [[Horloges et ordonnancement]])
@@ -356,11 +356,14 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - [x] Un système sous-cyclé de N pas donne le même résultat qu'un système enregistré directement sur l'horloge fine, **à la condition** que tout système qui écrit ses entrées ou lit ses sorties ait une période multiple de la sienne et passe avant lui ([[ADR-0048 Ordre des systèmes et lots de taille fixe]], point 8 ; autres conditions : table S de la fiche).
 - [x] Aucun signalement de ThreadSanitizer.
 
-*Cochés sur les constats faits sous Linux (sections 3 et 4 de la fiche) ; Windows et la CI restent à constater sur la PR (C22).*
+*Cochés sur les constats faits sous Linux (sections 3 et 4 de la fiche) ; confirmés sous Windows et en CI sur la PR #11 (C22).*
 
 ---
 
 ## T0.10 metrics : séries, événements, export
+> [!info] En cours
+> Ouverte le 2026-12-24, après T0.9 (choix de pilotage d'Alexandre). Nature : fondations (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.10 - Séries, événements, export]].
+
 **Contenu** (voir [[metrics]])
 - Séries temporelles nommées, avec unité et période d'échantillonnage ; agrégation par fenêtre (min, moyenne, max) pour borner la mémoire.
 - Événements datés : type, entité, champs.
@@ -371,7 +374,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - [ ] **Le hash d'état est identique avec et sans métriques.**
 - [ ] Les CSV produits sont relus et validés contre leur schéma.
 
-**Report de T0.9** (proposé, à confirmer par Alexandre à la porte 3 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]), au plus tard en T0.13, et avant toute modification de `libs/sched/src/pool.cpp` : combler les trous de test R4 à R7 et R11 de la revue (cas décrits en section 4 de la fiche).
+**Report de T0.9** (confirmé par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]), au plus tard en T0.13, et avant toute modification de `libs/sched/src/pool.cpp` : combler les trous de test R4 à R7 et R11 de la revue (cas décrits en section 4 de la fiche).
 
 ---
 
@@ -418,7 +421,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors). Les trous de test du hacheur ont été comblés en T0.9.
 - **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]). Les compléments de la table G et le domaine des longueurs ont été faits en T0.9.
 - **Report de T0.9** (hors périmètre validé à la porte ; section 1 de la fiche) : temps réel des boucles à plusieurs threads.
-- **Reports de T0.9** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11, s'ils n'ont pas été comblés en T0.10.
+- **Reports de T0.9** (confirmés par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11, s'ils n'ont pas été comblés en T0.10.
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
