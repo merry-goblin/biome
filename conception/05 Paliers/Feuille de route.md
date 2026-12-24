@@ -78,7 +78,7 @@ L'arbre (au moins deux espèces) ; l'évolution génétique des plantes activée
 **Critères** : tests de fidélité ; B2 fait au moins aussi bien que B1 sur la batterie.
 
 ## P6 — Herbivores évolutifs
-[[neurodev]], [[bodydev]] (capsule paramétrique), [[biomech]] (Jolt, sans multithread), [[fauna]] complète. Deux ou trois espèces fondatrices conçues à la main, cerveau B1, récompense câblée en dur ; goût à la bouche ; **soif** et points d'eau ([[ADR-0037 Eau de surface et soif]]).
+[[neurodev]], [[bodydev]] (capsule paramétrique), [[biomech]] (Jolt, sans multithread ; à son arrivée, vérifier le réglage du calcul flottant des threads, qu'il modifie : [[Lots déterministes et tâches de Jolt]], section 5), [[fauna]] complète. Deux ou trois espèces fondatrices conçues à la main, cerveau B1, récompense câblée en dur ; goût à la bouche ; **soif** et points d'eau ([[ADR-0037 Eau de surface et soif]]).
 **Phénomènes attendus** : les herbivores trouvent leur nourriture ; la forme du corps dérive sous une pression de sélection connue ; la flore n'est pas éradiquée ; les animaux vont boire, plus souvent quand il fait chaud.
 **Critères** : persistance de la population en profil `standard` ; amélioration de l'alimentation au fil des générations.
 
@@ -102,7 +102,7 @@ Relief, gravité, ombrage selon la direction du soleil, vision en élévation, v
 **Phénomènes attendus et critères** : fixés à la spécification du palier.
 
 ## P11 — Corps articulés évolutifs et marche
-Morphologie en graphe génératif, muscles antagonistes, générateurs de rythme, labo de locomotion ([[ADR-0020 Corps articulés et muscles]], [[ADR-0023 Morphologie génétique]]). Sélection explicite autorisée dans le labo de locomotion pour amorcer la marche.
+Morphologie en graphe génératif, muscles antagonistes, générateurs de rythme, labo de locomotion ([[ADR-0020 Corps articulés et muscles]], [[ADR-0023 Morphologie génétique]]). Sélection explicite autorisée dans le labo de locomotion pour amorcer la marche. Point d'extension du pool de threads de [[sched]] pour le moteur physique, reporté de T0.9 ([[Lots déterministes et tâches de Jolt]], section 5).
 **Phénomènes attendus et critères** : fixés à la spécification du palier.
 
 ## Au-delà du palier 11

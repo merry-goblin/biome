@@ -11,7 +11,7 @@ tags: [pilotage, adr]
 | [[ADR-0004 Réalisme neurophysiologique fonctionnel]] | Niveau de modélisation du cerveau | Acceptée |
 | [[ADR-0005 Plantes évolutives activables]] | Évolution génétique des plantes | Acceptée |
 | [[ADR-0006 Briques indépendantes]] | Découpage en bibliothèques et graphe acyclique | Acceptée |
-| [[ADR-0007 Déterminisme et reproductibilité]] | Rejeu à l'identique (modifiée par ADR-0025) | Acceptée |
+| [[ADR-0007 Déterminisme et reproductibilité]] | Rejeu à l'identique (modifiée par ADR-0025, précisée par ADR-0048) | Acceptée |
 | [[ADR-0008 Tests écrits avant le code par un agent distinct]] | Méthode de production du code (complétée par ADR-0026) | Acceptée |
 | [[ADR-0009 Dépôt GitHub et licence MIT]] | Hébergement, CI, licence, qui pousse (complétée par ADR-0044) | Acceptée |
 | [[ADR-0010 Outillage de tests et format des scénarios]] | Catch2 v3, RapidCheck, TOML | Acceptée |
@@ -29,7 +29,7 @@ tags: [pilotage, adr]
 | [[ADR-0022 Moteur physique Jolt]] | Jolt dès le palier 6, sans multithread, verrouillé en 2D puis libre en 3D | Acceptée |
 | [[ADR-0023 Morphologie génétique]] | Corps paramétrique, puis graphe génératif à la Karl Sims | Acceptée |
 | [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre (précisée par T0.6 : numéro de pas ; par T0.8 : coûts mesurés) | Acceptée |
-| [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée | Acceptée |
+| [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée (précisée par ADR-0048) | Acceptée |
 | [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration (modifiée par ADR-0041 et ADR-0042, complétée par ADR-0044) | Acceptée |
 | [[ADR-0027 Échelle de cerveaux et amorçage]] | Cerveaux B0 à B4, fondateurs conçus à la main, plafonds par profil | Acceptée |
 | [[ADR-0028 Réalisme jugé sur des phénomènes observables]] | Fidélité des mécanismes et phénomènes dans le biome | Acceptée |

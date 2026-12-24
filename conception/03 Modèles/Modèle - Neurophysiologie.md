@@ -92,7 +92,7 @@ Voir [[ADR-0016 Neuromodulateurs génériques et progressifs]].
 - Pas neuronal : 1 ms pour B1, **0,25 à 0,5 ms** pour B2 et au-delà, à valider par l'exploration E1 et au palier 5.
 - Variables d'ouverture : méthode exponentielle (Rush-Larsen) ; couplage entre compartiments : résolution implicite.
 - Précision : `float` pour l'état rapide, horloge lente pour les processus lents, `double` pour les bilans.
-- **Sous-cyclage** : le cerveau avance en interne de N pas neuronaux par pas du corps, sans synchronisation ([[Horloges et ordonnancement]]).
+- **Sous-cyclage** : le cerveau avance en interne de N pas neuronaux par pas du corps, sans synchronisation ([[Horloges et ordonnancement]]). Le cerveau passe en dernier, après les systèmes qui écrivent ses entrées ou lisent ses sorties ([[ADR-0048 Ordre des systèmes et lots de taille fixe]]).
 
 ## Ce que le modèle ne prétend pas
 Pour ne pas créer d'attente déçue :

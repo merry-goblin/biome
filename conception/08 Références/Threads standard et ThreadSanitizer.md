@@ -16,7 +16,7 @@ Fiche demandée pour [[T0.9 - Horloges, phases, parallélisme]] (but : [[Palier 
 
 ## L'essentiel
 1. **`std::counting_semaphore` et `std::binary_semaphore` sont à proscrire.** Un programme correct se bloque pour toujours avec libstdc++ 13.3 (reproduit ici en quelques secondes) ; le code de la 14.2 est le même.
-2. **Le couple `std::mutex` et `std::condition_variable` est le choix sûr** : aucun signalement de TSan, aucun défaut connu, 22 à 66 µs par aller-retour. `atomic::wait` est une optimisation possible, avec une réserve.
+2. **Le couple `std::mutex` et `std::condition_variable` est le choix sûr** : aucun signalement de TSan, 22 à 66 µs par aller-retour. **Une réserve** : avec plusieurs dormeurs sur la même condition, un `notify_one` peut se perdre (défaut de la glibc, rapport 25847, section 1). `atomic::wait` est une optimisation possible, avec une réserve.
 3. **Jamais d'attente active pure** : avec 16 threads sur 2 processeurs, un aller-retour passe de 50 µs à **32 ms**.
 4. **TSan ne comprend ni `atomic_thread_fence`, ni la synchronisation faite dans du code non instrumenté.** Une exception transportée ne passe sans faux signalement que si l'ouvrier quitte son `catch` **avant** de signaler sa fin.
 5. **TSan ne prouve pas le déterminisme** : une somme faite sous verrou dans l'ordre d'arrivée donne 7 résultats différents en 10 passages, sans un seul signalement.
@@ -41,6 +41,8 @@ Fiche demandée pour [[T0.9 - Horloges, phases, parallélisme]] (but : [[Palier 
 | S14 | Microsoft Learn, `ExitProcess` | documentation officielle | https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-exitprocess |
 | S15 | Microsoft Learn, *Thread Stack Size* | documentation officielle | https://learn.microsoft.com/en-us/windows/win32/procthread/thread-stack-size |
 | S16 | Catch, *Known limitations* (copie livrée avec RapidCheck, version ancienne) | documentation officielle, datée | `ext/catch/docs/limitations.md` de RapidCheck |
+| S17 | Bugzilla de Red Hat, rapport 1889892, suivi du défaut 25847 de la glibc (lu à la revue de T0.9) | suivi d'une distribution | https://bugzilla.redhat.com/show_bug.cgi?id=1889892 |
+| S18 | Yocto, report du correctif du défaut 25847 (lu à la revue de T0.9) | liste de correctifs d'un projet | https://patchwork.yoctoproject.org/comment/28362 |
 
 **Non lus** : la norme C++ ; les pages Bugzilla 97936, 106183, 110016, 115955 et 127757 (titres vus seulement) ; les journaux de microsoft/STL antérieurs à 14.50 ; la documentation de glibc.
 
@@ -64,6 +66,14 @@ Fiche demandée pour [[T0.9 - Horloges, phases, parallélisme]] (but : [[Palier 
 - Non reproduit en 12 millions d'allers-retours. **Précaution gratuite : garder l'ordre par défaut pour toute écriture suivie de `notify`.**
 
 **Endurance** (E4 ; 2, 3 et 16 threads, 8 s chacun) : `barrier`, `atomic::wait`, `latch` et `condition_variable_any` avec jeton, aucun blocage, de 86 000 à 2,1 millions de tours par cas.
+
+**`condition_variable` : réveil perdu (glibc, rapport 25847).** Ajouté à la clôture de T0.9, d'après sa revue ([[T0.9 - Horloges, phases, parallélisme#4. Revue (relecteur)]], « Vérifications »). **Le rapport lui-même n'a pas été lu.**
+- Le mécanisme (S18) : un dormeur lent croit avoir pris un signal destiné à d'autres, le « rend », et fausse les comptes ; un `notify_one` peut alors rester sans effet.
+- La date d'origine, 2.27, est celle qu'affirme le rapport telle que la donne S17 ; elle n'est pas établie autrement.
+- Correctif : S17 confirme les branches 2.39 et 2.40 corrigées en 2025 ; S18 le date de la 2.41. **Absent d'Ubuntu 24.04** (2.39-0ubuntu8.14) : constaté dans le code machine de `pthread_cond_signal`.
+- **Un seul dormeur par condition** écarterait le cas : c'est une **déduction** du mécanisme, qu'aucune source lue n'énonce. `sched` s'y tient (`libs/sched/CLAUDE.md`).
+
+**Statut : partiellement vérifié.**
 
 **`barrier`** : la fonction de fin est appelée par un des threads arrivants, on ne choisit pas lequel (S5). Le nombre de participants est fixé : tout ouvrier doit arriver, même après une exception.
 
