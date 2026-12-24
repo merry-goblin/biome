@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-24
 ---
 # ADR-0048 Ordre des systèmes et lots de taille fixe
@@ -8,7 +8,7 @@ date: 2026-12-24
 Précise [[ADR-0007 Déterminisme et reproductibilité]] et [[ADR-0025 Déterminisme sur une même plateforme]] pour l'ordonnanceur ([[sched]]). Issue de la spécification de [[T0.9 - Horloges, phases, parallélisme]] (questions Q1 à Q3) et du constat A7 de l'[[Audit 2026-12-10]].
 
 > [!note] Statut
-> Proposée le 2026-12-24, avec la spécification de T0.9. À accepter à la porte.
+> Acceptée par Alexandre le 2026-12-24, à la porte de T0.9 (questions Q1 à Q3 de la fiche).
 
 ## Contexte
 Un résultat doit être identique au bit près avec 1 ou 16 threads. Le vault dit comment, mais avec des phrases qui se contredisent prises ensemble : « on lit l'état t et on écrit l'état t+1 », comme si toute la simulation avançait d'un bloc ; « une priorité fixe l'ordre à instant égal », ce qui n'aurait alors pas de sens ; « ordre de fusion fixé par identifiant d'entité », et ailleurs « dans l'ordre des lots ». De plus, le critère du palier « un système sous-cyclé donne le même résultat que sur l'horloge fine » est faux si le système du corps passe après celui du cerveau (essais L6, L8 et L10 de [[Lots déterministes et tâches de Jolt]]).

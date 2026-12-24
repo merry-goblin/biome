@@ -52,7 +52,7 @@ tags: [pilotage, adr]
 | [[ADR-0045 Sobriété et durée des tests]] | Tests sobres hors des fondations, budget de 10 s par brique lu à la porte, limite de 60 s par test vérifiée en CI, garde-fous une fois par plateforme (T0.17) | Acceptée |
 | [[ADR-0046 Taille minimale du monde en tore]] | Côté > 2 × (plus grande portée + plus grand rayon), limites annoncées et vérifiées à la création de l'index (T0.8, modifie ADR-0012) | Acceptée |
 | [[ADR-0047 Coût des benchmarks comparé au commit de la porte]] | Nombre d'instructions, porte contre tête dans le job `integrite`, hausse de plus de 10 % refusée ; temps réel et dérive en T0.13 (T0.8) | Acceptée |
-| [[ADR-0048 Ordre des systèmes et lots de taille fixe]] | À instant égal, les systèmes passent l'un après l'autre et chacun voit ce que les précédents ont écrit ; lots de taille fixe, qui font partie de la simulation ; le cerveau sous-cyclé passe en dernier (T0.9) | Proposée |
+| [[ADR-0048 Ordre des systèmes et lots de taille fixe]] | À instant égal, les systèmes passent l'un après l'autre et chacun voit ce que les précédents ont écrit ; lots de taille fixe, qui font partie de la simulation ; le cerveau sous-cyclé passe en dernier (T0.9) | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 
