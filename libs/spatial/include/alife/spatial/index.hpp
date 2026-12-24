@@ -24,6 +24,10 @@
 // les formules écrites dans son contrat, évaluées en float dans l'ordre écrit : la grille ne fait
 // que gagner du temps.
 //
+// Domaine : cette égalité vaut pour un monde dont les côtés mesurent de 10^-15 à 10^18 m. En
+// dehors, les carrés des distances sortent de la plage des float : une réponse peut différer de
+// l'examen un par un, et aucune erreur ne le signale.
+//
 // Emploi en parallèle : toutes les fonctions const peuvent être appelées par plusieurs threads à
 // la fois sur le même index, chacun avec son tableau de sortie ; jamais pendant un reconstruire.
 
