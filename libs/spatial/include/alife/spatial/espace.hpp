@@ -10,8 +10,8 @@
 // topologie.md », section 1.
 //
 // Longueurs en mètres, en float. Le plan est z = 0 (ADR-0021) : une position du monde (Vec3) passe
-// par core::horizontal. Les formules et l'ordre de leurs opérations sont fixés (table F de la
-// fiche) : l'index et les tests donnent les mêmes valeurs bit à bit.
+// par core::horizontal. Les formules, écrites dans les contrats ci-dessous, et l'ordre de leurs
+// opérations sont fixés : l'index et les tests donnent les mêmes valeurs bit à bit.
 
 namespace alife::spatial {
 

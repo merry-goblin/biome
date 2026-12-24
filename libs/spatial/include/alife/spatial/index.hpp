@@ -129,8 +129,52 @@ class Index {
                                                        Filtre filtre) const;
 
  private:
-  // Squelette (T0.8) : partie privée à compléter par l'implémenteur.
+  // Grille régulière, refaite à chaque reconstruction. Une requête ne visite que les cellules qui
+  // peuvent contenir une réponse, élargies d'une marge d'arrondi ; le verdict, lui, suit les
+  // formules ci-dessus, sans marge. Raisonnement : src/index.cpp.
+
+  /// Cellules qui se suivent sur un axe ; après la dernière du monde vient la première.
+  struct Plage {
+    int premiere{};
+    int nombre{};
+  };
+
+  /// Un axe du monde, coupé en cellules égales.
+  struct Axe {
+    double metres_par_cellule{};
+    double cellules_par_metre{};
+    int nombre{};
+    bool tore{};
+
+    [[nodiscard]] int cellule(double x) const;
+    [[nodiscard]] Plage plage(int debut, int fin) const;
+  };
+
+  [[nodiscard]] Axe decouper(float cote, double cellule_minimale) const;
+  [[nodiscard]] double marge(double longueur) const;
+  void verifier_portee(float portee) const;
+
+  template <class Action>
+  void visiter(Plage en_x, Plage en_y, Filtre filtre, const Action& action) const;
+  template <class Action>
+  void visiter_autour(core::Vec2<float> depart, float rayon, Filtre filtre,
+                      const Action& action) const;
+  template <class Action, class Fini>
+  void visiter_par_anneaux(core::Vec2<float> depart, Filtre filtre, const Action& action,
+                           const Fini& fini) const;
+  template <class Action, class Fini>
+  void visiter_trajet(core::Vec2<float> depart, core::Vec2<float> u, float portee, Filtre filtre,
+                      const Action& action, const Fini& fini) const;
+
   Espace espace_;
+  ReglagesIndex reglages_{};
+  float rayon_present_{};  ///< plus grand rayon des éléments présents
+  Axe colonnes_{};
+  Axe lignes_{};
+  /// Les éléments de la cellule c ont les rangs debuts_[c] à debuts_[c + 1] - 1.
+  std::vector<std::uint32_t> debuts_{};
+  std::vector<Element> elements_{};       ///< rangés par cellule, ligne par ligne
+  std::vector<std::uint32_t> indices_{};  ///< indice de chacun dans la suite donnée
 };
 
 }  // namespace alife::spatial

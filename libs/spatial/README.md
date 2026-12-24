@@ -4,7 +4,7 @@
 
 Dépend de `core` seulement (vecteurs, identifiants).
 
-État : spécifié par la tranche T0.8, en cours.
+État : implémenté par la tranche T0.8 (spécification, tests, benchmarks et code).
 
 En-têtes publics (`include/alife/spatial/`) :
 - `espace.hpp` : `Espace` (côtés et `Topologie`), qui dit si un point est dans le monde (`contient`), ramène un point dans le monde (`replier`) et donne le plus court chemin d'un point à un autre (`ecart`).
@@ -17,6 +17,6 @@ Règles d'emploi :
 - La plus grande portée et le plus grand rayon sont annoncés à la construction (`ReglagesIndex`). En tore, le monde doit mesurer plus de deux fois leur somme (ADR-0046) ; sinon l'index refuse de se construire.
 - Une entité peut avoir plusieurs éléments de même identifiant (la canopée et les racines d'une plante).
 - Les fonctions `const` s'emploient depuis plusieurs threads à la fois, chacun avec son tableau de résultats ; jamais pendant un `reconstruire`.
-- `taille_cellule` ne change que la vitesse.
+- `taille_cellule` ne change que la vitesse. Ordre de grandeur qui convient : la moitié du rayon de recherche le plus courant. L'index prend des cellules plus grandes s'il y a peu d'éléments (au plus quatre cellules par élément, et 4 096 par axe).
 
 Contrat détaillé : les en-têtes, `conception/02 Architecture/Briques/spatial.md` et `conception/07 Tranches/T0.8 - Index spatial et topologie.md`.
