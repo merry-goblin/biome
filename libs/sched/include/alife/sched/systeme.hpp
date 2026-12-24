@@ -64,7 +64,10 @@ concept Sommable = std::semiregular<T> && requires(const T& a, const T& b) {
 };
 
 /// Action d'une boucle : appelée avec un lot, par plusieurs threads à la fois (d'où le const : une
-/// lambda mutable ne compile pas).
+/// lambda mutable ne compile pas). Une lambda, un autre objet appelable, ou l'adresse d'une
+/// fonction ordinaire : &fonction. Le nom seul, sans &, n'est pas promis : le const s'appliquerait
+/// à un type fonction, où il n'a pas de sens, et MSVC a pour cela un avertissement (C4180), donc
+/// une erreur dans ce projet.
 template <class Action>
 concept ActionDeLot = std::invocable<const Action&, const Lot&>;
 

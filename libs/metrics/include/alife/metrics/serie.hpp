@@ -61,9 +61,14 @@ struct Fenetre {
   double minimum{};
   double maximum{};
 
-  /// somme / nombre, ramenée entre minimum et maximum : l'arrondi de la somme l'en ferait sinon
-  /// parfois sortir (trois fois 0,1 donnent 0,10000000000000002). Une valeur constante a donc
-  /// exactement la même moyenne, le même minimum et le même maximum.
+  /// q = somme / nombre, ramené entre minimum et maximum : minimum si q < minimum, maximum si
+  /// q > maximum, q sinon. L'arrondi de la somme ferait sinon parfois sortir q de cet intervalle
+  /// (trois fois 0,1 donnent 0,10000000000000002). Une valeur constante a donc exactement la même
+  /// moyenne, le même minimum et le même maximum.
+  ///
+  /// Si des mesures finies, de l'ordre de 10^308, font déborder la somme, celle-ci vaut l'infini et
+  /// la moyenne est la borne du même côté ; si deux sommes infinies de signes opposés fusionnent,
+  /// somme et moyenne valent NaN. Le nombre, le minimum et le maximum restent exacts.
   [[nodiscard]] double moyenne() const noexcept;
 };
 
