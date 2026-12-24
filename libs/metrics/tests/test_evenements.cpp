@@ -59,26 +59,38 @@ TEST_CASE("C5 T10 - evenements gardes ou refuses", "[metrics][evenements][C5]") 
   CHECK(noter(25, {7.0, 0.5}) == Erreur::Aucune);
   CHECK(noter(25, {7.0, 0.5}) == Erreur::Aucune);
   CHECK(noter(25, {8.0, 0.25}) == Erreur::Aucune);
-  const Textes gardes{"25 ; 9 ; 7 ; 0.5", "25 ; 9 ; 7 ; 0.5", "25 ; 9 ; 8 ; 0.25"};
+  Textes gardes{"25 ; 9 ; 7 ; 0.5", "25 ; 9 ; 7 ; 0.5", "25 ; 9 ; 8 ; 0.25"};
   CHECK(evenements_de(naissances) == gardes);
 
-  const auto verifier_inchanges = [&] { CHECK(evenements_de(naissances) == gardes); };
-  CHECK(noter(30, {}) == Erreur::ArgumentInvalide);
-  verifier_inchanges();
-  CHECK(noter(30, {1.0}) == Erreur::ArgumentInvalide);
-  verifier_inchanges();
-  CHECK(noter(30, {1.0, 2.0, 3.0}) == Erreur::ArgumentInvalide);
-  verifier_inchanges();
-  CHECK(noter(24, {1.0, 2.0}) == Erreur::ArgumentInvalide);
-  verifier_inchanges();
-  for (const std::size_t rang : {std::size_t{3}, rang_max}) {
+  // Après chaque refus, rien n'a changé ; puis un nouvel événement, d'une autre entité, garde bien
+  // ses propres valeurs : un reste de l'événement refusé les décalerait.
+  std::uint64_t entite = 100;
+  const auto verifier_apres_refus = [&] {
+    CHECK(evenements_de(naissances) == gardes);
+    const std::string numero = std::to_string(entite);
+    const double parent = static_cast<double>(entite) + 0.5;
+    naissances.noter(Instant{30}, IdEntite{entite}, {parent, -parent});
+    gardes.push_back("30 ; " + numero + " ; " + numero + ".5 ; -" + numero + ".5");
+    CHECK(evenements_de(naissances) == gardes);
+    ++entite;
+  };
+  CHECK(noter(40, {}) == Erreur::ArgumentInvalide);
+  verifier_apres_refus();
+  CHECK(noter(40, {1.0}) == Erreur::ArgumentInvalide);
+  verifier_apres_refus();
+  CHECK(noter(40, {1.0, 2.0, 3.0}) == Erreur::ArgumentInvalide);
+  verifier_apres_refus();
+  CHECK(noter(24, {1.0, 2.0}) == Erreur::ArgumentInvalide);  // avant le premier
+  verifier_apres_refus();
+  CHECK(noter(29, {1.0, 2.0}) == Erreur::ArgumentInvalide);  // après lui, mais avant le dernier
+  verifier_apres_refus();
+  REQUIRE(naissances.nombre() == 8);
+  for (const std::size_t rang : {std::size_t{8}, rang_max}) {
     INFO("rang " << rang);
     CHECK(erreur_de([&] { static_cast<void>(naissances.evenement(rang)); }) == Erreur::HorsBornes);
   }
 
-  // Les refus n'ont pas avancé la date ; l'ordre des dates ne compte que dans un même type.
-  CHECK(noter(26, {1.0, 2.0}) == Erreur::Aucune);
-  CHECK(naissances.nombre() == 4);
+  // L'ordre des dates ne compte que dans un même type.
   Evenements& averses =
       registre.ajouter_evenements({.nom = "averse", .description = "pluie sur tous"});
   CHECK(erreur_de([&] { averses.noter(Instant{3}, IdEntite{}, {1.0}); }) ==

@@ -24,6 +24,7 @@
 #include "alife/metrics/evenements.hpp"
 #include "alife/metrics/export.hpp"
 #include "alife/metrics/registre.hpp"
+#include "alife/metrics/serie.hpp"
 #include "outils_metrics.hpp"
 
 #if defined(__linux__)
@@ -37,6 +38,7 @@ using namespace alife::metrics::tests;
 using alife::metrics::Evenements;
 using alife::metrics::exporter;
 using alife::metrics::Registre;
+using alife::metrics::Serie;
 
 }  // namespace
 
@@ -97,23 +99,37 @@ TEST_CASE("C7 T10 - table N", "[metrics][export][C7]") {
       {.nom = "nombre",
        .description = "table N",
        .champs = {{.nom = "valeur", .unite = "1", .description = "valeur"}}});
-  std::string attendu = "t_us,entite,valeur\n";
+  // Les mêmes, une par fenêtre : moyenne, minimum et maximum s'écrivent comme eux.
+  Serie& serie = registre.ajouter_serie(
+      {.nom = "nombre", .unite = "1", .description = "table N", .periode = Pas{1}});
+  std::string evenements_attendus = "t_us,entite,valeur\n";
+  std::string serie_attendue = "debut_us,fin_us,nombre,moyenne,minimum,maximum\n";
   std::int64_t instant = 0;
   for (const Ligne& ligne : table) {
+    const std::string nombre = ligne.texte;
     nombres.noter(Instant{instant}, IdEntite{}, {ligne.valeur});
-    attendu += std::to_string(instant) + ",0," + ligne.texte + "\n";
+    serie.mesurer(Instant{instant}, ligne.valeur);
+    const std::string debut = std::to_string(instant);
     ++instant;
+    evenements_attendus += debut + ",0," + nombre + "\n";
+    serie_attendue +=
+        debut + "," + std::to_string(instant) + ",1," + nombre + "," + nombre + "," + nombre + "\n";
   }
-  // Plus grande date et plus grand identifiant : des entiers, écrits en entier.
-  nombres.noter(Instant{(std::numeric_limits<std::int64_t>::max)()},
-                IdEntite{(std::numeric_limits<std::uint64_t>::max)()}, {0.0});
-  attendu += "9223372036854775807,18446744073709551615,0\n";
+  // Plus grande date et plus grand identifiant : des entiers, écrits en entier. La fin de la
+  // dernière fenêtre est ramenée au dernier instant.
+  const Instant dernier{(std::numeric_limits<std::int64_t>::max)()};
+  nombres.noter(dernier, IdEntite{(std::numeric_limits<std::uint64_t>::max)()}, {0.0});
+  serie.mesurer(dernier, 0.0);
+  evenements_attendus += "9223372036854775807,18446744073709551615,0\n";
+  serie_attendue += "9223372036854775807,9223372036854775807,1,0,0,0\n";
 
   const DossierTemporaire temporaire;
   exporter(registre, temporaire.chemin() / "nombres");
-  const Contenu obtenu{
-      {"nombres", lire(temporaire.chemin() / "nombres" / "evenements_nombre.csv")}};
-  CHECK(difference(obtenu, {{"nombres", attendu}}) == "");
+  Contenu obtenu = contenu_de(temporaire.chemin() / "nombres");
+  obtenu.erase("schema.csv");
+  const Contenu attendu{{"evenements_nombre.csv", evenements_attendus},
+                        {"serie_nombre.csv", serie_attendue}};
+  CHECK(difference(obtenu, attendu) == "");
 }
 
 // --- C9 : mêmes octets --------------------------------------------------------------------------
@@ -254,6 +270,9 @@ TEST_CASE("C10 T10 - dossiers refuses ou acceptes", "[metrics][export][C10]") {
     CHECK((refus.code == std::errc::directory_not_empty));
     CHECK((refus.en_cause == racine / "occupe"));
     CHECK(difference(contenu_de(racine / "occupe"), {{"notes.txt", "a garder"}}) == "");
+    // Un dossier qui n'a qu'un sous-dossier est occupé lui aussi.
+    CHECK((exporter_vers(racine).code == std::errc::directory_not_empty));
+    CHECK(difference(contenu_de(racine), {{"occupe", "un dossier"}}) == "");
   }
   SECTION("dossier d un export precedent") {
     CHECK(exporter_vers(racine / "export").type == Erreur::Aucune);
@@ -332,5 +351,43 @@ TEST_CASE("C10 T10 - disque plein", "[metrics][export][C10]") {
   const std::filesystem::path ailleurs = temporaire.chemin() / "ailleurs";
   CHECK(erreur_de([&] { exporter(registre, ailleurs); }) == Erreur::Aucune);
   CHECK(ecart_avec_table_x(ailleurs) == "");
+
+  // Un fichier de mesures dépasse, seul dans son registre, alors que schema.csv tiendrait. Deux
+  // tailles, car le texte attend dans un tampon : l'erreur peut n'apparaître qu'à la fermeture (500
+  // lignes) ou dès l'écriture (20 000).
+  const auto verifier = [&](const Registre& plein, const std::string& nom) {
+    const DossierTemporaire a_part;
+    const std::filesystem::path dossier = a_part.chemin() / "limite";
+    Refus refus;
+    {
+      const LimiteDeTaille limite{1000};
+      refus = refus_de([&] { exporter(plein, dossier); });
+    }
+    CHECK(refus.type == Erreur::Fichier);
+    CHECK((refus.en_cause == dossier / nom));
+    REQUIRE(std::filesystem::is_directory(dossier));
+    CHECK_FALSE(contenu_de(dossier).contains("schema.csv"));
+    // Sans limite, tout s'écrit, et schema.csv tient bien en 1 000 octets.
+    const std::filesystem::path complet = a_part.chemin() / "complet";
+    CHECK(erreur_de([&] { exporter(plein, complet); }) == Erreur::Aucune);
+    CHECK(lire(complet / nom).size() > 1000);
+    CHECK(lire(complet / "schema.csv").starts_with(premiere_ligne_du_schema));
+    CHECK(lire(complet / "schema.csv").size() < 1000);
+  };
+  for (const std::int64_t lignes : {500, 20'000}) {
+    INFO(lignes << " lignes");
+    Registre une_serie{20'000};
+    Serie& longue = une_serie.ajouter_serie(
+        {.nom = "longue", .unite = "1", .description = "essai", .periode = Pas{1}});
+    Registre un_type;
+    Evenements& nombreux =
+        un_type.ajouter_evenements({.nom = "nombreux", .description = "sans champ"});
+    for (std::int64_t instant = 0; instant < lignes; ++instant) {
+      longue.mesurer(Instant{instant}, 0.5);
+      nombreux.noter(Instant{instant}, IdEntite{1}, {});
+    }
+    verifier(une_serie, "serie_longue.csv");
+    verifier(un_type, "evenements_nombreux.csv");
+  }
 }
 #endif

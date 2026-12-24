@@ -265,6 +265,14 @@ TEST_CASE("C4 T10 - NaN limite a sa fenetre jusqu a la fusion", "[metrics][serie
   CHECK(fenetres_de(serie) == Textes{"[0, 1[ 1 ; 1 ; 1 ; 1", "[1, 2[ 1 ; nan ; nan ; nan"});
   serie.mesurer(Instant{2}, 3.0);
   CHECK(fenetres_de(serie) == Textes{"[0, 2[ 2 ; nan ; nan ; nan", "[2, 4[ 1 ; 3 ; 3 ; 3"});
+
+  // NaN dans la fenêtre de gauche, cette fois : une fusion ne le perd pas non plus.
+  Serie autre{de_periode(1), 2};
+  autre.mesurer(Instant{0}, nan_positif);
+  autre.mesurer(Instant{1}, 1.0);
+  CHECK(fenetres_de(autre) == Textes{"[0, 1[ 1 ; nan ; nan ; nan", "[1, 2[ 1 ; 1 ; 1 ; 1"});
+  autre.mesurer(Instant{2}, 3.0);
+  CHECK(fenetres_de(autre) == Textes{"[0, 2[ 2 ; nan ; nan ; nan", "[2, 4[ 1 ; 3 ; 3 ; 3"});
 }
 
 // --- C5 : mesures refusées ----------------------------------------------------------------------
@@ -288,4 +296,22 @@ TEST_CASE("C5 T10 - mesures refusees sans rien changer", "[metrics][series][C5]"
   serie.mesurer(Instant{30}, 8.0);
   CHECK(fenetres_de(serie) == Textes{"[20, 30[ 1 ; 7 ; 7 ; 7", "[30, 40[ 1 ; 8 ; 8 ; 8"});
   CHECK(derniere_de(serie) == "8 a 30");
+
+  // Fenêtres pleines : une mesure refusée ne doit ni les fusionner, ni préparer une fusion. Les
+  // valeurs sont celles de la table F (1), qui reprend ensuite.
+  Serie pleine{de_periode(10), 4};
+  for (std::size_t rang = 0; rang < 4; ++rang) {
+    pleine.mesurer(Instant{10 * static_cast<std::int64_t>(rang)}, mesures_table_f[rang]);
+  }
+  const Textes quatre = fenetres_de(pleine);
+  CHECK(quatre.size() == 4);
+  for (const std::int64_t refuse : {0, 5, 20, 30, 45, 1005}) {
+    INFO("instant " << refuse);
+    CHECK(erreur_de([&] { pleine.mesurer(Instant{refuse}, 99.0); }) == Erreur::ArgumentInvalide);
+    CHECK(fenetres_de(pleine) == quatre);
+    CHECK(derniere_de(pleine) == "8 a 30");
+  }
+  pleine.mesurer(Instant{40}, mesures_table_f[4]);
+  CHECK(fenetres_de(pleine) ==
+        Textes{"[0, 20[ 2 ; 8 ; 3 ; 5", "[20, 40[ 2 ; 16 ; 8 ; 8", "[40, 60[ 1 ; 1 ; 1 ; 1"});
 }

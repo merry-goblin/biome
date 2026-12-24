@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -26,6 +27,8 @@ using alife::metrics::Evenements;
 using alife::metrics::Registre;
 using alife::metrics::Serie;
 
+constexpr std::size_t nombre_de_champs = 4;
+
 /// Une série et un type d'événements bien déclarés.
 struct Definitions {
   DefinitionSerie serie{
@@ -34,37 +37,59 @@ struct Definitions {
       .nom = "naissance",
       .description = "nouvel etre",
       .champs = {{.nom = "parent", .unite = "1", .description = "identifiant du parent"},
-                 {.nom = "energie", .unite = "J", .description = "recue du parent"}}};
+                 {.nom = "energie", .unite = "J", .description = "recue du parent"},
+                 {.nom = "x", .unite = "m", .description = "position"},
+                 {.nom = "y", .unite = "m", .description = "position"}}};
 };
 
-/// Un des huit textes d'une déclaration.
+enum class Genre : std::uint8_t { Serie, Type, Champ };
+
+/// Un des huit textes d'une déclaration. Pour un champ, `rang` dit lequel ; il ne sert pas
+/// ailleurs.
 struct Place {
   const char* quoi;
-  bool dans_une_serie;
+  Genre genre;
   bool est_un_nom;
-  std::string& (*acces)(Definitions&);
+  std::string& (*acces)(Definitions&, std::size_t rang);
 };
 
 constexpr std::array<Place, 8> places{{
-    {"nom de serie", true, true, [](Definitions& d) -> std::string& { return d.serie.nom; }},
-    {"unite de serie", true, false, [](Definitions& d) -> std::string& { return d.serie.unite; }},
-    {"description de serie", true, false,
-     [](Definitions& d) -> std::string& { return d.serie.description; }},
-    {"nom de type", false, true, [](Definitions& d) -> std::string& { return d.type.nom; }},
-    {"description de type", false, false,
-     [](Definitions& d) -> std::string& { return d.type.description; }},
-    {"nom de champ", false, true,
-     [](Definitions& d) -> std::string& { return d.type.champs.back().nom; }},
-    {"unite de champ", false, false,
-     [](Definitions& d) -> std::string& { return d.type.champs.back().unite; }},
-    {"description de champ", false, false,
-     [](Definitions& d) -> std::string& { return d.type.champs.back().description; }},
+    {"nom de serie", Genre::Serie, true,
+     [](Definitions& d, std::size_t) -> std::string& { return d.serie.nom; }},
+    {"unite de serie", Genre::Serie, false,
+     [](Definitions& d, std::size_t) -> std::string& { return d.serie.unite; }},
+    {"description de serie", Genre::Serie, false,
+     [](Definitions& d, std::size_t) -> std::string& { return d.serie.description; }},
+    {"nom de type", Genre::Type, true,
+     [](Definitions& d, std::size_t) -> std::string& { return d.type.nom; }},
+    {"description de type", Genre::Type, false,
+     [](Definitions& d, std::size_t) -> std::string& { return d.type.description; }},
+    {"nom de champ", Genre::Champ, true,
+     [](Definitions& d, std::size_t rang) -> std::string& { return d.type.champs[rang].nom; }},
+    {"unite de champ", Genre::Champ, false,
+     [](Definitions& d, std::size_t rang) -> std::string& { return d.type.champs[rang].unite; }},
+    {"description de champ", Genre::Champ, false,
+     [](Definitions& d, std::size_t rang) -> std::string& {
+       return d.type.champs[rang].description;
+     }},
 }};
 
+/// Appelle essai(place, rang) pour chaque place ; pour un champ, à chaque rang.
+template <class Essai>
+void pour_chaque_place(const Essai& essai) {
+  for (const Place& place : places) {
+    const std::size_t rangs = place.genre == Genre::Champ ? nombre_de_champs : 1;
+    for (std::size_t rang = 0; rang < rangs; ++rang) {
+      INFO(place.quoi << ", rang " << rang);
+      essai(place, rang);
+    }
+  }
+}
+
 /// Les définitions d'essai, avec ce texte à cette place.
-Definitions avec(const Place& place, const std::string& valeur) {
+Definitions avec(const Place& place, std::size_t rang, const std::string& valeur) {
   Definitions definitions;
-  place.acces(definitions) = valeur;
+  place.acces(definitions, rang) = valeur;
   return definitions;
 }
 
@@ -82,10 +107,10 @@ std::string lisible(const std::string& brut) {
 }
 
 /// Ce que lève la construction directe, sans registre.
-Erreur construire(const Place& place, const std::string& valeur) {
-  const Definitions definitions = avec(place, valeur);
+Erreur construire(const Place& place, std::size_t rang, const std::string& valeur) {
+  const Definitions definitions = avec(place, rang, valeur);
   return erreur_de([&] {
-    if (place.dans_une_serie) {
+    if (place.genre == Genre::Serie) {
       const Serie serie{definitions.serie, 4};
     } else {
       const Evenements evenements{definitions.type};
@@ -93,14 +118,19 @@ Erreur construire(const Place& place, const std::string& valeur) {
   });
 }
 
-/// Registre qui a déjà deux séries, dont une mesurée, et un type d'événements déjà noté.
+/// Registre qui a déjà trois séries, dont une mesurée, et trois types d'événements, dont un noté.
 class RegistreEnService {
  public:
   RegistreEnService() {
     energie_.mesurer(Instant{0}, 1.5);
-    registre_.ajouter_serie(
-        {.nom = "taille", .unite = "m", .description = "taille moyenne", .periode = Pas{10}});
+    for (const char* nom : {"taille", "age"}) {
+      registre_.ajouter_serie(
+          {.nom = nom, .unite = "1", .description = "autre serie", .periode = Pas{10}});
+    }
     retrait_.noter(Instant{7}, IdEntite{3}, {2.5});
+    for (const char* nom : {"averse", "gel"}) {
+      registre_.ajouter_evenements({.nom = nom, .description = "autre type"});
+    }
   }
 
   Erreur ajouter(const DefinitionSerie& definition) {
@@ -109,16 +139,16 @@ class RegistreEnService {
   Erreur ajouter(const DefinitionEvenements& definition) {
     return erreur_de([&] { registre_.ajouter_evenements(definition); });
   }
-  Erreur ajouter(const Place& place, const std::string& valeur) {
-    const Definitions definitions = avec(place, valeur);
-    return place.dans_une_serie ? ajouter(definitions.serie) : ajouter(definitions.type);
+  Erreur ajouter(const Place& place, std::size_t rang, const std::string& valeur) {
+    const Definitions definitions = avec(place, rang, valeur);
+    return place.genre == Genre::Serie ? ajouter(definitions.serie) : ajouter(definitions.type);
   }
 
   /// Après des refus : rien n'a changé, les définitions corrigées sont acceptées, et les séries et
   /// les événements d'avant continuent.
   void verifier_apres_refus() {
-    CHECK(registre_.series().size() == 2);
-    CHECK(registre_.evenements().size() == 1);
+    CHECK(registre_.series().size() == 3);
+    CHECK(registre_.evenements().size() == 3);
     CHECK(registre_.serie("energie") == &energie_);
     CHECK(registre_.serie("masse") == nullptr);
     CHECK(fenetres_de(energie_) == std::vector<std::string>{"[0, 10[ 1 ; 1.5 ; 1.5 ; 1.5"});
@@ -126,8 +156,8 @@ class RegistreEnService {
 
     CHECK(ajouter(Definitions{}.serie) == Erreur::Aucune);
     CHECK(ajouter(Definitions{}.type) == Erreur::Aucune);
-    CHECK(registre_.series().size() == 3);
-    CHECK(registre_.evenements().size() == 2);
+    CHECK(registre_.series().size() == 4);
+    CHECK(registre_.evenements().size() == 4);
     energie_.mesurer(Instant{10}, 2.5);
     CHECK(registre_.serie("energie") == &energie_);
     CHECK(fenetres_de(energie_).size() == 2);
@@ -160,49 +190,47 @@ TEST_CASE("C1 T10 - textes refuses puis corriges", "[metrics][declarations][C1]"
                                               "_energie"};
   const std::vector<std::string> textes_refuses{"",     "un, deux", "dit \"plume\"", "unité",
                                                 "a\nb", "a\r\n",    "a\x7F"};
-  for (const Place& place : places) {
-    INFO(place.quoi);
+  pour_chaque_place([&](const Place& place, std::size_t rang) {
     RegistreEnService registre;
     for (const std::string& refuse : place.est_un_nom ? noms_refuses : textes_refuses) {
       INFO("texte de " << refuse.size() << " octets : <" << lisible(refuse) << ">");
-      CHECK(registre.ajouter(place, refuse) == Erreur::ArgumentInvalide);
-      CHECK(construire(place, refuse) == Erreur::ArgumentInvalide);
+      CHECK(registre.ajouter(place, rang, refuse) == Erreur::ArgumentInvalide);
+      CHECK(construire(place, rang, refuse) == Erreur::ArgumentInvalide);
     }
     registre.verifier_apres_refus();
-  }
+  });
 }
 
 TEST_CASE("C1 T10 - chaque caractere accepte ou refuse", "[metrics][declarations][C1]") {
-  // Codes acceptés parmi les 256 octets, essayés un par un après ce début de texte : « 48-57 95 ».
-  const auto codes_acceptes = [](const Place& place, const std::string& debut) {
-    std::string codes;
-    int premier = -1;  // du groupe en cours, ou -1
-    for (int code = 0; code <= 256; ++code) {
-      const bool accepte =
-          code < 256 &&
-          construire(place, debut + static_cast<char>(static_cast<unsigned char>(code)) + "z") ==
-              Erreur::Aucune;
-      if (accepte && premier < 0) {
-        premier = code;
+  pour_chaque_place([](const Place& place, std::size_t rang) {
+    // Codes acceptés parmi les 256 octets, essayés un par un après ce début : « 48-57 95 ».
+    const auto codes_acceptes = [&](const std::string& debut) {
+      std::string codes;
+      int premier = -1;  // du groupe en cours, ou -1
+      for (int code = 0; code <= 256; ++code) {
+        const bool accepte =
+            code < 256 && construire(place, rang,
+                                     debut + static_cast<char>(static_cast<unsigned char>(code)) +
+                                         "z") == Erreur::Aucune;
+        if (accepte && premier < 0) {
+          premier = code;
+        }
+        if (!accepte && premier >= 0) {
+          codes += (codes.empty() ? "" : " ") + std::to_string(premier);
+          codes += premier < code - 1 ? "-" + std::to_string(code - 1) : "";
+          premier = -1;
+        }
       }
-      if (!accepte && premier >= 0) {
-        codes += (codes.empty() ? "" : " ") + std::to_string(premier);
-        codes += premier < code - 1 ? "-" + std::to_string(code - 1) : "";
-        premier = -1;
-      }
-    }
-    return codes;
-  };
-  for (const Place& place : places) {
-    INFO(place.quoi);
+      return codes;
+    };
     if (place.est_un_nom) {
-      CHECK(codes_acceptes(place, "a") == "48-57 95 97-122");  // chiffres, _, lettres
-      CHECK(codes_acceptes(place, "") == "97-122");            // en tête : lettres seules
+      CHECK(codes_acceptes("a") == "48-57 95 97-122");  // chiffres, _, lettres
+      CHECK(codes_acceptes("") == "97-122");            // en tête : lettres seules
     } else {
       // De l'espace au tilde, sauf le guillemet (34) et la virgule (44).
-      CHECK(codes_acceptes(place, "a") == "32-33 35-43 45-126");
+      CHECK(codes_acceptes("a") == "32-33 35-43 45-126");
     }
-  }
+  });
 }
 
 TEST_CASE("C1 T10 - noms deja pris et reglages refuses", "[metrics][declarations][C1]") {
@@ -211,27 +239,40 @@ TEST_CASE("C1 T10 - noms deja pris et reglages refuses", "[metrics][declarations
     CHECK(erreur_de([] { const Serie serie{Definitions{}.serie, 0}; }) == Erreur::ArgumentInvalide);
   }
   SECTION("noms deja pris") {
+    // Par le premier inscrit, le deuxième ou le dernier.
     RegistreEnService registre;
     Definitions definitions;
-    for (const char* pris : {"energie", "taille"}) {  // le premier et le dernier inscrits
+    for (const char* pris : {"energie", "taille", "age"}) {
       INFO(pris);
       definitions.serie.nom = pris;
       CHECK(registre.ajouter(definitions.serie) == Erreur::ArgumentInvalide);
     }
-    definitions.type.nom = "retrait";
-    CHECK(registre.ajouter(definitions.type) == Erreur::ArgumentInvalide);
+    for (const char* pris : {"retrait", "averse", "gel"}) {
+      INFO(pris);
+      definitions.type.nom = pris;
+      CHECK(registre.ajouter(definitions.type) == Erreur::ArgumentInvalide);
+    }
     registre.verifier_apres_refus();
   }
   SECTION("champs") {
     RegistreEnService registre;
-    // Le dernier champ, donc après d'autres : « parent » y est déjà, deux rangs plus haut.
-    for (const char* refuse : {"parent", "t_us", "entite"}) {
-      INFO(refuse);
+    const auto refuser = [&](std::size_t rang, const std::string& nom) {
+      INFO("champ " << rang << " : " << nom);
       Definitions definitions;
-      definitions.type.champs.push_back({.nom = refuse, .unite = "1", .description = "refuse"});
+      definitions.type.champs[rang].nom = nom;
       CHECK(registre.ajouter(definitions.type) == Erreur::ArgumentInvalide);
       CHECK(erreur_de([&] { const Evenements evenements{definitions.type}; }) ==
             Erreur::ArgumentInvalide);
+    };
+    for (std::size_t rang = 0; rang < nombre_de_champs; ++rang) {
+      refuser(rang, "t_us");
+      refuser(rang, "entite");
+      // Le nom de chacun des autres champs : voisins ou non, avant ou après.
+      for (std::size_t autre = 0; autre < nombre_de_champs; ++autre) {
+        if (autre != rang) {
+          refuser(rang, Definitions{}.type.champs[autre].nom);
+        }
+      }
     }
     registre.verifier_apres_refus();
   }
@@ -251,6 +292,13 @@ TEST_CASE("C1 T10 - declarations acceptees et relues", "[metrics][declarations][
       registre.ajouter_evenements({.nom = "con", .description = "sans champ"});
   const Evenements& naissance = registre.ajouter_evenements(Definitions{}.type);
 
+  // Un nom de 64 caractères est permis partout.
+  pour_chaque_place([&](const Place& place, std::size_t rang) {
+    if (place.est_un_nom) {
+      CHECK(construire(place, rang, nom_long) == Erreur::Aucune);
+    }
+  });
+
   CHECK(registre.serie("con") == &con);
   CHECK(registre.serie(nom_long) == &longue);
   for (const std::string_view inconnu : {"", "co", "cons", "naissance"}) {
@@ -265,7 +313,7 @@ TEST_CASE("C1 T10 - declarations acceptees et relues", "[metrics][declarations][
   CHECK(type_con.definition().champs.empty());
   CHECK(naissance.definition().nom == "naissance");
   CHECK(naissance.definition().description == "nouvel etre");
-  REQUIRE(naissance.definition().champs.size() == 2);
+  REQUIRE(naissance.definition().champs.size() == nombre_de_champs);
   CHECK(naissance.definition().champs[1].nom == "energie");
   CHECK(naissance.definition().champs[1].unite == "J");
   CHECK(naissance.definition().champs[1].description == "recue du parent");

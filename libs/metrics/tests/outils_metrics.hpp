@@ -152,14 +152,7 @@ inline std::vector<std::string> evenements_de(const Evenements& evenements) {
 /// lance plusieurs tests à la fois : un seul obtient chaque nom.
 class DossierTemporaire {
  public:
-  DossierTemporaire() {
-    const std::filesystem::path base = std::filesystem::temp_directory_path();
-    int numero = 0;
-    do {
-      chemin_ = base / ("biome-metrics-" + std::to_string(numero));
-      ++numero;
-    } while (!std::filesystem::create_directory(chemin_));
-  }
+  DossierTemporaire() : chemin_{creer()} {}
 
   DossierTemporaire(const DossierTemporaire&) = delete;
   DossierTemporaire& operator=(const DossierTemporaire&) = delete;
@@ -174,7 +167,26 @@ class DossierTemporaire {
   [[nodiscard]] const std::filesystem::path& chemin() const { return chemin_; }
 
  private:
-  std::filesystem::path chemin_{};
+  static constexpr int essais_max = 1000;
+
+  /// Essaie les noms l'un après l'autre. Une erreur fait passer au suivant, comme un nom pris : si
+  /// un autre test efface son dossier au même instant, create_directory peut voir le nom occupé,
+  /// puis ne plus trouver de dossier, et signaler une erreur au lieu de rendre « faux ».
+  static std::filesystem::path creer() {
+    const std::filesystem::path base = std::filesystem::temp_directory_path();
+    std::error_code erreur;
+    for (int numero = 0; numero < essais_max; ++numero) {
+      std::filesystem::path essai = base / ("biome-metrics-" + std::to_string(numero));
+      if (std::filesystem::create_directory(essai, erreur)) {
+        return essai;
+      }
+    }
+    throw std::filesystem::filesystem_error{
+        "aucun dossier temporaire : tous les noms biome-metrics-<n> sont pris ou refuses", base,
+        erreur};
+  }
+
+  std::filesystem::path chemin_;
 };
 
 inline void ecrire(const std::filesystem::path& fichier, std::string_view octets) {
