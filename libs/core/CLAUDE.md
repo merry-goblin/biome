@@ -37,7 +37,7 @@ Aucune hors bibliothèque standard.
 - Essais de compilation seuls : `ctest --preset debug -R "^core:non_compilation:"`
 - Tests de l'aléatoire : `ctest --preset debug -R "^core:C[0-9]+ aleatoire"`
 - Tests de T0.7 (temps, calendrier, hash) : `ctest --preset debug -R "^core:C[0-9]+ T07"`
-- Benchmarks (aucun pour `core` à ce jour) : `cmake --preset bench && cmake --build --preset bench`, puis `build/bench/libs/core/alife_core_bench`
+- Benchmarks (T0.8 : quatre tirages et l'ouverture d'un flux suivie d'un tirage ; Linux) : `cmake --preset bench && cmake --build --preset bench`, puis `build/bench/libs/core/alife_core_bench` ; en nombre d'instructions : `python tools/mesurer_instructions.py mesurer --build build/bench --sortie <fichier>` (Valgrind 3.22 ou plus ; `tools/README.md`)
 
 ## Pièges connus
 - Les distributions de `<random>` ne sont pas portables : ne jamais les utiliser, même dans un test de référence.

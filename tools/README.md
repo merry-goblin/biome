@@ -9,6 +9,7 @@ Codes de sortie communs : **0** conforme (ou sans objet), **1** manquement, **2*
 | `check_porte2.py` | intégrité de la porte : fichiers gelés, tests disparus | CI (job `integrite`), relecteur, orchestrateur |
 | `hooks/garde_chemins.py` | blocages des agents `implementeur` et `redacteur-tests` dans Claude Code | Claude Code (hook `PreToolUse` des définitions d'agents) |
 | `verifier_style.py` | formatage, inclusions, analyse statique | CI (jobs `style` et `linux (release)`) |
+| `mesurer_instructions.py` | coût des benchmarks en nombre d'instructions, comparé au commit de la porte | CI (job `integrite`) ; à la main, sous Linux |
 | `tests/` | tests des garde-fous : ces scripts, les modules CMake, les presets et la CI (`outils:<nom>` dans ctest) | `ctest` ; CI (jobs `linux (release)` et `windows`, en Debug) |
 
 ## `check_porte2.py` — contrôle de la porte (ADR-0041)
@@ -99,6 +100,37 @@ python tools/verifier_style.py tidy       --build DOSSIER [--depot DOSSIER] [--b
 - `inclusions` : dans les fichiers C++ suivis sous `libs/` et `apps/`, une directive `#include` est interdite si le chemin inclus contient un segment `..`, un segment exactement égal à `src`, ou s'il est absolu ; une ligne `INCLUSION <chemin>:<ligne> <fichier inclus>` par cas.
 - `tidy` : `<outil> -p <build> --quiet` (défaut : l'analyseur de Clang trouvé dans le `PATH`) sur les unités de compilation de production (`libs/<b>/src/*.cpp`, `apps/<a>/**.cpp` hors tests) touchées depuis la base de fusion avec `--base` (défaut `origin/main`), arbre de travail compris ; un en-tête modifié fait analyser tous les `.cpp` de sa brique (ou de son application). Aucune unité : `OK`, code 0.
 - L'option s'appelle `--outil` pour que le workflow ne nomme les outils de Clang qu'avec leur numéro de version.
+
+## `mesurer_instructions.py` — coût des benchmarks (ADR-0047)
+
+```sh
+python tools/mesurer_instructions.py mesurer  --build DOSSIER --sortie FICHIER_JSON [--valgrind EXECUTABLE]
+python tools/mesurer_instructions.py comparer --base FICHIER_JSON --tete FICHIER_JSON [--seuil POURCENT]
+```
+
+Contrat complet : en-tête du script, et `conception/07 Tranches/T0.8 - Index spatial et topologie.md`, section 1 (interfaces B, M, G). `mesurer` demande Valgrind 3.22 ou plus, donc Linux ; `comparer` marche partout.
+
+- `mesurer` : lance un par un, sous Cachegrind, les cas de chaque benchmark construit (`libs/<brique>/alife_<brique>_bench`, option `-DBIOME_BUILD_BENCHMARKS=ON`) et compte les instructions de leur zone mesurée. Une ligne `COMPTE <brique>:<cas> : <instructions>` ou `NON MESURE <brique>:<cas> : <raison>` par cas (`<brique>:*` si la liste des cas ne s'obtient pas). Code 0 même si des cas n'ont pas été mesurés : c'est `comparer` qui juge. Un cas est refusé si le programme échoue, dépasse 600 s ou compte moins d'un million d'instructions (zone vide, ou calcul supprimé par le compilateur). Si le programme a échoué, la raison donne son code de sortie et la dernière ligne qu'il a écrite, sans compter le bilan de Catch2 : le plus souvent, le message de l'exception ou les valeurs comparées.
+- `comparer` : une ligne par cas, dans l'ordre des noms, puis `OK …` (code 0) ou `ECHEC …` (code 1).
+
+| Préfixe | Cas | Manquement |
+|---|---|---|
+| `MESURE` | mesuré des deux côtés, hausse d'au plus 10 % (`--seuil`), ou baisse | non |
+| `HAUSSE` | hausse de plus de 10 % | oui |
+| `SANS BASE` | mesuré à la tête seulement : benchmark nouveau, ou en échec à la porte (squelette, panne) ; dans ce second cas, la ligne se termine par `(base non mesurée : <raison>)`, à lire : le coût n'a pas été comparé | non |
+| `NON MESURE` | la tête n'a pas pu être mesurée | oui |
+| `DISPARU` | connu à la porte, mesuré ou non, et absent de la tête | oui |
+
+Si aucun cas n'est mesuré des deux côtés, c'est aussi un manquement : rien n'a été comparé.
+
+- **En CI**, le job `integrite` mesure le commit de la porte puis la tête, sur la même machine.
+- **Hausse voulue** : elle s'annonce à la porte et demande deux changements.
+  1. Avant la porte, le rédacteur de tests ajoute le `--seuil` relevé à la commande `comparer`, dans `COMMANDES` de `tools/tests/test_mesure_instructions.py` et dans `ETAPES_INTEGRITE` de `tools/tests/test_ci_conditions.py` (le workflow conforme) : C19 compare l'étape de CI mot à mot, et un test ne peut pas être une exception.
+  2. Après la porte, `ci.yml`, déclaré dans `porte2_exceptions`, reçoit le même `--seuil`. D'ici là, `outils:mesure_instructions` échoue.
+
+  La tranche suivante remet le seuil à 10 % de la même façon, dans les deux tests puis dans `ci.yml`.
+- **Ne comparer que deux mesures de la même machine et du même compilateur** : d'un processeur à l'autre, le compte d'un même programme peut changer de plusieurs pour cent.
+- Essai à la main : `cmake --preset bench && cmake --build --preset bench`, puis `mesurer --build build/bench --sortie mesures.json`.
 
 ## Tests (`tools/tests/`)
 

@@ -5,6 +5,9 @@ date: 2026-12-09
 ---
 # ADR-0012 Topologie du monde : tore par défaut
 
+> [!note] Modifiée par ADR-0046
+> [[ADR-0046 Taille minimale du monde en tore]] (porte de T0.8, 2026-12-24) : en tore, le plus petit côté dépasse strictement 2 × (plus grande portée des regards et des cônes + plus grand rayon), annoncés à la création de l'index. La contrainte sur l'odorat ne change pas.
+
 ## Contexte
 Faut-il un monde fermé par des murs, ou un tore (ce qui sort à droite revient à gauche) ?
 
