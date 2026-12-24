@@ -7,3 +7,4 @@
 add_subdirectory(core)
 add_subdirectory(spatial)
 add_subdirectory(sched)
+add_subdirectory(metrics)
