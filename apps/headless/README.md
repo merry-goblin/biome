@@ -42,7 +42,8 @@ Les CSV sont décrits dans `libs/metrics/README.md`, où se trouve aussi le mode
 - Deux exécutions du même scénario donnent les mêmes fichiers, octet pour octet, sauf la ligne `Date :` du rapport.
 - Le dossier apparaît d'un coup, une fois complet. Pendant le calcul, il s'appelle `<nom>.tmp`. S'il en reste un après un arrêt brutal, le programme refuse de recommencer et le dit : le supprimer à la main, s'il n'y a pas d'autre exécution en cours.
 - `--remplacer` refuse un dossier où se trouve autre chose que ses propres fichiers. Ranger ses notes ailleurs.
-- Sous Windows, un fichier resté ouvert (dans Excel, par exemple) empêche le remplacement : rien n'est perdu, le message dit où est le nouveau résultat.
+- Sous Windows, un fichier resté ouvert (dans Excel, par exemple) empêche le remplacement. Le programme réessaie pendant trois secondes, puis rend le code 4 : rien n'est perdu, le message dit où est le nouveau résultat.
+- Si l'ancien résultat ne s'efface pas en entier, le nouveau est tout de même en place : le code est celui du verdict, et un avertissement nomme le dossier `<nom>.ancien` à supprimer.
 
 Rapport de campagne à garder : copier `rapport.md` et `verdict.toml` dans `scenarios/rapports/`.
 

@@ -15,13 +15,15 @@
 - Un scénario accepté ne fait lever aucune erreur à `command::Simulation`.
 - Le hash d'une graine est celui d'une `Simulation` ordinaire avancée jusqu'à `fin` : ni les mesures, ni les dates des critères n'y changent rien.
 - Un NaN ou une absence de mesure fait échouer un critère.
-- Une valeur lue n'est jamais convertie en silence : `1` convient pour un réel, jamais `1.0` pour un entier.
+- Les types ne se mélangent pas : `1` convient pour un réel (comme `1.0`, arrondi au `double` le plus proche), jamais `1.0` pour un entier, ni `true` pour un nombre.
+- Une position est arrondie en `float`, puis jugée, comme le fait `world`.
 
 ## Commandes de la brique
 - Tests : `ctest --preset debug -R "^scenario:"`
 
 ## Pièges connus
 - toml++ : `value<T>()` convertit (`true` en 1, `1.0` en 1) ; employer `value_exact<T>()`. Une table se parcourt par ordre alphabétique, pas dans l'ordre du fichier. Texte et colonne des erreurs changent d'une version à l'autre : ne tester que la ligne. Ne pas définir `TOML_HEADER_ONLY`. Détail : `conception/08 Références/TOML - lire un fichier avec tomlplusplus.md`.
+- D'un `double` hors du domaine d'un `float`, la conversion est indéfinie en C++ : écarter les très grandes positions avant de convertir.
 - Secondes vers microsecondes : arrondir (`std::llround`), puis vérifier que `n / 1e6` redonne la valeur lue. Tronquer refuserait des dates justes.
 - Proportion : diviser (`k / n >= p`), jamais multiplier (`k >= p * n`) : `0.07 * 100` dépasse 7.
 - Un critère daté de `fin` : lire le hash avant la microseconde de plus.

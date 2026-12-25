@@ -37,7 +37,11 @@ namespace alife::headless {
 /// tableau des critères, un tableau des graines (hash, valeur la plus défavorable de chaque
 /// critère et sa date), puis la liste des événements refusés, s'il y en a, avec leur raison.
 /// `date` y figure telle quelle, sur une ligne à elle, « Date : <date> », la seule qui change
-/// entre deux exécutions. Mise en page libre.
+/// entre deux exécutions.
+///
+/// Les nombres s'écrivent comme dans verdict.toml, pour qu'on puisse chercher l'un dans l'autre :
+/// point décimal, aucun chiffre omis (100.00000000000001) ; seul le « .0 » final est facultatif. Un
+/// hash garde ses 16 chiffres hexadécimaux. Le reste de la mise en page est libre.
 ///
 /// Lève ce que lève scenario::dresser_bilan.
 [[nodiscard]] std::string texte_rapport(const scenario::Scenario& scenario,

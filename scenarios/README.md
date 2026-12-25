@@ -56,7 +56,7 @@ proportion_graines_min = 0.95
 - **Rien n'est ignoré.** Une clé inconnue, une valeur du mauvais type ou hors de ses bornes est une erreur, citée avec sa ligne ; toutes sont dites d'un coup.
 - **L'unité est à la fin du nom** de la clé : `_s` secondes, `_m` mètres, `_m_s` mètres par seconde, `_j` joules.
 - **Le temps** est celui du monde (« neuronal »), en secondes depuis le début. Une durée ou une date est un nombre entier de microsecondes : six décimales au plus, 10⁹ s au plus. Il n'y a pas encore de date en jours, ni de date de départ : aucun monde ne lit le calendrier.
-- **Un nombre réel** s'écrit `4`, `4.0` ou `4e0`, avec un point. **Un nombre entier** s'écrit sans point. `nan` et `inf` sont refusés partout.
+- **Un nombre réel** s'écrit `4`, `4.0` ou `4e0`, jamais avec une virgule : c'est le même nombre. Au-delà d'une quinzaine de chiffres, il est arrondi au plus proche, même écrit sans point (`9007199254740993` devient 9007199254740992). **Un nombre entier** s'écrit sans point, et n'est jamais arrondi. `nan` et `inf` sont refusés partout.
 - **Bornes comprises**, sauf mention.
 - Le fichier est en UTF-8, en TOML 1.0 : une table `{ … }` tient sur une ligne, sans virgule finale.
 
@@ -111,6 +111,10 @@ Un monde factice, sans biologie, qui sert à vérifier la machine (`libs/world/i
 | `population_initiale.energie_max_j` | de 0 à 10¹⁰⁰ ; `nombre` × `energie_max_j` ne dépasse pas `energie_totale_j` | obligatoire dans sa section |
 
 Sans section `population_initiale`, le monde commence vide.
+
+Deux arrondis à connaître, tous deux ceux du monde :
+- **Longueurs, positions et vitesses** y sont gardées avec 7 chiffres environ. Une position est arrondie, puis jugée : sur un côté de 8 m, `7.9999999999` devient 8, donc dehors en tore ; `8.0000000001` devient 8 aussi, donc permis entre des murs.
+- **`nombre` × `energie_max_j`** se compare à `energie_totale_j` tel que la machine le calcule : 3 particules de `0.1` dépassent `0.3`, d'un cheveu. Laisser un peu de marge, ou choisir des nombres ronds.
 
 | `evenements.type` | Autres clés |
 |---|---|

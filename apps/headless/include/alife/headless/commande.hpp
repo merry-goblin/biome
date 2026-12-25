@@ -41,23 +41,39 @@ inline constexpr int code_erreur = 4;   ///< erreur en cours de route : disque, 
 /// Ordre des contrôles, tous avant la première simulation (code_demande) :
 ///   1. arguments ;
 ///   2. scénario (scenario::lire_scenario) ;
-///   3. « <nom>.tmp » est créé. S'il existe déjà, une autre exécution est en cours ou a été
+///   3. le dossier de sortie est créé au besoin, avec ses parents. Impossible, ou le nom d'un
+///      fichier : refus. Il peut être un lien vers un dossier ;
+///   4. « <nom>.tmp » est créé. S'il existe déjà, une autre exécution est en cours ou a été
 ///      interrompue : refus. Deux exécutions ne peuvent donc jamais se mélanger ;
-///   4. « <nom>.ancien » ne doit pas exister : reste d'un remplacement interrompu ;
-///   5. « <nom> » ne doit pas exister ; avec --remplacer, il ne doit contenir que ce que ce
-///      programme écrit : verdict.toml, présent, rapport.md, et des dossiers nommés d'une graine,
-///      où il n'y a que schema.csv, serie_*.csv et evenements_*.csv. Un seul autre fichier, un lien
-///      symbolique, et c'est un refus qui nomme l'intrus : rien d'étranger n'est jamais effacé.
+///   5. « <nom>.ancien » ne doit pas exister : une autre exécution finit de l'effacer, ou un
+///      remplacement a été interrompu ;
+///   6. « <nom> » ne doit pas exister ; avec --remplacer, ce doit être un dossier qui ne contient
+///      que ce que ce programme écrit : verdict.toml, présent, rapport.md, et des dossiers nommés
+///      d'une graine, où il n'y a que schema.csv, serie_*.csv et evenements_*.csv. Un seul autre
+///      fichier, un lien symbolique, à l'intérieur ou à la place de « <nom> » lui-même, et c'est un
+///      refus qui nomme l'intrus : rien d'étranger n'est jamais effacé.
 /// Après un refus, le disque est comme avant ; seul le dossier de sortie peut avoir été créé.
 ///
-/// Remplacer : « <nom> » devient « <nom>.ancien », « <nom>.tmp » devient « <nom> », puis l'ancien
-/// est effacé. Si un renommage échoue (sous Windows, un fichier resté ouvert), code_erreur : les
-/// deux résultats sont encore là, et le message dit où. Toute autre erreur en cours de route efface
-/// « <nom>.tmp » et laisse l'ancien résultat intact.
+/// Publier : avec --remplacer, « <nom> » devient d'abord « <nom>.ancien » ; « <nom>.tmp » devient
+/// « <nom> » ; puis l'ancien est effacé.
+///   - Un renommage échoue (sous Windows, un fichier resté ouvert) : code_erreur. Les deux
+///     résultats sont encore là, et le message dit où est chacun.
+///   - L'ancien ne s'efface pas : le nouveau résultat est en place, donc le code et l'affichage
+///     sont ceux du verdict. `erreurs` reçoit un avertissement qui nomme « <nom>.ancien » ; il faut
+///     le supprimer à la main, sans quoi l'exécution suivante sera refusée (contrôle 5).
+/// Toute autre erreur en cours de route : code_erreur. L'ancien résultat est intact, « <nom>.tmp »
+/// est effacé ; s'il en reste quelque chose, l'exécution suivante le dira (contrôle 4).
+///
+/// Nouveaux essais. Sous Windows, un antivirus ou l'indexation peut tenir un instant un fichier
+/// tout juste écrit, et faire refuser le renommage ou l'effacement de son dossier. Un renommage
+/// refusé alors que le nom voulu est libre, ou un effacement refusé, se refait donc, pendant trois
+/// secondes au plus, sur tous les systèmes. Si le nom voulu est pris, l'échec est immédiat. Quand
+/// rien n'est refusé, rien n'attend.
 ///
 /// `sortie` : l'aide ; ou une ligne par critère, le dossier écrit, puis, en dernière ligne,
-/// « VERDICT reussi » ou « VERDICT echoue ». `erreurs` : les messages des codes 2 et 4 ; une faute
-/// de scénario par ligne (scenario::texte). Les deux en UTF-8, et écrits par le seul thread
+/// « VERDICT reussi » ou « VERDICT echoue ». Rien si le code est code_demande ou code_erreur.
+/// `erreurs` : les messages de ces deux codes, une faute de scénario par ligne (scenario::texte),
+/// et l'avertissement ci-dessus ; rien d'autre. Les deux en UTF-8, et écrits par le seul thread
 /// appelant, une fois le calcul fini.
 [[nodiscard]] int executer_commande(std::span<const char* const> arguments, std::ostream& sortie,
                                     std::ostream& erreurs);

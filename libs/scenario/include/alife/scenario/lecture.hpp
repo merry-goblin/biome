@@ -28,7 +28,7 @@ struct Erreur {
 
   /// Comptée depuis 1. Celle de la clé en cause, ou de l'élément en cause dans une liste ; pour une
   /// clé absente, celle de l'en-tête de sa section. 0 : le fichier entier (fichier introuvable,
-  /// section absente, aucun critère).
+  /// section absente, aucun critère, jeu de graines sans la clé `graines`).
   std::size_t ligne{0};
 
   /// En français. Commence par le chemin de la clé, puis « : » entre deux espaces :
@@ -57,6 +57,11 @@ class ScenarioRefuse : public std::runtime_error {
   /// `monde.type` connu, rien de ce qu'il décide n'est regardé (le reste de `monde`,
   /// `population_initiale`, `evenements`, le nom des métriques) ; sans `evenements.type` connu, le
   /// reste de l'événement non plus, sauf sa date.
+  ///
+  /// Une exception : le nom d'une clé facultative, mal écrit. La clé inconnue est une faute, et la
+  /// vraie garde sa valeur par défaut, avec laquelle le reste est jugé. `topologi = "murs"` laisse
+  /// ainsi un tore, où une particule posée sur le côté du monde est une seconde faute. La première
+  /// corrigée, l'autre disparaît.
   [[nodiscard]] const std::vector<Erreur>& erreurs() const noexcept;
 
  private:
