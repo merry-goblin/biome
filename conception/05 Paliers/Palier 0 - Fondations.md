@@ -361,20 +361,23 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.10 metrics : séries, événements, export
-> [!info] En cours
-> Ouverte le 2026-12-24, après T0.9 (choix de pilotage d'Alexandre). Nature : fondations (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.10 - Séries, événements, export]].
+> [!info] Livrée le 2026-12-25, en attente de la fusion de la PR
+> Fiche : [[T0.10 - Séries, événements, export]]. Ouverte le 2026-12-24 (`ae4d918`), après T0.9 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 puis **refaite le 2026-12-25** pour les seuls tests (commit des tests `963a130`, aucune exception), implémentation `7812e89`, revue `4b1445e`, correction `5cd4198`, contre-revue `11197c2`. CI de la branche verte, Windows compris. Reste à constater sur la PR : [[T0.10 - Séries, événements, export#6. Clôture (greffier)]]. Décision : [[ADR-0049 Format des mesures et des sorties]].
+> Écarts avec le texte ci-dessous, validés à la porte : le schéma est dans un fichier à part (`schema.csv`) ; la mesure passe avant les autres systèmes ; le hash avec et sans métriques est vérifié sur deux simulations jouets, l'ensemble en T0.11 ; le choix du dossier `runs/<scénario>/<graine>/` passe en T0.12.
 
 **Contenu** (voir [[metrics]])
 - Séries temporelles nommées, avec unité et période d'échantillonnage ; agrégation par fenêtre (min, moyenne, max) pour borner la mémoire.
 - Événements datés : type, entité, champs.
-- Export CSV dans un dossier d'exécution (`runs/<scénario>/<graine>/`), avec un en-tête décrivant le schéma.
+- Export CSV dans un dossier d'exécution (`runs/<scénario>/<graine>/`), avec un en-tête décrivant le schéma (remplacé : un fichier `schema.csv` ; `exporter` reçoit le chemin du dossier).
 
 **Critères d'acceptation**
-- [ ] Séries exactes sur un système de test.
-- [ ] **Le hash d'état est identique avec et sans métriques.**
-- [ ] Les CSV produits sont relus et validés contre leur schéma.
+- [x] Séries exactes sur un système de test.
+- [x] **Le hash d'état est identique avec et sans métriques**, sur deux simulations jouets (C11 de la fiche) ; sur le monde de particules en T0.11.
+- [x] Les CSV produits sont relus et validés contre leur schéma.
 
-**Report de T0.9** (confirmé par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]), au plus tard en T0.13, et avant toute modification de `libs/sched/src/pool.cpp` : combler les trous de test R4 à R7 et R11 de la revue (cas décrits en section 4 de la fiche).
+*Cochés sur les tests C2, C3, C8 et C11, verts sous Linux et dans la CI de la branche à `11197c2`, Windows compris ; le job `integrite` reste à constater sur la PR (C17).*
+
+**Report de T0.9** (confirmé par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]), au plus tard en T0.13, et avant toute modification de `libs/sched/src/pool.cpp` : combler les trous de test R4 à R7 et R11 de la revue (cas décrits en section 4 de la fiche). **Fait** (C12 à C15 de la fiche T0.10).
 
 ---
 
@@ -386,6 +389,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - Un **réservoir** global reçoit l'énergie des particules retirées et fournit celle des particules ajoutées.
 - **Commandes** (`command`) : ajouter une particule, retirer une particule, modifier un paramètre. Chacune est datée et appliquée **à la frontière d'un pas**.
 - **Journal** des commandes, et **rejeu** : graine + état initial + journal → simulation identique.
+- **Report de T0.10** (validé à la porte ; [[T0.10 - Séries, événements, export]], section 1, « Branchement dans `world` ») : brancher [[metrics]]. Un système de mesure par période, à la plus petite priorité, qui passe **le premier** : somme dans `preparer`, mesure dans `resoudre`, à la date `maintenant()`. Il déclare l'énergie totale, le réservoir, le nombre de particules, les ajouts et les retraits. Les événements sont notés dans le `resoudre` du système qui les produit, lots dans l'ordre. Sans métriques : ni registre, ni système de mesure.
+- **Report de T0.10** (validé à la porte) : vérifier que le hash est identique avec et sans métriques sur le monde de particules, **comparé à chaque pas** et non seulement à la fin.
 
 **Critères d'acceptation**
 - [ ] **Conservation** : énergie des particules + réservoir constante à 10⁻¹² près en relatif (double), à chaque pas, sur 20 graines.
@@ -403,6 +408,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - Exécutable **`biome-headless`** : `biome-headless run <scénario> [--threads N] [--sortie <dossier>]`. Les graines tournent en parallèle.
 - Évaluation des critères : métrique nommée, condition (`inferieur_a`, `superieur_a`, `entre`, `constant_a`, `equilibre_avant`…), instant ou « à tout instant », proportion minimale de graines. Une métrique composée (un rapport, par exemple) est une métrique nommée calculée par la brique qui la produit, pas une expression du fichier de scénario.
 - Trois étages d'exécution ([[ADR-0026 Méthode révisée après audit]]) : fumée (moins de 10 min, à chaque PR), nocturne (sur le PC fixe, par un script local), acceptation de palier (campagne hors CI, rapport versionné).
+- **Reports de T0.10** (hors périmètre validé à la porte ; [[T0.10 - Séries, événements, export]], section 1) : juger les critères à partir de ce que donne [[metrics]] (table T) ; composer `runs/<scénario>/<graine>/` ; vérifier que le nom du scénario est valable sous Windows ([[Écrire des fichiers avec la bibliothèque standard]], section 2) ; une option « remplacer », `exporter` refusant un dossier non vide.
+- **Reports de T0.10** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.10 - Séries, événements, export#6. Clôture (greffier)]]) : deux exports simultanés vers le même dossier se mélangent (R8) ; dire que `schema.csv` ne protège pas d'une coupure de courant (R9) ; essayer les fichiers dans Excel, dont un fichier resté ouvert.
 - Sorties : rapport lisible, `verdict.toml`, CSV de [[metrics]]. **Code de sortie non nul** si un critère échoue : c'est ce qui permet d'en faire un test de CI.
 - Choisir comment le validateur écrit ses rapports de campagne : ajouter `Write` à sa définition, ou les faire écrire par l'outil de campagne (dette de [[T0.14 - Ajustements des agents]]).
 
@@ -421,7 +428,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors). Les trous de test du hacheur ont été comblés en T0.9.
 - **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]). Les compléments de la table G et le domaine des longueurs ont été faits en T0.9.
 - **Report de T0.9** (hors périmètre validé à la porte ; section 1 de la fiche) : temps réel des boucles à plusieurs threads.
-- **Reports de T0.9** (confirmés par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11, s'ils n'ont pas été comblés en T0.10.
+- **Reports de T0.9** (confirmés par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11 ont été comblés en T0.10.
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.

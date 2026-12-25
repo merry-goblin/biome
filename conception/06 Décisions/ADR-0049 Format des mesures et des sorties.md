@@ -36,5 +36,8 @@ Options pour le texte : CSV à virgules et points décimaux, lu par tous les out
 - (−) La mémoire des événements croît : 48 Mo pour un million d'événements à quatre champs. À revoir au palier 1, avec de vrais comptes ; la suite probable est une écriture au fil de l'eau, pas une limite.
 - Un format binaire pourra s'ajouter ; il ne remplacera pas celui-ci.
 
+> [!note] Précision du 2026-12-25 (revue de T0.10, R10)
+> La décision ne change pas. Point 4 : « le texte le plus court » veut dire le moins de **chiffres** ; 1234567 s'écrit `1.234567e+06`. « Conséquences » : 48 Mo par million d'événements est le **contenu**. La mémoire réservée va jusqu'au double, et 2,3 fois au pic d'un agrandissement (1,1 million d'événements : 53 Mo annoncés, 100 réservés, 117 au pic). À retenir pour la borne du palier 1.
+
 ## Liens
 [[T0.10 - Séries, événements, export]] · [[metrics]] · [[CSV et nombres en texte]] · [[Écrire des fichiers avec la bibliothèque standard]] · [[ADR-0015 Précision numérique mixte]] · [[ADR-0025 Déterminisme sur une même plateforme]] · [[ADR-0048 Ordre des systèmes et lots de taille fixe]]

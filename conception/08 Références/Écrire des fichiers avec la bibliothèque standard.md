@@ -100,6 +100,7 @@ Fiche demandée pour [[T0.10 - Séries, événements, export]] (but : [[Palier 0
 ## 4. Tests qui écrivent des fichiers
 - **Pourquoi un dossier unique** : chaque cas Catch2 est un processus, et le preset en lance quatre à la fois ([[CTest - parallélisme, délais et filtres]]). Deux arbres de construction (`debug`, `asan`) peuvent aussi tourner ensemble.
 - **Façon portable, sans numéro de processus ni `<random>`** : essayer `create_directory` sur `…/biome-metrics-0`, puis `-1`, `-2`, jusqu'à ce qu'elle rende vrai. Un seul processus obtient « vrai » pour un nom donné : 5 fois 200 processus simultanés, 1 000 dossiers distincts, aucun doublon (F4).
+- **Une erreur de création se traite comme un nom pris** (précision du 2026-12-25) : employer la forme à `error_code`, passer au numéro suivant, avec une borne et un message clair. L'essai F4 n'effaçait aucun dossier. Quand un test efface le sien à l'instant où un autre essaie le même nom, `create_directory` peut **lever** une erreur (`cannot create directory: File exists`) au lieu de rendre faux. Constaté en T0.10 (R1, avec `ctest -j4` en `release`) : 16 échecs sur 1 678 par le relecteur, 3 sur 400 par l'orchestrateur ; aucun échec sur 4 900 suites après correction.
 - **Où** : `std::filesystem::temp_directory_path()`. Sous Linux, `TMPDIR` ou `/tmp` (F3) ; sous Windows, `GetTempPath2W`, ou `GetTempPathW` sur les versions anciennes (S1).
 - **Nettoyage** : objet dont le destructeur appelle `remove_all` avec un `error_code`, pour ne jamais lever pendant un échec de test.
 - **Windows** : **fermer tous les flux avant** de supprimer ou de renommer. La STL demande une suppression immédiate du nom (S1), mais un fichier encore ouvert sans partage la bloquerait (déduction). Un antivirus peut aussi tenir un fichier un instant (de mémoire).
@@ -133,7 +134,7 @@ Fiche demandée pour [[T0.10 - Séries, événements, export]] (but : [[Palier 0
 
 ## Points incertains et essais pour trancher
 1. **Fichier ouvert dans Excel** : ouvrir un CSV, puis relancer l'export ; noter l'erreur à l'ouverture et au renommage. À faire avec l'essai Excel de l'autre fiche.
-2. **Renommage, nettoyage, noms sous Windows** : les tests de la tranche, dans la CI Windows.
+2. **Renommage, nettoyage, noms sous Windows** : les tests de la tranche, dans la CI Windows. *Au 2026-12-25, les tests de `metrics` y passent (CI à `11197c2`).*
 3. **Chemin de base accentué ou long** sous Windows : un essai sur le PC d'Alexandre suffit.
 
 ## Essais

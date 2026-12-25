@@ -147,7 +147,7 @@ Rien dans le dépôt ne change la « locale » aujourd'hui ; une bibliothèque d
 
 ## Points incertains et essais pour trancher
 1. **Excel français** : créer `essai.csv` (LF, virgules, points décimaux), double-cliquer, puis l'importer par *Données*. Regarder les colonnes, `1.5` et un entier de 19 chiffres. Deux minutes sur le PC d'Alexandre.
-2. **Texte de MSVC** : test avec une table de valeurs et leurs textes attendus, le même sous Linux et sous Windows.
+2. **Texte de MSVC** : test avec une table de valeurs et leurs textes attendus, le même sous Linux et sous Windows. *Levé le 2026-12-25 pour les valeurs de la table N de [[T0.10 - Séries, événements, export]] : le test C7 passe sous Windows (CI à `11197c2`).*
 3. **P3505 appliqué rétroactivement**, et **ligne `sep=`** : sans objet si le format est explicite et si `sep=` est écarté. **R** : lire l'aide de `read.table` si quelqu'un s'en sert.
 
 ## Essais
