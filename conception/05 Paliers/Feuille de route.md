@@ -44,7 +44,7 @@ Le premier écosystème, volontairement simple, qui fait travailler toutes les b
 - Herbivores : corps simple, cerveau **B0** (réflexes), énergie simplifiée ([[fauna]], version minimale ; [[ADR-0027 Échelle de cerveaux et amorçage]]).
 - Cycle jour/nuit minimal ([[environment]], version minimale).
 - Brique [[interactions]] : broutage, résolution des conflits.
-- Report proposé de T0.10, à confirmer par Alexandre : revoir avec de vrais comptes la mémoire des événements de [[metrics]], non bornée ([[ADR-0049 Format des mesures et des sorties]]).
+- Report de T0.10, confirmé par Alexandre le 2026-12-25 : revoir avec de vrais comptes la mémoire des événements de [[metrics]], non bornée ([[ADR-0049 Format des mesures et des sorties]]).
 - **Visualiseur** (`app-viewer`) : SDL3 avec son API GPU (capable de 3D plus tard) et Dear ImGui ; contrôle du temps, inspection d'un organisme, courbes de population, outils d'intervention de base.
 
 **Phénomènes attendus** : les herbivores se dirigent vers les plantes et les broutent ; les plantes repoussent ; les populations oscillent sans s'effondrer.
