@@ -67,7 +67,10 @@ void Evenements::noter(core::Instant instant, core::IdEntite entite,
                              " µs est avant celui de l'événement précédent (" +
                              std::to_string(instants_.back().microsecondes()) + " µs)");
   }
-  // L'instant en dernier : c'est lui que compte nombre().
+  // L'instant s'ajoute en dernier : c'est lui que compte nombre(). Si la mémoire a manqué pendant
+  // un appel précédent, l'entité et les valeurs de l'événement perdu sont restées : on les retire.
+  entites_.resize(nombre());
+  valeurs_.resize(nombre() * valeurs.size());
   for (const double valeur : valeurs) {
     valeurs_.push_back(valeur_recue(valeur));
   }
