@@ -361,8 +361,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.10 metrics : séries, événements, export
-> [!info] Livrée le 2026-12-25, en attente de la fusion de la PR
-> Fiche : [[T0.10 - Séries, événements, export]]. Ouverte le 2026-12-24 (`ae4d918`), après T0.9 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 puis **refaite le 2026-12-25** pour les seuls tests (commit des tests `963a130`, aucune exception), implémentation `7812e89`, revue `4b1445e`, correction `5cd4198`, contre-revue `11197c2`. CI de la branche verte, Windows compris. Reste à constater sur la PR : [[T0.10 - Séries, événements, export#6. Clôture (greffier)]]. Décision : [[ADR-0049 Format des mesures et des sorties]].
+> [!success] Terminée le 2026-12-25 (PR #12, porte 3)
+> Fiche : [[T0.10 - Séries, événements, export]]. PR #12 fusionnée le 2026-12-25 (commit `e84066d`). Ouverte le 2026-12-24 (`ae4d918`), après T0.9 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation) ; porte unique franchie le 2026-12-24 puis **refaite le 2026-12-25** pour les seuls tests (commit des tests `963a130`, aucune exception), implémentation `7812e89`, revue `4b1445e`, correction `5cd4198`, contre-revue `11197c2`. Vérifié sous Linux et sous Windows, puis sur la PR (six jobs verts ; comptes dans la fiche, C17). Décision : [[ADR-0049 Format des mesures et des sorties]].
 > Écarts avec le texte ci-dessous, validés à la porte : le schéma est dans un fichier à part (`schema.csv`) ; la mesure passe avant les autres systèmes ; le hash avec et sans métriques est vérifié sur deux simulations jouets, l'ensemble en T0.11 ; le choix du dossier `runs/<scénario>/<graine>/` passe en T0.12.
 
 **Contenu** (voir [[metrics]])
@@ -375,13 +375,17 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - [x] **Le hash d'état est identique avec et sans métriques**, sur deux simulations jouets (C11 de la fiche) ; sur le monde de particules en T0.11.
 - [x] Les CSV produits sont relus et validés contre leur schéma.
 
-*Cochés sur les tests C2, C3, C8 et C11, verts sous Linux et dans la CI de la branche à `11197c2`, Windows compris ; le job `integrite` reste à constater sur la PR (C17).*
+*Cochés sur les tests C2, C3, C8 et C11, verts sous Linux et dans la CI de la branche à `11197c2`, Windows compris ; confirmés sur la PR #12, job `integrite` compris (C17).*
 
 **Report de T0.9** (confirmé par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]), au plus tard en T0.13, et avant toute modification de `libs/sched/src/pool.cpp` : combler les trous de test R4 à R7 et R11 de la revue (cas décrits en section 4 de la fiche). **Fait** (C12 à C15 de la fiche T0.10).
 
 ---
 
 ## T0.11 world et command : squelettes, monde de particules, journal
+> [!info] Livrée le 2026-12-25, en attente de la fusion de la PR
+> Fiche : [[T0.11 - Monde de particules, commandes, rejeu]]. Ouverte le 2026-12-25 (`a2577df`), après T0.10 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-25 (commit des tests `5f05213`, aucune exception), implémentation `4857f97`, revue `e850359`, correction `68fe01e`, contre-revue `ca8eb49`. Vert sous Linux ; Windows reste à constater sur la PR : [[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]. Décision : [[ADR-0050 Commandes datées, journal et rejeu]].
+> Écarts avec le texte ci-dessous, validés à la porte : l'échange est divisé par le nombre de voisines ; le monde de particules a un en-tête public, car T0.12 et T0.13 le lancent ; une commande prend toute date ; les événements sont notés par la commande, entre deux avancements ; une série de plus, `particules_hors_monde` ; `command` dépend aussi de `metrics`.
+
 **Contenu**
 - **Monde de particules** (dans `world`, réservé aux tests) : chaque particule a une position (z = 0), une vitesse et une **énergie**. Deux systèmes :
   - mouvement : marche aléatoire, avec bouclage en tore ou rebond sur les murs ;
@@ -393,10 +397,12 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Report de T0.10** (validé à la porte) : vérifier que le hash est identique avec et sans métriques sur le monde de particules, **comparé à chaque pas** et non seulement à la fin.
 
 **Critères d'acceptation**
-- [ ] **Conservation** : énergie des particules + réservoir constante à 10⁻¹² près en relatif (double), à chaque pas, sur 20 graines.
-- [ ] Aucune particule hors du monde.
-- [ ] Le rejeu d'un journal redonne le même hash final.
-- [ ] Une commande datée de l'instant t est appliquée exactement à t.
+- [x] **Conservation** : énergie des particules + réservoir constante à 10⁻¹² près en relatif (double), à chaque pas, sur 20 graines.
+- [x] Aucune particule hors du monde.
+- [x] Le rejeu d'un journal redonne le même hash final.
+- [x] Une commande datée de l'instant t est appliquée exactement à t.
+
+*Cochés sur les tests C6, C3, C15 et C11 de la fiche, verts sous Linux ; Windows reste à constater sur la PR (C18). Les deux reports de T0.10 sont faits (C10, C13 et C16).*
 
 ---
 
@@ -409,7 +415,10 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - Évaluation des critères : métrique nommée, condition (`inferieur_a`, `superieur_a`, `entre`, `constant_a`, `equilibre_avant`…), instant ou « à tout instant », proportion minimale de graines. Une métrique composée (un rapport, par exemple) est une métrique nommée calculée par la brique qui la produit, pas une expression du fichier de scénario.
 - Trois étages d'exécution ([[ADR-0026 Méthode révisée après audit]]) : fumée (moins de 10 min, à chaque PR), nocturne (sur le PC fixe, par un script local), acceptation de palier (campagne hors CI, rapport versionné).
 - **Reports de T0.10** (hors périmètre validé à la porte ; [[T0.10 - Séries, événements, export]], section 1) : juger les critères à partir de ce que donne [[metrics]] (table T) ; composer `runs/<scénario>/<graine>/` ; vérifier que le nom du scénario est valable sous Windows ([[Écrire des fichiers avec la bibliothèque standard]], section 2) ; une option « remplacer », `exporter` refusant un dossier non vide.
-- **Reports de T0.10** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.10 - Séries, événements, export#6. Clôture (greffier)]]) : deux exports simultanés vers le même dossier se mélangent (R8) ; dire que `schema.csv` ne protège pas d'une coupure de courant (R9) ; essayer les fichiers dans Excel, dont un fichier resté ouvert.
+- **Reports de T0.10** (confirmés par Alexandre le 2026-12-25 ; [[T0.10 - Séries, événements, export#6. Clôture (greffier)]]) : deux exports simultanés vers le même dossier se mélangent (R8) ; dire que `schema.csv` ne protège pas d'une coupure de courant (R9) ; essayer les fichiers dans Excel, dont un fichier resté ouvert.
+- **Reports de T0.11** (hors périmètre validé à la porte ; [[T0.11 - Monde de particules, commandes, rejeu]], section 1), à contrôler par l'application : un refus dans le journal d'un scénario (sans doute un échec) ; une commande datée après la fin, qui ne s'applique jamais ; la dernière mesure, car une commande datée de la fin est appliquée mais pas mesurée ; la conservation jugée contre `Depart::energie_totale`, en écart relatif.
+- **Report de T0.11** (R1 de la revue) : comparer deux journaux par `==` échoue si une commande contient un NaN, qu'un scénario TOML peut écrire.
+- **Reports de T0.11** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]), au plus tard en T0.13 : six petits trous de test (R4 et R5) et un commentaire de `simulation.hpp` (R6).
 - Sorties : rapport lisible, `verdict.toml`, CSV de [[metrics]]. **Code de sortie non nul** si un critère échoue : c'est ce qui permet d'en faire un test de CI.
 - Choisir comment le validateur écrit ses rapports de campagne : ajouter `Write` à sa définition, ou les faire écrire par l'outil de campagne (dette de [[T0.14 - Ajustements des agents]]).
 
@@ -429,6 +438,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]). Les compléments de la table G et le domaine des longueurs ont été faits en T0.9.
 - **Report de T0.9** (hors périmètre validé à la porte ; section 1 de la fiche) : temps réel des boucles à plusieurs threads.
 - **Reports de T0.9** (confirmés par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11 ont été comblés en T0.10.
+- **Reports de T0.11** ([[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]) : constater, sans l'exiger, que le monde de particules donne le même hash sous Linux et sous Windows. Pour le gain du parallélisme ci-dessus : dans ce monde, la reconstruction de l'index et l'application des transferts restent dans un seul thread.
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
