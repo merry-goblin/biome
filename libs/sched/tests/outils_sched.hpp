@@ -11,10 +11,12 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <mutex>
 #include <stdexcept>
 #include <string>
 #include <thread>
@@ -141,6 +143,31 @@ inline void dans_une_phase(std::size_t nb_threads, const SystemeDEssai::Phase& t
 
 // --- Attentes entre lots ------------------------------------------------------------------------
 
+/// Signal donné une fois, attendu par un seul thread, qui se réveille aussitôt. Pour une longue
+/// chaîne de lots qui s'attendent l'un l'autre : Echeance::attendre fait de petites pauses, et sous
+/// Windows la plus courte dure environ 16 ms.
+class Signal {
+ public:
+  void donner() {
+    {
+      const std::lock_guard verrou{mutex_};
+      donne_ = true;
+    }
+    condition_.notify_one();
+  }
+
+  /// Rend faux si le signal n'est pas donné avant cet instant.
+  bool attendre_jusqua(std::chrono::steady_clock::time_point fin) {
+    std::unique_lock verrou{mutex_};
+    return condition_.wait_until(verrou, fin, [this] { return donne_; });
+  }
+
+ private:
+  std::mutex mutex_{};
+  std::condition_variable condition_{};
+  bool donne_{false};
+};
+
 /// Échéance commune à tous les lots d'une boucle. Un ordonnanceur correct ne l'atteint jamais, même
 /// sur une machine très chargée : elle ne sert qu'à faire échouer vite un ordonnanceur fautif, au
 /// lieu de le laisser bloqué.
@@ -165,6 +192,15 @@ class Echeance {
     return true;
   }
 
+  /// De même pour un signal.
+  bool attendre_signal(Signal& attendu) {
+    if (attendu.attendre_jusqua(fin_)) {
+      return true;
+    }
+    depassee_ = true;
+    return false;
+  }
+
   [[nodiscard]] bool depassee() const { return depassee_; }
 
  private:
@@ -172,6 +208,25 @@ class Echeance {
                                              std::chrono::seconds{10}};
   std::atomic<bool> depassee_{false};
 };
+
+/// Boucle de n lots où chacun attend l'arrivée de tous les autres. Rend vrai s'ils se sont trouvés
+/// tous ensemble. `erreur` : tous les lots lèvent ensuite une erreur, attrapée ici.
+inline bool tous_ensemble(const Contexte& contexte, std::size_t n, bool erreur = false) {
+  Echeance echeance;
+  std::atomic<std::size_t> arrives{0};
+  try {
+    contexte.pour_chaque_lot(Decoupage{n, 1}, [&](const Lot&) {
+      ++arrives;
+      echeance.attendre([&] { return arrives == n; });
+      if (erreur) {
+        throw ErreurDEssai{"rendez-vous"};
+      }
+    });
+  } catch (const ErreurDEssai&) {
+    return erreur && !echeance.depassee();
+  }
+  return !erreur && !echeance.depassee();
+}
 
 }  // namespace alife::sched::tests
 

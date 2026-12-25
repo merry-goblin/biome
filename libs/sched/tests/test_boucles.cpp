@@ -97,29 +97,6 @@ TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][boucle
 
 // --- C7 : parallélisme réel ---------------------------------------------------------------------
 
-namespace {
-
-/// Boucle de n lots où chacun attend l'arrivée de tous les autres. Rend vrai s'ils se sont trouvés
-/// tous ensemble. `erreur` : tous les lots lèvent ensuite une erreur, attrapée ici.
-bool tous_ensemble(const Contexte& contexte, std::size_t n, bool erreur = false) {
-  Echeance echeance;
-  std::atomic<std::size_t> arrives{0};
-  try {
-    contexte.pour_chaque_lot(Decoupage{n, 1}, [&](const Lot&) {
-      ++arrives;
-      echeance.attendre([&] { return arrives == n; });
-      if (erreur) {
-        throw ErreurDEssai{"rendez-vous"};
-      }
-    });
-  } catch (const ErreurDEssai&) {
-    return erreur && !echeance.depassee();
-  }
-  return !erreur && !echeance.depassee();
-}
-
-}  // namespace
-
 TEST_CASE("C7 T09 - autant de lots en cours que de threads", "[sched][boucles][C7]") {
   for (const std::size_t n : {2U, 8U, 16U}) {
     INFO(n << " threads");
