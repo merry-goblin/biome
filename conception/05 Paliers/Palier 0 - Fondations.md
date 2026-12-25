@@ -382,8 +382,9 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.11 world et command : squelettes, monde de particules, journal
-> [!info] En cours
-> Ouverte le 2026-12-25, après T0.10 (choix de pilotage d'Alexandre). Nature : fondations (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.11 - Monde de particules, commandes, rejeu]].
+> [!info] Livrée le 2026-12-25, en attente de la fusion de la PR
+> Fiche : [[T0.11 - Monde de particules, commandes, rejeu]]. Ouverte le 2026-12-25 (`a2577df`), après T0.10 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-25 (commit des tests `5f05213`, aucune exception), implémentation `4857f97`, revue `e850359`, correction `68fe01e`, contre-revue `ca8eb49`. Vert sous Linux ; Windows reste à constater sur la PR : [[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]. Décision : [[ADR-0050 Commandes datées, journal et rejeu]].
+> Écarts avec le texte ci-dessous, validés à la porte : l'échange est divisé par le nombre de voisines ; le monde de particules a un en-tête public, car T0.12 et T0.13 le lancent ; une commande prend toute date ; les événements sont notés par la commande, entre deux avancements ; une série de plus, `particules_hors_monde` ; `command` dépend aussi de `metrics`.
 
 **Contenu**
 - **Monde de particules** (dans `world`, réservé aux tests) : chaque particule a une position (z = 0), une vitesse et une **énergie**. Deux systèmes :
@@ -396,10 +397,12 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Report de T0.10** (validé à la porte) : vérifier que le hash est identique avec et sans métriques sur le monde de particules, **comparé à chaque pas** et non seulement à la fin.
 
 **Critères d'acceptation**
-- [ ] **Conservation** : énergie des particules + réservoir constante à 10⁻¹² près en relatif (double), à chaque pas, sur 20 graines.
-- [ ] Aucune particule hors du monde.
-- [ ] Le rejeu d'un journal redonne le même hash final.
-- [ ] Une commande datée de l'instant t est appliquée exactement à t.
+- [x] **Conservation** : énergie des particules + réservoir constante à 10⁻¹² près en relatif (double), à chaque pas, sur 20 graines.
+- [x] Aucune particule hors du monde.
+- [x] Le rejeu d'un journal redonne le même hash final.
+- [x] Une commande datée de l'instant t est appliquée exactement à t.
+
+*Cochés sur les tests C6, C3, C15 et C11 de la fiche, verts sous Linux ; Windows reste à constater sur la PR (C18). Les deux reports de T0.10 sont faits (C10, C13 et C16).*
 
 ---
 
@@ -413,6 +416,9 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - Trois étages d'exécution ([[ADR-0026 Méthode révisée après audit]]) : fumée (moins de 10 min, à chaque PR), nocturne (sur le PC fixe, par un script local), acceptation de palier (campagne hors CI, rapport versionné).
 - **Reports de T0.10** (hors périmètre validé à la porte ; [[T0.10 - Séries, événements, export]], section 1) : juger les critères à partir de ce que donne [[metrics]] (table T) ; composer `runs/<scénario>/<graine>/` ; vérifier que le nom du scénario est valable sous Windows ([[Écrire des fichiers avec la bibliothèque standard]], section 2) ; une option « remplacer », `exporter` refusant un dossier non vide.
 - **Reports de T0.10** (confirmés par Alexandre le 2026-12-25 ; [[T0.10 - Séries, événements, export#6. Clôture (greffier)]]) : deux exports simultanés vers le même dossier se mélangent (R8) ; dire que `schema.csv` ne protège pas d'une coupure de courant (R9) ; essayer les fichiers dans Excel, dont un fichier resté ouvert.
+- **Reports de T0.11** (hors périmètre validé à la porte ; [[T0.11 - Monde de particules, commandes, rejeu]], section 1), à contrôler par l'application : un refus dans le journal d'un scénario (sans doute un échec) ; une commande datée après la fin, qui ne s'applique jamais ; la dernière mesure, car une commande datée de la fin est appliquée mais pas mesurée ; la conservation jugée contre `Depart::energie_totale`, en écart relatif.
+- **Report de T0.11** (R1 de la revue) : comparer deux journaux par `==` échoue si une commande contient un NaN, qu'un scénario TOML peut écrire.
+- **Reports de T0.11** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]), au plus tard en T0.13 : six petits trous de test (R4 et R5) et un commentaire de `simulation.hpp` (R6).
 - Sorties : rapport lisible, `verdict.toml`, CSV de [[metrics]]. **Code de sortie non nul** si un critère échoue : c'est ce qui permet d'en faire un test de CI.
 - Choisir comment le validateur écrit ses rapports de campagne : ajouter `Write` à sa définition, ou les faire écrire par l'outil de campagne (dette de [[T0.14 - Ajustements des agents]]).
 
@@ -432,6 +438,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Reports de T0.8** (confirmés par Alexandre le 2026-12-24 ; [[T0.8 - Index spatial et topologie#6. Clôture (greffier)]]) : temps réel des benchmarks sur le PC fixe et suivi de la dérive lente des coûts ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]). Les compléments de la table G et le domaine des longueurs ont été faits en T0.9.
 - **Report de T0.9** (hors périmètre validé à la porte ; section 1 de la fiche) : temps réel des boucles à plusieurs threads.
 - **Reports de T0.9** (confirmés par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11 ont été comblés en T0.10.
+- **Reports de T0.11** ([[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]) : constater, sans l'exiger, que le monde de particules donne le même hash sous Linux et sous Windows. Pour le gain du parallélisme ci-dessus : dans ce monde, la reconstruction de l'index et l'application des transferts restent dans un seul thread.
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.

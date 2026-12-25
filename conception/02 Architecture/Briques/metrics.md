@@ -33,7 +33,11 @@ palier: 0
 - Séries bornées : au plus C fenêtres (4 096 par défaut, réglable par registre), qui fusionnent deux à deux. Minimum, maximum et nombre de mesures restent exacts.
 - Événements **non bornés** : aucun n'est jeté. 48 Mo de contenu pour un million d'événements à quatre champs ; la mémoire réservée va jusqu'au double, et 2,3 fois le contenu au plus fort d'un agrandissement. À retenir pour la borne à revoir au palier 1.
 
-**Emploi.** Un registre par exécution, un seul thread à la fois. Le système qui mesure passe **le premier** : une valeur datée de t décrit l'état à l'instant t. Le branchement dans [[world]] se fait en T0.11.
+**Emploi.** Un registre par exécution, un seul thread à la fois. Le système qui mesure passe **le premier** : une valeur datée de t décrit l'état à l'instant t. Un événement issu d'une commande se note entre deux avancements.
+
+**Branchement dans [[world]]** (fait en [[T0.11 - Monde de particules, commandes, rejeu]])
+- Séries, à la période du mouvement : `energie_totale`, `energie_reservoir`, `particules`, `particules_hors_monde` (toujours 0).
+- Événements, notés par la commande : `ajout` et `retrait` (champs `energie`, `x`, `y`). Ni les particules du départ ni les refus n'en produisent.
 
 **Spécification détaillée** : tranche T0.10 de [[Palier 0 - Fondations]]. Livré par [[T0.10 - Séries, événements, export]] : `registre.hpp` (`Registre`), `serie.hpp` (`Serie`, `Fenetre`), `evenements.hpp` (`Evenements`) et `export.hpp` (`exporter`), dans `libs/metrics/include/alife/metrics/`.
 

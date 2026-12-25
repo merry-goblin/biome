@@ -10,7 +10,7 @@ statut: validé (révisé le 2026-12-11)
 3. **Des données simples entre briques.** Les briques échangent des structures de données, sans singleton ni état global mutable. Les rappels (callbacks) entre briques sont évités.
 4. **Les modèles génériques ignorent l'écosystème.** `neuro` ne sait pas ce qu'est un herbivore, et `genetics` ne sait pas ce qu'est une plante. Ces briques sont réutilisables dans d'autres projets.
 5. **Le déterminisme dès la conception.** Voir [[ADR-0007 Déterminisme et reproductibilité]].
-6. **Une seule voie d'entrée pour agir sur le monde.** Toute modification (utilisateur, scénario, test) passe par `command`.
+6. **Une seule voie d'entrée pour agir sur le monde.** Toute modification (utilisateur, scénario, test) passe par `command`, qui possède le monde et ne le donne **qu'en lecture seule** ([[ADR-0050 Commandes datées, journal et rejeu]]).
 
 ## Couches
 ```mermaid
@@ -61,6 +61,8 @@ biome/                   ← dépôt GitHub merry-goblin/biome
 ```
 
 ## Déroulé d'un pas de simulation (vue d'ensemble)
+Les **commandes** datées de l'instant sont appliquées **avant** le pas, mesure comprise ([[command]]).
+
 1. `sched` détermine quels systèmes doivent tourner à ce pas, selon leurs horloges.
 2. **Lecture** : chaque système lit l'état `t` (double tampon).
 3. **Calcul** en parallèle par lots d'entités ; chaque système écrit ses **intentions** (manger, se déplacer, émettre une odeur…).

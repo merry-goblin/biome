@@ -18,7 +18,8 @@ Spécification détaillée : tranche T0.12 de [[Palier 0 - Fondations]].
 - Inspecteurs : plante (budget, allocation), animal (métabolisme, sens, **cerveau en direct**).
 - Courbes de populations et de bilans ; couleur par espèce détectée ([[ADR-0032 Espèces fondatrices et pollinisation]]).
 - Rendu du vent : végétation qui ondule, particules de pollen et de graines, fumée ; purement visuel ([[ADR-0039 Vent]]).
-- Outils « démiurge » (modifier l'environnement, ajouter ou retirer des organismes, bifurquer). Ils passent **uniquement** par [[command]].
+- Outils « démiurge » (modifier l'environnement, ajouter ou retirer des organismes, bifurquer). Ils passent **uniquement** par [[command]] (`Simulation`), qui ne donne le monde qu'en lecture.
+- Journal des commandes écrit dans un fichier ([[ADR-0050 Commandes datées, journal et rejeu]], point 4) ; un refus s'affiche à l'utilisateur.
 
 ## app-neurolab (palier 5)
 - Bac à sable pour [[neuro]] seul : un neurone ou un petit circuit.

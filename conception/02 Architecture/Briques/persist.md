@@ -14,6 +14,11 @@ palier: 3
 - Migration des anciens formats, ou refus explicite.
 - Bifurcation : à partir d'un instantané, lancer plusieurs suites avec des commandes différentes.
 
+**Ce que [[T0.11 - Monde de particules, commandes, rejeu]] laisse à cette brique**
+- À sauvegarder : le départ et tout ce que couvre le hash ([[ADR-0050 Commandes datées, journal et rejeu]], points 5 et 6).
+- Un instantané pourra remplacer le départ d'un rejeu.
+- **À décider à la spécification de `persist`** : que faire des commandes en attente et du journal. Le hash ne les couvre pas (ADR-0050, point 6), et une simulation rechargée sans ses commandes en attente n'aurait pas la même suite.
+
 **Invariants**
 - Sauvegarder, recharger puis avancer de N pas donne le même hash qu'avancer de N pas sans sauvegarde.
 

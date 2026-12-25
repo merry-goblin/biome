@@ -17,10 +17,12 @@ tags: [vision, glossaire]
 | **Calendrier** | Durée d'un jour en temps neuronal et nombre de jours par an. Voir [[ADR-0019 Calendrier compressé]]. |
 | **Champ** | Grandeur continue dans l'espace (eau du sol, nutriments, odeurs…), calculée sur un maillage grossier. Voir [[Espace 2D et champs]]. |
 | **Choix de pilotage** | Choix d'Alexandre qui organise le travail : ordre et moment des tranches, statuts, passage d'une phase à l'autre, destinations de dette. Consigné dans le journal et la note du palier, sans ADR. Voir [[ADR-0044 Changements de documentation hors tranche]], point 5. |
+| **Commande** | Action datée demandée au monde (ajouter, retirer, régler), appliquée exactement à sa date. Seule voie pour le modifier. Voir [[ADR-0050 Commandes datées, journal et rejeu]]. |
 | **Commit de la porte** | Commit des tests validés à la porte, inscrit dans le champ `porte2_commit` de la fiche de tranche. La CI vérifie qu'aucun fichier du périmètre gelé n'a changé depuis. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
 | **Compartiment** | Morceau de neurone (soma ou portion de dendrite) avec son propre voltage, son calcium et ses populations de canaux. |
 | **DEB** | Théorie des budgets énergétiques dynamiques : cadre du métabolisme (réserves, structure, entretien, reproduction). |
 | **Décision** | Choix d'Alexandre qui fixe une règle durable du projet : architecture, modèle, règle de méthode, périmètre. Toute décision a un ADR. À distinguer d'un choix de pilotage. Voir [[ADR-0044 Changements de documentation hors tranche]], point 5. |
+| **Départ** | Recette d'une simulation (graine, forme du monde, réglages), et non une copie de son état. Avec le journal, il suffit au rejeu. |
 | **Échelle de cerveaux** | Niveaux de cerveau B0 (réflexes) à B4 (astrocytes, neuromodulateurs), derrière la même interface. Voir [[ADR-0027 Échelle de cerveaux et amorçage]]. |
 | **Économie des feuilles** | Compromis entre feuilles fines, bon marché et brèves, et feuilles épaisses, coûteuses et durables. Voir [[ADR-0034 Économie et phénologie des feuilles]]. |
 | **Effectif** | Nombre de canaux ou de récepteurs d'un type donné dans un compartiment ou une synapse. |
@@ -35,6 +37,7 @@ tags: [vision, glossaire]
 | **Graine aléatoire** | *Seed* du générateur pseudo-aléatoire. À ne pas confondre avec les **semences** des plantes. |
 | **Horloge** | Fréquence à laquelle un système est mis à jour (neurones, corps, plantes, climat). |
 | **Jalon** | Résultat visible annoncé par la [[Feuille de route]] à la fin d'un palier (par exemple la « première démo » à la fin du palier 1). Ce n'est pas un niveau de découpage. |
+| **Journal des commandes** | Liste des commandes que le monde a reçues, refus compris, avec leur date et la réponse. À ne pas confondre avec le [[Journal de conception]]. |
 | **Lessivage** | Perte de nutriments emportés par l'eau qui traverse le sol. |
 | **Mare temporaire** | Eau de surface qui s'assèche à la saison sèche. Voir [[ADR-0037 Eau de surface et soif]]. |
 | **Livrée, terminée** | Statuts d'une tranche. **Livrée** : clôture faite, PR à fusionner. **Terminée** : PR fusionnée par Alexandre, ce qui vaut porte 3. La première branche ouverte après la fusion l'inscrit ; d'ici là, l'historique de `main` sur GitHub fait foi ([[ADR-0044 Changements de documentation hors tranche]], point 7). Voir [[Palier 0 - Fondations]]. |
@@ -60,6 +63,7 @@ tags: [vision, glossaire]
 | **Pré-croissance** | Phase où la végétation pousse seule, très vite, avant l'introduction des animaux. |
 | **Profil** | Jeu de paramètres cohérent (`mini`, `standard`, `grand`) fixant taille du monde et effectifs. |
 | **Rejet** | Nouvel individu végétal produit par reproduction végétative (stolon, drageon), génétiquement identique au parent. |
+| **Rejeu** | Nouvelle simulation du même départ à qui l'on soumet le journal : même résultat au bit près, sur une même plateforme. |
 | **Roche mère** | Roche sous le sol ; fixe le pH vers lequel le sol revient et son pouvoir tampon. |
 | **Synapse tripartite** | Synapse avec un neurone présynaptique, un neurone postsynaptique et un astrocyte. |
 | **Temps écologique** | Temps des plantes, du climat, de la croissance et du vieillissement. |
