@@ -9,6 +9,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "alife/core/aleatoire.hpp"
@@ -119,7 +120,9 @@ void MondeParticules::avancer_jusqua(core::Instant fin) {
 }
 
 // --- Modifications ------------------------------------------------------------------------------
-// Les refus d'abord, dans l'ordre de l'énumération Refus ; rien n'est écrit avant le dernier.
+// Les refus d'abord, dans l'ordre de l'énumération Refus ; rien n'est écrit avant le dernier. Puis
+// ce qui peut manquer de mémoire, la liste et l'événement ; et enfin ce qui ne peut plus échouer.
+// Une modification est donc faite en entier, ou pas du tout.
 
 Reponse MondeParticules::ajouter(core::Vec2<float> position, core::Vec2<float> vitesse,
                                  core::Energie energie) {
@@ -136,16 +139,23 @@ Reponse MondeParticules::ajouter(core::Vec2<float> position, core::Vec2<float> v
   if (energie > etat.reservoir) {
     return {.refus = Refus::ReservoirInsuffisant};
   }
-  // Le plus grand identifiant va au bout : la liste reste rangée.
-  const Particule nouvelle{.id = etat.identifiants.suivant(),
+  // Une copie du générateur, gardée à la fin seulement : un échec ne consomme pas d'identifiant.
+  core::GenerateurIds identifiants{etat.identifiants.etat()};
+  const Particule nouvelle{.id = identifiants.suivant(),
                            .position = core::en_3d(position),
                            .vitesse = core::en_3d(vitesse),
                            .energie = energie};
-  etat.particules.push_back(nouvelle);
-  etat.reservoir -= energie;
+  etat.particules.push_back(nouvelle);  // le plus grand identifiant : la liste reste rangée
   if (auto& mesure = interne_->mesure; mesure.has_value()) {
-    mesure->noter_ajout(maintenant(), nouvelle);
+    try {
+      mesure->noter_ajout(maintenant(), nouvelle);
+    } catch (...) {
+      etat.particules.pop_back();
+      throw;
+    }
   }
+  etat.identifiants = std::move(identifiants);
+  etat.reservoir -= energie;
   return {.entite = nouvelle.id};
 }
 
@@ -155,12 +165,11 @@ Reponse MondeParticules::retirer(core::IdEntite id) {
   if (trouvee == etat.particules.end() || trouvee->id != id) {
     return {.refus = Refus::ParticuleInconnue};
   }
-  const Particule retiree = *trouvee;
-  etat.particules.erase(trouvee);  // et non un échange avec la dernière : la liste reste rangée
-  etat.reservoir += retiree.energie;
   if (auto& mesure = interne_->mesure; mesure.has_value()) {
-    mesure->noter_retrait(maintenant(), retiree);
+    mesure->noter_retrait(maintenant(), *trouvee);
   }
+  etat.reservoir += trouvee->energie;
+  etat.particules.erase(trouvee);  // et non un échange avec la dernière : la liste reste rangée
   return {.entite = id};
 }
 

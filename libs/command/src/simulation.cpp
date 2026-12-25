@@ -46,8 +46,9 @@ void Simulation::soumettre(core::Instant instant, const Commande& commande) {
                                 " µs, mais la simulation en est déjà à " +
                                 std::to_string(atteint.microsecondes()) + " µs");
   }
-  if (instant == atteint) {
-    // Aucune autre n'attend à cette date : elle ne passe devant personne.
+  // Aucune autre n'attend à cette date, sauf si la mémoire a manqué pour l'appliquer : la nouvelle
+  // attend alors derrière elle.
+  if (instant == atteint && !attentes_.contains(atteint)) {
     appliquer(commande);
   } else {
     attentes_.emplace(instant, commande);
@@ -56,9 +57,10 @@ void Simulation::soumettre(core::Instant instant, const Commande& commande) {
 
 void Simulation::avancer_jusqua(core::Instant fin) {
   while (!attentes_.empty() && attentes_.begin()->first <= fin) {
-    const auto prochaine = attentes_.extract(attentes_.begin());
-    monde_.avancer_jusqua(prochaine.key());
-    appliquer(prochaine.mapped());
+    const auto prochaine = attentes_.begin();
+    monde_.avancer_jusqua(prochaine->first);
+    appliquer(prochaine->second);
+    attentes_.erase(prochaine);  // une fois faite seulement : un échec ne la perd pas
   }
   // Si `fin` est dans le passé, aucune commande n'était à appliquer, et c'est le monde qui refuse.
   monde_.avancer_jusqua(fin);
@@ -72,10 +74,20 @@ const std::vector<Entree>& Simulation::journal() const noexcept {
   return journal_;
 }
 
+// La ligne du journal d'abord : si la mémoire manque, le monde n'a pas changé. Si elle manque
+// ensuite, il n'a pas changé non plus (particules.cpp), et la ligne s'en va. La commande est lue
+// dans cette ligne, car `commande` peut être une entrée du journal, qui vient peut-être de se
+// déplacer.
 void Simulation::appliquer(const Commande& commande) {
-  const world::Reponse reponse =
-      std::visit([this](const auto& une) { return executer(monde_, une); }, commande);
-  journal_.push_back({monde_.maintenant(), commande, reponse});
+  journal_.push_back({monde_.maintenant(), commande, {}});
+  Entree& entree = journal_.back();
+  try {
+    entree.reponse =
+        std::visit([this](const auto& une) { return executer(monde_, une); }, entree.commande);
+  } catch (...) {
+    journal_.pop_back();
+    throw;
+  }
 }
 
 }  // namespace alife::command

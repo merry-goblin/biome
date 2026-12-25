@@ -25,7 +25,7 @@
 - Les formules du contrat sont fixées, ordre des opérations compris : un test les recalcule et compare les hash.
 - Échange : tout calculer dans `preparer` d'après les énergies d'avant, appliquer dans `resoudre`. Chaque paire une fois, i étant le plus petit identifiant. Le rang d'une voisine est `Resultat::indice`, jamais son identifiant : après un retrait, les deux diffèrent.
 - Retrait : garder l'ordre des identifiants ; ne pas mettre la dernière particule à la place de la retirée.
-- Une case par lot réemployée d'un pas à l'autre : après des retraits, il y a moins de lots que de cases ; ne pas relire les anciennes.
+- Échange, une case par lot, réemployée d'un pas à l'autre : `preparer` donne d'abord aux tableaux de travail la taille exacte du pas. Garder ce redimensionnement : sans lui, après des retraits, d'anciennes cases seraient relues, et aucun test ordinaire ne le voit.
 - Conservation « en relatif » : un réservoir bien plus grand que l'énergie des particules cache une fuite. Dans un test, garder les deux du même ordre.
 - Rien d'autre que +, −, ×, ÷, racine et `fmod` dans l'état : ni `sin`, ni `cos`, ni `exp` ; ces fonctions diffèrent d'un système à l'autre, et sous Windows entre Debug et Release.
 - MSVC : pas de paramètre du même nom qu'une fonction membre (C4458) ; ici `depart`, `parametres`, `particules`, `reservoir`, `hash`.

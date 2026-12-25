@@ -26,7 +26,12 @@
 //     copie.soumettre(entree.instant, entree.commande);
 //   }
 //   copie.avancer_jusqua(simulation.monde().maintenant());
-//   // copie.monde().hash() == simulation.monde().hash(), et les deux journaux sont égaux
+//   // copie.monde().hash() == simulation.monde().hash()
+//   // copie.journal() == simulation.journal()
+//
+// Une réserve : si une commande contient un NaN (permis, mais toujours refusé), les deux journaux
+// disent la même chose, mais == répond non, car un NaN n'est jamais égal à lui-même. Comparer alors
+// les instants et les réponses.
 
 namespace alife::metrics {
 class Registre;
@@ -50,6 +55,9 @@ struct Entree {
 /// Entre deux appels, toutes les commandes datées de maintenant() ou d'avant sont appliquées, et
 /// aucune des autres : ce qu'on lit est l'état à cet instant, commandes comprises, avant les pas
 /// qui commencent à cet instant.
+///
+/// Après une erreur autre que std::invalid_argument (mémoire épuisée, par exemple), abandonner la
+/// simulation, et son registre : un pas peut être resté à moitié fait.
 class Simulation {
  public:
   /// Crée le monde : mêmes arguments et mêmes erreurs que world::MondeParticules.
@@ -88,7 +96,8 @@ class Simulation {
   [[nodiscard]] const std::vector<Entree>& journal() const noexcept;
 
  private:
-  /// Fait faire la commande au monde, à l'instant qu'il a atteint, et l'écrit au journal.
+  /// Fait faire la commande au monde, à l'instant qu'il a atteint, et l'écrit au journal : les
+  /// deux, ou aucun des deux si une erreur sort d'ici.
   void appliquer(const Commande& commande);
 
   world::MondeParticules monde_;

@@ -11,7 +11,7 @@
 `core`, `metrics`, `world`.
 
 ## Invariants
-- Départ + journal → même simulation : même hash à chaque instant, même journal.
+- Départ + journal → même simulation : même hash à chaque instant, même journal (au sens de `==`, sauf si une commande contient un NaN, jamais égal à lui-même).
 - Entre deux appels, toutes les commandes datées de `maintenant()` ou d'avant sont appliquées, aucune des autres.
 - Avancer en une ou en plusieurs fois donne le même résultat.
 - Une commande n'est jugée que par le monde, au moment où elle s'applique. `command` ne vérifie que la date.

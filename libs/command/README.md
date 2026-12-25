@@ -16,6 +16,6 @@ Règles d'emploi :
 - **Datée de maintenant**, elle s'applique aussitôt. **Datée du passé**, elle est refusée par une exception, et rien ne change.
 - **Impossible** (particule déjà retirée, réservoir insuffisant…), elle est sans effet : le journal en garde la raison, et la simulation continue. À l'application de décider si c'est grave.
 - **Le journal contient ce que le monde a reçu**, refus compris, avec la date et la réponse. Les commandes qui attendent encore n'y sont pas. Il est en mémoire ; aucun fichier au palier 0.
-- **Rejouer** : une simulation neuve, du même départ (`monde().depart()`), à qui l'on soumet tout le journal ; même hash à chaque instant, même journal. L'exemple est en tête de `simulation.hpp`.
+- **Rejouer** : une simulation neuve, du même départ (`monde().depart()`), à qui l'on soumet tout le journal ; même hash à chaque instant, même journal. Seule réserve : `==` entre deux journaux est faux si une commande contient un NaN (permis, toujours refusé), qui n'est jamais égal à lui-même ; comparer alors les instants et les réponses. L'exemple est en tête de `simulation.hpp`.
 
 Contrat détaillé : les en-têtes, `conception/02 Architecture/Briques/command.md`, `conception/06 Décisions/ADR-0050 Commandes datées, journal et rejeu.md` et `conception/07 Tranches/T0.11 - Monde de particules, commandes, rejeu.md`.

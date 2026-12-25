@@ -143,6 +143,10 @@ struct Reponse {
 ///     qui commence à T : elle manque encore après avancer_jusqua(T).
 ///   - Événements, à l'instant de la modification : `ajout` et `retrait`, de champs `energie` (J),
 ///     `x` et `y` (m). Ni les particules du départ, ni les refus n'en produisent.
+///
+/// Après une erreur autre que std::invalid_argument, à la construction comme ensuite (mémoire
+/// épuisée, par exemple), abandonner le monde et son registre : un pas peut être resté à moitié
+/// fait, et le registre à moitié rempli.
 class MondeParticules {
  public:
   /// Monde à l'instant 0. `nb_threads` : comme sched::Ordonnanceur ; ne change que la vitesse.
