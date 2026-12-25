@@ -8,3 +8,7 @@ add_subdirectory(core)
 add_subdirectory(spatial)
 add_subdirectory(sched)
 add_subdirectory(metrics)
+
+# Couche 3 — Monde
+add_subdirectory(world)
+add_subdirectory(command)
