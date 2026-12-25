@@ -133,10 +133,10 @@ struct Reponse {
 /// des mondes différents sont indépendants.
 ///
 /// Mesures, si un registre est donné (metrics) ; elles ne changent ni l'état, ni le hash.
-///   - Séries, à chaque pas de mouvement, avant tout système et après les commandes de cet instant
-///   :
-///     `energie_totale` (J), réservoir et particules ; `energie_reservoir` (J) ; `particules` (1),
-///     leur nombre ; `particules_hors_monde` (1), toujours 0 si le mouvement est juste.
+///   - Séries : `energie_totale` (J), réservoir et particules ; `energie_reservoir` (J) ;
+///     `particules` (1), leur nombre ; `particules_hors_monde` (1), toujours 0 si le mouvement est
+///     juste. Une mesure à chaque pas de mouvement, avant tout système et après les commandes de
+///     cet instant.
 ///     L'énergie totale se somme par lots de 256 particules, dans l'ordre des identifiants, à
 ///     partir du réservoir (sched::Contexte::sommer). La mesure de l'instant T se fait dans le pas
 ///     qui commence à T : elle manque encore après avancer_jusqua(T).
@@ -151,7 +151,9 @@ class MondeParticules {
   /// Lève std::invalid_argument si un paramètre est hors de son domaine, si une énergie du départ
   /// est négative ou n'est pas finie, si nombre_particules * energie_max_initiale dépasse
   /// energie_totale, si nb_threads est hors de son domaine, ou si le registre contient déjà une
-  /// série ou un type d'événements de même nom.
+  /// série ou un type d'événements de même nom. Le registre n'a alors pas changé : on peut
+  /// corriger ce qui est refusé et réessayer avec lui. Il peut contenir d'autres séries et d'autres
+  /// types d'événements ; le monde n'y touche jamais.
   MondeParticules(const Depart& depart_du_monde, std::size_t nb_threads,
                   metrics::Registre* registre = nullptr);
 
@@ -208,9 +210,9 @@ class MondeParticules {
   /// inférieure ou égale à (float) portee_echange. Chaque paire compte une fois, i étant le plus
   /// petit identifiant. En double, avec n le nombre de voisines d'une particule à cette portée :
   ///   q = part_echangee * (énergie i - énergie j) / (1 + max(n_i, n_j)),
-  /// de gauche à droite, toutes les énergies étant celles d'avant l'échange. Puis, paire par paire
-  /// : énergie i - q, énergie j + q. Ordre des paires : i croissant ; pour un même i, distance
-  /// croissante, puis j croissant.
+  /// de gauche à droite, toutes les énergies étant celles d'avant l'échange. Ensuite seulement,
+  /// paire par paire, i perd q et j gagne q. Ordre des paires : i croissant ; pour un même i,
+  /// distance croissante, puis j croissant.
   ///
   /// Une particule entourée donne donc une part plus petite à chacune : elle ne peut pas donner
   /// plus qu'elle n'a. Son énergie reste, aux arrondis près, entre la plus petite et la plus grande
