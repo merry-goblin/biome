@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: MIT
+#
+# Jeu de graines de référence : vingt graines, toutes différentes, pour les scénarios courts
+# (« conception/04 Méthode/Stratégie de tests.md »). Emploi : graines = "reference_20".
+#
+# Ne pas le modifier : tous les résultats obtenus avec lui changeraient. Pour d'autres graines,
+# écrire un autre fichier à côté.
+#
+# Les seize premières tiennent sur 32 bits ; les quatre dernières non. Réduites à 32 bits,
+# celles-ci donneraient 1, 5, 4294967295 et 1 : des graines déjà dans la liste. Un programme qui
+# perdrait des chiffres en route donnerait donc deux fois la même simulation, et cela se voit.
+graines = [
+    1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 1001, 65537, 2147483648, 4294967295,
+    4294967297,             # 2^32 + 1
+    1099511627781,          # 2^40 + 5
+    9223372036854775807,    # 2^63 - 1, la plus grande permise
+    9007199254740993,       # 2^53 + 1, le premier entier qu'un nombre réel ne sait pas écrire
+]
