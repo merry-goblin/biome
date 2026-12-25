@@ -2,7 +2,7 @@
 
 **Couche 4.** `biome-headless` exécute un scénario sans interface graphique, avec toutes ses graines, et dit si ses critères sont remplis. C'est l'outil des tests de simulation et des expériences.
 
-État : interface et squelettes (tranche T0.12) ; implémentation à venir.
+État : implémenté (tranche T0.12).
 
 ## Emploi
 ```

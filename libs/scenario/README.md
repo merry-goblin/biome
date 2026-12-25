@@ -4,7 +4,7 @@
 
 Dépend de `core`, `spatial`, `metrics`, `world` et `command`. La bibliothèque toml++ est privée : aucun en-tête d'ici ne l'inclut.
 
-État : interface et squelettes (tranche T0.12) ; implémentation à venir.
+État : implémenté (tranche T0.12).
 
 En-têtes publics (`include/alife/scenario/`) :
 - `scenario.hpp` : `Scenario`, `Critere`, `Condition`, `Evenement`. De simples données.
