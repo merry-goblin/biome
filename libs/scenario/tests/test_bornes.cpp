@@ -127,9 +127,9 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
     CHECK(refus == 3);  // les deux réponses ont bien été vues
   }
   SECTION("la position d une particule") {
-    // 7,9999999999 est sous 8, mais s'arrondit à 8 en float, la précision du monde.
-    const std::vector<double> coordonnees{0.0,          -1e-30, 7.9999995231628418,
-                                          7.9999999999, 8.0,    8.0000009536743164};
+    // Le monde arrondit, puis juge : 7,9999999999 et 8,0000000001 y valent tous deux 8.
+    const std::vector<double> coordonnees{0.0, -1e-30,       7.9999995231628418, 7.9999999999,
+                                          8.0, 8.0000000001, 8.0000009536743164};
     for (const Topologie topologie : {Topologie::Tore, Topologie::Murs}) {
       for (const double coordonnee : coordonnees) {
         for (const bool en_x : {true, false}) {
@@ -264,6 +264,18 @@ TEST_CASE("C4 T12 - bornes de chaque cle", "[scenario][bornes][C4]") {
             }).empty());
       CHECK(refus == "");
     }
+  }
+  // Là où un réel est attendu, un nombre écrit sans point est le même que suivi de « .0 », même
+  // s'il a trop de chiffres pour un double.
+  for (const std::string& entier :
+       {std::string{"-7"}, std::string{"9007199254740993"}, std::string{"-9007199254740995"},
+        std::string{"9223372036854775807"}}) {
+    INFO(entier);
+    const auto lu = [&](const std::string& nombre) {
+      return contenu_lu(scenario_avec({{23, "valeur = " + nombre}}));
+    };
+    CHECK(fautes_de(scenario_avec({{23, "valeur = " + entier}})) == Lignes{});
+    CHECK(lu(entier) == lu(entier + ".0"));
   }
 }
 

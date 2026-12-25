@@ -3,8 +3,10 @@
 // d'étranger n'est jamais effacé, deux exécutions ne se mélangent pas, un disque plein ne coûte pas
 // l'ancien résultat.
 
+#include <algorithm>
 #include <array>
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <exception>
 #include <filesystem>
@@ -23,7 +25,9 @@
 
 #if defined(__linux__)
 #include <csignal>
+#include <cstdlib>
 #include <sys/resource.h>
+#include <unistd.h>
 #endif
 
 namespace {
@@ -170,6 +174,12 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
   obstacles.push_back({"un lien vers un dossier", lien("77", "."), "77"});
   obstacles.push_back(
       {"un lien a la place du verdict", lien("verdict.toml", "schema.csv"), "verdict.toml"});
+  obstacles.push_back({"un lien vers un vrai resultat",
+                       [](const fs::path& r) {
+                         fs::rename(r, r.parent_path() / "ailleurs");
+                         fs::create_directory_symlink(r.parent_path() / "ailleurs", r);
+                       },
+                       "essai"});
 #endif
   for (std::size_t rang = 0; rang < obstacles.size(); ++rang) {
     const Obstacle& obstacle = obstacles[rang];
@@ -188,6 +198,13 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
   }
   // Témoin : la même copie, sans obstacle, se remplace.
   CHECK(banc.executer("second", true).code == code_reussi);
+#if defined(__linux__)
+  // Le dossier de sortie, lui, peut être un lien vers un dossier.
+  const fs::path raccourci = banc.sortie().parent_path() / "raccourci";
+  fs::create_directory_symlink(banc.sortie(), raccourci);
+  CHECK(banc.lancer_vers(raccourci, "premier", true).code == code_reussi);
+  CHECK(contenu_de(banc.resultat()).contains("1/schema.csv"));
+#endif
 }
 
 TEST_CASE("C14 T12 - six executions en meme temps", "[headless][dossier][C14]") {
@@ -389,5 +406,225 @@ TEST_CASE("C14 T12 - disque plein", "[headless][dossier][C14]") {
 
   // Le disque libéré, l'exécution refusée plus haut passe.
   CHECK(banc.executer("second", true).code == code_reussi);
+}
+
+// --- Renommage ou effacement refusé -------------------------------------------------------------
+
+namespace {
+
+/// Un administrateur passe outre les droits d'un dossier. S'il lance ce test, le programme prend
+/// pour un temps l'identité d'un utilisateur ordinaire. À déclarer avant les dossiers temporaires,
+/// qui doivent lui appartenir.
+class UtilisateurOrdinaire {
+ public:
+  UtilisateurOrdinaire() : administrateur_{geteuid() == 0 && seteuid(personne) == 0} {}
+  UtilisateurOrdinaire(const UtilisateurOrdinaire&) = delete;
+  UtilisateurOrdinaire& operator=(const UtilisateurOrdinaire&) = delete;
+  UtilisateurOrdinaire(UtilisateurOrdinaire&&) = delete;
+  UtilisateurOrdinaire& operator=(UtilisateurOrdinaire&&) = delete;
+  ~UtilisateurOrdinaire() {
+    if (administrateur_ && seteuid(0) != 0) {
+      std::abort();
+    }
+  }
+
+ private:
+  static constexpr uid_t personne = 65534;  ///< « nobody », sur toutes les distributions courantes
+  bool administrateur_;
+};
+
+/// Donne ou retire à son propriétaire le droit d'écrire dans ce dossier : d'y créer, d'y renommer,
+/// d'en effacer un élément.
+void permettre_d_ecrire(const fs::path& dossier, bool permis) {
+  std::error_code ignore;
+  fs::permissions(dossier, fs::perms::owner_write,
+                  permis ? fs::perm_options::add : fs::perm_options::remove, ignore);
+}
+
+/// Vrai si retirer ce droit empêche bien d'écrire.
+bool droits_respectes() {
+  const DossierTemporaire temporaire;
+  std::error_code refus;
+  permettre_d_ecrire(temporaire.chemin(), false);
+  fs::create_directory(temporaire.chemin() / "sonde", refus);
+  permettre_d_ecrire(temporaire.chemin(), true);
+  return static_cast<bool>(refus);
+}
+
+/// Ce qui est refusé au programme quand il publie un résultat, et pour combien de temps.
+struct Gene {
+  bool remplacer{};   ///< un ancien résultat, « premier », est à remplacer par « second »
+  bool effacement{};  ///< effacer l'ancien résultat ; sinon, renommer
+  bool sans_fin{};    ///< sinon, un instant : 0,3 s
+};
+
+/// Ce qu'on trouve après l'exécution.
+struct Suites {
+  bool a_temps{false};  ///< la gêne est venue et partie quand il fallait
+  Issue issue{};
+  Lignes noms{};  ///< du dossier de sortie, dans l'ordre alphabétique
+  Contenu essai{};
+  Contenu provisoire{};
+  Issue suivante{};  ///< d'une seconde exécution, si l'ancien résultat est resté
+};
+
+/// Une exécution sous cette gêne. Aucune assertion ici : elle tourne dans un thread du test.
+Suites publier_malgre(const Gene& gene) {
+  using std::chrono::steady_clock;
+  const Banc banc;
+  const fs::path provisoire = banc.sortie() / "essai.tmp";
+  const fs::path ancien = banc.sortie() / "essai.ancien";
+  const auto existe = [](const fs::path& chemin) {
+    std::error_code ignore;
+    return fs::exists(chemin, ignore);
+  };
+  fs::create_directory(banc.sortie());
+  if (gene.remplacer) {
+    static_cast<void>(banc.executer("premier", false));
+  }
+  if (gene.effacement) {
+    permettre_d_ecrire(banc.resultat() / "1", false);
+  }
+  Suites suites;
+  std::atomic<bool> fini{false};
+  const auto depart = steady_clock::now();
+  {
+    const std::jthread surveillant{[&] {
+      const auto attendre = [&](const auto& condition) {
+        while (!fini && !condition()) {
+          std::this_thread::yield();
+        }
+      };
+      if (!gene.effacement) {
+        // Dès que le programme a pris « essai.tmp », et avant qu'il ne le renomme. Il ne peut plus
+        // le faire disparaître : s'il est encore là, la gêne est venue à temps.
+        attendre([&] { return existe(provisoire); });
+        permettre_d_ecrire(banc.sortie(), false);
+        suites.a_temps = existe(provisoire);
+      }
+      if (gene.sans_fin) {
+        return;
+      }
+      // Du moment où le programme va être refusé. « essai.ancien », lui, ne peut pas s'effacer
+      // avant la fin de la gêne : on ne le manque jamais.
+      attendre([&] { return existe(gene.effacement ? ancien : provisoire / "verdict.toml"); });
+      if (!fini) {
+        std::this_thread::sleep_for(std::chrono::milliseconds{300});
+      }
+      permettre_d_ecrire(gene.effacement ? ancien / "1" : banc.sortie(), true);
+      // La gêne a duré moins que cela, donc moins que les trois secondes du programme. Sinon, sur
+      // une machine très chargée, l'essai ne dit rien.
+      const bool vite = steady_clock::now() - depart < std::chrono::milliseconds{2500};
+      suites.a_temps = vite && (gene.effacement || suites.a_temps);
+    }};
+    try {
+      suites.issue = banc.executer("second", gene.remplacer);
+    } catch (const std::exception&) {
+      suites.issue.code = -1;
+    }
+    fini = true;
+  }
+  if (gene.effacement && gene.sans_fin) {
+    suites.a_temps = true;
+    suites.suivante = banc.executer("second", true);
+  }
+  permettre_d_ecrire(banc.sortie(), true);
+  permettre_d_ecrire(ancien / "1", true);
+  permettre_d_ecrire(banc.resultat() / "1", true);
+  for (const auto& entree : fs::directory_iterator{banc.sortie()}) {
+    suites.noms.push_back(entree.path().filename().string());
+  }
+  std::sort(suites.noms.begin(), suites.noms.end());
+  suites.essai = resultat_de(banc.resultat());
+  suites.provisoire = resultat_de(provisoire);
+  return suites;
+}
+
+/// Toutes ces exécutions à la fois, chacune dans son dossier : elles attendent, sans calculer. Si
+/// la gêne arrive trop tôt ou trop tard, l'essai ne dit rien : il est refait.
+std::vector<Suites> publier_ensemble(const std::vector<Gene>& genes) {
+  constexpr int essais_max = 100;
+  std::vector<Suites> toutes(genes.size());
+  std::vector<std::jthread> threads;
+  for (std::size_t rang = 0; rang < genes.size(); ++rang) {
+    threads.emplace_back([&, rang] {
+      try {
+        for (int essai = 0; essai < essais_max && !toutes[rang].a_temps; ++essai) {
+          toutes[rang] = publier_malgre(genes[rang]);
+        }
+      } catch (const std::exception& erreur) {
+        toutes[rang].issue = {-1, "", erreur.what()};
+      }
+    });
+  }
+  threads.clear();  // les attend tous
+  return toutes;
+}
+
+constexpr const char* sans_droits =
+    "les droits d'un dossier n'arretent pas ce compte : rien ne peut etre verifie";
+
+}  // namespace
+
+TEST_CASE("C14 T12 - refus passager reessaye", "[headless][dossier][C14]") {
+  // Ce que fait un antivirus sous Windows : pendant 0,3 s, un dossier ne se renomme pas, ou ne
+  // s'efface pas. Le programme insiste, et l'on n'en voit rien.
+  const UtilisateurOrdinaire ordinaire;
+  if (!droits_respectes()) {
+    SKIP(sans_droits);
+  }
+  const Contenu second = Banc{}.resultat_neuf("second");
+  const std::vector<Gene> genes{
+      {.remplacer = true}, {.remplacer = false}, {.remplacer = true, .effacement = true}};
+  const std::vector<Suites> toutes = publier_ensemble(genes);
+  for (std::size_t rang = 0; rang < genes.size(); ++rang) {
+    const Suites& suites = toutes[rang];
+    INFO((genes[rang].effacement ? "effacement" : "renommage")
+         << " refuse, " << (genes[rang].remplacer ? "avec" : "sans") << " ancien resultat");
+    CHECK(suites.a_temps);
+    CHECK(suites.issue.erreurs == "");
+    CHECK(suites.issue.code == code_reussi);
+    CHECK(derniere_ligne(suites.issue.sortie) == "VERDICT reussi");
+    CHECK(suites.noms == Lignes{"essai"});
+    CHECK(difference(suites.essai, second) == "");
+  }
+}
+
+TEST_CASE("C14 T12 - refus sans fin", "[headless][dossier][C14]") {
+  // Le programme renonce au bout de trois secondes. Les deux cas attendent en même temps.
+  const UtilisateurOrdinaire ordinaire;
+  if (!droits_respectes()) {
+    SKIP(sans_droits);
+  }
+  const Banc banc;
+  const Contenu premier = banc.resultat_neuf("premier");
+  const Contenu second = banc.resultat_neuf("second");
+  const std::vector<Suites> toutes =
+      publier_ensemble({{.remplacer = true, .sans_fin = true},
+                        {.remplacer = true, .effacement = true, .sans_fin = true}});
+  {
+    INFO("renommage refuse");
+    const Suites& suites = toutes[0];
+    CHECK(suites.a_temps);
+    CHECK(suites.issue.code == code_erreur);
+    CHECK(suites.issue.sortie == "");
+    CHECK(suites.issue.erreurs.find("essai.tmp") != std::string::npos);
+    CHECK(suites.noms == Lignes{"essai", "essai.tmp"});
+    CHECK(difference(suites.essai, premier) == "");
+    CHECK(difference(suites.provisoire, second) == "");
+  }
+  {
+    // Le nouveau résultat est en place : c'est un succès, avec un avertissement.
+    INFO("effacement refuse");
+    const Suites& suites = toutes[1];
+    CHECK(suites.issue.code == code_reussi);
+    CHECK(derniere_ligne(suites.issue.sortie) == "VERDICT reussi");
+    CHECK(suites.issue.erreurs.find("essai.ancien") != std::string::npos);
+    CHECK(suites.noms == Lignes{"essai", "essai.ancien"});
+    CHECK(difference(suites.essai, second) == "");
+    // L'exécution suivante le rappelle, au lieu de tout mélanger.
+    CHECK(suites.suivante.code == code_demande);
+    CHECK(suites.suivante.erreurs.find("essai.ancien") != std::string::npos);
+  }
 }
 #endif

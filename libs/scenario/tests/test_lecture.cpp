@@ -385,6 +385,8 @@ std::vector<Cas> autres_refus() {
   };
   cas.push_back({ajouter("[1, \"1\"]", "[0, 0]"), "18 evenements.position_m"});
   cas.push_back({ajouter("[1, 1]", "[true, 0]"), "20 evenements.vitesse_m_s"});
+  // Plus loin que ne va un float.
+  cas.push_back({ajouter("[1, 1e300]", "[0, 0]"), "18 evenements.position_m"});
   // Tous les noms que Windows se réserve.
   std::vector<std::string> reserves{"con", "prn", "aux", "nul"};
   for (int numero = 1; numero <= 9; ++numero) {

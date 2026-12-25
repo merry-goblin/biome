@@ -125,6 +125,9 @@ TEST_CASE("C5 T12 - les fautes du jeu apres celles du scenario", "[scenario][gra
       {"\ngraines = []\n", {"jeu 2 graines"}},
       {"\ngraines = \"jeu\"\n", {"jeu 2 graines"}},
       {"graines = [1]\n\ngraines = [2]\n", {"jeu 3 TOML mal formé"}},
+      // Sans la clé, c'est le fichier entier qui est en cause, vide ou non.
+      {"", {"jeu 0 graines"}},
+      {"\nautres = [1]\n", {"jeu 0 graines", "jeu 2 autres"}},
   };
   for (const Cas& un : cas) {
     INFO(un.contenu);
@@ -139,13 +142,6 @@ TEST_CASE("C5 T12 - les fautes du jeu apres celles du scenario", "[scenario][gra
     attendues.insert(attendues.end(), un.fautes.begin(), un.fautes.end());
     CHECK(fautes_par_fichier(scenario, jeu) == attendues);
   }
-  // Un jeu vide n'a pas de graines : une faute, dans son fichier.
-  ecrire_fichier(jeu, "");
-  ecrire_fichier(scenario, scenario_de_graines("jeu"));
-  const Lignes sans_graines = fautes_par_fichier(scenario, jeu);
-  REQUIRE(sans_graines.size() == 1);
-  CHECK(sans_graines.front().starts_with("jeu "));
-  CHECK(sans_graines.front().ends_with(" graines"));
 }
 
 TEST_CASE("C5 T12 - scenario absent ou dossier", "[scenario][graines][C5]") {
