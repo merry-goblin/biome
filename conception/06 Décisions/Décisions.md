@@ -54,7 +54,7 @@ tags: [pilotage, adr]
 | [[ADR-0047 Coût des benchmarks comparé au commit de la porte]] | Nombre d'instructions, porte contre tête dans le job `integrite`, hausse de plus de 10 % refusée ; temps réel et dérive en T0.13 (T0.8) | Acceptée |
 | [[ADR-0048 Ordre des systèmes et lots de taille fixe]] | À instant égal, les systèmes passent l'un après l'autre et chacun voit ce que les précédents ont écrit ; lots de taille fixe, qui font partie de la simulation ; le cerveau sous-cyclé passe en dernier (T0.9) | Acceptée |
 | [[ADR-0049 Format des mesures et des sorties]] | CSV à virgules et schéma à côté ; séries en 4 096 fenêtres au plus, qui fusionnent deux à deux ; événements tous gardés ; aucun résultat écrasé (T0.10) | Acceptée |
-| [[ADR-0050 Commandes datées, journal et rejeu]] | Une commande datée s'applique exactement à sa date, avant les pas de cet instant ; impossible, elle est sans effet et notée ; départ + journal refont la simulation ; le monde ne se lit qu'en lecture seule (T0.11) | Proposée |
+| [[ADR-0050 Commandes datées, journal et rejeu]] | Une commande datée s'applique exactement à sa date, avant les pas de cet instant ; impossible, elle est sans effet et notée ; départ + journal refont la simulation ; le monde ne se lit qu'en lecture seule (T0.11) | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 

@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-25
 ---
 # ADR-0050 Commandes datées, journal et rejeu
@@ -8,7 +8,7 @@ date: 2026-12-25
 Précise [[command]] et le principe 6 d'[[Architecture générale]] (« une seule voie d'entrée pour agir sur le monde »). S'appuie sur [[ADR-0048 Ordre des systèmes et lots de taille fixe]], point 1. Issue de la spécification de [[T0.11 - Monde de particules, commandes, rejeu]] (questions Q1 et Q3).
 
 > [!note] Statut
-> Proposée le 2026-12-25 ; à accepter à la porte de T0.11.
+> Acceptée par Alexandre le 2026-12-25, à la porte de T0.11 (questions Q1 et Q3 de la fiche).
 
 ## Contexte
 Un scénario, un test et, au palier 1, un utilisateur agissent sur le monde pendant que le temps avance. Trois garanties sont attendues : une action datée d'un instant agit à cet instant et pas à un autre ; tout ce qui a changé le monde est connu ; départ et liste des actions suffisent à refaire la même simulation, au bit près ([[ADR-0007 Déterminisme et reproductibilité]]).
