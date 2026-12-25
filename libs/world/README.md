@@ -4,7 +4,7 @@
 
 Dépend de `core`, `spatial`, `sched` et `metrics`. Les briques des modèles (`flora`, `fauna`…) s'ajouteront à partir du palier 1.
 
-État : spécifié par la tranche T0.11, en cours.
+État : implémenté (tranche T0.11).
 
 Contenu au palier 0 : le **monde de particules**, factice et sans biologie. Il sert à vérifier l'usine : même résultat quel que soit le nombre de threads, énergie conservée, rejeu exact. Aucun modèle ne s'appuie dessus.
 

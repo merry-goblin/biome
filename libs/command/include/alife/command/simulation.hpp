@@ -2,6 +2,7 @@
 #pragma once
 
 #include <cstddef>
+#include <map>
 #include <vector>
 
 #include "alife/command/commandes.hpp"
@@ -87,15 +88,15 @@ class Simulation {
   [[nodiscard]] const std::vector<Entree>& journal() const noexcept;
 
  private:
-  /// Commande qui attend sa date.
-  struct Attente {
-    core::Instant instant{};
-    Commande commande{};
-  };
+  /// Fait faire la commande au monde, à l'instant qu'il a atteint, et l'écrit au journal.
+  void appliquer(const Commande& commande);
 
   world::MondeParticules monde_;
   std::vector<Entree> journal_{};
-  std::vector<Attente> attentes_{};  ///< par date, puis dans l'ordre des appels
+
+  /// Commandes qui attendent leur date, toutes après maintenant(). Rangées par date ; à date égale,
+  /// dans l'ordre des appels : une multimap insère après les éléments de même clé.
+  std::multimap<core::Instant, Commande> attentes_{};
 };
 
 }  // namespace alife::command

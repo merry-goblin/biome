@@ -4,7 +4,7 @@
 
 Dépend de `core`, `metrics` (le registre, transmis au monde) et `world`.
 
-État : spécifié par la tranche T0.11, en cours.
+État : implémenté (tranche T0.11).
 
 En-têtes publics (`include/alife/command/`) :
 - `simulation.hpp` : `Simulation` (`soumettre`, `avancer_jusqua`, `monde`, `journal`) et `Entree`, une ligne du journal. C'est ce qu'emploie une application.
