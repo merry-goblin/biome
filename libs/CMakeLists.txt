@@ -12,3 +12,4 @@ add_subdirectory(metrics)
 # Couche 3 — Monde
 add_subdirectory(world)
 add_subdirectory(command)
+add_subdirectory(scenario)

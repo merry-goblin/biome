@@ -103,8 +103,10 @@ class Simulation {
   world::MondeParticules monde_;
   std::vector<Entree> journal_{};
 
-  /// Commandes qui attendent leur date, toutes après maintenant(). Rangées par date ; à date égale,
-  /// dans l'ordre des appels : une multimap insère après les éléments de même clé.
+  /// Commandes qui attendent leur date, toutes après maintenant(). Une exception : si la mémoire a
+  /// manqué pour appliquer une commande, elle attend encore, à la date maintenant(). Rangées par
+  /// date ; à date égale, dans l'ordre des appels : une multimap insère après les éléments de même
+  /// clé.
   std::multimap<core::Instant, Commande> attentes_{};
 };
 
