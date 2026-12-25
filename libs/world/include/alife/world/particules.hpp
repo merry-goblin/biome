@@ -94,13 +94,14 @@ struct Depart {
   /// à la main s'ajoute par une commande datée de 0.
   ///
   /// Placement de la particule n, d'après le flux (n, PlacementInitial, pas 0) de la graine. En
-  /// float, avec u un uniformef() et V = (float) vitesse_max, dans cet ordre :
+  /// float, avec u un nouvel uniformef() à chaque fois et V = (float) vitesse_max, dans cet ordre :
   ///   x = u * côté x ; y = u * côté y ; vitesse x = V * (2 * u - 1) ; vitesse y, de même ;
   /// puis, en double, énergie = energie_max_initiale * uniforme().
   std::size_t nombre_particules{0};
 
-  /// Énergie du monde entier : le réservoir avant que les particules du départ soient payées, dans
-  /// l'ordre des identifiants. C'est la valeur dont l'énergie totale ne s'écarte jamais.
+  /// Énergie du monde entier : le réservoir avant que les particules du départ soient payées, par
+  /// une soustraction pour chacune, dans l'ordre des identifiants. C'est la valeur dont l'énergie
+  /// totale ne s'écarte jamais.
   core::Energie energie_totale{};
 
   /// Plus grande énergie d'une particule du départ.
@@ -198,11 +199,14 @@ class MondeParticules {
   /// Avance le temps, comme sched::Ordonnanceur::avancer_jusqua, mêmes erreurs comprises.
   ///
   /// Mouvement, pour chaque particule, d'après le flux (id, Mouvement, numéro du pas) de la graine.
-  /// En float, sur l'axe x puis sur l'axe y, avec u un uniformef(), V = (float) vitesse_max,
-  /// a = (float) agitation, dt = (float) de la période en secondes neuronales, et L le côté :
-  ///   c = V * (2 * u - 1) ; v = (1 - a) * v + a * c, ramenée dans [-V, V] ; p = p + v * dt.
+  /// En float, sur l'axe x puis sur l'axe y, avec u un nouvel uniformef(), V = (float) vitesse_max,
+  /// a = (float) agitation et dt = (float) core::vers_duree(periode_mouvement).valeur() :
+  ///   c = V * (2 * u - 1) ; v = std::clamp((1 - a) * v + a * c, -V, V) ; p = p + v * dt.
+  /// Quand V vaut 0, une autre écriture de la même borne que std::clamp peut donner un zéro de
+  /// l'autre signe, donc un autre hash.
+  ///
   /// Puis, en tore, spatial::Espace::replier. Avec des murs, la particule rebondit autant de fois
-  /// qu'il faut ; sur chaque axe :
+  /// qu'il faut ; sur chaque axe, de côté L :
   ///   r = std::fmod(p, 2 * L) ; si r < 0, r = r + 2 * L ; si r > L, r = 2 * L - r et v = -v ;
   ///   résultat r + 0.
   ///
