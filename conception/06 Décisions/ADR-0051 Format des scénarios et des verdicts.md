@@ -1,6 +1,6 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-25
 ---
 # ADR-0051 Format des scénarios et des verdicts
@@ -8,7 +8,7 @@ date: 2026-12-25
 Précise [[ADR-0010 Outillage de tests et format des scénarios]] (qui choisit TOML) et prolonge [[ADR-0049 Format des mesures et des sorties]] et [[ADR-0050 Commandes datées, journal et rejeu]]. Issue de la spécification de [[T0.12 - Scénarios et app-headless]] (questions Q1 à Q4).
 
 > [!note] Statut
-> Proposée le 2026-12-25, à valider à la porte de T0.12.
+> Acceptée par Alexandre le 2026-12-25, à la porte de T0.12 (questions Q1 à Q4 de la fiche).
 
 ## Contexte
 Un scénario dit d'où part un monde, ce qui lui arrive, et ce qu'on exige de lui. Ces fichiers et les verdicts qui en sortent dureront autant que le projet : ils sont les critères d'acceptation des paliers. Le format doit donc servir un monde de billes qui vit cinq secondes, puis des forêts qui vivent un siècle, sans que les anciens fichiers cessent d'être lus.
