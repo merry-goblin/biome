@@ -126,6 +126,13 @@ void suivre_la_reference(Epreuve& epreuve, Tirages& tirages, std::int64_t avance
       case 50:
         epreuve.regler(Parametre::Agitation, 0.6);
         break;
+      case 55:
+        // Tout s'arrête quelques pas : la vitesse vaut 0 ou -0, comme le veut std::clamp.
+        epreuve.regler(Parametre::VitesseMax, 0.0);
+        break;
+      case 68:
+        epreuve.regler(Parametre::VitesseMax, 5.3);
+        break;
       case 70:
         epreuve.regler(Parametre::PorteeEchange, 2.3);
         break;
