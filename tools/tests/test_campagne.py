@@ -212,6 +212,10 @@ class Issue:
     appels: list[dict]  #: ceux de FAUX, dans l'ordre
 
     @property
+    def premiere_ligne(self) -> str:
+        return self.rapport.splitlines()[0].casefold()
+
+    @property
     def tete(self) -> str:
         """Le rapport avant son premier tableau : la conclusion et ce qui est à regarder."""
         return "\n".join(self.rapport.splitlines()[:next(
@@ -266,11 +270,11 @@ class Essais(unittest.TestCase):
             if fichier.exists() else []
 
     def mener(self, *regles: dict, points: int | None = 0, code: int | None = None, historique: bytes | None = None,
-              processeurs: int = 1, tours: int = 1, fausse_horloge: bool = False, ralentie: bool = False,
+              processeurs: int = 1, tours: int = 1, fausse_horloge: bool = False, programme: bool = True,
               ecran: type[io.TextIOWrapper] = io.TextIOWrapper) -> Issue:
         """Mène une campagne dans le dépôt d'essai et vérifie son issue. ``points`` : nombre annoncé de points à
-        regarder, ``None`` si le contrat ne le fixe pas ; ``code`` : par défaut, 0 sans point, 1 sinon ; ``ralentie`` :
-        le contrat ne dit pas alors si la conclusion est « conforme »."""
+        regarder, ``None`` si le contrat ne le fixe pas ; ``code`` : par défaut, 0 sans point, 1 sinon ;
+        ``programme`` : faux pour laisser le script chercher celui de la compilation."""
         dossier = self.preparer(*regles)
         sortie = dossier / "mes résultats" / "campagnes"
         if historique is not None:
@@ -285,11 +289,11 @@ class Essais(unittest.TestCase):
                 if hasattr(ca, "perf_counter"):  # « from time import perf_counter »
                     pile.enter_context(mock.patch.object(ca, "perf_counter", horloge(dossier)))
             rendu = ca.mener(_Module.depot.dossier, sortie, cmake=self.commande("cmake", dossier),
-                             programme=self.commande("programme", dossier), processeurs=processeurs, tours=tours)
+                             programme=self.commande("programme", dossier) if programme else None,
+                             processeurs=processeurs, tours=tours)
         issue = self.verifier(rendu, flux.buffer.getvalue().decode("utf-8"), dossier, sortie, points)
         self.assertEqual(rendu, code if code is not None else 0 if points == 0 else 1, issue.rapport)
-        if not ralentie:
-            self.assertIn("à regarder" if rendu else "conforme", issue.rapport.splitlines()[0].casefold())
+        self.assertIn("à regarder" if rendu else "conforme", issue.premiere_ligne)
         return issue
 
     def verifier(self, code: int, ecran: str, dossier: Path, sortie: Path, points: int | None) -> Issue:
@@ -394,13 +398,12 @@ class FonctionsPures(unittest.TestCase):
                     self.assertEqual(ca.compilateur(construction), attendu)
 
     def test_C9_niveaux(self):
-        """C9 : 1, 2, la moitié, tous ; sans doublon, et 256 au plus."""
-        for processeurs, attendus in {1: [1], 2: [1, 2], 3: [1, 2, 3], 4: [1, 2, 4], 6: [1, 2, 3, 6],
-                                      12: [1, 2, 6, 12], 256: [1, 2, 128, 256]}.items():
+        """C9 : 1, 2, la moitié arrondie vers le bas, tous ; sans doublon, et chacun ramené à 256 au plus."""
+        for processeurs, attendus in {1: [1], 2: [1, 2], 3: [1, 2, 3], 4: [1, 2, 4], 5: [1, 2, 5], 6: [1, 2, 3, 6],
+                                      7: [1, 2, 3, 7], 12: [1, 2, 6, 12], 256: [1, 2, 128, 256],
+                                      300: [1, 2, 150, 256], 1024: [1, 2, 256]}.items():
             with self.subTest(processeurs=processeurs):
                 self.assertEqual(ca.niveaux(processeurs), attendus)
-        # 1024 : le contrat ne dit pas si la moitié se prend avant ou après la limite. Les deux conviennent.
-        self.assertIn(ca.niveaux(1024), ([1, 2, 256], [1, 2, 128, 256]))
 
     def test_C9_lire_hash(self):
         """C9 : table V de T0.12 ; les graines dans l'ordre du fichier, croissant ou non."""
@@ -438,14 +441,18 @@ class FonctionsPures(unittest.TestCase):
 
     def test_C9_lignes_refusees(self):
         """C9 : toute autre ligne est refusée avec son numéro, même dans la table d'un autre scénario."""
-        bon = 'aaaaaaaaaaaaaaaa'
-        for fautive in ('3 = "0xaaaaaaaaaaaaaaa"', f'3 = "0x{bon}a"', f'3 = "0x{bon.upper()}"', f'3 = "{bon}"',
-                        f"3 = 0x{bon}", f'3 = "0x{bon}"  # un commentaire', f'graine = "0x{bon}"', "[[p0_a]]", "[p0_a",
-                        "du texte", f'4 = "0x{bon}"'):
-            # La ligne fautive est la 17e ; le message peut la citer, mais 17 n'y est pas.
-            debut = f'# rien\n[p0_a]\n4 = "0x{bon}"\n' + "#\n" * 13
+        bon = "aaaaaaaaaaaaaaaa"
+        # La ligne fautive est la 17e ; le message peut la citer, mais 17 n'y est pas.
+        dans_une_table = f'# rien\n[p0_a]\n4 = "0x{bon}"\n' + "#\n" * 13
+        avant_toute_table = "#\n" * 16
+        fautives = [(dans_une_table, ligne) for ligne in (
+            '3 = "0xaaaaaaaaaaaaaaa"', f'3 = "0x{bon}a"', f'3 = "0x{bon.upper()}"', f'3 = "{bon}"', f"3 = 0x{bon}",
+            f'3 = "0x{bon}"  # un commentaire', f'graine = "0x{bon}"', "[[p0_a]]", "[p0_a", "du texte",
+            f'4 = "0x{bon}"', "[p0_a]")]  # les deux dernières : graine répétée, table répétée
+        fautives.append((avant_toute_table, f'4 = "0x{bon}"'))
+        for debut, fautive in fautives:
             for demande in ("p0_a", "p0_b", "absent"):
-                with self.subTest(ligne=fautive, demande=demande):
+                with self.subTest(ligne=fautive, demande=demande, dans_une_table=debut is dans_une_table):
                     with self.assertRaises(ca.ErreurCampagne) as refus:
                         ca.lire_references(debut + fautive + f'\n[p0_b]\n4 = "0x{bon}"\n', demande)
                     self.assertRegex(str(refus.exception), r"\b17\b")
@@ -622,14 +629,15 @@ class CampagnesConformes(Essais):
         self.assertEqual(lignes[9], lignes[12])
 
     def test_C11_ralentissement(self):
-        """C11 : un ralentissement se dit en tête du rapport, mais ne fait ni échouer, ni oublier la mesure."""
-        lente = self.mener(historique=historique(mesure(meilleur_ms=1)), ralentie=True)
-        normale = self.mener(historique=historique(mesure(meilleur_ms=10**9)))
-        self.assertIn("ralenti", lente.tete.casefold())
-        def mots(issue: Issue) -> list[str]:  # sans les nombres ni leurs signes
-            return re.findall(r"[^\W\d_]+", issue.tete)
-        self.assertNotEqual(mots(lente), mots(normale))
-        self.assertEqual(len(ca.lire_historique((lente.dossier.parent / "historique.csv").read_text("utf-8"))), 2)
+        """C11 : un ralentissement se dit dès la première ligne, sans rien changer au code, au nombre de points, ni à
+        l'historique ; s'il y a un point à regarder, il se dit encore avant le premier tableau."""
+        lente, normale = historique(mesure(meilleur_ms=1)), historique(mesure(meilleur_ms=10**9))
+        issue = self.mener(historique=lente)
+        self.assertRegex(issue.premiere_ligne, r"\bralenti")
+        self.assertEqual(len(ca.lire_historique((issue.dossier.parent / "historique.csv").read_text("utf-8"))), 2)
+        self.assertNotRegex(self.mener(historique=normale).premiere_ligne, r"\bralenti")
+        issue = self.mener({"nom": "p0_bille", "code": 77}, points=1, historique=lente)
+        self.assertRegex(issue.tete.casefold(), r"\bralenti")
 
     def test_C11_depot_modifie(self):
         """C11 : le mot y est dès que quelque chose change hors de ``conception/``, et seulement alors."""
@@ -772,6 +780,17 @@ class CampagnesARegarder(Essais):
         self.assertIn("bille", issue.tete)
         self.assertEqual(issue.lances()[2:], [*SCENARIOS.values(), "vitesse_foule"])
 
+    def test_C12_programme_absent(self):
+        """C12 : la compilation dit avoir réussi, mais le programme n'est pas où on l'attend : chaque scénario et la
+        vitesse sont à regarder."""
+        commun.supprimer(_Module.depot.dossier / "build")
+        avant = historique(mesure())
+        issue = self.mener(points=len(SCENARIOS) + 1, programme=False, historique=avant)
+        self.assertEqual(issue.lances(), ["configurer", "compiler"])
+        for morceau in ("bille", "chute", "averse", "vitesse"):
+            self.assertIn(morceau, issue.tete.casefold())
+        self.verifier_historique(issue, avant, 0)
+
     def refuser(self, attendu: str, depot: Path, sortie: Path, dossier: Path, cmake: list[str] | None = None) -> None:
         """La campagne est impossible, le message contient ``attendu``, et rien n'a été lancé."""
         with mock.patch.object(sys, "stdout", io.StringIO()), self.assertRaisesRegex(ca.ErreurCampagne, attendu):
@@ -799,10 +818,12 @@ class CampagnesARegarder(Essais):
                 self.assertFalse((dossier / "mes résultats").exists())
 
     def test_C12_dossiers_impossibles(self):
-        """C12 : un dépôt que git ne lit pas ; un dossier de campagne déjà pris, ou qui ne peut pas être créé."""
+        """C12 : un dépôt que git ne lit pas : rien n'est écrit ; un dossier de campagne déjà pris, ou qui ne peut pas
+        être créé."""
         dossier = self.preparer()
         commun.ecrire(dossier, {"pas un dépôt/.git": "gitdir: nulle-part\n", "un fichier": "à garder"})
         self.refuser("", dossier / "pas un dépôt", dossier / "ailleurs", dossier)
+        self.assertFalse((dossier / "ailleurs").exists())
         self.refuser("", _Module.depot.dossier, dossier / "un fichier" / "campagnes", dossier)
         # Le nom est l'heure qu'il est : toutes les secondes des deux prochaines minutes sont prises.
         sortie, maintenant = dossier / "campagnes", time.time()
@@ -879,7 +900,8 @@ class CampagnesARegarder(Essais):
             commande = " ".join(f"'{mot}'" for mot in self.commande(outil, dossier))
             return f'#!/bin/sh\nexec {commande} "$@"\n'
         depot = _Module.depot.dossier
-        self.addCleanup(commun.supprimer, depot / "runs")
+        for ecrit in ("runs", "build"):
+            self.addCleanup(commun.supprimer, depot / ecrit)
         for arguments, regles, sortie, code in (([], [], None, 0),
                                                 (["--sortie", "mes campagnes"], [{"nom": "compiler", "code": 77}],
                                                  "mes campagnes", 2)):
