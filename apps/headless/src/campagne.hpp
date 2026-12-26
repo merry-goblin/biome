@@ -25,8 +25,9 @@ class DossierModifie : public std::runtime_error {
 /// Une erreur arrête tout : plus aucune graine ne commence, celles en cours finissent. Lève alors
 /// std::runtime_error, qui nomme la première graine en erreur dans l'ordre du scénario.
 ///
-/// À la fin, erreur ou non, chaque fichier écrit doit être encore là, avec sa taille, et `dossier`
-/// ne contenir ni une autre graine, ni un verdict, ni un rapport ; sinon, lève DossierModifie. Ne
+/// Lève DossierModifie si `dossier` a disparu, ou si le dossier d'une graine y est déjà. À la fin,
+/// erreur ou non, chaque fichier écrit doit être encore là, avec sa taille, et `dossier`
+/// ne contenir ni une autre graine, ni un verdict, ni un rapport ; sinon, de même. Ne
 /// se voient pas : un fichier modifié sans changer de taille, et ce qui arrive ensuite.
 [[nodiscard]] std::vector<scenario::ResultatGraine> simuler_les_graines(
     const scenario::Scenario& scenario, const std::filesystem::path& dossier,

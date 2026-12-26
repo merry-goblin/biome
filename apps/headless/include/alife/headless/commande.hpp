@@ -44,7 +44,8 @@ inline constexpr int code_erreur = 4;   ///< erreur en cours de route : disque, 
 ///   3. le dossier de sortie est créé au besoin, avec ses parents. Impossible, ou le nom d'un
 ///      fichier : refus. Il peut être un lien vers un dossier ;
 ///   4. « <nom>.tmp » est créé. S'il existe déjà, une autre exécution est en cours ou a été
-///      interrompue : refus. Deux exécutions ne peuvent donc jamais se mélanger ;
+///      interrompue : refus, sans parcourir ce dossier, qui est à elle. Deux exécutions ne peuvent
+///      donc jamais se mélanger ;
 ///   5. « <nom>.ancien » ne doit pas exister : une autre exécution finit de l'effacer, ou un
 ///      remplacement a été interrompu ;
 ///   6. « <nom> » ne doit pas exister ; avec --remplacer, ce doit être un dossier qui ne contient
@@ -56,11 +57,13 @@ inline constexpr int code_erreur = 4;   ///< erreur en cours de route : disque, 
 /// Ce que le système ne laisse pas regarder est un refus aussi, qui en dit la raison. Après un
 /// refus, le disque est comme avant ; seul le dossier de sortie peut avoir été créé.
 ///
-/// Avant de publier, le programme vérifie que chaque fichier de mesures qu'il a écrit est encore
-/// là, avec sa taille, et que « <nom>.tmp » ne contient ni une autre graine, ni un verdict, ni un
-/// rapport. Sinon, quelqu'un l'a supprimé ou modifié pendant le calcul, et une autre exécution a
-/// peut-être repris ce nom : code_erreur, rien n'est publié ni effacé. Ne se voient pas : un
-/// fichier modifié sans changer de taille ; une suppression encore en cours au moment de publier.
+/// Le dossier d'une graine est créé par le programme ; si « <nom>.tmp » a disparu, ou si ce dossier
+/// existe déjà, tout s'arrête. Avant de publier, le programme vérifie en plus que chaque fichier de
+/// mesures qu'il a écrit est encore là, avec sa taille, et que « <nom>.tmp » ne contient ni une
+/// autre graine, ni un verdict, ni un rapport. Sinon, quelqu'un l'a supprimé ou modifié pendant le
+/// calcul, et une autre exécution a peut-être repris ce nom : code_erreur, rien n'est publié ni
+/// effacé. Ne se voient pas : un fichier modifié sans changer de taille ; une suppression encore en
+/// cours au moment de publier.
 ///
 /// Publier : avec --remplacer, « <nom> » devient d'abord « <nom>.ancien » ; « <nom>.tmp » devient
 /// « <nom> » ; puis l'ancien est effacé.
@@ -71,8 +74,8 @@ inline constexpr int code_erreur = 4;   ///< erreur en cours de route : disque, 
 ///     « <nom>.ancien » ; il faut le supprimer à la main, sans quoi l'exécution suivante sera
 ///     refusée (contrôle 5).
 /// Toute autre erreur en cours de route : code_erreur. L'ancien résultat est intact, « <nom>.tmp »
-/// est effacé ; s'il en reste quelque chose, le message le dit, et l'exécution suivante aussi
-/// (contrôle 4).
+/// est effacé ; s'il en reste quelque chose, le message le dit, et l'exécution suivante sera
+/// refusée (contrôle 4).
 ///
 /// Rien d'étranger n'est jamais effacé, même posé là pendant le calcul ou pendant l'effacement. Le
 /// programme n'efface que des fichiers dont il connaît le nom, un par un, et des dossiers vides,

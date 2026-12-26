@@ -28,7 +28,8 @@
 - Prendre `<nom>.tmp` avant de regarder si `<nom>` existe, jamais l'inverse : sinon une autre exécution peut finir entre les deux.
 - `std::filesystem::rename` d'un dossier vers un dossier vide réussit sous Linux et échoue sous Windows : ne viser que des noms libres, et le vérifier avant chaque essai.
 - Sous Windows, un nom pris et un fichier tenu par un antivirus peuvent donner la même erreur, « accès refusé » : c'est l'absence du nom voulu, et non le code d'erreur, qui dit s'il faut réessayer. Entre deux essais, rendre la main (`sleep_for`) : une boucle serrée gêne le programme qui tient le fichier.
-- `metrics::exporter` recrée les dossiers parents : si `<nom>.tmp` est supprimé pendant le calcul, il réapparaît, incomplet. D'où la vérification de chaque fichier écrit avant de publier (`campagne.cpp`).
+- **Ne parcourir que ses propres dossiers.** Windows refuse de renommer un dossier que quelqu'un parcourt : une exécution refusée qui fait l'inventaire de `<nom>.tmp` ou de `<nom>.ancien` peut empêcher l'autre de publier. Sans le verrou, regarder au plus si un nom existe (`regarder`). Linux ne le montre pas.
+- `metrics::exporter` recrée les dossiers parents : si `<nom>.tmp` est supprimé pendant le calcul, il réapparaîtrait, incomplet. Créer d'abord le dossier de la graine par `create_directory`, et s'arrêter s'il existe déjà ; puis vérifier chaque fichier écrit avant de publier (`campagne.cpp`).
 - Un nouveau fichier écrit par le programme, ou par `metrics`, doit être connu de `fichiers.cpp` : sinon il est pris pour un fichier étranger, et ne s'efface plus.
 - « Je n'ai pas pu regarder » n'est ni « il n'y a rien » ni « le nom est pris » (`Presence`) : refuser, et dire la raison du système. Jamais `error_code::message()`, qui n'est pas en UTF-8 sous Windows (`messages.hpp`).
 - `for (c : chemin.filename().native())` lit un objet déjà détruit : garder `filename()` dans une variable.

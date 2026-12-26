@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <exception>
 #include <filesystem>
+#include <set>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -34,14 +35,38 @@ struct FichierEcrit {
   std::uintmax_t octets{};
 };
 
-/// Écrit les mesures d'une graine, et retient ce qui est écrit.
+[[noreturn]] void signaler_un_changement(const std::string& changement, const fs::path& dossier) {
+  throw DossierModifie(
+      "le dossier provisoire a été supprimé ou modifié pendant le calcul : " + changement +
+      "\nRien n'est publié, et rien n'est effacé : " + citer(dossier) +
+      " est peut-être maintenant à une autre exécution ; si aucune n'est en cours, " +
+      (regarder(dossier).presence == Presence::Rien
+           ? std::string{}
+           : std::string{conseil_sans_regarder} + ", puis ") +
+      "recommencer");
+}
+
+/// Écrit les mesures d'une graine dans `dossier`/<graine>, et retient ce qui est écrit.
 std::vector<FichierEcrit> exporter_la_graine(const metrics::Registre& registre,
-                                             const fs::path& dossier) {
-  metrics::exporter(registre, dossier);
+                                             const fs::path& dossier, std::uint64_t graine) {
+  // Créer soi-même ce dossier : metrics recréerait le dossier provisoire s'il a disparu, et ne dit
+  // pas si une autre exécution vient de commencer la même graine.
+  const fs::path le_sien = dossier / std::to_string(graine);
+  std::error_code refus;
+  if (!fs::create_directory(le_sien, refus)) {
+    if (regarder(dossier).presence == Presence::Rien) {
+      signaler_un_changement("il n'y est plus", dossier);
+    }
+    if (!refus) {
+      signaler_un_changement(citer(le_sien) + " existait déjà", dossier);
+    }
+    throw fs::filesystem_error{"création", le_sien, refus};
+  }
+  metrics::exporter(registre, le_sien);
   std::vector<FichierEcrit> ecrits;
   const auto noter = [&](const std::string& nom) {
     std::error_code erreur;
-    const fs::path chemin = dossier / nom;
+    const fs::path chemin = le_sien / nom;
     ecrits.push_back({chemin, taille(chemin, erreur)});
     if (erreur) {
       throw fs::filesystem_error{"taille", chemin, erreur};
@@ -71,11 +96,13 @@ std::string chercher_un_changement(const std::vector<std::vector<FichierEcrit>>&
       }
     }
   }
+  std::set<fs::path> attendues;
+  for (const std::uint64_t graine : scenario.graines) {
+    attendues.insert(std::to_string(graine));
+  }
   const Inventaire inventaire = inventorier(dossier);
   for (const fs::path& chemin : inventaire.graines) {
-    if (std::ranges::none_of(scenario.graines, [&](std::uint64_t graine) {
-          return chemin == dossier / std::to_string(graine);
-        })) {
+    if (!attendues.contains(chemin.filename())) {
       return citer(chemin) + " n'est pas de cette exécution";
     }
   }
@@ -85,15 +112,6 @@ std::string chercher_un_changement(const std::vector<std::vector<FichierEcrit>>&
     }
   }
   return {};
-}
-
-[[noreturn]] void signaler_un_changement(const std::string& changement, const fs::path& dossier) {
-  throw DossierModifie(
-      "le dossier provisoire a été supprimé ou modifié pendant le calcul : " + changement +
-      "\nRien n'est publié, et rien n'est effacé : ce dossier est peut-être maintenant celui d'une "
-      "autre exécution ; si aucune n'est en cours, " +
-      (regarder(dossier).presence == Presence::Rien ? "" : a_faire_de(dossier) + ", puis ") +
-      "recommencer");
 }
 
 }  // namespace
@@ -123,8 +141,7 @@ std::vector<scenario::ResultatGraine> simuler_les_graines(const scenario::Scenar
         metrics::Registre registre;
         resultats[rang] =
             executer_graine(scenario, scenario.graines[rang], threads_par_graine, registre);
-        ecrits[rang] =
-            exporter_la_graine(registre, dossier / std::to_string(scenario.graines[rang]));
+        ecrits[rang] = exporter_la_graine(registre, dossier, scenario.graines[rang]);
       } catch (...) {
         // Une exception qui sortirait d'un thread arrêterait le programme.
         erreurs[rang] = std::current_exception();
@@ -155,13 +172,8 @@ std::vector<scenario::ResultatGraine> simuler_les_graines(const scenario::Scenar
     const auto rang = static_cast<std::size_t>(fautive - erreurs.begin());
     try {
       std::rethrow_exception(*fautive);
-    } catch (const fs::filesystem_error& refus) {
-      // Chaque graine n'est écrite qu'une fois : quelqu'un d'autre a déjà écrit dans son dossier.
-      if (refus.code() == std::errc::directory_not_empty) {
-        signaler_un_changement(citer(refus.path1()) + " n'était pas vide au moment d'y écrire",
-                               dossier);
-      }
-      echec = expliquer(refus);
+    } catch (const DossierModifie&) {
+      throw;
     } catch (const std::exception& erreur) {
       echec = expliquer(erreur);
     }

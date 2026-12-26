@@ -108,15 +108,17 @@ DossierProvisoire::DossierProvisoire(std::filesystem::path emplacement)
     throw DemandeRefusee("impossible d'écrire dans le dossier de sortie : " + citer(chemin_) +
                          " ne peut pas être créé (" + raison(erreur) + ")");
   }
-  // Ne pas faire jeter un résultat complet, resté là parce qu'un renommage a échoué.
-  const bool complet = inventorier(chemin_).complet();
+  // Ce dossier est à une autre exécution, peut-être en train de le publier : ne pas le parcourir,
+  // car Windows refuserait alors de le renommer. Un regard suffit pour ne pas faire jeter un
+  // résultat complet, resté là parce qu'un renommage a échoué.
+  const bool complet = regarder(chemin_ / "verdict.toml").presence == Presence::QuelqueChose;
   throw DemandeRefusee(
       citer(chemin_) + " existe déjà : " +
       (complet ? "c'est un résultat complet, qu'une autre exécution met en place, ou n'a pas pu "
                  "mettre en place ; si aucune n'est en cours, le renommer pour le garder, ou "
                : "une autre exécution de ce scénario est en cours, ou a été interrompue ; si "
                  "aucune n'est en cours, ") +
-      a_faire_de(chemin_) + ", puis recommencer");
+      conseil_sans_regarder + ", puis recommencer");
 }
 
 DossierProvisoire::~DossierProvisoire() {
@@ -146,7 +148,7 @@ DossierDeResultats::DossierDeResultats(const std::filesystem::path& sortie, cons
         citer(ancien_) +
         " existe : c'est un ancien résultat, qu'une autre exécution efface ou n'a pas pu effacer ; "
         "s'il est encore là dans un instant, " +
-        a_faire_de(ancien_) + ", puis recommencer");
+        conseil_sans_regarder + ", puis recommencer");
   }
   const Regard sous_definitif = regarder(definitif_);
   refuser_si_illisible(definitif_, sous_definitif);

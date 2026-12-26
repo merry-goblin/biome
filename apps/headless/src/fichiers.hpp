@@ -63,7 +63,13 @@ void effacer(const std::filesystem::path& dossier, std::error_code& erreur);
 [[nodiscard]] std::uintmax_t taille(const std::filesystem::path& fichier, std::error_code& erreur);
 
 /// Ce que l'utilisateur a à faire de ce dossier, qu'il doit libérer à la main : « supprimer … »,
-/// ou, s'il s'y trouve un fichier étranger, « ranger ailleurs …, puis supprimer … ».
+/// ou, s'il s'y trouve un fichier étranger, « ranger ailleurs …, puis supprimer … ». Parcourt le
+/// dossier : réservé à ceux de cette exécution.
 [[nodiscard]] std::string a_faire_de(const std::filesystem::path& dossier);
+
+/// De même, pour un dossier peut-être à une autre exécution : Windows refuse de renommer un dossier
+/// que quelqu'un parcourt.
+inline constexpr const char* conseil_sans_regarder =
+    "ranger ailleurs ce qu'on y aurait posé, puis supprimer ce dossier";
 
 }  // namespace alife::headless
