@@ -43,7 +43,7 @@ cmake --preset win-debug -G "Visual Studio 18 2026" --fresh
 « Tout en une fois » (`cmake --workflow`) ne marche pas avec la version 2026 : cette commande n'accepte pas l'option. Lancer les trois étapes l'une après l'autre.
 
 ### Préparer un ordinateur Windows
-Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-dessous s'écrivent de la même façon dans les deux. Les étapes 1 et 2 ont été suivies le 2026-12-26 dans Git Bash, avec Visual Studio 2026 ; l'étape 3 et l'installation de Visual Studio 2022 n'ont pas encore été essayées.
+Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-dessous s'écrivent de la même façon dans les deux. Suivies en entier les 26 et 27 décembre 2026, dans Git Bash, avec Visual Studio 2026 déjà installé ; l'installation de Visual Studio 2022 n'a pas encore été essayée.
 
 **Dans Git Bash**, un chemin s'écrit avec des `/` (`C:/dev/vcpkg`) ou entre apostrophes (`'C:\dev\vcpkg'`) : sans cela, les `\` disparaissent.
 

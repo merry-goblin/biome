@@ -145,7 +145,7 @@ cmake --preset win-release -G "Visual Studio 18 2026" --fresh
 **Statut : partiellement vérifié** (identifiants et options lus, commandes non essayées).
 
 ## Points incertains et essais pour trancher
-1. **Portable** : après l'installation de vcpkg, la dernière commande ci-dessus, puis `cmake --build --preset win-release` et `ctest --preset win-release -LE outils`. Cet essai valide RC1 et RC3 d'un coup. Risque restant : un avertissement nouveau de MSVC 14.5x, traité comme une erreur (`BIOME_WERROR`).
+1. **Portable** : après l'installation de vcpkg, la dernière commande ci-dessus, puis `cmake --build --preset win-release` et `ctest --preset win-release -LE outils`. Cet essai valide RC1 et RC3 d'un coup. Risque restant : un avertissement nouveau de MSVC 14.5x, traité comme une erreur (`BIOME_WERROR`). **Essayé par Alexandre le 2026-12-27 : réussi**, avec CMake 4.5.1, MSVC 19.51.36256.0 et Python 3.15.2, sans avertissement ; 352 tests sur 353, le seul échec étant attendu (`headless:campagne`, script non écrit).
 2. **PC fixe** : version de Windows, place libre, outils présents. Un `winget list` et la réponse d'Alexandre suffisent.
 3. **Invite de développeur** : y taper `echo %VCPKG_ROOT%`.
 4. **Licence des Build Tools** pour un projet personnel sous licence MIT : non lue. À lire avant l'installation, ou prendre Visual Studio Community 2022 (`Microsoft.VisualStudio.2022.Community`).
