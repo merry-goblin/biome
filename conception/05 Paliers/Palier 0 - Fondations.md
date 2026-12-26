@@ -382,8 +382,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.11 world et command : squelettes, monde de particules, journal
-> [!info] Livrée le 2026-12-25, en attente de la fusion de la PR
-> Fiche : [[T0.11 - Monde de particules, commandes, rejeu]]. Ouverte le 2026-12-25 (`a2577df`), après T0.10 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-25 (commit des tests `5f05213`, aucune exception), implémentation `4857f97`, revue `e850359`, correction `68fe01e`, contre-revue `ca8eb49`. Vert sous Linux ; Windows reste à constater sur la PR : [[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]. Décision : [[ADR-0050 Commandes datées, journal et rejeu]].
+> [!success] Terminée le 2026-12-25 (PR #13, porte 3)
+> Fiche : [[T0.11 - Monde de particules, commandes, rejeu]]. PR #13 fusionnée le 2026-12-25 (commit `5fa39e4`). Ouverte le 2026-12-25 (`a2577df`), après T0.10 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-25 (commit des tests `5f05213`, aucune exception), implémentation `4857f97`, revue `e850359`, correction `68fe01e`, contre-revue `ca8eb49`. Vérifié sous Linux, puis sur la PR (six jobs verts, première exécution sous Windows comprise ; comptes et durées dans la fiche, C18). Décision : [[ADR-0050 Commandes datées, journal et rejeu]].
 > Écarts avec le texte ci-dessous, validés à la porte : l'échange est divisé par le nombre de voisines ; le monde de particules a un en-tête public, car T0.12 et T0.13 le lancent ; une commande prend toute date ; les événements sont notés par la commande, entre deux avancements ; une série de plus, `particules_hors_monde` ; `command` dépend aussi de `metrics`.
 
 **Contenu**
@@ -402,11 +402,15 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - [x] Le rejeu d'un journal redonne le même hash final.
 - [x] Une commande datée de l'instant t est appliquée exactement à t.
 
-*Cochés sur les tests C6, C3, C15 et C11 de la fiche, verts sous Linux ; Windows reste à constater sur la PR (C18). Les deux reports de T0.10 sont faits (C10, C13 et C16).*
+*Cochés sur les tests C6, C3, C15 et C11 de la fiche, verts sous Linux ; confirmés sous Windows et en CI sur la PR #13 (C18). Les deux reports de T0.10 sont faits (C10, C13 et C16).*
 
 ---
 
 ## T0.12 Scénarios et app-headless
+> [!info] Livrée le 2026-12-26, en attente de la fusion de la PR
+> Fiche : [[T0.12 - Scénarios et app-headless]]. Ouverte le 2026-12-25, après T0.11 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-25 (commit des tests `0ef8113`, aucune exception), implémentation `ead36d0`, corrections `d5f88f6` et `776b7dd`, seconde contre-revue `78cd457`. Vert sous Linux ; Windows reste à constater sur la PR : [[T0.12 - Scénarios et app-headless#6. Clôture (greffier)]]. Décision : [[ADR-0051 Format des scénarios et des verdicts]].
+> Écarts avec le texte ci-dessous, validés à la porte : `au_moins` et `au_plus` au lieu de `superieur_a` et `inferieur_a`, et « entre » s'écrit avec deux critères ; `equilibre_avant`, la date de départ et les profils attendent le palier 1 ; la lecture des scénarios a sa brique, [[scenario]]. L'étage fumée est livré ; nocturne et acceptation vont en T0.13.
+
 **Contenu**
 - Lecture des scénarios TOML ([[ADR-0010 Outillage de tests et format des scénarios]]) : sections `scenario`, `monde`, `population_initiale`, `evenements`, `criteres`. Erreurs avec numéro de ligne.
 - **Report de T0.7** (confirmé par Alexandre le 2026-12-23 ; [[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : réglage de la date de départ d'un scénario. Par défaut, le premier jour du printemps à minuit (précision d'Alexandre à la porte de T0.7) ; T0.7 ne livre aucun réglage.
@@ -418,14 +422,16 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Reports de T0.10** (confirmés par Alexandre le 2026-12-25 ; [[T0.10 - Séries, événements, export#6. Clôture (greffier)]]) : deux exports simultanés vers le même dossier se mélangent (R8) ; dire que `schema.csv` ne protège pas d'une coupure de courant (R9) ; essayer les fichiers dans Excel, dont un fichier resté ouvert.
 - **Reports de T0.11** (hors périmètre validé à la porte ; [[T0.11 - Monde de particules, commandes, rejeu]], section 1), à contrôler par l'application : un refus dans le journal d'un scénario (sans doute un échec) ; une commande datée après la fin, qui ne s'applique jamais ; la dernière mesure, car une commande datée de la fin est appliquée mais pas mesurée ; la conservation jugée contre `Depart::energie_totale`, en écart relatif.
 - **Report de T0.11** (R1 de la revue) : comparer deux journaux par `==` échoue si une commande contient un NaN, qu'un scénario TOML peut écrire.
-- **Reports de T0.11** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]), au plus tard en T0.13 : six petits trous de test (R4 et R5) et un commentaire de `simulation.hpp` (R6).
+- **Reports de T0.11** (confirmés par Alexandre le 2026-12-25 ; [[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]), au plus tard en T0.13 : six petits trous de test (R4 et R5) et un commentaire de `simulation.hpp` (R6).
 - Sorties : rapport lisible, `verdict.toml`, CSV de [[metrics]]. **Code de sortie non nul** si un critère échoue : c'est ce qui permet d'en faire un test de CI.
 - Choisir comment le validateur écrit ses rapports de campagne : ajouter `Write` à sa définition, ou les faire écrire par l'outil de campagne (dette de [[T0.14 - Ajustements des agents]]).
 
 **Critères d'acceptation**
-- [ ] Deux scénarios témoins : l'un doit passer, l'autre échouer, avec le bon verdict pour chaque critère.
-- [ ] Un fichier mal formé produit une erreur qui cite la ligne.
-- [ ] Le même scénario lancé deux fois donne des sorties identiques octet pour octet (hors horodatage du rapport).
+- [x] Deux scénarios témoins : l'un doit passer, l'autre échouer, avec le bon verdict pour chaque critère.
+- [x] Un fichier mal formé produit une erreur qui cite la ligne.
+- [x] Le même scénario lancé deux fois donne des sorties identiques octet pour octet (hors horodatage du rapport).
+
+*Cochés sur les tests C15, C2 et C13 de la fiche, verts sous Linux ; Windows reste à constater sur la PR (C18). « Témoins » : voir [[Glossaire]].*
 
 ---
 
@@ -439,6 +445,11 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Report de T0.9** (hors périmètre validé à la porte ; section 1 de la fiche) : temps réel des boucles à plusieurs threads.
 - **Reports de T0.9** (confirmés par Alexandre le 2026-12-24 ; [[T0.9 - Horloges, phases, parallélisme#6. Clôture (greffier)]]) : mesurer le gain du parallélisme et non le seul temps (R8) ; les trous de test R4 à R7 et R11 ont été comblés en T0.10.
 - **Reports de T0.11** ([[T0.11 - Monde de particules, commandes, rejeu#6. Clôture (greffier)]]) : constater, sans l'exiger, que le monde de particules donne le même hash sous Linux et sous Windows. Pour le gain du parallélisme ci-dessus : dans ce monde, la reconstruction de l'index et l'application des transferts restent dans un seul thread.
+- **Laissé par [[T0.12 - Scénarios et app-headless]]** (section 1, « Ce qui reste à T0.13 ») : écrire `scenarios/p0/particules.toml` (avec `taille_m = [30, 30]`, faute de profils) et l'inscrire dans l'étage fumée ; les hash de référence et leur comparaison (`graines[].hash` de `verdict.toml`, en texte hexadécimal : [[ADR-0051 Format des scénarios et des verdicts]], point 6) ; quatre lancements avec `--threads-par-graine` 1, 2, 8 et 16, et comparaison des `verdict.toml` octet pour octet ; le script nocturne.
+- **Report de T0.12** (remarque d'Alexandre à la porte) : réécrire dans `scenarios/README.md` la phrase sur les témoins. Proposition : « deux scénarios qui vérifient `biome-headless` lui-même : `reussi.toml`, dont tous les critères sont remplis, doit donner « réussi » ; `echoue.toml`, qui contient exprès des critères impossibles à remplir, doit donner « échoué » ».
+- **Report de T0.12** : un avancement affiché pendant une campagne de nuit, si le besoin apparaît.
+- **Reports de T0.12** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.12 - Scénarios et app-headless#6. Clôture (greffier)]]) : tests du rapport, des corrections de la revue et de `tolerance_relative` avec `au_plus` (R8 et R12).
+
 
 **Critères d'acceptation du palier**
 - [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.

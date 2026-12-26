@@ -5,6 +5,9 @@ date: 2026-12-09
 ---
 # ADR-0010 Outillage de tests et format des scénarios
 
+> [!note] Précisée par [[ADR-0051 Format des scénarios et des verdicts]]
+> Le format des scénarios et des verdicts y est fixé ([[T0.12 - Scénarios et app-headless]], porte du 2026-12-25). Et toml++ n'est pas employée « en en-têtes seuls » : vcpkg la construit en bibliothèque compilée, une DLL sous Windows. La décision ne change pas.
+
 ## Contexte
 Alexandre n'a pas de préférence entre Catch2 et GoogleTest. Il connaît YAML et laisse le choix du format de scénario.
 

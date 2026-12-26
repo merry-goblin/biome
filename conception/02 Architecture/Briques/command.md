@@ -11,7 +11,6 @@ palier: 0
 
 **Responsabilités**
 - Commandes : modifier un paramètre, ajouter ou retirer un organisme, déclencher un événement, sauvegarder, bifurquer.
-- Scénarios déclaratifs en TOML ([[ADR-0010 Outillage de tests et format des scénarios]]) : état initial, événements datés, **critères d'acceptation**. Leur lecture vient en T0.12.
 - Journal des commandes, horodaté en temps simulé, et rejeu.
 
 **Invariants**
@@ -24,6 +23,8 @@ palier: 0
 - `command` possède le monde et ne le donne qu'en lecture seule.
 
 **Livré au palier 0** ([[T0.11 - Monde de particules, commandes, rejeu]]) : `Simulation` et `Entree` (`simulation.hpp`) ; `AjouterParticule`, `RetirerParticule`, `ModifierParametre` (`commandes.hpp`), dans `libs/command/include/alife/command/`. Sauvegarder et bifurquer relèvent de [[persist]] (palier 3).
+
+Les scénarios ne sont pas ici : ils ont leur brique, [[scenario]] ([[T0.12 - Scénarios et app-headless]]).
 
 **Spécification détaillée** : tranche T0.11 de [[Palier 0 - Fondations]].
 

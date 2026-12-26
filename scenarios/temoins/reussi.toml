@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: MIT
+#
+# Témoin qui réussit (tranche T0.12). Il ne vérifie pas le monde, mais le juge : chaque critère
+# est rempli, et biome-headless doit rendre le code 0. Lancé avec les tests, par
+# « apps/headless/tests/test_temoins.py » ; son pendant qui échoue est « echoue.toml ».
+
+[scenario]
+nom = "temoin_reussi"
+duree_s = 1
+graines = "reference_20"
+
+[monde]
+type = "particules"
+taille_m = [15, 10]
+energie_totale_j = 1000
+
+[population_initiale]
+nombre = 100
+energie_max_j = 8
+
+[[evenements]]
+date_s = 0.255                  # entre deux pas
+type = "ajouter_particule"
+position_m = [7.5, 5]
+vitesse_m_s = [0.5, -0.25]
+energie_j = 50
+
+[[evenements]]
+date_s = 0.5
+type = "modifier_parametre"
+parametre = "agitation"
+valeur = 0.5
+
+[[evenements]]
+date_s = 0.75
+type = "retirer_particule"
+particule = 101                 # celle que le premier événement ajoute
+
+# À tout instant, une condition de chaque sorte.
+[[criteres]]
+metrique = "energie_totale"
+condition = "constant_a"
+valeur = 1000
+tolerance_relative = 1e-12
+
+[[criteres]]
+metrique = "particules"
+condition = "au_moins"
+valeur = 100
+
+[[criteres]]
+metrique = "particules"
+condition = "au_plus"
+valeur = 101
+
+# Sans tolérance : exactement zéro.
+[[criteres]]
+metrique = "particules_hors_monde"
+condition = "constant_a"
+valeur = 0
+
+# À une date : faux à toute autre date avant 0,26 s, ou à partir de 0,75 s.
+[[criteres]]
+metrique = "particules"
+condition = "constant_a"
+valeur = 101
+au_s = 0.5
+
+# Rempli par une partie des graines seulement, onze sur vingt : c'est assez pour un quart d'entre
+# elles. Au départ, le réservoir a 1000 J, moins ce qu'ont reçu les particules, tiré au sort.
+[[criteres]]
+metrique = "energie_reservoir"
+condition = "au_moins"
+valeur = 600
+au_s = 0
+proportion_graines_min = 0.25

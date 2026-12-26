@@ -31,7 +31,9 @@ class Registre;
 /// événement donne un fichier réduit à la ligne des noms.
 ///
 /// schema.csv apparaît en dernier et d'un seul coup (écrit sous un autre nom, puis renommé) : sa
-/// présence dit que l'export est complet. Sans lui, le dossier est à jeter.
+/// présence dit que l'export est complet. Sans lui, le dossier est à jeter. Cela vaut pour un
+/// programme arrêté ou un disque plein, pas pour une coupure de courant : rien ne force le système
+/// à écrire sur le disque avant de rendre la main.
 ///
 /// Lève std::filesystem::filesystem_error, dont path1() est le dossier ou le fichier en cause :
 ///   - le dossier existe et n'est pas vide : code std::errc::directory_not_empty, rien n'est

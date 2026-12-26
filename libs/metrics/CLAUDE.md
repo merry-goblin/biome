@@ -14,7 +14,7 @@
 - L'observation ne modifie jamais la simulation : `metrics` ne reçoit que des valeurs, n'emploie aucun tirage, n'attribue aucun identifiant, ne change aucun réglage du programme.
 - Mêmes appels, dans le même ordre : mêmes octets dans les fichiers, sous Linux et sous Windows. Ni date réelle, ni chemin, ni nom de machine.
 - Une série n'a jamais plus de fenêtres que le réglage du registre ; minimum, maximum et nombre de mesures sont exacts.
-- `schema.csv` présent : export complet.
+- `schema.csv` présent : export complet (programme arrêté, disque plein ; pas une coupure de courant).
 
 ## Commandes de la brique
 - Tests : `ctest --preset debug -R "^metrics:"`

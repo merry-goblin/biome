@@ -1,16 +1,25 @@
 ---
 tags: [brique, application]
 couche: 4
-statut: à spécifier
+statut: en cours
 ---
 # Applications
 
 ## app-headless (palier 0)
-Spécification détaillée : tranche T0.12 de [[Palier 0 - Fondations]].
-- Exécutable en ligne de commande, sans interface graphique.
-- Lance un scénario sur une liste de graines aléatoires, en parallèle.
-- Produit les métriques et un **verdict** pour chaque critère d'acceptation.
-- C'est l'outil des tests de scénario et des expériences.
+**Livrée** par [[T0.12 - Scénarios et app-headless]]. Exécutable `biome-headless`, sans interface graphique. C'est l'outil des tests de scénario et des expériences.
+
+```
+biome-headless run <scénario.toml> [--sortie <dossier>] [--remplacer] [--threads <N>] [--threads-par-graine <M>]
+biome-headless --aide
+```
+
+- Lance toutes les graines d'un scénario, en parallèle, et rend un **verdict** pour chaque critère ([[scenario]]).
+- Écrit `<sortie>/<nom>/` (`runs` par défaut) : `verdict.toml`, `rapport.md` et un dossier de CSV par graine. Des tableaux, pas de courbes.
+- Codes de sortie : 0 réussi, 1 échoué, 2 demande refusée, 4 erreur en cours de route.
+- Le dossier apparaît complet ou pas du tout. Rien d'étranger n'est effacé. Règles : [[ADR-0051 Format des scénarios et des verdicts]].
+- Dépend de `core`, `metrics`, `world`, `command` et [[scenario]]. Une bibliothèque de couche 4, plus un `main` court.
+
+Mode d'emploi : `apps/headless/README.md`. Format d'un scénario : `scenarios/README.md`.
 
 ## app-viewer (palier 1)
 - SDL3 avec son **API GPU** (capable de rendu 3D au palier 10) + Dear ImGui + ImPlot.

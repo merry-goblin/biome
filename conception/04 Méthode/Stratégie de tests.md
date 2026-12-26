@@ -21,7 +21,7 @@ Deux familles répondent à deux questions :
 ## Trois étages d'exécution
 | Étage | Durée | Où | Contenu |
 |---|---|---|---|
-| **Fumée** | moins de 10 min | CI, à chaque PR | scénarios courts en profil `mini` |
+| **Fumée** | moins de 10 min | CI, à chaque PR | scénarios courts, lancés par ctest (étiquette `fumee`) ; en profil `mini` quand les profils existeront. Au palier 0 : les deux [[Glossaire\|scénarios témoins]] |
 | **Nocturne** | moins d'une nuit | PC fixe d'Alexandre, script local | scénarios complets, benchmarks, historique des mesures |
 | **Acceptation de palier** | heures à jours | PC fixe, campagne lancée à la main | critères du palier, rapport versionné dans `scenarios/rapports/` |
 
@@ -43,40 +43,26 @@ La règle : [[ADR-0045 Sobriété et durée des tests]]. En pratique :
 - **Les critères écologiques** (prédateurs, coexistence) se jugent en profil `standard` ou `grand`, jamais en `mini`.
 - **Exécutions de référence** : les métriques clés d'un scénario sont figées. Une dérive au-delà d'une tolérance alerte, même si les critères restent verts.
 
-## Exemple de fichier de scénario (TOML, voir [[ADR-0010 Outillage de tests et format des scénarios]])
+## Exemple de fichier de scénario
+TOML ([[ADR-0010 Outillage de tests et format des scénarios]], précisée par [[ADR-0051 Format des scénarios et des verdicts]]). Le format, clé par clé, et un exemple complet : `scenarios/README.md`, qui fait foi.
 ```toml
 [scenario]
-nom = "palier3_ombre"
-profil = "mini"
+nom = "exemple"
+duree_s = 5
 graines = "reference_20"
-duree_jours = 120
 
 [monde]
+type = "particules"
 taille_m = [30, 30]
-topologie = "tore"
-climat = "tempere_stable"
-
-[population_initiale]
-plantes = { espece = "herbacee_a", nombre = 200, repartition = "uniforme" }
-
-[[evenements]]
-jour = 60
-type = "ombre_artificielle"
-zone = { centre = [15, 15], rayon_m = 6 }
+energie_totale_j = 1000
 
 [[criteres]]
-metrique = "biomasse_totale"
-condition = "equilibre_avant_jour"
-valeur = 50
-proportion_graines_min = 0.95
-
-[[criteres]]
-metrique = "rapport_hauteur_ombre"   # métrique nommée, calculée par flora
-condition = "superieur_a"
-valeur = 1.2
-au_jour = 120
-proportion_graines_min = 0.9
+metrique = "energie_totale"
+condition = "constant_a"
+valeur = 1000
+tolerance_relative = 1e-12
 ```
+Les dates en jours, les profils, le climat et les conditions d'équilibre n'existent pas encore : une telle clé est refusée ([[Feuille de route]], P1).
 
 ## Outillage retenu
 - **Catch2 v3** : tests N1 à N3, avec une syntaxe en sections lisible comme une spécification et des micro-benchmarks intégrés.
@@ -84,6 +70,6 @@ proportion_graines_min = 0.9
 - **Graine de Catch2** : fixe aussi (`BIOME_GRAINE_CATCH2`, 20261209 par défaut, entier de 0 à 2³² − 1 ; `--rng-seed=<graine>` posé par `alife_add_brick`) ; `Randomness seeded to: <graine>` apparaît dans la sortie de chaque cas (T0.15). Les valeurs tirées par Catch2 ne sont jamais figées dans un test : elles diffèrent d'une version de Catch2 à l'autre.
 - **CI Windows** : le job `windows` compile et teste en Release puis en Debug ; le test `outils:debug_release` compare Debug et Release (calcul du projet, fonctions mathématiques hors MSVC, valeurs exactes de `sin` et `cos` en ±0) ([[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]).
 - **Google Benchmark** : budgets N6, si les micro-benchmarks de Catch2 ne suffisent pas. En CI, mesure en nombre d'instructions (cachegrind) : les runners partagés sont trop instables pour mesurer un temps.
-- **app-headless** : exécute N4 et N5 et produit un rapport (verdicts, courbes).
+- **app-headless** : exécute N4 et N5 et produit un rapport (verdicts et tableaux ; les courbes se tracent depuis les CSV, puis viendront avec le visualiseur). Voir [[Applications]]. L'étage nocturne et l'acceptation arrivent en T0.13.
 - **Sanitizers** : ASan, UBSan et TSan sous Linux/Clang. TSan est indispensable pour le parallélisme.
 - **Couverture** : llvm-cov, à titre indicatif (pas d'objectif chiffré imposé).

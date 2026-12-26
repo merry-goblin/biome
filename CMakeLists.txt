@@ -21,6 +21,9 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(AlifeOptions)
 include(AlifeBrick)
 
+# Lecture des scénarios (libs/scenario, tranche T0.12).
+find_package(tomlplusplus CONFIG REQUIRED)
+
 if(BIOME_BUILD_TESTS OR BIOME_BUILD_BENCHMARKS)
   find_package(Catch2 3 CONFIG REQUIRED)
   # Tests de propriétés : RapidCheck et son intégration Catch2 (tranche T0.3).

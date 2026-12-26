@@ -36,6 +36,14 @@ Autres configurations : `win-release` ; sous Linux `release`, `asan` (AddressSan
 
 Les tests des garde-fous (règles d'architecture, blocages des agents, contrôle de la porte) s'appellent `outils:<nom>` : `ctest --preset debug -R "^outils:"` pour eux seuls, `ctest --preset debug -LE outils` (`win-debug` sous Windows) pour tout le reste, au quotidien. Voir [`tools/README.md`](tools/README.md).
 
+### Lancer un scénario
+Un scénario est une expérience écrite dans un fichier. Après compilation (`win-release` sous Windows, `release` sous Linux) :
+```sh
+build\win-release\apps\headless\Release\biome-headless run scenarios\temoins\reussi.toml   # Windows
+build/release/apps/headless/biome-headless run scenarios/temoins/reussi.toml                 # Linux
+```
+Les résultats vont dans `runs/`. Format : [`scenarios/README.md`](scenarios/README.md) ; options et codes de sortie : [`apps/headless/README.md`](apps/headless/README.md).
+
 ## Organisation
 | Dossier | Contenu |
 |---|---|

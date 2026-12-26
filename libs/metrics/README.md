@@ -28,7 +28,7 @@ Règles d'emploi :
 | `evenements_<nom>.csv` | événement | `t_us`, `entite` (0 : aucune), puis les champs du type |
 | `schema.csv` | colonne des autres fichiers | `fichier`, `colonne`, `type` (`entier` ou `reel`), `unite`, `description` |
 
-Temps en microsecondes de temps neuronal ; un jour en dure 240 000 000 avec le calendrier par défaut. Si `schema.csv` manque, l'export a été interrompu : le dossier est à jeter.
+Temps en microsecondes de temps neuronal ; un jour en dure 240 000 000 avec le calendrier par défaut. Si `schema.csv` manque, l'export a été interrompu : le dossier est à jeter. S'il est là, l'export est complet, sauf après une coupure de courant, dont rien ne protège.
 
 **Avec pandas** (sans `round_trip`, le dernier chiffre d'une valeur sur trois environ est perdu) :
 ```python
