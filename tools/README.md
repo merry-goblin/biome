@@ -141,9 +141,9 @@ python tools/campagne.py [--sortie DOSSIER]
 
 Contrat complet : en-tête du script. Avant la première : `README.md` à la racine, « Préparer un ordinateur Windows ».
 
-1. **Lancer** depuis le dossier `biome`, dans une fenêtre PowerShell qui reste ouverte. Sur un portable, brancher le secteur. Ne pas se servir de l'ordinateur pendant l'étape « vitesse » : les temps en dépendent.
+1. **Lancer** depuis le dossier `biome`, dans une fenêtre PowerShell qui reste ouverte. Sur un portable, brancher le secteur. Ne pas se servir de l'ordinateur pendant l'étape « vitesse » : les temps en dépendent. **La première fois**, la compilation des dépendances est longue : régler avant la mise en veille de Windows sur « Jamais », laisser le capot ouvert, et rétablir le réglage après.
 2. **Attendre.** Une ligne `ETAPE …` dit où il en est. Ctrl-C arrête proprement : ce qui est fait est dans le rapport.
-3. **Lire** le rapport, dont le chemin s'affiche à la fin : `runs/campagnes/<date>/rapport.md`. Sa première ligne dit si tout est conforme ; sinon, la liste de ce qui est à regarder.
+3. **Lire** le rapport, dont le chemin s'affiche à la fin : `runs/campagnes/<date>/rapport.md`. Sa première ligne dit « conforme » ou « à regarder » ; dans le second cas, la liste suit.
 
 | Fichier, sous `runs/campagnes/` | Contenu |
 |---|---|

@@ -136,7 +136,7 @@ Le **hash final** d'une graine résume tout l'état du monde à la fin : un seul
 1 = "0x0123456789abcdef"
 2 = "0x…"
 ```
-Une table par scénario, sous son `nom` ; une ligne par graine. Rien d'autre qu'une ligne vide ou un commentaire entier.
+Une seule table par scénario, sous son `nom` ; une ligne par graine, toujours dans une table. Rien d'autre qu'une ligne vide ou un commentaire entier.
 
 - **Qui compare** : la CI, à chaque passage (test `headless:acceptation`) ; `tools/campagne.py`, sur un ordinateur.
 - **Un fichier par système** : un même résultat sous Linux et sous Windows n'est pas exigé (ADR-0025), seulement constaté, en comparant les deux fichiers.
