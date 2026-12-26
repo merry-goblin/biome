@@ -3,9 +3,9 @@
 # États finaux attendus sous Windows, pour chaque graine de chaque scénario de palier. Qui les compare,
 # quand on les refait et comment : « scenarios/README.md », partie « États de référence ».
 #
-# Supposés, d'après Linux ; à constater en CI. Ce sont les valeurs de « hashes-linux.toml », calculées
-# le 2026-12-26 : aucune n'a encore été obtenue sous Windows. Une fois constatées, écrire ici la date,
-# la version de Windows, celle de MSVC et celle de la bibliothèque C.
+# Obtenus le 2026-12-26 en CI, sous Windows Server 2022 (10.0.20348, x86-64), avec MSVC 19.44.35230.0 et le
+# SDK Windows 10.0.26100.0. Les mêmes en Release et en Debug, avec 1, 2, 8 et 16 threads par graine ; et les
+# mêmes que sous Linux, ce qui est constaté, pas exigé. Version exacte de la bibliothèque C : non relevée.
 
 [p0_particules]
 1 = "0xf2d195fa2d8037cb"
