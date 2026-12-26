@@ -18,11 +18,10 @@ namespace {
 template <class Reel>
 std::string au_plus_court(Reel nombre) {
   if (std::isnan(nombre)) {
-    return "nan";  // chaque bibliothèque a son texte pour NaN, signe compris
+    return "nan";  // le contrat (sorties.hpp) ; to_chars, elle, écrit aussi « -nan », « nan(ind) »
   }
   std::array<char, 32> chiffres{};  // 24 au plus pour un double
-  // Format explicite : la règle de la forme sans format va changer (fiche « CSV et nombres en
-  // texte », section 4).
+  // `general`, comme l'exige le contrat : pour 100000, la forme sans format écrirait « 1e+05 ».
   const auto ecrit = std::to_chars(chiffres.data(), chiffres.data() + chiffres.size(), nombre,
                                    std::chars_format::general);
   return {chiffres.data(), ecrit.ptr};
@@ -78,6 +77,11 @@ std::string exigence(const scenario::Critere& critere) {
 
 std::string moment(const scenario::Critere& critere) {
   return critere.date ? "à " + ecrire(*critere.date) : "à tout instant";
+}
+
+std::string part_exigee(const scenario::Critere& critere) {
+  return ecrire(critere.proportion_graines_min) +
+         (critere.proportion_graines_min == 1.0 ? " (toutes)" : "");
 }
 
 }  // namespace alife::headless

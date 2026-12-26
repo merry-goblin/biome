@@ -73,8 +73,10 @@ class ScenarioRefuse : public std::runtime_error {
 ///
 /// `graines = "<nom>"` désigne le fichier `graines/<nom>.toml`, cherché dans le dossier de
 /// `chemin` (depuis le dossier courant, si ce chemin est relatif), puis dans chaque dossier
-/// parent ; le premier trouvé est le bon. Avec une liste écrite dans le scénario, aucun fichier
-/// n'est ouvert.
+/// parent ; le premier trouvé est le bon. On ne remonte d'un dossier que si le fichier en est
+/// absent : s'il s'y trouve quelque chose de ce nom qui ne peut pas être lu (accès refusé, lien
+/// sans cible, dossier), c'est une faute de la clé `graines`, et aucun autre jeu n'est pris à sa
+/// place. Avec une liste écrite dans le scénario, aucun fichier n'est ouvert.
 ///
 /// Lève ScenarioRefuse.
 [[nodiscard]] Scenario analyser_scenario(std::string_view contenu,

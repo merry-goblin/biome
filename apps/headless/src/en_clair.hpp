@@ -28,4 +28,7 @@ namespace alife::headless {
 /// Les mesures qu'il juge : « à 3 s », ou « à tout instant ».
 [[nodiscard]] std::string moment(const scenario::Critere& critere);
 
+/// La part des graines qui doivent le remplir : « 0.95 », ou « 1 (toutes) ».
+[[nodiscard]] std::string part_exigee(const scenario::Critere& critere);
+
 }  // namespace alife::headless

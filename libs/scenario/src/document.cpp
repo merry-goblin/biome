@@ -53,6 +53,12 @@ std::string entre_guillemets(std::string_view contenu) {
   return cite + (coupe ? "…\"" : "\"");
 }
 
+std::string refus_du_systeme(const std::error_code& erreur) {
+  return erreur == std::errc::permission_denied
+             ? "accès refusé"
+             : "erreur " + std::to_string(erreur.value()) + " du système";
+}
+
 // --- Fautes -------------------------------------------------------------------------------------
 
 Fautes::Fautes(std::filesystem::path chemin) : fichier_{std::move(chemin)} {}
@@ -108,7 +114,8 @@ std::optional<toml::table> analyser_toml(std::string_view contenu, Fautes& faute
     fautes.noter(position.line, "TOML mal formé",
                  "l'analyse s'arrête à la colonne " + std::to_string(position.column) +
                      " ; vérifier les nombres (un point, pas une virgule), les guillemets, les "
-                     "crochets, une clé écrite deux fois (toml++ : " +
+                     "crochets, une clé écrite deux fois, l'encodage du fichier, qui doit être "
+                     "UTF-8 (toml++ : " +
                      std::string{erreur.description()} + ")");
   }
   return std::nullopt;

@@ -40,10 +40,12 @@ runs/<nom du scénario>/
 Les CSV sont décrits dans `libs/metrics/README.md`, où se trouve aussi le mode d'emploi pour Excel.
 
 - Deux exécutions du même scénario donnent les mêmes fichiers, octet pour octet, sauf la ligne `Date :` du rapport.
-- Le dossier apparaît d'un coup, une fois complet. Pendant le calcul, il s'appelle `<nom>.tmp`. S'il en reste un après un arrêt brutal, le programme refuse de recommencer et le dit : le supprimer à la main, s'il n'y a pas d'autre exécution en cours.
-- `--remplacer` refuse un dossier où se trouve autre chose que ses propres fichiers. Ranger ses notes ailleurs.
+- Le dossier apparaît d'un coup, une fois complet. Pendant le calcul, il s'appelle `<nom>.tmp`. S'il en reste un après un arrêt brutal, le programme refuse de recommencer et le dit : le supprimer à la main, s'il n'y a pas d'autre exécution en cours et s'il ne contient rien à garder.
+- **Ne pas toucher à `<nom>.tmp` pendant le calcul.** S'il est supprimé, ou si des mesures y manquent à la fin, le programme rend le code 4 et ne publie rien.
+- `--remplacer` refuse un dossier où se trouve autre chose que ses propres fichiers, une copie de l'un d'eux comprise. Ranger ses notes ailleurs. Un fichier posé là pendant le calcul n'est jamais effacé : le programme dit où il est resté.
 - Sous Windows, un fichier resté ouvert (dans Excel, par exemple) empêche le remplacement. Le programme réessaie pendant trois secondes, puis rend le code 4 : rien n'est perdu, le message dit où est le nouveau résultat.
-- Si l'ancien résultat ne s'efface pas en entier, le nouveau est tout de même en place : le code est celui du verdict, et un avertissement nomme le dossier `<nom>.ancien` à supprimer.
+- Si l'ancien résultat ne s'efface pas en entier, le nouveau est tout de même en place : le code est celui du verdict, et un avertissement dit quoi garder, et quel dossier `<nom>.ancien` supprimer.
+- Dans le rapport d'une simulation longue (plus de 4 096 mesures, soit 41 s avec la période par défaut), la date d'une valeur est celle du début d'une fenêtre qui en résume plusieurs ; le rapport donne la durée des fenêtres.
 
 Rapport de campagne à garder : copier `rapport.md` et `verdict.toml` dans `scenarios/rapports/`.
 

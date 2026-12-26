@@ -21,6 +21,8 @@ namespace alife::scenario {
 
 namespace {
 
+namespace fs = std::filesystem;
+
 constexpr const char* cle_graines = "graines";
 
 /// Les graines écrites dans cette liste ; s'arrête à la première faute, une seule par clé.
@@ -57,17 +59,48 @@ std::filesystem::path dossier_de(const std::filesystem::path& chemin) {
 }
 
 /// Le jeu de ce nom le plus proche : dans ce dossier, puis dans chacun de ses parents.
-std::optional<std::filesystem::path> chercher_jeu(const std::string& nom,
-                                                  std::filesystem::path dossier) {
+struct Recherche {
+  fs::path fichier{};         ///< vide si aucun dossier n'a rien à ce nom
+  std::string empechement{};  ///< pourquoi ce fichier ne peut pas servir ; vide s'il le peut
+};
+
+/// Vrai s'il n'y a rien à cet endroit ; faux dans le doute, et pour un lien sans cible.
+bool absent(const fs::path& chemin) {
+  std::error_code erreur;
+  return fs::symlink_status(chemin, erreur).type() == fs::file_type::not_found;
+}
+
+/// Pourquoi ce qu'il y a là ne peut pas servir de jeu ; vide si c'est un fichier.
+std::string empechement_de(const fs::path& chemin) {
+  std::error_code erreur;
+  switch (fs::status(chemin, erreur).type()) {  // au bout des liens
+    case fs::file_type::regular:
+      return {};
+    case fs::file_type::not_found:
+      return "c'est un lien sans cible";
+    case fs::file_type::none:
+      return refus_du_systeme(erreur);
+    default:
+      return "ce n'est pas un fichier";
+  }
+}
+
+/// Seule une absence certaine fait remonter d'un dossier. Tout le reste arrête la recherche : le
+/// jeu du même nom d'un dossier parent aurait sans doute d'autres graines.
+Recherche chercher_jeu(const std::string& nom, fs::path dossier) {
   while (true) {
-    std::filesystem::path fichier = dossier / "graines" / (nom + ".toml");
-    std::error_code absent;
-    if (std::filesystem::is_regular_file(fichier, absent)) {
-      return fichier;
+    const fs::path jeux = dossier / "graines";
+    std::error_code erreur;
+    if (!absent(jeux) && fs::status(jeux, erreur).type() == fs::file_type::not_found) {
+      return {jeux, "c'est un lien sans cible"};
     }
-    std::filesystem::path parent = dossier.parent_path();
+    const fs::path fichier = jeux / (nom + ".toml");
+    if (!absent(fichier)) {
+      return {fichier, empechement_de(fichier)};
+    }
+    fs::path parent = dossier.parent_path();
     if (parent == dossier) {
-      return std::nullopt;
+      return {};
     }
     dossier = std::move(parent);
   }
@@ -117,15 +150,22 @@ std::vector<std::uint64_t> lire_graines(Section& en_tete, const std::filesystem:
     return {};
   }
   const std::filesystem::path dossier = dossier_de(chemin);
-  const std::optional<std::filesystem::path> fichier = chercher_jeu(*nom, dossier);
-  if (!fichier) {
+  const Recherche jeu = chercher_jeu(*nom, dossier);
+  if (jeu.fichier.empty()) {
     en_tete.refuser(cle_graines, "jeu introuvable ; cherché sous le nom graines/" + *nom +
                                      ".toml dans " + en_utf8(dossier) +
                                      " et dans chacun de ses dossiers parents");
     return {};
   }
-  Fautes fautes{*fichier};
-  std::vector<std::uint64_t> graines = lire_jeu(*fichier, fautes);
+  if (!jeu.empechement.empty()) {
+    en_tete.refuser(cle_graines,
+                    "le jeu le plus proche ne peut pas être lu, et aucun autre n'est "
+                    "pris à sa place : " +
+                        en_utf8(jeu.fichier) + " (" + jeu.empechement + ")");
+    return {};
+  }
+  Fautes fautes{jeu.fichier};
+  std::vector<std::uint64_t> graines = lire_jeu(jeu.fichier, fautes);
   fautes.verser_dans(fautes_du_jeu);
   return graines;
 }

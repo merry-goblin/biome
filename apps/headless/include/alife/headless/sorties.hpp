@@ -35,7 +35,9 @@ namespace alife::headless {
 
 /// Contenu de rapport.md, pour un humain : du Markdown en français, en UTF-8. Le verdict, un
 /// tableau des critères, un tableau des graines (hash, valeur la plus défavorable de chaque
-/// critère et sa date), puis la liste des événements refusés, s'il y en a, avec leur raison.
+/// critère et sa date), puis la liste des événements refusés, s'il y en a, avec leur raison. Si la
+/// simulation est longue, une date est celle du début d'une fenêtre de mesures (Constat::pire) : le
+/// rapport le dit, avec la durée des fenêtres.
 /// `date` y figure telle quelle, sur une ligne à elle, « Date : <date> », la seule qui change
 /// entre deux exécutions.
 ///

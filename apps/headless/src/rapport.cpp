@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
@@ -8,8 +9,10 @@
 
 #include "alife/command/commandes.hpp"
 #include "alife/command/simulation.hpp"
+#include "alife/core/temps.hpp"
 #include "alife/core/vecteur.hpp"
 #include "alife/headless/sorties.hpp"
+#include "alife/metrics/registre.hpp"
 #include "alife/scenario/execution.hpp"
 #include "alife/scenario/scenario.hpp"
 #include "alife/world/particules.hpp"
@@ -54,8 +57,7 @@ std::string tableau_des_criteres(const scenario::Scenario& scenario, const scena
     const scenario::Critere& critere = scenario.criteres[rang];
     tableau += "| " + titre_du_critere(scenario, rang) + " | " + exigence(critere) + " | " +
                moment(critere) + " | " + std::to_string(bilan.criteres[rang].graines_reussies) +
-               " sur " + std::to_string(nb_graines) + " | " +
-               ecrire(critere.proportion_graines_min) + " | " +
+               " sur " + std::to_string(nb_graines) + " | " + part_exigee(critere) + " | " +
                (bilan.criteres[rang].reussi ? "rempli" : "**non rempli**") + " |\n";
   }
   return tableau;
@@ -70,12 +72,42 @@ std::string cellule(const scenario::Constat& constat) {
   return constat.reussi ? mesure : "**non** : " + mesure;
 }
 
+/// Durée des fenêtres qui résument chaque série (metrics, Serie::fenetres) : les mesures, une par
+/// période de mouvement, de 0 à la fin comprise, tiennent dans autant de fenêtres que le registre
+/// en garde. Une période tant qu'il y a assez de fenêtres, puis le double, autant de fois qu'il
+/// faut.
+core::Pas duree_d_une_fenetre(const scenario::Scenario& scenario) {
+  const std::int64_t periode = scenario.depart.periode_mouvement.microsecondes();
+  std::int64_t derniere = scenario.fin.microsecondes() / periode;  // rang de la dernière fenêtre
+  std::int64_t duree = periode;
+  while (derniere >= static_cast<std::int64_t>(metrics::Registre::fenetres_max_par_defaut)) {
+    derniere /= 2;
+    duree *= 2;
+  }
+  return core::Pas{duree};
+}
+
+/// Ce que veut dire la date d'une pire valeur, s'il faut le préciser.
+std::string note_sur_les_dates(const scenario::Scenario& scenario) {
+  const core::Pas duree = duree_d_une_fenetre(scenario);
+  if (duree == scenario.depart.periode_mouvement) {
+    return {};
+  }
+  const std::string en_clair = ecrire(core::Instant{duree.microsecondes()});
+  return "Cette simulation est longue : ses mesures sont résumées par fenêtres de " + en_clair +
+         ". La date donnée est alors celle du début de la fenêtre ; la valeur a été mesurée à "
+         "cette "
+         "date, ou dans les " +
+         en_clair + " qui suivent. Un critère jugé à une seule date n'est pas concerné.\n\n";
+}
+
 std::string tableau_des_graines(const scenario::Scenario& scenario,
                                 std::span<const scenario::ResultatGraine> resultats) {
   std::string tableau =
       "## Graines\n\n"
       "Pour chaque critère, la valeur mesurée la plus défavorable, et sa date. « **non** » : cette "
-      "graine ne remplit pas le critère.\n\n| Graine |";
+      "graine ne remplit pas le critère.\n\n" +
+      note_sur_les_dates(scenario) + "| Graine |";
   std::string traits = "|---|";
   for (std::size_t rang = 0; rang < scenario.criteres.size(); ++rang) {
     tableau += " " + titre_du_critere(scenario, rang) + " |";

@@ -6,6 +6,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include <toml++/toml.hpp>
@@ -25,6 +26,10 @@ namespace alife::scenario {
 /// Texte lu dans un fichier, entre guillemets, à montrer dans un message d'une seule ligne : les
 /// caractères de contrôle y sont écrits « \u000a », et la fin d'un long texte est coupée.
 [[nodiscard]] std::string entre_guillemets(std::string_view contenu);
+
+/// Pourquoi le système a refusé, en français. Sous Windows, error_code::message() n'est pas en
+/// UTF-8.
+[[nodiscard]] std::string refus_du_systeme(const std::error_code& erreur);
 
 /// Les fautes d'un même fichier.
 class Fautes {

@@ -49,26 +49,41 @@ inline constexpr int code_erreur = 4;   ///< erreur en cours de route : disque, 
 ///      remplacement a été interrompu ;
 ///   6. « <nom> » ne doit pas exister ; avec --remplacer, ce doit être un dossier qui ne contient
 ///      que ce que ce programme écrit : verdict.toml, présent, rapport.md, et des dossiers nommés
-///      d'une graine, où il n'y a que schema.csv, serie_*.csv et evenements_*.csv. Un seul autre
+///      d'une graine, où il n'y a que schema.csv, serie_<x>.csv et evenements_<x>.csv, <x> étant un
+///      nom simple de metrics (« serie_particules - Copie.csv » n'en est pas un). Un seul autre
 ///      fichier, un lien symbolique, à l'intérieur ou à la place de « <nom> » lui-même, et c'est un
-///      refus qui nomme l'intrus : rien d'étranger n'est jamais effacé.
-/// Après un refus, le disque est comme avant ; seul le dossier de sortie peut avoir été créé.
+///      refus qui nomme l'intrus.
+/// Ce que le système ne laisse pas regarder est un refus aussi, qui en dit la raison. Après un
+/// refus, le disque est comme avant ; seul le dossier de sortie peut avoir été créé.
+///
+/// Avant de publier, le programme vérifie que chaque fichier de mesures qu'il a écrit est encore
+/// là, avec sa taille, et que « <nom>.tmp » ne contient ni une autre graine, ni un verdict, ni un
+/// rapport. Sinon, quelqu'un l'a supprimé ou modifié pendant le calcul, et une autre exécution a
+/// peut-être repris ce nom : code_erreur, rien n'est publié ni effacé. Ne se voient pas : un
+/// fichier modifié sans changer de taille ; une suppression encore en cours au moment de publier.
 ///
 /// Publier : avec --remplacer, « <nom> » devient d'abord « <nom>.ancien » ; « <nom>.tmp » devient
 /// « <nom> » ; puis l'ancien est effacé.
 ///   - Un renommage échoue (sous Windows, un fichier resté ouvert) : code_erreur. Les deux
 ///     résultats sont encore là, et le message dit où est chacun.
 ///   - L'ancien ne s'efface pas : le nouveau résultat est en place, donc le code et l'affichage
-///     sont ceux du verdict. `erreurs` reçoit un avertissement qui nomme « <nom>.ancien » ; il faut
-///     le supprimer à la main, sans quoi l'exécution suivante sera refusée (contrôle 5).
+///     sont ceux du verdict, quelle que soit l'erreur. `erreurs` reçoit un avertissement qui nomme
+///     « <nom>.ancien » ; il faut le supprimer à la main, sans quoi l'exécution suivante sera
+///     refusée (contrôle 5).
 /// Toute autre erreur en cours de route : code_erreur. L'ancien résultat est intact, « <nom>.tmp »
-/// est effacé ; s'il en reste quelque chose, l'exécution suivante le dira (contrôle 4).
+/// est effacé ; s'il en reste quelque chose, le message le dit, et l'exécution suivante aussi
+/// (contrôle 4).
+///
+/// Rien d'étranger n'est jamais effacé, même posé là pendant le calcul ou pendant l'effacement. Le
+/// programme n'efface que des fichiers dont il connaît le nom, un par un, et des dossiers vides,
+/// dans « <nom>.tmp » comme dans « <nom>.ancien ». Un fichier étranger reste donc à sa place, et le
+/// message dit où il est. S'il est dans l'ancien résultat avant qu'on l'efface, tout y est gardé.
 ///
 /// Nouveaux essais. Sous Windows, un antivirus ou l'indexation peut tenir un instant un fichier
 /// tout juste écrit, et faire refuser le renommage ou l'effacement de son dossier. Un renommage
 /// refusé alors que le nom voulu est libre, ou un effacement refusé, se refait donc, pendant trois
-/// secondes au plus, sur tous les systèmes. Si le nom voulu est pris, l'échec est immédiat. Quand
-/// rien n'est refusé, rien n'attend.
+/// secondes au plus, sur tous les systèmes. Si le nom voulu est pris, ou s'il ne reste à effacer
+/// que des fichiers étrangers, l'échec est immédiat. Quand rien n'est refusé, rien n'attend.
 ///
 /// `sortie` : l'aide ; ou une ligne par critère, le dossier écrit, puis, en dernière ligne,
 /// « VERDICT reussi » ou « VERDICT echoue ». Rien si le code est code_demande ou code_erreur.

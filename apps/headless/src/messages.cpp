@@ -13,8 +13,12 @@ namespace alife::headless {
 
 std::string en_utf8(const std::filesystem::path& chemin) {
   std::string octets;
-  for (const char8_t octet : chemin.generic_u8string()) {
-    octets += static_cast<char>(octet);
+  try {
+    for (const char8_t octet : chemin.generic_u8string()) {
+      octets += static_cast<char>(octet);
+    }
+  } catch (const std::system_error&) {
+    return "(nom impossible à écrire en UTF-8)";  // Windows admet de tels noms
   }
   return octets;
 }

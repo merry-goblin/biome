@@ -26,4 +26,5 @@
 - D'un `double` hors du domaine d'un `float`, la conversion est indéfinie en C++ : écarter les très grandes positions avant de convertir.
 - Secondes vers microsecondes : arrondir (`std::llround`), puis vérifier que `n / 1e6` redonne la valeur lue. Tronquer refuserait des dates justes.
 - Proportion : diviser (`k / n >= p`), jamais multiplier (`k >= p * n`) : `0.07 * 100` dépasse 7.
+- Jeu de graines : ne remonter d'un dossier que si le fichier en est certainement absent. Un accès refusé ou un lien sans cible est une faute ; sinon, le jeu du même nom d'un dossier parent serait pris sans un mot.
 - Un critère daté de `fin` : lire le hash avant la microseconde de plus.

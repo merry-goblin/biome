@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <ostream>
 #include <span>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -54,8 +55,7 @@ std::string resumer(const scenario::Scenario& scenario,
     lignes += std::string{constat.reussi ? "rempli      " : "NON REMPLI  "} + critere.metrique +
               ", " + exigence(critere) + ", " + moment(critere) +
               " ; graines : " + std::to_string(constat.graines_reussies) + " sur " +
-              std::to_string(resultats.size()) + ", part exigée " +
-              ecrire(critere.proportion_graines_min) + "\n";
+              std::to_string(resultats.size()) + ", part exigée " + part_exigee(critere) + "\n";
   }
   std::size_t nb_refus = 0;
   for (const scenario::ResultatGraine& resultat : resultats) {
@@ -78,17 +78,34 @@ int executer(std::span<const char* const> arguments, std::ostream& sortie, std::
   const scenario::Scenario scenario = scenario::lire_scenario(demande.scenario);
   DossierDeResultats dossier{demande.sortie, scenario.nom, demande.remplacer};
 
-  const std::vector<scenario::ResultatGraine> resultats = simuler_les_graines(
-      scenario, dossier.provisoire(), demande.graines_a_la_fois, demande.threads_par_graine);
-  dossier.ecrire_fichier("rapport.md", texte_rapport(scenario, resultats, maintenant()));
-  dossier.ecrire_fichier("verdict.toml", texte_verdict(scenario, resultats));  // en dernier
+  scenario::Bilan bilan;
+  std::string resume;
+  try {
+    const std::vector<scenario::ResultatGraine> resultats = simuler_les_graines(
+        scenario, dossier.provisoire(), demande.graines_a_la_fois, demande.threads_par_graine);
+    dossier.ecrire_fichier("rapport.md", texte_rapport(scenario, resultats, maintenant()));
+    dossier.ecrire_fichier("verdict.toml", texte_verdict(scenario, resultats));  // en dernier
+    bilan = dresser_bilan(scenario, resultats);
+    resume = resumer(scenario, resultats, bilan, dossier.definitif());
+  } catch (const DossierModifie&) {
+    dossier.laisser_en_place();
+    throw;
+  } catch (const std::exception& erreur) {
+    throw std::runtime_error(expliquer(erreur) + dossier.abandonner());
+  }
 
-  const scenario::Bilan bilan = dresser_bilan(scenario, resultats);
-  const std::string resume = resumer(scenario, resultats, bilan, dossier.definitif());
-  const std::string avertissement = dossier.publier();
-  sortie << resume << std::flush;  // avant l'avertissement, dans un terminal où les deux se suivent
-  if (!avertissement.empty()) {
-    erreurs << "biome-headless : avertissement : " << avertissement << '\n';
+  const std::string ancien = citer(dossier.ancien());
+  dossier.publier();
+  // Le résultat est en place : le code est celui du verdict, quoi qu'il arrive ensuite.
+  sortie << resume << std::flush;
+  try {
+    const std::string avertissement = dossier.effacer_l_ancien();
+    if (!avertissement.empty()) {
+      erreurs << "biome-headless : avertissement : " << avertissement << '\n';
+    }
+  } catch (const std::exception&) {
+    erreurs << "biome-headless : avertissement : le nouveau résultat est en place, mais l'ancien, "
+            << ancien << ", n'est peut-être pas effacé en entier\n";
   }
   return bilan.reussi ? code_reussi : code_echoue;
 }
