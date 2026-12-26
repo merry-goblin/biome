@@ -37,7 +37,7 @@ runs/<nom du scénario>/
 ├── rapport.md          pour les humains ; seul fichier qui porte une date réelle
 └── <graine>/           un dossier par graine : schema.csv, serie_*.csv, evenements_*.csv
 ```
-Les CSV sont décrits dans `libs/metrics/README.md`, où se trouve aussi le mode d'emploi pour Excel.
+Les CSV sont décrits dans `libs/metrics/README.md`, où se trouve aussi le mode d'emploi pour Google Sheets et pour Excel.
 
 - Deux exécutions du même scénario donnent les mêmes fichiers, octet pour octet, sauf la ligne `Date :` du rapport.
 - Le dossier apparaît d'un coup, une fois complet. Pendant le calcul, il s'appelle `<nom>.tmp`. S'il en reste un après un arrêt brutal, le programme refuse de recommencer et le dit : le supprimer à la main, s'il n'y a pas d'autre exécution en cours et s'il ne contient rien à garder.
@@ -47,7 +47,7 @@ Les CSV sont décrits dans `libs/metrics/README.md`, où se trouve aussi le mode
 - Si l'ancien résultat ne s'efface pas en entier, le nouveau est tout de même en place : le code est celui du verdict, et un avertissement dit quoi garder, et quel dossier `<nom>.ancien` supprimer.
 - Dans le rapport d'une simulation longue (plus de 4 096 mesures, soit 41 s avec la période par défaut), la date d'une valeur est celle du début d'une fenêtre qui en résume plusieurs ; le rapport donne la durée des fenêtres.
 
-Rapport de campagne à garder : copier `rapport.md` et `verdict.toml` dans `scenarios/rapports/`.
+Pour lancer d'un coup tous les scénarios de palier et mesurer la vitesse : `python tools/campagne.py` (`tools/README.md`).
 
 ## Code
 `main.cpp` ne règle que ce qui touche au système (console en UTF-8 et pas de fenêtre d'erreur sous Windows). Tout le reste est dans la bibliothèque `alife_headless` (`src/`), que les tests appellent sans lancer de processus :

@@ -440,7 +440,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 > Ouverte le 2026-12-26, après T0.12 (choix de pilotage d'Alexandre). Nature : fondations (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.13 - Acceptation du palier]].
 
 **Contenu**
-- `scenarios/p0/particules.toml` : profil `mini`, 20 graines, critères de conservation, de confinement et de déterminisme.
+- `scenarios/p0/particules.toml` : monde de 30 × 30 m (les profils, dont `mini`, attendent le palier 1), 20 graines, critères de conservation et de confinement ; le déterminisme se vérifie à côté, en comparant plusieurs exécutions.
 - `scenarios/reference/hashes-<plateforme>.toml` : hash final attendu pour chaque graine, **par plateforme** ([[ADR-0025 Déterminisme sur une même plateforme]]).
 - Script de campagne nocturne pour le PC fixe d'Alexandre : scénarios complets et benchmarks, rapport et historique des mesures.
 - **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors). Les trous de test du hacheur ont été comblés en T0.9.
@@ -469,7 +469,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 | Risque | Parade |
 |---|---|
 | Le déterminisme multithread échoue sur un détail (ordre de fusion, tirage aléatoire) | T0.6 et T0.9 arrivent tôt, avec leurs tests de hash 1 contre N threads |
-| La CI devient lente | profils `mini` en CI ; scénarios complets la nuit |
+| La CI devient lente | scénarios courts en CI, sur un petit monde (en profil `mini` quand les profils existeront, au palier 1) ; scénarios complets sur un ordinateur, par une campagne |
 | On sur-conçoit les fondations | chaque élément doit servir un critère de ce palier ; le reste attend |
 | La procédure d'agents est trop lourde | une seule porte par tranche de fondations ; passage en phase B après deux tranches réussies |
 

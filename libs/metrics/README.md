@@ -39,7 +39,13 @@ energie["jour"] = energie["debut_us"] / 240_000_000
 moyenne = (energie["moyenne"] * energie["nombre"]).sum() / energie["nombre"].sum()  # pondérée
 ```
 
-**Avec Excel en français** (d'après la documentation de Microsoft ; pas encore essayé). Ne pas double-cliquer : tout resterait dans la première colonne.
+**Avec un tableur en français**, les nombres à point décimal posent problème : le tableur attend une virgule, et les prend pour du texte. Aucun des deux remèdes ci-dessous n'a été essayé.
+
+*Google Sheets.* Constaté le 2026-12-26 : le fichier s'ouvre bien, en six colonnes ; les entiers sont des nombres, mais les réels (`moyenne`, `minimum`, `maximum`) restent du texte.
+1. Dans une feuille de calcul vide : *Fichier* > *Paramètres* > *Paramètres régionaux*, choisir « États-Unis », enregistrer.
+2. Dans cette même feuille : *Fichier* > *Importer*, et choisir le CSV.
+
+*Excel* (d'après la documentation de Microsoft). Ne pas double-cliquer : tout resterait dans la première colonne.
 1. *Données* > *À partir d'un fichier texte/CSV*, choisir le fichier, délimiteur « Virgule ».
 2. Ouvrir l'éditeur Power Query (*Transformer les données*) ; à droite, dans *Étapes appliquées*, la roue dentée de l'étape *Source*.
 3. Choisir des paramètres régionaux à point décimal, par exemple « Anglais (États-Unis) », valider, puis charger.

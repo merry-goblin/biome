@@ -5,10 +5,13 @@ Un scénario est une expérience écrite d'avance dans un fichier TOML : d'où p
 | Dossier | Contenu |
 |---|---|
 | `graines/` | jeux de graines nommés, partagés par les scénarios |
-| `temoins/` | scénarios qui vérifient le juge lui-même : l'un doit réussir, l'autre échouer |
+| `p0/`, puis `p1/`… | scénarios d'acceptation d'un palier : ce qu'il doit savoir faire, avec ses vingt graines |
+| `reference/` | états finaux attendus des scénarios de palier, système par système (« États de référence ») |
+| `temoins/` | deux scénarios qui vérifient `biome-headless` lui-même : `reussi.toml`, dont tous les critères sont remplis, doit donner « réussi » ; `echoue.toml`, qui contient exprès des critères impossibles à remplir, doit donner « échoué » |
+| `vitesse/` | scénarios chronométrés par `tools/campagne.py`, qui ne jugent pas le monde |
 | `rapports/` | rapports de campagne versionnés (seul dossier qui n'est pas gelé après une porte) |
 
-Les scénarios d'un palier vont dans `p<numéro>/`.
+Deux scénarios de ces dossiers n'ont jamais le même `nom`.
 
 ## Exemple
 ```toml
@@ -124,5 +127,28 @@ Deux arrondis à connaître, tous deux ceux du monde :
 
 Séries mesurées, à chaque `periode_mouvement_s` : `energie_totale` (J), `energie_reservoir` (J), `particules` (leur nombre), `particules_hors_monde` (toujours 0 si le mouvement est juste).
 
+## États de référence
+Le **hash final** d'une graine résume tout l'état du monde à la fin : un seul chiffre qui change le change. `reference/hashes-linux.toml` et `reference/hashes-windows.toml` disent celui qu'on attend, pour chaque graine de chaque scénario de palier. Si l'un d'eux change, la simulation n'est plus la même, au dernier chiffre près, même si tous ses critères sont encore remplis.
+
+```toml
+# Un commentaire dit quand, avec quel compilateur et quelle bibliothèque C ces états ont été obtenus.
+[p0_particules]
+1 = "0x0123456789abcdef"
+2 = "0x…"
+```
+Une table par scénario, sous son `nom` ; une ligne par graine. Rien d'autre qu'une ligne vide ou un commentaire entier.
+
+- **Qui compare** : la CI, à chaque passage (test `headless:acceptation`) ; `tools/campagne.py`, sur un ordinateur.
+- **Un fichier par système** : un même résultat sous Linux et sous Windows n'est pas exigé (ADR-0025), seulement constaté, en comparant les deux fichiers.
+- **Un état a changé, et la tranche ne l'avait pas annoncé** : c'est une régression. On ne touche pas à la référence, on cherche la cause.
+- **La tranche change la simulation exprès** : elle l'annonce à sa porte, avec les deux fichiers de référence parmi ses `porte2_exceptions`, et Alexandre le valide. Après l'implémentation, le test échoue et affiche la table obtenue : la recopier dans le fichier de son système. Celle de Windows se lit dans le journal de la CI.
+- **Quels scénarios** : seulement ceux dont le calcul n'emploie que des opérations à l'arrondi fixé par la norme (+ − × ÷, racine carrée, reste d'une division, conversions). C'est le cas des particules. Un monde qui appelle `sin` ou `exp` changerait d'état à chaque mise à jour de la bibliothèque C, sans qu'aucune erreur soit commise : pas de table pour lui (ADR-0052).
+
 ## Étages d'exécution
-Voir `conception/04 Méthode/Stratégie de tests.md`. Les scénarios témoins tournent avec les tests, à chaque PR. L'étage nocturne et l'acceptation de palier arrivent avec la tranche T0.13.
+Voir `conception/04 Méthode/Stratégie de tests.md`.
+
+| Étage | Quand | Quoi |
+|---|---|---|
+| Fumée | à chaque PR, avec les tests | les témoins ; `p0/particules.toml` avec 1, 2, 8 et 16 threads |
+| Campagne | à la main, sur un ordinateur : `python tools/campagne.py` | tous les scénarios de palier, la vitesse, l'historique (`tools/README.md`) |
+| Acceptation de palier | à la fin d'un palier | une campagne, et son rapport dans `rapports/` |
