@@ -37,12 +37,13 @@ Autres configurations : `win-release` ; sous Linux `release`, `asan` (AddressSan
 Les tests des garde-fous (règles d'architecture, blocages des agents, contrôle de la porte) s'appellent `outils:<nom>` : `ctest --preset debug -R "^outils:"` pour eux seuls, `ctest --preset debug -LE outils` (`win-debug` sous Windows) pour tout le reste, au quotidien. Voir [`tools/README.md`](tools/README.md).
 
 **Avec Visual Studio 2026**, les presets `win-debug` et `win-release`, écrits pour la version 2022 comme la CI, demandent une option de plus à la configuration (CMake 4.2 ou plus) ; compiler et tester ne changent pas :
-```powershell
+```sh
 cmake --preset win-debug -G "Visual Studio 18 2026" --fresh
 ```
+« Tout en une fois » (`cmake --workflow`) ne marche pas avec la version 2026 : cette commande n'accepte pas l'option. Lancer les trois étapes l'une après l'autre.
 
 ### Préparer un ordinateur Windows
-Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-dessous s'écrivent de la même façon dans les deux. Elles viennent de la documentation des outils ; la suite complète n'a pas encore été essayée.
+Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-dessous s'écrivent de la même façon dans les deux. Les étapes 1 et 2 ont été suivies le 2026-12-26 dans Git Bash, avec Visual Studio 2026 ; l'étape 3 et l'installation de Visual Studio 2022 n'ont pas encore été essayées.
 
 **Dans Git Bash**, un chemin s'écrit avec des `/` (`C:/dev/vcpkg`) ou entre apostrophes (`'C:\dev\vcpkg'`) : sans cela, les `\` disparaissent.
 
@@ -75,22 +76,27 @@ Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-des
    setx VCPKG_ROOT 'C:\dev\vcpkg'
    ```
    Fermer le terminal, en ouvrir un autre : `setx` n'agit que dans les fenêtres ouvertes ensuite. Pour le terminal de VS Code, fermer VS Code en entier.
-3. Vérifier : configurer, compiler, tester. La première fois, vcpkg compile aussi les dépendances, ce qui est bien plus long.
+3. Vérifier. D'abord configurer, avec **la ligne de son Visual Studio et elle seule** (la seconde efface ce que la première a préparé). La première fois, vcpkg compile aussi les dépendances, ce qui est bien plus long.
+
+   | Visual Studio | Commande |
+   |---|---|
+   | 2022 | `cmake --preset win-release` |
+   | 2026 | `cmake --preset win-release -G "Visual Studio 18 2026" --fresh` |
+
+   Puis compiler et tester :
    ```sh
-   cmake --preset win-release                                       # Visual Studio 2022
-   cmake --preset win-release -G "Visual Studio 18 2026" --fresh    # ou : Visual Studio 2026
    cmake --build --preset win-release
    ctest --preset win-release -LE outils
    ```
-   Lancer une seule des deux premières lignes. Ensuite, pour mesurer l'ordinateur : `python tools/campagne.py`. **Pas encore disponible** : ce script est en cours d'écriture (T0.13) et s'arrête pour l'instant sur `NotImplementedError` ; d'ici là, le test `headless:campagne` échoue aussi, c'est attendu.
+   Ensuite, pour mesurer l'ordinateur : `python tools/campagne.py`. **Pas encore disponible** : ce script est en cours d'écriture (T0.13) et s'arrête pour l'instant sur `NotImplementedError` ; d'ici là, le test `headless:campagne` échoue aussi, c'est attendu.
 
 Détails et pièges : `conception/08 Références/Compiler sous Windows avec Visual Studio 2026.md`.
 
 ### Lancer un scénario
 Un scénario est une expérience écrite dans un fichier. Après compilation (`win-release` sous Windows, `release` sous Linux) :
 ```sh
-build\win-release\apps\headless\Release\biome-headless run scenarios\temoins\reussi.toml   # Windows
-build/release/apps/headless/biome-headless run scenarios/temoins/reussi.toml                 # Linux
+build/win-release/apps/headless/Release/biome-headless run scenarios/temoins/reussi.toml   # Windows
+build/release/apps/headless/biome-headless run scenarios/temoins/reussi.toml               # Linux
 ```
 Les résultats vont dans `runs/`. Format : [`scenarios/README.md`](scenarios/README.md) ; options et codes de sortie : [`apps/headless/README.md`](apps/headless/README.md).
 
