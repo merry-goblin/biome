@@ -42,24 +42,47 @@ cmake --preset win-debug -G "Visual Studio 18 2026" --fresh
 ```
 
 ### Préparer un ordinateur Windows
-Une fois par ordinateur, dans PowerShell. Ces commandes viennent de la documentation des outils ; elles n'ont pas encore été essayées.
-1. Il faut git, Python, CMake et Visual Studio. Sur un ordinateur où ils manquent :
-   ```powershell
-   winget install --id Git.Git -e
-   winget install --id Python.Python.3.13 -e
-   winget install --id Kitware.CMake -e
-   winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
+Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-dessous s'écrivent de la même façon dans les deux. Elles viennent de la documentation des outils ; la suite complète n'a pas encore été essayée.
+
+**Dans Git Bash**, un chemin s'écrit avec des `/` (`C:/dev/vcpkg`) ou entre apostrophes (`'C:\dev\vcpkg'`) : sans cela, les `\` disparaissent.
+
+1. **Vérifier ce qui est déjà là, et n'installer que ce qui manque.**
+   ```sh
+   git --version
+   python --version
+   cmake --version
    ```
-   Fermer PowerShell, en ouvrir un autre. Si Visual Studio est déjà là : ouvrir *Visual Studio Installer*, *Modifier*, et vérifier que « Développement Desktop en C++ » est coché.
+   Il faut Python 3.10 ou plus, et CMake 3.25 ou plus (4.2 ou plus avec Visual Studio 2026). Pour Visual Studio, ouvrir *Visual Studio Installer* : si la version 2022 ou 2026 y figure, cliquer sur *Modifier* et vérifier que « Développement Desktop en C++ » est coché.
+
+   Lancer **seulement** la ligne de l'outil absent :
+
+   | Outil absent | Commande |
+   |---|---|
+   | git | `winget install --id Git.Git -e` |
+   | Python | `winget install --id Python.Python.3.13 -e` |
+   | CMake | `winget install --id Kitware.CMake -e` |
+   | Visual Studio, **ni 2022 ni 2026** | `winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` |
+
+   - Pour un outil déjà installé, `winget install` tente une mise à jour, inutile ici et qui peut échouer.
+   - **Ne pas ajouter Visual Studio 2022 à côté de 2026** : vcpkg compilerait les dépendances avec 2026 et le projet serait compilé avec 2022, ce qui peut faire échouer l'édition de liens.
+
+   Après une installation, fermer le terminal et en ouvrir un autre.
 2. Dans le dossier `biome`, installer vcpkg à la version que le projet demande :
-   ```powershell
-   git clone https://github.com/microsoft/vcpkg C:\dev\vcpkg
-   git -C C:\dev\vcpkg checkout (Get-Content vcpkg.json -Raw | ConvertFrom-Json).'builtin-baseline'
-   C:\dev\vcpkg\bootstrap-vcpkg.bat -disableMetrics
-   setx VCPKG_ROOT C:\dev\vcpkg
+   ```sh
+   git clone https://github.com/microsoft/vcpkg C:/dev/vcpkg
+   git -C C:/dev/vcpkg checkout $(python -c "import json; print(json.load(open('vcpkg.json', encoding='utf-8'))['builtin-baseline'], end='')")
+   C:/dev/vcpkg/bootstrap-vcpkg.bat -disableMetrics
+   setx VCPKG_ROOT 'C:\dev\vcpkg'
    ```
-   Fermer PowerShell, en ouvrir un autre : `setx` n'agit que dans les fenêtres ouvertes ensuite.
-3. Vérifier, et mesurer : `python tools\campagne.py`. Il compile le programme, lance les scénarios et dit où est son rapport. La première fois, vcpkg compile aussi les dépendances, ce qui est bien plus long.
+   Fermer le terminal, en ouvrir un autre : `setx` n'agit que dans les fenêtres ouvertes ensuite. Pour le terminal de VS Code, fermer VS Code en entier.
+3. Vérifier : configurer, compiler, tester. La première fois, vcpkg compile aussi les dépendances, ce qui est bien plus long.
+   ```sh
+   cmake --preset win-release                                       # Visual Studio 2022
+   cmake --preset win-release -G "Visual Studio 18 2026" --fresh    # ou : Visual Studio 2026
+   cmake --build --preset win-release
+   ctest --preset win-release -LE outils
+   ```
+   Lancer une seule des deux premières lignes. Ensuite, pour mesurer l'ordinateur : `python tools/campagne.py`. **Pas encore disponible** : ce script est en cours d'écriture (T0.13) et s'arrête pour l'instant sur `NotImplementedError` ; d'ici là, le test `headless:campagne` échoue aussi, c'est attendu.
 
 Détails et pièges : `conception/08 Références/Compiler sous Windows avec Visual Studio 2026.md`.
 
@@ -72,7 +95,7 @@ build/release/apps/headless/biome-headless run scenarios/temoins/reussi.toml    
 Les résultats vont dans `runs/`. Format : [`scenarios/README.md`](scenarios/README.md) ; options et codes de sortie : [`apps/headless/README.md`](apps/headless/README.md).
 
 ### Mesurer un ordinateur
-`python tools/campagne.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campagnes/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
+**Pas encore disponible** (en cours d'écriture, T0.13). `python tools/campagne.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campagnes/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
 
 ## Organisation
 | Dossier | Contenu |
