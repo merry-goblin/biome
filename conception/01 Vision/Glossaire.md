@@ -20,6 +20,7 @@ tags: [vision, glossaire]
 | **Commande** | Action datée demandée au monde (ajouter, retirer, régler), appliquée exactement à sa date. Seule voie pour le modifier. Voir [[ADR-0050 Commandes datées, journal et rejeu]]. |
 | **Commit de la porte** | Commit des tests validés à la porte, inscrit dans le champ `porte2_commit` de la fiche de tranche. La CI vérifie qu'aucun fichier du périmètre gelé n'a changé depuis. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
 | **Compartiment** | Morceau de neurone (soma ou portion de dendrite) avec son propre voltage, son calcium et ses populations de canaux. |
+| **Critère** | Exigence écrite dans un scénario : une série mesurée, une condition (au moins, au plus, constant à), à une date ou à tout instant, et la part des graines qui doit la remplir. Voir [[ADR-0051 Format des scénarios et des verdicts]]. |
 | **DEB** | Théorie des budgets énergétiques dynamiques : cadre du métabolisme (réserves, structure, entretien, reproduction). |
 | **Décision** | Choix d'Alexandre qui fixe une règle durable du projet : architecture, modèle, règle de méthode, périmètre. Toute décision a un ADR. À distinguer d'un choix de pilotage. Voir [[ADR-0044 Changements de documentation hors tranche]], point 5. |
 | **Départ** | Recette d'une simulation (graine, forme du monde, réglages), et non une copie de son état. Avec le journal, il suffit au rejeu. |
@@ -37,6 +38,7 @@ tags: [vision, glossaire]
 | **Graine aléatoire** | *Seed* du générateur pseudo-aléatoire. À ne pas confondre avec les **semences** des plantes. |
 | **Horloge** | Fréquence à laquelle un système est mis à jour (neurones, corps, plantes, climat). |
 | **Jalon** | Résultat visible annoncé par la [[Feuille de route]] à la fin d'un palier (par exemple la « première démo » à la fin du palier 1). Ce n'est pas un niveau de découpage. |
+| **Jeu de graines** | Liste nommée de graines aléatoires, partagée par plusieurs scénarios (`scenarios/graines/reference_20.toml`). |
 | **Journal des commandes** | Liste des commandes que le monde a reçues, refus compris, avec leur date et la réponse. À ne pas confondre avec le [[Journal de conception]]. |
 | **Lessivage** | Perte de nutriments emportés par l'eau qui traverse le sol. |
 | **Mare temporaire** | Eau de surface qui s'assèche à la saison sèche. Voir [[ADR-0037 Eau de surface et soif]]. |
@@ -65,6 +67,8 @@ tags: [vision, glossaire]
 | **Rejet** | Nouvel individu végétal produit par reproduction végétative (stolon, drageon), génétiquement identique au parent. |
 | **Rejeu** | Nouvelle simulation du même départ à qui l'on soumet le journal : même résultat au bit près, sur une même plateforme. |
 | **Roche mère** | Roche sous le sol ; fixe le pH vers lequel le sol revient et son pouvoir tampon. |
+| **Scénario** | Expérience écrite d'avance dans un fichier : d'où part le monde, ce qui lui arrive et quand, combien de temps, avec quelles graines, et ce qu'on exige. Mode d'emploi : `scenarios/README.md`. Voir [[scenario]]. |
+| **Scénario témoin** | Scénario qui vérifie le programme `biome-headless` lui-même, et non le monde. Il y en a deux : l'un n'a que des critères remplis ; l'autre contient exprès des critères impossibles à remplir. Un programme qui répondrait toujours « réussi » se verrait grâce au second. |
 | **Synapse tripartite** | Synapse avec un neurone présynaptique, un neurone postsynaptique et un astrocyte. |
 | **Temps écologique** | Temps des plantes, du climat, de la croissance et du vieillissement. |
 | **Temps neuronal** | Temps « vécu » des animaux : neurones, mouvements, perception. |
@@ -75,5 +79,6 @@ tags: [vision, glossaire]
 | **Trace d'éligibilité** | Marque temporaire laissée sur une synapse, consolidée seulement si un neuromodulateur arrive à temps. |
 | **Tranche** | Plus petite unité de livraison : une capacité testable, une PR. |
 | **Trouée** | Ouverture dans la canopée après la chute d'un arbre ; la lumière y atteint le sol. |
+| **Verdict** | Réponse « réussi » ou « échoué », pour chaque critère puis pour le scénario. Un événement refusé par le monde fait aussi échouer. |
 | **Voie d'exploration** | Travail de prototypage et de calibrage hors cérémonie (`sandbox/`), dont on tire ensuite les tranches de production. |
 | **Zoochorie** | Dispersion des graines par les animaux. Voir [[ADR-0038 Fruits et dispersion par les animaux]]. |

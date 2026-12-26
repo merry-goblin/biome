@@ -46,6 +46,7 @@ Le premier écosystème, volontairement simple, qui fait travailler toutes les b
 - Brique [[interactions]] : broutage, résolution des conflits.
 - Report de T0.10, confirmé par Alexandre le 2026-12-25 : revoir avec de vrais comptes la mémoire des événements de [[metrics]], non bornée ([[ADR-0049 Format des mesures et des sorties]]).
 - Reports de T0.11 (hors périmètre validé à la porte ; [[T0.11 - Monde de particules, commandes, rejeu]]) : écrire le journal des commandes dans un fichier ; choisir comment `Simulation` pilotera le vrai monde (une `Simulation` par monde, ou une interface commune).
+- Reports de T0.12 (hors périmètre validé à la porte ; [[T0.12 - Scénarios et app-headless]], section 1) : date de départ d'un scénario, avec le premier système qui lit le calendrier (report de T0.7) ; dates et durées en jours ; profils `mini`, `standard`, `grand` ; condition `equilibre_avant`, à définir après exploration ; critère sur un événement, au premier besoin ; écrire le journal ou l'état final dans un fichier.
 - **Visualiseur** (`app-viewer`) : SDL3 avec son API GPU (capable de 3D plus tard) et Dear ImGui ; contrôle du temps, inspection d'un organisme, courbes de population, outils d'intervention de base.
 
 **Phénomènes attendus** : les herbivores se dirigent vers les plantes et les broutent ; les plantes repoussent ; les populations oscillent sans s'effondrer.

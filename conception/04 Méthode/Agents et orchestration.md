@@ -21,6 +21,8 @@ Chaque agent a **un rôle, un contexte minimal et des interdits**. La séparatio
 
 Plus tard, si besoin : un **profileur** (performance) et un **analyste écologique** (exploration des résultats d'expériences).
 
+**Rapports du validateur** : `biome-headless` écrit `rapport.md` et `verdict.toml` ([[Applications]]). Le validateur les copie avec Bash dans `scenarios/rapports/` et les annote avec Edit. Il n'a pas besoin de Write ([[T0.12 - Scénarios et app-headless]]).
+
 ## Économie de contexte
 - `CLAUDE.md` racine **court** : règles globales, commandes de build et de test, carte des briques.
 - `libs/<brique>/CLAUDE.md` : but, interface, invariants, commandes pour cette brique seule, liens vers les notes du vault.

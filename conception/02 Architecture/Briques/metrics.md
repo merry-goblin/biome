@@ -23,7 +23,7 @@ palier: 0
 - L'observation ne modifie jamais la simulation : activer ou non les métriques laisse le hash d'état identique.
 - Mêmes appels, mêmes octets dans les fichiers.
 - `schema.csv` présent : export complet. Cela vaut pour un programme arrêté ou un disque plein, **pas pour une coupure de courant**.
-- Un export refuse un dossier qui contient déjà quelque chose. Deux exports **simultanés** vers le même dossier peuvent pourtant se mélanger.
+- Un export refuse un dossier qui contient déjà quelque chose. Deux exports **simultanés** vers le même dossier peuvent pourtant se mélanger. `biome-headless` l'empêche : son dossier provisoire sert de verrou ([[Applications]] ; R8 de T0.10 levée par [[T0.12 - Scénarios et app-headless]]).
 
 **Valeurs**
 - Une valeur qui n'existe pas ne se mesure pas. NaN est gardé et se propage : il signale un calcul faux.

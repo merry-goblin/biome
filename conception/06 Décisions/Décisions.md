@@ -14,7 +14,7 @@ tags: [pilotage, adr]
 | [[ADR-0007 Déterminisme et reproductibilité]] | Rejeu à l'identique (modifiée par ADR-0025, précisée par ADR-0048) | Acceptée |
 | [[ADR-0008 Tests écrits avant le code par un agent distinct]] | Méthode de production du code (complétée par ADR-0026) | Acceptée |
 | [[ADR-0009 Dépôt GitHub et licence MIT]] | Hébergement, CI, licence, qui pousse (complétée par ADR-0044) | Acceptée |
-| [[ADR-0010 Outillage de tests et format des scénarios]] | Catch2 v3, RapidCheck, TOML | Acceptée |
+| [[ADR-0010 Outillage de tests et format des scénarios]] | Catch2 v3, RapidCheck, TOML (précisée par ADR-0051) | Acceptée |
 | [[ADR-0011 Taille du monde paramétrable et profils]] | Profils mini, standard, grand (modifiée par ADR-0046) | Acceptée |
 | [[ADR-0012 Topologie du monde]] | Tore par défaut, murs en option (modifiée par ADR-0046) | Acceptée |
 | [[ADR-0013 Formes de vie végétales et reproduction végétative]] | Un modèle, plusieurs formes ; rejets clonaux | Acceptée |

@@ -25,7 +25,7 @@ graph BT
     environment; flora; fauna
   end
   subgraph C3[Couche 3 - Monde]
-    interactions; world; command; persist
+    interactions; world; command; scenario; persist
   end
   subgraph C4[Couche 4 - Applications]
     viewer[app-viewer]; headless[app-headless]; neurolab[app-neurolab]
@@ -51,7 +51,7 @@ biome/                   ← dépôt GitHub merry-goblin/biome
 │       ├── README.md                 ← contrat de la brique
 │       └── CLAUDE.md                 ← contexte minimal pour les agents
 ├── apps/
-│   ├── viewer/  headless/  neurolab/
+│   ├── viewer/  headless/  neurolab/   ← une application est déclarée comme une brique, en couche 4
 ├── scenarios/           ← scénarios et critères d'acceptation des paliers
 ├── tools/               ← scripts (vérification du graphe de dépendances…)
 ├── .claude/agents/      ← définitions des agents

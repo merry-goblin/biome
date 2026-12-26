@@ -196,6 +196,12 @@ TSan ne signale rien dans les trois cas. Même sans mélange, **l'ordre** des li
 
 **Statut : vérifié** sous Linux ; **partiellement vérifié** sous Windows (documentation).
 
+**Renommage tenu par un antivirus** (ajouté à la clôture de [[T0.12 - Scénarios et app-headless]] ; code lu par l'architecte le 2026-12-25, rien essayé sous Windows).
+- Un antivirus peut tenir un instant des fichiers tout juste écrits : le dossier ne se renomme pas.
+- Deux outils répandus réessaient pour cette raison : `graceful-fs` (npm), pendant 60 secondes, et `rustup`.
+- Un nom pris et un fichier tenu peuvent donner la même erreur. Comme `graceful-fs`, regarder si le nom voulu est libre.
+- Choix de T0.12 : réessayer trois secondes au plus. Il remplace le dossier **du scénario** en entier, et non `<graine>/` comme proposé ci-dessus ([[ADR-0051 Format des scénarios et des verdicts]], point 7).
+
 ## 7. Nombre de threads
 Voir [[Threads standard et ThreadSanitizer]], section 6 : 0 est possible, `max(1, …)` est le défaut raisonnable, choisi par l'application. En complément :
 - **Quota de conteneur : non vu.** Avec un quota d'un processeur, `hardware_concurrency()` rend toujours 2, comme `nproc` (L6, cgroup v1). C'était seulement déduit dans l'autre fiche.

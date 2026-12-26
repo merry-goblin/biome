@@ -3,7 +3,7 @@
 **Couche 3.** Lire un scénario TOML, le simuler avec une graine, juger ses critères.
 
 ## Contrat
-- Note de conception : `conception/02 Architecture/Briques/scenario.md` (créée à la clôture de T0.12)
+- Note de conception : `conception/02 Architecture/Briques/scenario.md`
 - Spécification détaillée : `conception/05 Paliers/Palier 0 - Fondations.md`, tranche T0.12 ; fiche `conception/07 Tranches/T0.12 - Scénarios et app-headless.md` ; `conception/06 Décisions/ADR-0051 Format des scénarios et des verdicts.md`
 - Format des fichiers : `scenarios/README.md` (gelé après une porte)
 - Interface publique : `include/alife/scenario/` : `scenario.hpp` (`Scenario`, `Critere`, `Condition`, `Evenement`), `lecture.hpp` (`lire_scenario`, `analyser_scenario`, `ScenarioRefuse`, `Erreur`, `texte`), `execution.hpp` (`executer_graine`, `juger`, `dresser_bilan`, `ResultatGraine`, `Constat`, `Bilan`, `BilanCritere`)
