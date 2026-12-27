@@ -89,7 +89,7 @@ Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-des
    cmake --build --preset win-release
    ctest --preset win-release -LE outils
    ```
-   Ensuite, pour mesurer l'ordinateur : `python tools/campagne.py`. **Pas encore disponible** : ce script est en cours d'écriture (T0.13) et s'arrête pour l'instant sur `NotImplementedError` ; d'ici là, le test `headless:campagne` échoue aussi, c'est attendu.
+   Ensuite, pour mesurer l'ordinateur : `python tools/campagne.py`. Mode d'emploi : « Mesurer un ordinateur », plus bas.
 
 Détails et pièges : `conception/08 Références/Compiler sous Windows avec Visual Studio 2026.md`.
 
@@ -102,7 +102,7 @@ build/release/apps/headless/biome-headless run scenarios/temoins/reussi.toml    
 Les résultats vont dans `runs/`. Format : [`scenarios/README.md`](scenarios/README.md) ; options et codes de sortie : [`apps/headless/README.md`](apps/headless/README.md).
 
 ### Mesurer un ordinateur
-**Pas encore disponible** (en cours d'écriture, T0.13). `python tools/campagne.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campagnes/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
+`python tools/campagne.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campagnes/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
 
 ## Organisation
 | Dossier | Contenu |
