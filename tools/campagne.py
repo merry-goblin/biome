@@ -60,8 +60,8 @@ Un scénario sans table dans le fichier de référence, ou un système sans fich
 référence », et la table obtenue est donnée.
 
 **Dépôt modifié** : la campagne a lieu. Est modifié un dépôt où ``git status`` montre autre chose que ``conception/``,
-fichiers nouveaux compris, ou qui a changé pendant la campagne. Ses mesures sont notées ainsi, et ne servent jamais de
-point de comparaison.
+fichiers nouveaux compris, ou qui a changé pendant la campagne. Tout nouveau commit pendant la campagne compte, même
+s'il ne touche que ``conception/``. Ses mesures sont notées ainsi, et ne servent jamais de point de comparaison.
 
 **À l'écran** : une ligne ``ETAPE …`` au début de chaque étape, de chaque scénario et de chaque tour ; puis
 ``RAPPORT <chemin>`` ; puis ``OK …`` (code 0) ou ``ECHEC : <n> point(s) à regarder``. Erreurs : ``ERREUR …``, sur la
@@ -608,7 +608,8 @@ def _relire_le_depot(campagne: _Campagne) -> None:
 
 def _compiler(campagne: _Campagne, commandes: Sequence[Sequence[str]]) -> bool:
     """Étape 3. Faux si le programme n'est pas à jour : la campagne s'arrête là."""
-    campagne.annoncer("compilation", " (longue la première fois)")
+    campagne.annoncer("compilation", " (longue la première fois) : ne pas toucher au dépôt jusqu'à la fin de la "
+                                     "campagne")
     campagne.duree_compilation = 0
     for nom, commande in zip(("configuration", "compilation"), commandes):
         issue = campagne.lancer(commande)
@@ -775,21 +776,26 @@ def _tenir_l_historique(campagne: _Campagne) -> None:
             campagne.ralentis.append(f"avec {_threads(mesure.threads)}, {_duree(mesure.meilleur_ms / 1000)} au lieu de "
                                      f"{_duree(comparaison.reference_ms / 1000)}{ecart}")
     try:
-        _remplacer(chemin, ecrire_historique(campagne.passees).encode("utf-8"))
+        _remplacer(chemin, ecrire_historique(campagne.passees).encode("utf-8"), campagne.dossier.name)
     except OSError as exc:
         campagne.points.append(
             f"L'historique des vitesses, `{chemin.name}`, ne peut pas être écrit ({_raison(exc)}) : les temps de cette "
             "campagne n'y sont pas. S'il est ouvert dans un tableur, le fermer, puis relancer.")
 
 
-def _remplacer(chemin: Path, contenu: bytes) -> None:
+def _remplacer(chemin: Path, contenu: bytes, date: str) -> None:
     """Écrit un fichier à côté, puis lui donne le nom de l'ancien.
 
     Le contenu est forcé sur le disque avant de prendre ce nom : une coupure de courant ne doit pas laisser ce nom à un
     fichier vide. Elle peut en revanche laisser l'ancien fichier, sans cette campagne ; et rien ne garantit, sous
     Windows, que le remplacement lui-même se fasse d'un seul coup.
+
+    ``date`` : celle de la campagne, dans le nom provisoire. Deux campagnes à la fois n'écrivent ainsi jamais dans le
+    même fichier provisoire. Cela n'empêche pas la seconde à écrire d'effacer les lignes de la première, si elle a lu
+    l'historique avant qu'elles y soient. Le fichier provisoire est effacé même après un refus ou un Ctrl-C ; seul un
+    arrêt brutal, ou un refus du système de l'effacer, peut en laisser un.
     """
-    provisoire = chemin.with_name(chemin.name + ".tmp")
+    provisoire = chemin.with_name(f"{chemin.name}.{date}.tmp")
     try:
         with open(provisoire, "wb") as fichier:
             fichier.write(contenu)
