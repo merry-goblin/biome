@@ -14,7 +14,8 @@ dossier courant ; sans elle, ``SORTIE``, dans le dépôt. Étapes, dans cet ordr
 2. **Dossier de la campagne** : ``<sortie>/<AAAA-MM-JJ_HHMMSS>/``, heure locale, créé avec ses parents ; s'il existe
    déjà ou ne peut pas être créé, ``ErreurCampagne``. Il reçoit ``journal.txt`` (chaque commande lancée, précédée de
    ``$ ``, et tout ce qu'elle affiche, octet pour octet), ``scenarios/`` (les résultats de ``biome-headless``) et
-   ``rapport.md``, **écrit quoi qu'il arrive ensuite**, interruption comprise.
+   ``rapport.md``, **écrit quoi qu'il arrive ensuite**, interruption comprise ; si le disque le refuse,
+   ``ErreurCampagne``.
 3. **Compilation**, dans ``build/campagne`` : ``commandes_de_compilation``. Un échec arrête la campagne : on ne mesure
    jamais un ancien programme.
 4. **Scénarios des paliers** : chaque ``scenarios/p*/*.toml``, par ordre de chemin, avec pour seule option
@@ -25,10 +26,11 @@ dossier courant ; sans elle, ``SORTIE``, dans le dépôt. Étapes, dans cet ordr
    ``niveaux``. ``TOURS`` tours ; chaque tour passe une fois par tous les niveaux, pour qu'un ralentissement passager
    de l'ordinateur ne frappe pas toujours le même. Un lancement se chronomètre en entier (``time.perf_counter``) ; ses
    résultats vont dans un dossier temporaire, effacé. Tous les ``verdict.toml`` doivent être les mêmes, octet pour
-   octet. Un lancement qui échoue arrête cette étape : aucune mesure n'est gardée.
-6. **Historique** : ``<sortie>/historique.csv`` reçoit une ligne par niveau (``Mesure``), seulement si l'étape 5 est
-   allée au bout sans rien donner à regarder ; une mesure ralentie est notée comme une autre. Lu avant d'y écrire ;
-   illisible, il n'est pas touché.
+   octet. Un lancement qui échoue arrête cette étape : aucune mesure n'est gardée. Dans tous les cas, le commit et
+   l'état du dépôt sont ensuite relus : ils doivent être ceux de l'étape 1.
+6. **Historique** : ``<sortie>/historique.csv`` reçoit une ligne par niveau (``Mesure``), seulement si tous les
+   lancements de l'étape 5 ont réussi, avec le même résultat ; une mesure ralentie est notée comme une autre. Lu avant
+   d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé.
 
 Un programme **échoue** s'il rend un autre code que 0, si ``DELAI`` l'arrête, ou s'il ne peut pas être lancé ; dans ces
 deux derniers cas, la raison tient lieu de code.
@@ -45,7 +47,10 @@ comprise ; et, avant le premier tableau, la liste de ce qui est **à regarder**,
 - des états finaux différents de la référence : combien, et la table obtenue, prête à recopier (``table_des_hash``) ;
 - un état final qui change avec le nombre de threads ;
 - une vitesse qui n'a pas pu être mesurée, un historique ou un fichier de référence illisible, une campagne
-  interrompue.
+  interrompue ;
+- aucun scénario de palier trouvé, ou un scénario qui ne laisse aucun état final ;
+- un dépôt qui a changé pendant la campagne : on ne sait plus ce qui a été mesuré ;
+- un historique qui ne peut pas être écrit, ou une erreur imprévue (code 2 pour celle-ci).
 
 **Un ralentissement** (``comparer``) n'est pas un point à regarder : il ne change ni le code, ni le nombre de points. Il
 est dit avant le premier tableau et, si rien n'est à regarder, dès la première ligne, à côté de « conforme », par un mot
@@ -55,7 +60,8 @@ Un scénario sans table dans le fichier de référence, ou un système sans fich
 référence », et la table obtenue est donnée.
 
 **Dépôt modifié** : la campagne a lieu. Est modifié un dépôt où ``git status`` montre autre chose que ``conception/``,
-fichiers nouveaux compris. Ses mesures sont notées ainsi, et ne servent jamais de point de comparaison.
+fichiers nouveaux compris, ou qui a changé pendant la campagne. Ses mesures sont notées ainsi, et ne servent jamais de
+point de comparaison.
 
 **À l'écran** : une ligne ``ETAPE …`` au début de chaque étape, de chaque scénario et de chaque tour ; puis
 ``RAPPORT <chemin>`` ; puis ``OK …`` (code 0) ou ``ECHEC : <n> point(s) à regarder``. Erreurs : ``ERREUR …``, sur la
@@ -74,6 +80,7 @@ import contextlib
 import csv
 import dataclasses
 import errno
+import hashlib
 import io
 import os
 import platform
@@ -130,6 +137,11 @@ _SENS_DES_CODES = {
     2: "demande refusée : scénario mal écrit ou dossier déjà pris",
     4: "erreur en cours de route",
 }
+
+#: Mise en place de l'historique : sous Windows, un antivirus peut tenir un instant un fichier tout juste écrit. Trois
+#: secondes en tout, comme ``biome-headless``. Un nombre d'essais, car ``time.perf_counter`` ne sert qu'à chronométrer.
+_ESSAIS = 31
+_PAUSE = 0.1
 
 #: Où lire comment installer ce qui manque.
 _INSTALLATION = "« Préparer un ordinateur Windows »" if os.name == "nt" else "« Prérequis »"
@@ -343,6 +355,7 @@ class _Issue:
     """Ce qu'a donné une commande."""
 
     code: int | None  #: ``None`` : arrêtée par ``DELAI``, ou impossible à lancer
+    trop_longue: bool  #: arrêtée par ``DELAI``
     raison: str  #: « code 1 », ou ce qui en tient lieu
     affiche: bytes  #: sortie standard et erreurs mêlées, sauf si la réponse est lue à part
     reponse: bytes  #: sortie standard seule, si elle est lue à part
@@ -362,6 +375,7 @@ def _lancer(commande: Sequence[str], journal: BinaryIO, dossier: Path, lire_repo
     journal.write(f"$ {shlex.join(commande)}\n".encode("utf-8", errors="replace"))
     debut = journal.tell()
     reponse = b""
+    trop_longue = False
     depart = time.perf_counter()
     try:
         # Sous Linux, avant Python 3.15, attendre avec un délai est une boucle qui regarde toutes les 50 ms : un temps
@@ -371,13 +385,14 @@ def _lancer(commande: Sequence[str], journal: BinaryIO, dossier: Path, lire_repo
                               stderr=journal if lire_reponse else subprocess.STDOUT, timeout=DELAI, check=False)
         code, raison, reponse = fini.returncode, f"code {fini.returncode}", fini.stdout or b""
     except subprocess.TimeoutExpired:
-        code, raison = None, f"arrêté de force : il tournait encore au bout de {_duree(DELAI)}"
+        code, trop_longue = None, True
+        raison = f"arrêté de force : il tournait encore au bout de {_duree(DELAI)}"
     except OSError as exc:
         code, raison = None, f"programme impossible à lancer ({_raison(exc)}) : {Path(commande[0]).as_posix()}"
     duree = time.perf_counter() - depart
     journal.write(reponse)
     journal.seek(debut)
-    return _Issue(code, raison, journal.read(), reponse, duree)
+    return _Issue(code, trop_longue, raison, journal.read(), reponse, duree)
 
 
 def _raison(exc: OSError) -> str:
@@ -397,13 +412,17 @@ def _derniere_ligne(affiche: bytes) -> str:
 def _lire_texte(chemin: Path) -> str | None:
     """Contenu d'un fichier, ``None`` s'il n'existe pas. ``ErreurCampagne`` s'il ne se lit pas."""
     try:
-        return chemin.read_text(encoding="utf-8")
+        texte = chemin.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
     except UnicodeDecodeError as exc:
         raise ErreurCampagne("il n'est pas enregistré en UTF-8") from exc
     except OSError as exc:
         raise ErreurCampagne(_raison(exc)) from exc
+    if texte.startswith("\ufeff"):  # invisible : sans ce message, la première ligne semblerait juste
+        raise ErreurCampagne("il commence par une marque d'ordre des octets (BOM), un signe invisible qu'ajoutent "
+                             "certains tableurs et éditeurs ; l'enregistrer en « UTF-8 », et non en « UTF-8 avec BOM »")
+    return texte
 
 
 def _compter(nombre: int, singulier: str, pluriel: str) -> str:
@@ -433,6 +452,14 @@ def _pour_cent(ecart: float) -> str:
 # --- Étapes -----------------------------------------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class _Etat:
+    """Ce que git dit du dépôt à un moment, ``conception/`` mise à part."""
+
+    commit: str
+    changes: dict[str, str]  #: fichiers changés ou nouveaux : chemin, empreinte du contenu
+
+
 @dataclass
 class _Campagne:
     """Une campagne en cours. Chaque étape y dépose ce qu'elle a constaté ; où qu'on s'arrête, le rapport en sort."""
@@ -444,8 +471,8 @@ class _Campagne:
     processeurs: int
     tours: int
     instant: time.struct_time
-    commit: str
-    changes: int  #: fichiers changés ou nouveaux hors de ``conception/``
+    etat: _Etat  #: du dépôt, au début
+    derange: bool = False  #: le dépôt n'est plus dans cet état à la fin de la vitesse
     etape: str = ""
     impossible: bool = False  #: compilation, disque ou défaut du script : code 2
     points: list[str] = field(default_factory=list)  #: ce qui est à regarder, un par ligne
@@ -457,6 +484,10 @@ class _Campagne:
     mesures: list[tuple[Mesure, Comparaison | None]] = field(default_factory=list)
     passees: list[Mesure] = field(default_factory=list)  #: l'historique, puis cette campagne
     duree: float = 0
+
+    @property
+    def modifie(self) -> bool:
+        return bool(self.etat.changes) or self.derange
 
     @property
     def sorties(self) -> Path:
@@ -520,8 +551,9 @@ def _controler_outils(cmake: Sequence[str]) -> Path:
     return vcpkg
 
 
-def _lire_depot(depot: Path, journal: BinaryIO) -> tuple[str, int]:
-    """Étape 1, le dépôt : le commit, et le nombre de fichiers changés ou nouveaux hors de ``conception/``."""
+def _lire_depot(depot: Path, journal: BinaryIO, dossier: str = "") -> _Etat:
+    """Le commit et l'état du dépôt. ``dossier`` : nom de celui de la campagne, qui ne compte pas même si
+    ``--sortie`` le met dans le dépôt, là où git le voit."""
     def demander(*arguments: str) -> str:
         issue = _lancer(["git", *arguments], journal, depot, lire_reponse=True)
         if issue.code != 0:
@@ -533,9 +565,45 @@ def _lire_depot(depot: Path, journal: BinaryIO) -> tuple[str, int]:
     commit = demander("rev-parse", "--verify", "HEAD").strip()
     # Deux lettres, une espace, le chemin, entre guillemets s'il contient une espace. Sans « --no-renames », une note
     # sortie de conception/ serait une seule ligne, qui commence par son ancien nom.
-    etat = demander("-c", "core.quotepath=false", "status", "--porcelain", "--no-renames", "--untracked-files=all")
-    changes = [ligne for ligne in etat.split("\n") if ligne and not ligne[3:].lstrip('"').startswith("conception/")]
-    return commit, len(changes)
+    lignes = demander("-c", "core.quotepath=false", "status", "--porcelain", "--no-renames", "--untracked-files=all")
+    chemins = [ligne[3:].strip('"') for ligne in lignes.split("\n") if ligne]
+    return _Etat(commit, {chemin: _empreinte(depot / chemin) for chemin in chemins
+                          if not chemin.startswith("conception/") and not (dossier and f"/{dossier}/" in f"/{chemin}")})
+
+
+def _empreinte(fichier: Path) -> str:
+    try:
+        return hashlib.sha256(fichier.read_bytes()).hexdigest()
+    except OSError:  # supprimé, ou un dossier
+        return ""
+
+
+def _relire_le_depot(campagne: _Campagne) -> None:
+    """Après la vitesse : le dépôt est-il resté comme au début ? Sinon, on ne sait plus quelle version a été mesurée.
+
+    Un fichier changé puis remis comme avant, entre les deux lectures, ne se voit pas.
+    """
+    avant = campagne.etat
+    try:
+        apres = _lire_depot(campagne.depot, campagne.journal, campagne.dossier.name)
+    except ErreurCampagne as exc:
+        constat = f"À la fin de la campagne, {campagne.sans_dossiers(str(exc))}."
+    else:
+        if apres == avant:
+            return
+        differences = [f"le commit est maintenant `{apres.commit[:12]}`"] if apres.commit != avant.commit else []
+        fichiers = sorted(chemin for chemin in avant.changes.keys() | apres.changes.keys()
+                          if avant.changes.get(chemin) != apres.changes.get(chemin))
+        if fichiers:
+            suite = f" et {len(fichiers) - 3} de plus" if len(fichiers) > 3 else ""
+            differences.append(f"{_compter(len(fichiers), 'fichier diffère', 'fichiers diffèrent')} "
+                               f"({', '.join(map(campagne.citer, fichiers[:3]))}{suite})")
+        constat = f"Le dépôt a changé pendant la campagne : {' ; '.join(differences)}."
+    campagne.derange = True
+    campagne.mesures = [(dataclasses.replace(mesure, modifie=True), comparaison)
+                        for mesure, comparaison in campagne.mesures]
+    campagne.points.append(f"{constat} On ne sait plus quelle version a été mesurée. Relancer une campagne, sans "
+                           "toucher au dépôt jusqu'à la fin.")
 
 
 def _compiler(campagne: _Campagne, commandes: Sequence[Sequence[str]]) -> bool:
@@ -549,10 +617,10 @@ def _compiler(campagne: _Campagne, commandes: Sequence[Sequence[str]]) -> bool:
             campagne.compilateur = compilateur(campagne.depot / CONSTRUCTION)
         if issue.code != 0:
             campagne.impossible = True
+            suite = " Relancer la campagne : ce qui est déjà compilé est gardé." if issue.trop_longue else ""
             campagne.points.append(
-                f"Compilation impossible, à l'étape « {nom} » : "
-                f"{campagne.sans_dossiers(issue.raison)}. Aucun scénario n'a été lancé. Les messages d'erreur sont "
-                "dans `journal.txt`, à côté de ce rapport.")
+                f"Compilation impossible, à l'étape « {nom} » : {campagne.sans_dossiers(issue.raison)}. Aucun scénario "
+                f"n'a été lancé.{suite} Les messages d'erreur sont dans `journal.txt`, à côté de ce rapport.")
             return False
     return True
 
@@ -575,6 +643,9 @@ def _jouer_les_scenarios(campagne: _Campagne) -> None:
     fichiers = sorted(chemin.relative_to(campagne.depot).as_posix()
                       for chemin in (campagne.depot / "scenarios").glob("p*/*.toml"))
     campagne.annoncer("scénarios des paliers", f" : {len(fichiers)}")
+    if not fichiers:
+        campagne.points.append("Aucun scénario de palier trouvé (`scenarios/p*/*.toml`) : rien n'a été vérifié. Un "
+                               "dossier a été renommé, ou cette copie du dépôt est incomplète.")
     references: str | None = None
     lisible = True
     try:
@@ -662,7 +733,7 @@ def _chronometrer(campagne: _Campagne) -> bool:
         meilleur, median = (max(1, round(valeur * 1000)) for valeur in
                             (min(durees[nombre]), statistics.median(durees[nombre])))
         campagne.mesures.append((Mesure(
-            date=campagne.dossier.name, commit=campagne.commit[:12], modifie=campagne.changes > 0,
+            date=campagne.dossier.name, commit=campagne.etat.commit[:12], modifie=campagne.modifie,
             processeur=_processeur(), processeurs=campagne.processeurs, compilateur=campagne.compilateur, scenario=nom,
             threads=nombre, meilleur_ms=meilleur, median_ms=median), None))
     if len(set().union(*verdicts.values())) == 1:
@@ -686,12 +757,15 @@ def _tenir_l_historique(campagne: _Campagne) -> None:
     chemin = campagne.dossier.parent / "historique.csv"
     nouvelles = [mesure for mesure, _ in campagne.mesures]
     try:
-        passees = lire_historique(_lire_texte(chemin) or "")
+        texte = _lire_texte(chemin)
+        if texte == "":  # absent, c'est une première campagne ; vide, il a perdu ce qu'il contenait
+            raise ErreurCampagne("il est vide, alors qu'une campagne y écrit toujours quelque chose")
+        passees = lire_historique(texte or "")
     except ErreurCampagne as exc:
         campagne.points.append(
             f"L'historique des vitesses, `{chemin.name}`, ne se lit pas : {exc}. Il n'a pas été touché, et les temps "
-            "de cette campagne n'y sont pas. Un tableur l'a peut-être réenregistré : le corriger, ou le renommer pour "
-            "en commencer un autre.")
+            "de cette campagne n'y sont pas. Le corriger (un tableur l'a peut-être réenregistré), le remplacer par une "
+            "copie, ou le renommer : la prochaine campagne en commencera un autre.")
         return
     campagne.mesures = [(mesure, comparer(passees, mesure)) for mesure in nouvelles]
     campagne.passees = [*passees, *nouvelles]
@@ -700,17 +774,38 @@ def _tenir_l_historique(campagne: _Campagne) -> None:
             ecart = "" if comparaison.ecart is None else f" ({_pour_cent(comparaison.ecart)})"
             campagne.ralentis.append(f"avec {_threads(mesure.threads)}, {_duree(mesure.meilleur_ms / 1000)} au lieu de "
                                      f"{_duree(comparaison.reference_ms / 1000)}{ecart}")
-    # Écrit à côté, puis mis en place d'un coup : une coupure ne laisse pas un historique à moitié écrit.
-    provisoire = chemin.with_name(chemin.name + ".tmp")
     try:
-        provisoire.write_bytes(ecrire_historique(campagne.passees).encode("utf-8"))
-        provisoire.replace(chemin)
+        _remplacer(chemin, ecrire_historique(campagne.passees).encode("utf-8"))
     except OSError as exc:
-        with contextlib.suppress(OSError):
-            provisoire.unlink()
         campagne.points.append(
             f"L'historique des vitesses, `{chemin.name}`, ne peut pas être écrit ({_raison(exc)}) : les temps de cette "
             "campagne n'y sont pas. S'il est ouvert dans un tableur, le fermer, puis relancer.")
+
+
+def _remplacer(chemin: Path, contenu: bytes) -> None:
+    """Écrit un fichier à côté, puis lui donne le nom de l'ancien.
+
+    Le contenu est forcé sur le disque avant de prendre ce nom : une coupure de courant ne doit pas laisser ce nom à un
+    fichier vide. Elle peut en revanche laisser l'ancien fichier, sans cette campagne ; et rien ne garantit, sous
+    Windows, que le remplacement lui-même se fasse d'un seul coup.
+    """
+    provisoire = chemin.with_name(chemin.name + ".tmp")
+    try:
+        with open(provisoire, "wb") as fichier:
+            fichier.write(contenu)
+            fichier.flush()
+            os.fsync(fichier.fileno())
+        for essai in range(1, _ESSAIS + 1):
+            try:
+                provisoire.replace(chemin)
+                return
+            except PermissionError:  # seul refus qui peut passer ; un disque plein, lui, ne se vide pas en attendant
+                if essai == _ESSAIS:
+                    raise
+                time.sleep(_PAUSE)
+    finally:
+        with contextlib.suppress(OSError):
+            provisoire.unlink()
 
 
 # --- Rapport ----------------------------------------------------------------------------------------------------------
@@ -748,15 +843,16 @@ def _rediger(campagne: _Campagne) -> str:
 
 def _rediger_les_conditions(campagne: _Campagne) -> list[str]:
     changes = ""
-    if campagne.changes:
-        nombre = _compter(campagne.changes, "fichier changé ou nouveau", "fichiers changés ou nouveaux")
-        changes = f", **modifié** : {nombre} depuis ce commit. Ces temps ne serviront pas de point de comparaison"
+    if campagne.modifie:
+        nombre = _compter(len(campagne.etat.changes), "fichier changé ou nouveau", "fichiers changés ou nouveaux")
+        quoi = "pendant la campagne" if campagne.derange else f": {nombre} depuis ce commit"
+        changes = f", **modifié** {quoi}. Ces temps ne serviront pas de point de comparaison"
     version = f"{platform.release()} ({platform.version()})" if os.name == "nt" else platform.release()
     compilation = "" if campagne.duree_compilation is None else \
         f", dont {_duree(campagne.duree_compilation)} de compilation"
     return ["## Conditions", "",
             f"- Date : {time.strftime('%d/%m/%Y, %H:%M:%S', campagne.instant)}",
-            f"- Commit : `{campagne.commit[:12]}`{changes}",
+            f"- Commit : `{campagne.etat.commit[:12]}`{changes}",
             f"- Système : {platform.system()} {version}",
             f"- Processeur : {_processeur()}",
             f"- Nombre de processeurs : {campagne.processeurs} (logiques : un cœur compte souvent pour deux)",
@@ -836,8 +932,9 @@ def mener(
     vaut par défaut le ``biome-headless`` que la compilation vient de produire (``apps/headless/``, puis ``Release/``
     sous Windows). ``processeurs`` : ``os.cpu_count()`` par défaut.
 
-    Lève ``ErreurCampagne`` pour les contrôles de l'étape 1 et pour le dossier de l'étape 2. Une interruption (Ctrl-C)
-    n'en sort pas : elle est dite dans le rapport.
+    Lève ``ErreurCampagne`` pour les contrôles de l'étape 1, pour le dossier de l'étape 2, et si ``rapport.md`` ne peut
+    pas être écrit. Une interruption (Ctrl-C) sort de l'étape 1, où il n'y a pas encore de rapport ; ensuite, elle n'en
+    sort pas : elle est dite dans le rapport.
     """
     depart = time.perf_counter()
     depot, sortie = Path(os.path.abspath(depot)), Path(os.path.abspath(sortie))
@@ -845,7 +942,7 @@ def mener(
     _annoncer("contrôles")
     with tempfile.TemporaryFile(buffering=0) as brouillon:  # le journal n'existe pas encore : rien n'est écrit
         vcpkg = _controler_outils(cmake)
-        commit, changes = _lire_depot(depot, brouillon)
+        etat = _lire_depot(depot, brouillon)
         brouillon.seek(0)
         debut_du_journal = brouillon.read()
 
@@ -865,13 +962,15 @@ def mener(
         programme = [str(construction / "apps" / "headless"
                          / ("Release/biome-headless.exe" if os.name == "nt" else "biome-headless"))]
     campagne = _Campagne(depot, dossier, journal, list(programme), processeurs or os.cpu_count() or 1, tours, instant,
-                         commit, changes)
+                         etat)
     with journal:
         try:
             journal.write(debut_du_journal)
             if _compiler(campagne, commandes_de_compilation(depot, vcpkg, os.name == "nt", cmake)):
                 _jouer_les_scenarios(campagne)
-                if _chronometrer(campagne):
+                a_noter = _chronometrer(campagne)
+                _relire_le_depot(campagne)
+                if a_noter:
                     _tenir_l_historique(campagne)
         except KeyboardInterrupt:
             campagne.points.append(f"Campagne interrompue (Ctrl-C) pendant l'étape « {campagne.etape} ». Cette étape "
