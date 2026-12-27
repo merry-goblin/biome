@@ -68,7 +68,8 @@ inline constexpr int code_erreur = 4;   ///< erreur en cours de route : disque, 
 /// Publier : avec --remplacer, « <nom> » devient d'abord « <nom>.ancien » ; « <nom>.tmp » devient
 /// « <nom> » ; puis l'ancien est effacé.
 ///   - Un renommage échoue (sous Windows, un fichier resté ouvert) : code_erreur. Les deux
-///     résultats sont encore là, et le message dit où est chacun.
+///     résultats sont encore là, et le message dit où est chacun, sur une ligne « Nouveau résultat,
+///     complet : « <chemin> » » et une ligne « Ancien résultat : « <chemin> » ».
 ///   - L'ancien ne s'efface pas : le nouveau résultat est en place, donc le code et l'affichage
 ///     sont ceux du verdict, quelle que soit l'erreur. `erreurs` reçoit un avertissement qui nomme
 ///     « <nom>.ancien » ; il faut le supprimer à la main, sans quoi l'exécution suivante sera
@@ -88,11 +89,11 @@ inline constexpr int code_erreur = 4;   ///< erreur en cours de route : disque, 
 /// secondes au plus, sur tous les systèmes. Si le nom voulu est pris, ou s'il ne reste à effacer
 /// que des fichiers étrangers, l'échec est immédiat. Quand rien n'est refusé, rien n'attend.
 ///
-/// `sortie` : l'aide ; ou une ligne par critère, le dossier écrit, puis, en dernière ligne,
-/// « VERDICT reussi » ou « VERDICT echoue ». Rien si le code est code_demande ou code_erreur.
-/// `erreurs` : les messages de ces deux codes, une faute de scénario par ligne (scenario::texte),
-/// et l'avertissement ci-dessus ; rien d'autre. Les deux en UTF-8, et écrits par le seul thread
-/// appelant, une fois le calcul fini.
+/// `sortie` : l'aide ; ou une ligne par critère, qui commence par « rempli » ou « NON REMPLI », le
+/// dossier écrit, puis, en dernière ligne, « VERDICT reussi » ou « VERDICT echoue ». Rien si le
+/// code est code_demande ou code_erreur. `erreurs` : les messages de ces deux codes, une faute de
+/// scénario par ligne (scenario::texte), et l'avertissement ci-dessus ; rien d'autre. Les deux en
+/// UTF-8, et écrits par le seul thread appelant, une fois le calcul fini.
 [[nodiscard]] int executer_commande(std::span<const char* const> arguments, std::ostream& sortie,
                                     std::ostream& erreurs);
 

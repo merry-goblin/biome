@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: en cours — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
+statut: livré le 2026-12-27 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -407,8 +407,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.12 Scénarios et app-headless
-> [!info] Livrée le 2026-12-26, en attente de la fusion de la PR
-> Fiche : [[T0.12 - Scénarios et app-headless]]. Ouverte le 2026-12-25, après T0.11 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-25 (commit des tests `0ef8113`, aucune exception), implémentation `ead36d0`, corrections `d5f88f6` et `776b7dd`, seconde contre-revue `78cd457`. Vert sous Linux ; Windows reste à constater sur la PR : [[T0.12 - Scénarios et app-headless#6. Clôture (greffier)]]. Décision : [[ADR-0051 Format des scénarios et des verdicts]].
+> [!success] Terminée le 2026-12-26 (PR #14, porte 3)
+> Fiche : [[T0.12 - Scénarios et app-headless]]. PR #14 fusionnée le 2026-12-26 (commit `45cddbf`). Ouverte le 2026-12-25, après T0.11 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-25 (commit des tests `0ef8113`, aucune exception), implémentation `ead36d0`, corrections `d5f88f6` et `776b7dd`, seconde contre-revue `78cd457`. Vérifié sous Linux, puis sur la PR (six jobs verts, première exécution sous Windows comprise ; comptes et durées dans la fiche, C18). Décision : [[ADR-0051 Format des scénarios et des verdicts]].
 > Écarts avec le texte ci-dessous, validés à la porte : `au_moins` et `au_plus` au lieu de `superieur_a` et `inferieur_a`, et « entre » s'écrit avec deux critères ; `equilibre_avant`, la date de départ et les profils attendent le palier 1 ; la lecture des scénarios a sa brique, [[scenario]]. L'étage fumée est livré ; nocturne et acceptation vont en T0.13.
 
 **Contenu**
@@ -431,13 +431,17 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - [x] Un fichier mal formé produit une erreur qui cite la ligne.
 - [x] Le même scénario lancé deux fois donne des sorties identiques octet pour octet (hors horodatage du rapport).
 
-*Cochés sur les tests C15, C2 et C13 de la fiche, verts sous Linux ; Windows reste à constater sur la PR (C18). « Témoins » : voir [[Glossaire]].*
+*Cochés sur les tests C15, C2 et C13 de la fiche, verts sous Linux ; confirmés sous Windows et en CI sur la PR #14 (C18). « Témoins » : voir [[Glossaire]].*
 
 ---
 
 ## T0.13 Acceptation du palier
+> [!success] Livrée le 2026-12-27 — palier 0 livré
+> Fiche : [[T0.13 - Acceptation du palier]]. Ouverte le 2026-12-26, après T0.12 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-27 (commit des tests `4b40e50`, une exception : `tools/campagne.py`), implémentation `5632a58`, corrections `cacf8e0` et `592e506`, dernière relecture `c891e7f`. Vérifié sous Linux et, à `e7ccb1e`, par la CI de la branche et sur le portable d'Alexandre. Rapport du palier : `scenarios/rapports/palier-0.md`. Décision : [[ADR-0052 États de référence et campagne sur un ordinateur]].
+> Écarts avec le texte ci-dessous, validés à la porte : campagne lancée à la main, sans veille empêchée ni lancement programmé (palier 1) ; les petits benchmarks ne sont pas chronométrés, une simulation entière l'est à leur place ; la fusion n'attend pas la campagne sur le PC d'Alexandre.
+
 **Contenu**
-- `scenarios/p0/particules.toml` : profil `mini`, 20 graines, critères de conservation, de confinement et de déterminisme.
+- `scenarios/p0/particules.toml` : monde de 30 × 30 m (les profils, dont `mini`, attendent le palier 1), 20 graines, critères de conservation et de confinement ; le déterminisme se vérifie à côté, en comparant plusieurs exécutions.
 - `scenarios/reference/hashes-<plateforme>.toml` : hash final attendu pour chaque graine, **par plateforme** ([[ADR-0025 Déterminisme sur une même plateforme]]).
 - Script de campagne nocturne pour le PC fixe d'Alexandre : scénarios complets et benchmarks, rapport et historique des mesures.
 - **Reports de T0.7** ([[T0.7 - Temps, calendrier, hash#6. Clôture (greffier)]]) : un entier TOML est signé, donc écrire sans doute les hash en texte hexadécimal (à vérifier alors). Les trous de test du hacheur ont été comblés en T0.9.
@@ -448,17 +452,19 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Laissé par [[T0.12 - Scénarios et app-headless]]** (section 1, « Ce qui reste à T0.13 ») : écrire `scenarios/p0/particules.toml` (avec `taille_m = [30, 30]`, faute de profils) et l'inscrire dans l'étage fumée ; les hash de référence et leur comparaison (`graines[].hash` de `verdict.toml`, en texte hexadécimal : [[ADR-0051 Format des scénarios et des verdicts]], point 6) ; quatre lancements avec `--threads-par-graine` 1, 2, 8 et 16, et comparaison des `verdict.toml` octet pour octet ; le script nocturne.
 - **Report de T0.12** (remarque d'Alexandre à la porte) : réécrire dans `scenarios/README.md` la phrase sur les témoins. Proposition : « deux scénarios qui vérifient `biome-headless` lui-même : `reussi.toml`, dont tous les critères sont remplis, doit donner « réussi » ; `echoue.toml`, qui contient exprès des critères impossibles à remplir, doit donner « échoué » ».
 - **Report de T0.12** : un avancement affiché pendant une campagne de nuit, si le besoin apparaît.
-- **Reports de T0.12** (proposés, à confirmer par Alexandre à la porte 3 ; [[T0.12 - Scénarios et app-headless#6. Clôture (greffier)]]) : tests du rapport, des corrections de la revue et de `tolerance_relative` avec `au_plus` (R8 et R12).
-
+- **Reports de T0.12** (confirmés par Alexandre le 2026-12-26 ; [[T0.12 - Scénarios et app-headless#6. Clôture (greffier)]]) : tests du rapport, des corrections de la revue et de `tolerance_relative` avec `au_plus` (R8 et R12).
+- **Report de T0.12** (essai d'Alexandre) : mode d'emploi Google Sheets dans `libs/metrics/README.md`, et dire que celui d'Excel n'a pas été essayé.
 
 **Critères d'acceptation du palier**
-- [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
-- [ ] Hash identique entre deux exécutions sur une même plateforme, pour les 20 graines (Linux en CI, Windows sur le PC d'Alexandre).
-- [ ] Rejeu d'un journal de commandes avec hash identique.
-- [ ] Conservation de l'énergie à chaque pas sur les 20 graines.
-- [ ] Index spatial = recherche exhaustive (propriétés), en tore et en murs.
-- [ ] CI verte sur toutes les configurations ; garde-fous actifs (couches, tests intouchés, formatage).
-- [ ] Les agents sont définis et ont produit au moins une tranche complète (T0.3) ; les fiches de tranche sont à jour.
+- [x] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
+- [x] Hash identique entre deux exécutions sur une même plateforme, pour les 20 graines (Linux en CI, Windows sur le PC d'Alexandre).
+- [x] Rejeu d'un journal de commandes avec hash identique.
+- [x] Conservation de l'énergie à chaque pas sur les 20 graines.
+- [x] Index spatial = recherche exhaustive (propriétés), en tore et en murs.
+- [ ] CI verte sur toutes les configurations ; garde-fous actifs (couches, tests intouchés, formatage). *Pas coché : attend les six jobs de la PR de T0.13. Cinq jobs verts à `e7ccb1e` ; `integrite` ne tourne que sur la PR.*
+- [x] Les agents sont définis et ont produit au moins une tranche complète (T0.3) ; les fiches de tranche sont à jour. *Coché à la clôture de la fiche de T0.13.*
+
+*Constats du 2026-12-27 : `scenarios/rapports/palier-0.md`, « Critères du palier ».*
 
 ---
 
@@ -466,7 +472,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 | Risque | Parade |
 |---|---|
 | Le déterminisme multithread échoue sur un détail (ordre de fusion, tirage aléatoire) | T0.6 et T0.9 arrivent tôt, avec leurs tests de hash 1 contre N threads |
-| La CI devient lente | profils `mini` en CI ; scénarios complets la nuit |
+| La CI devient lente | scénarios courts en CI, sur un petit monde (en profil `mini` quand les profils existeront, au palier 1) ; scénarios complets sur un ordinateur, par une campagne |
 | On sur-conçoit les fondations | chaque élément doit servir un critère de ce palier ; le reste attend |
 | La procédure d'agents est trop lourde | une seule porte par tranche de fondations ; passage en phase B après deux tranches réussies |
 

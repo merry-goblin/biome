@@ -43,7 +43,11 @@ namespace alife::headless {
 ///
 /// Les nombres s'écrivent comme dans verdict.toml, pour qu'on puisse chercher l'un dans l'autre :
 /// point décimal, aucun chiffre omis (100.00000000000001) ; seul le « .0 » final est facultatif. Un
-/// hash garde ses 16 chiffres hexadécimaux. Le reste de la mise en page est libre.
+/// hash garde ses 16 chiffres hexadécimaux.
+///
+/// Fixés, car ce sont des faits : les deux lignes de l'encadré de tête, et chaque ligne de tableau
+/// d'un critère, d'une graine ou d'un refus. Modèle : table R de la fiche de T0.13, dans
+/// « conception/07 Tranches/ ». Le reste (titres, phrases, ordre) est libre.
 ///
 /// Lève ce que lève scenario::dresser_bilan.
 [[nodiscard]] std::string texte_rapport(const scenario::Scenario& scenario,

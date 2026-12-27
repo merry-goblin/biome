@@ -23,6 +23,8 @@ Plus tard, si besoin : un **profileur** (performance) et un **analyste écologiq
 
 **Rapports du validateur** : `biome-headless` écrit `rapport.md` et `verdict.toml` ([[Applications]]). Le validateur les copie avec Bash dans `scenarios/rapports/` et les annote avec Edit. Il n'a pas besoin de Write ([[T0.12 - Scénarios et app-headless]]).
 
+**Campagne et rapport de palier** ([[T0.13 - Acceptation du palier]]) : à la clôture d'un palier, le validateur lance `tools/campagne.py`, regarde les séries de toutes les graines et écrit `scenarios/rapports/palier-<n>.md`. La section 5 de la fiche renvoie à ce rapport.
+
 ## Économie de contexte
 - `CLAUDE.md` racine **court** : règles globales, commandes de build et de test, carte des briques.
 - `libs/<brique>/CLAUDE.md` : but, interface, invariants, commandes pour cette brique seule, liens vers les notes du vault.

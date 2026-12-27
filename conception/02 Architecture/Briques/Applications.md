@@ -21,6 +21,9 @@ biome-headless --aide
 
 Mode d'emploi : `apps/headless/README.md`. Format d'un scénario : `scenarios/README.md`.
 
+## Campagne (palier 0)
+**Livrée** par [[T0.13 - Acceptation du palier]]. `python tools/campagne.py` n'est pas une application C++ : c'est un script qui compile, lance les scénarios de palier avec `biome-headless`, compare les états finaux, chronomètre `scenarios/vitesse/foule.toml` et écrit un rapport sous `runs/campagnes/`. Mode d'emploi : `tools/README.md` ; règles : [[ADR-0052 États de référence et campagne sur un ordinateur]].
+
 ## app-viewer (palier 1)
 - SDL3 avec son **API GPU** (capable de rendu 3D au palier 10) + Dear ImGui + ImPlot.
 - Rendu 2D du monde, contrôle du temps (pause, pas à pas, accéléré, vitesse maximale).

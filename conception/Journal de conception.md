@@ -136,3 +136,16 @@ tags: [pilotage, journal]
 - Vert sous Linux. L'implémentation n'a pas encore tourné sous Windows : à constater sur la PR (C18). L'essai dans Excel reste à faire par Alexandre, avant la fusion.
 - Proposé à Alexandre pour la porte 3 : R8 et R12 vers T0.13 ; QO3, limites d'un dossier supprimé pendant le calcul et arrêts quand la mémoire manque, sans suite.
 - Documentation mise à jour : [[scenario]] (nouvelle), [[Catalogue des briques]], [[command]], [[Applications]], [[Architecture générale]], [[metrics]], [[Stratégie de tests]], [[Agents et orchestration]], [[Programme en ligne de commande sous Linux et Windows]], [[Glossaire]], [[Palier 0 - Fondations]], [[Feuille de route]], [[ADR-0010 Outillage de tests et format des scénarios]], [[Décisions]], `CLAUDE.md`, `README.md`, `libs/scenario/CLAUDE.md`.
+- **T0.12 terminée** : PR #14 fusionnée par Alexandre (porte 3, commit `45cddbf`), inscrite à l'ouverture de T0.13. Six jobs verts, journaux relus : `scenario` et `biome-headless` exécutés pour la première fois sous Windows, en Release et en Debug, sans avertissement ; aucun signalement ; dix comptes identiques à ceux des PR #11 à #13, notés dans la fiche (C18 rempli). Destinations de la dette confirmées par Alexandre : R8 et R12 vers T0.13 ; QO3, dossier supprimé pendant un calcul et arrêts quand la mémoire manque, sans suite.
+- Essai d'Alexandre dans Google Sheets (il n'a pas Excel) : le CSV s'ouvre en six colonnes ; en français, les réels restent du texte. Mode d'emploi à écrire en T0.13.
+- Choix de pilotage d'Alexandre : **T0.13** est la tranche suivante, la dernière du palier 0. Ouverture de [[T0.13 - Acceptation du palier]] (phase B, mode conversation) ; accord donné pour les sous-agents, jusqu'à la PR (implémenteur, relecteur et greffier après la validation de la porte).
+
+## 2026-12-27
+- **T0.13 livrée** ([[T0.13 - Acceptation du palier]]), dernière tranche : **palier 0 livré** ([[Palier 0 - Fondations]]). La fusion de la PR par Alexandre vaut porte 3.
+- Porte unique franchie (« Sinon je valide le reste » : Q1 à Q4 : A ; Q5 : B, Visual Studio 2026 sur le PC fixe aussi ; tests `4b40e50` ; une exception, `tools/campagne.py`), implémentation `5632a58`, revue `c48b3e3`, correction `cacf8e0`, contre-revue `9d974c3`, retouches `592e506`, dernière relecture `c891e7f` : « prêt pour la porte 3 ».
+- Décisions : [[ADR-0052 États de référence et campagne sur un ordinateur]], acceptée à la porte.
+- Acceptation : la simulation passe son examen (`scenarios/rapports/palier-0.md`, `c92b000`). Linux et Windows donnent les mêmes fichiers. Critère « CI verte » : attend les six jobs de la PR.
+- Revues : un source changé pendant une campagne ne se voyait pas, et l'historique des vitesses pouvait être perdu. Corrigé, sans nouvelle porte.
+- À signaler : la campagne a des cas « à regarder » que le contrat validé à la porte ne citait pas (section 6 de la fiche).
+- Proposé à Alexandre pour la porte 3 : les destinations de la dette (section 6 de la fiche).
+- Documentation mise à jour : [[Palier 0 - Fondations]], [[Stratégie de tests]], [[Applications]], [[Agents et orchestration]], [[Glossaire]], [[Feuille de route]], [[ADR-0025 Déterminisme sur une même plateforme]], [[ADR-0047 Coût des benchmarks comparé au commit de la porte]], [[Décisions]], [[00 Accueil]], `CLAUDE.md`, `README.md`.

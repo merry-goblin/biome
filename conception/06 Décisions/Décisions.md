@@ -29,7 +29,7 @@ tags: [pilotage, adr]
 | [[ADR-0022 Moteur physique Jolt]] | Jolt dès le palier 6, sans multithread, verrouillé en 2D puis libre en 3D | Acceptée |
 | [[ADR-0023 Morphologie génétique]] | Corps paramétrique, puis graphe génératif à la Karl Sims | Acceptée |
 | [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre (précisée par T0.6 : numéro de pas ; par T0.8 : coûts mesurés) | Acceptée |
-| [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée (précisée par ADR-0048) | Acceptée |
+| [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée (précisée par ADR-0048 et ADR-0052) | Acceptée |
 | [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration (modifiée par ADR-0041 et ADR-0042, complétée par ADR-0044) | Acceptée |
 | [[ADR-0027 Échelle de cerveaux et amorçage]] | Cerveaux B0 à B4, fondateurs conçus à la main, plafonds par profil | Acceptée |
 | [[ADR-0028 Réalisme jugé sur des phénomènes observables]] | Fidélité des mécanismes et phénomènes dans le biome | Acceptée |
@@ -51,11 +51,12 @@ tags: [pilotage, adr]
 | [[ADR-0044 Changements de documentation hors tranche]] | Documentation hors tranche (branche `docs/<nom>`, PR, journal) ; décision et choix de pilotage ; départ de `main` à jour ; porte 3 inscrite par la première branche après la fusion | Acceptée |
 | [[ADR-0045 Sobriété et durée des tests]] | Tests sobres hors des fondations, budget de 10 s par brique lu à la porte, limite de 60 s par test vérifiée en CI, garde-fous une fois par plateforme (T0.17) | Acceptée |
 | [[ADR-0046 Taille minimale du monde en tore]] | Côté > 2 × (plus grande portée + plus grand rayon), limites annoncées et vérifiées à la création de l'index (T0.8, modifie ADR-0012) | Acceptée |
-| [[ADR-0047 Coût des benchmarks comparé au commit de la porte]] | Nombre d'instructions, porte contre tête dans le job `integrite`, hausse de plus de 10 % refusée ; temps réel et dérive en T0.13 (T0.8) | Acceptée |
+| [[ADR-0047 Coût des benchmarks comparé au commit de la porte]] | Nombre d'instructions, porte contre tête dans le job `integrite`, hausse de plus de 10 % refusée ; temps réel et dérive en T0.13 (T0.8) (précisée par ADR-0052) | Acceptée |
 | [[ADR-0048 Ordre des systèmes et lots de taille fixe]] | À instant égal, les systèmes passent l'un après l'autre et chacun voit ce que les précédents ont écrit ; lots de taille fixe, qui font partie de la simulation ; le cerveau sous-cyclé passe en dernier (T0.9) | Acceptée |
 | [[ADR-0049 Format des mesures et des sorties]] | CSV à virgules et schéma à côté ; séries en 4 096 fenêtres au plus, qui fusionnent deux à deux ; événements tous gardés ; aucun résultat écrasé (T0.10) | Acceptée |
 | [[ADR-0050 Commandes datées, journal et rejeu]] | Une commande datée s'applique exactement à sa date, avant les pas de cet instant ; impossible, elle est sans effet et notée ; départ + journal refont la simulation ; le monde ne se lit qu'en lecture seule (T0.11) | Acceptée |
 | [[ADR-0051 Format des scénarios et des verdicts]] | Scénario TOML où rien n'est ignoré, unité dans le nom des clés, `monde.type` ; critères sur une série, bornes comprises ; un dossier de résultats complet ou absent, `verdict.toml`, codes de sortie 0, 1, 2, 4 ; brique `scenario` (T0.12, précise ADR-0010) | Acceptée |
+| [[ADR-0052 États de référence et campagne sur un ordinateur]] | États finaux des scénarios de palier inscrits dans le dépôt, par système, refaits seulement si la porte l'a annoncé ; temps réel d'une simulation entière mesuré à la main, ralentissement signalé et non jugé ; historique hors de git (T0.13) | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 

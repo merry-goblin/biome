@@ -10,6 +10,7 @@ Codes de sortie communs : **0** conforme (ou sans objet), **1** manquement, **2*
 | `hooks/garde_chemins.py` | blocages des agents `implementeur` et `redacteur-tests` dans Claude Code | Claude Code (hook `PreToolUse` des définitions d'agents) |
 | `verifier_style.py` | formatage, inclusions, analyse statique | CI (jobs `style` et `linux (release)`) |
 | `mesurer_instructions.py` | coût des benchmarks en nombre d'instructions, comparé au commit de la porte | CI (job `integrite`) ; à la main, sous Linux |
+| `campagne.py` | campagne sur un ordinateur : compiler, lancer les scénarios de palier, mesurer la vitesse, tenir l'historique, écrire un rapport | à la main, sous Windows ou Linux |
 | `tests/` | tests des garde-fous : ces scripts, les modules CMake, les presets et la CI (`outils:<nom>` dans ctest) | `ctest` ; CI (jobs `linux (release)` et `windows`, en Debug) |
 
 ## `check_porte2.py` — contrôle de la porte (ADR-0041)
@@ -131,6 +132,31 @@ Si aucun cas n'est mesuré des deux côtés, c'est aussi un manquement : rien n'
   La tranche suivante remet le seuil à 10 % de la même façon, dans les deux tests puis dans `ci.yml`.
 - **Ne comparer que deux mesures de la même machine et du même compilateur** : d'un processeur à l'autre, le compte d'un même programme peut changer de plusieurs pour cent.
 - Essai à la main : `cmake --preset bench && cmake --build --preset bench`, puis `mesurer --build build/bench --sortie mesures.json`.
+
+## `campagne.py` — campagne sur un ordinateur (ADR-0052)
+
+```sh
+python tools/campagne.py [--sortie DOSSIER]
+```
+
+Contrat complet : en-tête du script. Avant la première : `README.md` à la racine, « Préparer un ordinateur Windows ».
+
+1. **Lancer** depuis le dossier `biome`, dans un terminal (PowerShell ou Git Bash) qui reste ouvert. Sur un portable, brancher le secteur. Ne pas se servir de l'ordinateur pendant l'étape « vitesse » : les temps en dépendent. **La première fois**, la compilation des dépendances est longue : régler avant la mise en veille de Windows sur « Jamais », laisser le capot ouvert, et rétablir le réglage après.
+2. **Attendre.** Une ligne `ETAPE …` dit où il en est. Ctrl-C arrête proprement : ce qui est fait est dans le rapport.
+3. **Lire** le rapport, dont le chemin s'affiche à la fin : `runs/campagnes/<date>/rapport.md`. Sa première ligne dit « conforme » ou « à regarder » ; dans le second cas, la liste suit.
+
+| Fichier, sous `runs/campagnes/` | Contenu |
+|---|---|
+| `<date>/rapport.md` | le rapport |
+| `<date>/scenarios/` | les résultats complets de chaque scénario (`apps/headless/README.md`) |
+| `<date>/journal.txt` | tout ce que les programmes ont affiché, compilation comprise |
+| `historique.csv` | une ligne par campagne et par nombre de threads ; s'ouvre dans un tableur, temps en millisecondes entières |
+
+- **Lire la vitesse.** Le meilleur temps de cinq lancements ; le temps médian, à côté, dit si l'ordinateur était tranquille. Le **gain** dit combien de fois on va plus vite avec plusieurs threads. Il reste loin du nombre de threads : une partie du calcul se fait dans un seul, et deux threads d'un même cœur se partagent ce cœur.
+- **Ralentissement** : signalé à partir de 10 %, par rapport au meilleur temps des trois premières campagnes du même ordinateur et du même compilateur. C'est un signal, pas un échec : relancer une campagne avant de conclure. S'il se confirme, `mesurer_instructions.py` (sous Linux) dit quelle brique coûte plus cher.
+- **Repartir de zéro**, quand un ralentissement est accepté : renommer `historique.csv`.
+- **`runs/` n'est pas dans git** : l'historique ne vit que sur cet ordinateur. Le garder avant de supprimer ce dossier.
+- **Un état final différent de la référence** : `scenarios/README.md`, « États de référence ».
 
 ## Tests (`tools/tests/`)
 

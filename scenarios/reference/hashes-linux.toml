@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: MIT
+#
+# États finaux attendus sous Linux, pour chaque graine de chaque scénario de palier. Qui les compare,
+# quand on les refait et comment : « scenarios/README.md », partie « États de référence ».
+#
+# Obtenus le 2026-12-26 sous Ubuntu 24.04.5 (x86-64), avec Clang 18.1.3 et la bibliothèque C glibc 2.39,
+# sur un processeur qui a FMA (le projet interdit de s'en servir). Les mêmes en Release, en Debug, avec
+# ASan et UBSan, et avec TSan ; et avec 1, 2, 8 et 16 threads par graine.
+
+[p0_particules]
+1 = "0xf2d195fa2d8037cb"
+2 = "0x50b308e5dccc9f28"
+3 = "0x5aadcd0b3ff07a69"
+5 = "0x601c0ee27d130482"
+8 = "0xf6fe5d430b2badc5"
+13 = "0xba8fc840fcdf01fe"
+21 = "0x270ad5682204b906"
+34 = "0xe18890040612de0f"
+55 = "0x2c060fcbb95dfe1d"
+89 = "0x94ceb446cebd7be1"
+144 = "0x6c3d1e1a12a0c7c1"
+233 = "0xb73c12a0fd8749a5"
+1001 = "0x7c9fceb95e408d47"
+65537 = "0xc07f4f8fc9783ae6"
+2147483648 = "0x7c631c40df6dc3f3"
+4294967295 = "0x6bd74fa9c578f7a3"
+4294967297 = "0xe59b6890f9c35183"
+1099511627781 = "0x22fc3e7e63e9ee6a"
+9223372036854775807 = "0x16dd436e769d5f56"
+9007199254740993 = "0x93bb849063800b27"
