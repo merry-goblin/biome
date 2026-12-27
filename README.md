@@ -43,7 +43,7 @@ cmake --preset win-debug -G "Visual Studio 18 2026" --fresh
 « Tout en une fois » (`cmake --workflow`) ne marche pas avec la version 2026 : cette commande n'accepte pas l'option. Lancer les trois étapes l'une après l'autre.
 
 ### Préparer un ordinateur Windows
-Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-dessous s'écrivent de la même façon dans les deux. Suivies en entier les 26 et 27 décembre 2026, dans Git Bash, avec Visual Studio 2026 déjà installé ; l'installation de Visual Studio 2022 n'a pas encore été essayée.
+Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-dessous s'écrivent de la même façon dans les deux. Suivies en entier les 26 et 27 décembre 2026, dans Git Bash, avec Visual Studio 2026 déjà installé ; la ligne qui installe Visual Studio n'a pas encore été essayée.
 
 **Dans Git Bash**, un chemin s'écrit avec des `/` (`C:/dev/vcpkg`) ou entre apostrophes (`'C:\dev\vcpkg'`) : sans cela, les `\` disparaissent.
 
@@ -62,9 +62,10 @@ Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-des
    | git | `winget install --id Git.Git -e` |
    | Python | `winget install --id Python.Python.3.13 -e` |
    | CMake | `winget install --id Kitware.CMake -e` |
-   | Visual Studio, **ni 2022 ni 2026** | `winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--passive --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"` |
+   | Visual Studio, **ni 2022 ni 2026** | `winget install --id Microsoft.VisualStudio.Community -v 18.13.2 -e --override "--passive --wait --norestart --add Microsoft.VisualStudio.Workload.NativeDesktop --includeRecommended"` |
 
    - Pour un outil déjà installé, `winget install` tente une mise à jour, inutile ici et qui peut échouer.
+   - La ligne de Visual Studio installe la version 2026 (18.13.2) avec le C++. Garder le numéro : sans lui, `winget` pourrait un jour installer une version plus récente, que le projet n'a pas essayée.
    - **Ne pas ajouter Visual Studio 2022 à côté de 2026** : vcpkg compilerait les dépendances avec 2026 et le projet serait compilé avec 2022, ce qui peut faire échouer l'édition de liens.
 
    Après une installation, fermer le terminal et en ouvrir un autre.

@@ -1,9 +1,11 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-26
 ---
 # ADR-0052 États de référence et campagne sur un ordinateur
+
+> Acceptée par Alexandre le 2026-12-27, à la porte de T0.13 (questions Q1 à Q3 de la fiche).
 
 Prolonge [[ADR-0025 Déterminisme sur une même plateforme]], [[ADR-0047 Coût des benchmarks comparé au commit de la porte]] (point 5) et [[ADR-0051 Format des scénarios et des verdicts]]. Issue de la spécification de [[T0.13 - Acceptation du palier]] (questions Q1 à Q3).
 

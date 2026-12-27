@@ -126,6 +126,7 @@ winget install --id Microsoft.VisualStudio.2022.BuildTools -e --override "--pass
 - **Garder l'identifiant avec `2022`.** Sans année, `Microsoft.VisualStudio.BuildTools` donne aujourd'hui 18.13.2, donc Visual Studio 2026 (S14). Il pourrait passer à 2027, déjà sorti (S4).
 - **Place** : de 2,3 à 60 Go selon les composants (S13). Aucun chiffre officiel pour cette charge ; prévoir 15 Go libres (estimation). L'installateur affiche la valeur exacte.
 - Commande composée d'après S13 et S14, **non essayée**.
+- **Choix d'Alexandre, 2026-12-27** : Visual Studio 2026 aussi sur le PC fixe, comme sur le portable où tout compile. La commande est dans `README.md` : `Microsoft.VisualStudio.Community`, version 18.13.2 fixée, avec la charge `NativeDesktop` (« Développement Desktop en C++ »). Paquet lu dans S14 ; nom de la charge de mémoire ; commande non essayée.
 
 **Les deux ordinateurs : vcpkg**
 ```powershell
