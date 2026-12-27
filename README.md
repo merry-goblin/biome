@@ -2,7 +2,7 @@
 
 Simulation d'un biome en 2D continu, puis en 3D : une flore plastique et une faune dont le corps et le comportement émergent à la fois de l'**évolution** et d'un **apprentissage neurophysiologique** au cours de la vie (vésicules synaptiques, récepteurs, calcium, neuromodulateurs, astrocytes).
 
-> **Statut : palier 0 (fondations) en cours.** Feuille de route : `conception/05 Paliers/Feuille de route.md`. Toute la conception est dans le dossier [`conception/`](conception/), un vault [Obsidian](https://obsidian.md) : commencer par `00 Accueil.md`.
+> **Statut : palier 0 (fondations) livré ; prochaine étape, le palier 1.** Feuille de route : `conception/05 Paliers/Feuille de route.md`. Toute la conception est dans le dossier [`conception/`](conception/), un vault [Obsidian](https://obsidian.md) : commencer par `00 Accueil.md`.
 
 ## Principes
 - **C++20**, bibliothèques indépendantes en couches (`libs/`), noyau de simulation sans dépendance graphique.
@@ -103,6 +103,8 @@ Les résultats vont dans `runs/`. Format : [`scenarios/README.md`](scenarios/REA
 
 ### Mesurer un ordinateur
 `python tools/campagne.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campagnes/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
+
+Jusqu'à la fin de la campagne, ne pas toucher au dépôt : ni fichier enregistré, ni commit. Lancer une seule campagne à la fois. Un arrêt brutal peut laisser un fichier `historique.csv.<date>.tmp` dans `runs/campagnes/` : il peut être supprimé.
 
 ## Organisation
 | Dossier | Contenu |

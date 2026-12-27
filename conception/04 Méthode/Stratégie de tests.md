@@ -16,16 +16,21 @@ Deux familles répondent à deux questions :
 | **N3 Fidélité des modèles** | Le modèle reproduit-il un comportement de référence connu ? | diffusion = gaussienne analytique ; courbe fréquence-courant d'un neurone ; dépression synaptique de Tsodyks-Markram ; fenêtre de plasticité sous protocoles d'appariement ; étiolement à l'ombre. Les références neuronales sont des traces générées avec Brian2 ou NEST et versionnées | à chaque commit |
 | **N4 Scénario écologique** | La simulation complète atteint-elle les critères du palier ? | « une monoculture atteint un équilibre de biomasse en moins de N jours dans 95 % des graines » | fumée à chaque PR ; nocturne sur le PC fixe ; campagne d'acceptation par palier |
 | **N5 Expérience comportementale** | Un mécanisme apporte-t-il ce qu'on attend ? | **ablation** : animaux avec plasticité contre sans plasticité dans un environnement variable ; la différence doit être significative | nocturne et campagne d'acceptation |
-| **N6 Performance** | Respecte-t-on les budgets ? | coût par neurone-pas, requêtes spatiales, temps par jour simulé | à chaque PR de tranche en **nombre d'instructions**, contre le commit de la porte, hausse de plus de 10 % refusée ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]) ; en temps réel sur le PC fixe (T0.13) |
+| **N6 Performance** | Respecte-t-on les budgets ? | coût par neurone-pas, requêtes spatiales, temps par jour simulé | à chaque PR de tranche en **nombre d'instructions**, contre le commit de la porte, hausse de plus de 10 % refusée ([[ADR-0047 Coût des benchmarks comparé au commit de la porte]]) ; en temps réel par la campagne, sur un ordinateur d'Alexandre ([[ADR-0052 États de référence et campagne sur un ordinateur]]) |
 
 ## Trois étages d'exécution
 | Étage | Durée | Où | Contenu |
 |---|---|---|---|
 | **Fumée** | moins de 10 min | CI, à chaque PR | scénarios courts, lancés par ctest (étiquette `fumee`) ; en profil `mini` quand les profils existeront. Au palier 0 : les deux [[Glossaire\|scénarios témoins]] |
-| **Nocturne** | moins d'une nuit | PC fixe d'Alexandre, script local | scénarios complets, benchmarks, historique des mesures |
+| **Nocturne** | moins d'une nuit | PC d'Alexandre, `tools/campagne.py`, lancé à la main | scénarios des paliers, temps réel d'une simulation entière, historique des mesures |
 | **Acceptation de palier** | heures à jours | PC fixe, campagne lancée à la main | critères du palier, rapport versionné dans `scenarios/rapports/` |
 
+**La campagne** (T0.13) : `python tools/campagne.py`, mode d'emploi dans `tools/README.md`. Au palier 0, elle dure une à deux minutes une fois les dépendances compilées. Empêcher la veille et programmer un lancement attendent le palier 1. L'acceptation du palier 0 : `scenarios/rapports/palier-0.md`.
+
 Pas de runner GitHub auto-hébergé : sur un dépôt public, du code proposé par n'importe qui pourrait s'exécuter sur la machine ([[ADR-0026 Méthode révisée après audit]]).
+
+## États de référence
+Les états finaux des scénarios de palier sont inscrits dans `scenarios/reference/`, un fichier par système, et comparés en CI. Une différence est une régression, sauf si la tranche l'a annoncée à sa porte. Règles et limites : [[ADR-0052 États de référence et campagne sur un ordinateur]] ; format : `scenarios/README.md`.
 
 ## Sobriété et durée
 La règle : [[ADR-0045 Sobriété et durée des tests]]. En pratique :
@@ -70,6 +75,6 @@ Les dates en jours, les profils, le climat et les conditions d'équilibre n'exis
 - **Graine de Catch2** : fixe aussi (`BIOME_GRAINE_CATCH2`, 20261209 par défaut, entier de 0 à 2³² − 1 ; `--rng-seed=<graine>` posé par `alife_add_brick`) ; `Randomness seeded to: <graine>` apparaît dans la sortie de chaque cas (T0.15). Les valeurs tirées par Catch2 ne sont jamais figées dans un test : elles diffèrent d'une version de Catch2 à l'autre.
 - **CI Windows** : le job `windows` compile et teste en Release puis en Debug ; le test `outils:debug_release` compare Debug et Release (calcul du projet, fonctions mathématiques hors MSVC, valeurs exactes de `sin` et `cos` en ±0) ([[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]).
 - **Google Benchmark** : budgets N6, si les micro-benchmarks de Catch2 ne suffisent pas. En CI, mesure en nombre d'instructions (cachegrind) : les runners partagés sont trop instables pour mesurer un temps.
-- **app-headless** : exécute N4 et N5 et produit un rapport (verdicts et tableaux ; les courbes se tracent depuis les CSV, puis viendront avec le visualiseur). Voir [[Applications]]. L'étage nocturne et l'acceptation arrivent en T0.13.
+- **app-headless** : exécute N4 et N5 et produit un rapport (verdicts et tableaux ; les courbes se tracent depuis les CSV, puis viendront avec le visualiseur). Voir [[Applications]]. Pour l'étage nocturne, `tools/campagne.py` l'appelle.
 - **Sanitizers** : ASan, UBSan et TSan sous Linux/Clang. TSan est indispensable pour le parallélisme.
 - **Couverture** : llvm-cov, à titre indicatif (pas d'objectif chiffré imposé).

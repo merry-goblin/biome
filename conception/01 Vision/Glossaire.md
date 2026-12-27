@@ -15,6 +15,7 @@ tags: [vision, glossaire]
 | **Caduque, persistante** | Plante qui perd ses feuilles à la mauvaise saison (caduque) ou qui les garde (persistante). Voir [[ADR-0034 Économie et phénologie des feuilles]]. |
 | **Calcicole, calcifuge** | Plante qui préfère un sol calcaire (calcicole) ou qui le fuit et préfère un sol acide (calcifuge). Voir [[ADR-0031 Acidité du sol]]. |
 | **Calendrier** | Durée d'un jour en temps neuronal et nombre de jours par an. Voir [[ADR-0019 Calendrier compressé]]. |
+| **Campagne** | Série de mesures lancée à la main sur un ordinateur : compiler, rejouer les scénarios, chronométrer, rapporter. Pour le palier 0 : `tools/campagne.py`. Voir [[ADR-0052 États de référence et campagne sur un ordinateur]]. |
 | **Champ** | Grandeur continue dans l'espace (eau du sol, nutriments, odeurs…), calculée sur un maillage grossier. Voir [[Espace 2D et champs]]. |
 | **Choix de pilotage** | Choix d'Alexandre qui organise le travail : ordre et moment des tranches, statuts, passage d'une phase à l'autre, destinations de dette. Consigné dans le journal et la note du palier, sans ADR. Voir [[ADR-0044 Changements de documentation hors tranche]], point 5. |
 | **Commande** | Action datée demandée au monde (ajouter, retirer, régler), appliquée exactement à sa date. Seule voie pour le modifier. Voir [[ADR-0050 Commandes datées, journal et rejeu]]. |
@@ -30,11 +31,13 @@ tags: [vision, glossaire]
 | **Encodage génératif** | Génome qui décrit des règles de construction (graphe de types de segments) plutôt que le corps lui-même : symétries et répétitions en découlent. |
 | **Engorgement** | Sol saturé d'eau, où les racines manquent d'air. Voir [[ADR-0033 Texture et profondeur du sol]]. |
 | **Espèce** | Groupe d'individus qui peuvent se reproduire entre eux. Ce n'est pas une étiquette du code : les espèces sont détectées après coup. Voir [[ADR-0032 Espèces fondatrices et pollinisation]]. |
+| **État de référence** | État final (hash) attendu d'un scénario de palier pour chaque graine, inscrit dans le dépôt, un fichier par système. Voir [[ADR-0052 États de référence et campagne sur un ordinateur]]. |
 | **Facteur annuel** | f_an = 365 / jours par an : compression de l'année, en plus de celle du jour (K). Voir [[ADR-0029 Échelle du temps et des processus]]. |
 | **Facteur de compression** | Rapport entre temps écologique et temps neuronal. Voir [[Horloges et ordonnancement]]. |
 | **Fiche d'expérience** | Note de la voie d'exploration : hypothèse, protocole, résultat, décision. Voir [[Expériences]]. |
 | **Fixation de l'azote** | Capture de l'azote de l'air par des bactéries associées aux racines de certaines plantes. Voir [[ADR-0035 Azote en cycle ouvert]]. |
 | **Forme de vie** | Stratégie végétale (herbacée annuelle, vivace clonale, arbuste, arbre) : une région de l'espace génétique. Une forme compte plusieurs espèces. |
+| **Gain (du parallélisme)** | Combien de fois un calcul va plus vite avec plusieurs threads qu'avec un seul. |
 | **Graine aléatoire** | *Seed* du générateur pseudo-aléatoire. À ne pas confondre avec les **semences** des plantes. |
 | **Horloge** | Fréquence à laquelle un système est mis à jour (neurones, corps, plantes, climat). |
 | **Jalon** | Résultat visible annoncé par la [[Feuille de route]] à la fin d'un palier (par exemple la « première démo » à la fin du palier 1). Ce n'est pas un niveau de découpage. |

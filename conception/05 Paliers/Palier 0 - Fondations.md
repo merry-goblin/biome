@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: en cours — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
+statut: livré le 2026-12-27 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -436,8 +436,9 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.13 Acceptation du palier
-> [!info] En cours
-> Ouverte le 2026-12-26, après T0.12 (choix de pilotage d'Alexandre). Nature : fondations (une seule porte avant l'implémentation). Phase B, mode conversation. Fiche : [[T0.13 - Acceptation du palier]].
+> [!success] Livrée le 2026-12-27 — palier 0 livré
+> Fiche : [[T0.13 - Acceptation du palier]]. Ouverte le 2026-12-26, après T0.12 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-27 (commit des tests `4b40e50`, une exception : `tools/campagne.py`), implémentation `5632a58`, corrections `cacf8e0` et `592e506`, dernière relecture `c891e7f`. Vérifié sous Linux et, à `e7ccb1e`, par la CI de la branche et sur le portable d'Alexandre. Rapport du palier : `scenarios/rapports/palier-0.md`. Décision : [[ADR-0052 États de référence et campagne sur un ordinateur]].
+> Écarts avec le texte ci-dessous, validés à la porte : campagne lancée à la main, sans veille empêchée ni lancement programmé (palier 1) ; les petits benchmarks ne sont pas chronométrés, une simulation entière l'est à leur place ; la fusion n'attend pas la campagne sur le PC d'Alexandre.
 
 **Contenu**
 - `scenarios/p0/particules.toml` : monde de 30 × 30 m (les profils, dont `mini`, attendent le palier 1), 20 graines, critères de conservation et de confinement ; le déterminisme se vérifie à côté, en comparant plusieurs exécutions.
@@ -455,13 +456,15 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **Report de T0.12** (essai d'Alexandre) : mode d'emploi Google Sheets dans `libs/metrics/README.md`, et dire que celui d'Excel n'a pas été essayé.
 
 **Critères d'acceptation du palier**
-- [ ] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
-- [ ] Hash identique entre deux exécutions sur une même plateforme, pour les 20 graines (Linux en CI, Windows sur le PC d'Alexandre).
-- [ ] Rejeu d'un journal de commandes avec hash identique.
-- [ ] Conservation de l'énergie à chaque pas sur les 20 graines.
-- [ ] Index spatial = recherche exhaustive (propriétés), en tore et en murs.
-- [ ] CI verte sur toutes les configurations ; garde-fous actifs (couches, tests intouchés, formatage).
-- [ ] Les agents sont définis et ont produit au moins une tranche complète (T0.3) ; les fiches de tranche sont à jour.
+- [x] Hash d'état identique avec 1, 2, 8 et 16 threads sur le monde de particules.
+- [x] Hash identique entre deux exécutions sur une même plateforme, pour les 20 graines (Linux en CI, Windows sur le PC d'Alexandre).
+- [x] Rejeu d'un journal de commandes avec hash identique.
+- [x] Conservation de l'énergie à chaque pas sur les 20 graines.
+- [x] Index spatial = recherche exhaustive (propriétés), en tore et en murs.
+- [ ] CI verte sur toutes les configurations ; garde-fous actifs (couches, tests intouchés, formatage). *Pas coché : attend les six jobs de la PR de T0.13. Cinq jobs verts à `e7ccb1e` ; `integrite` ne tourne que sur la PR.*
+- [x] Les agents sont définis et ont produit au moins une tranche complète (T0.3) ; les fiches de tranche sont à jour. *Coché à la clôture de la fiche de T0.13.*
+
+*Constats du 2026-12-27 : `scenarios/rapports/palier-0.md`, « Critères du palier ».*
 
 ---
 

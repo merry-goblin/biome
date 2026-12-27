@@ -10,6 +10,9 @@ Modifie [[ADR-0007 Déterminisme et reproductibilité]] et [[ADR-0022 Moteur phy
 > [!note] Précisée par ADR-0048
 > [[ADR-0048 Ordre des systèmes et lots de taille fixe]] (porte de T0.9, 2026-12-24) : ordre des systèmes et lots de taille fixe, qui font partie de la simulation. La garantie ne change pas.
 
+> [!note] Précisée par ADR-0052
+> [[ADR-0052 États de référence et campagne sur un ordinateur]] (porte de T0.13, 2026-12-27) : les états finaux des scénarios de palier sont inscrits par système et comparés en CI, pour les seuls calculs à l'arrondi fixé par la norme. La garantie ne change pas.
+
 ## Contexte
 ADR-0007 visait aussi des résultats identiques au bit près entre Windows/MSVC et Linux/Clang. Cela imposait d'écrire et de maintenir une bibliothèque mathématique déterministe (tranche T0.5), interdisait les fonctions mathématiques standard dans la simulation, et compliquait la vectorisation et un futur passage au GPU. Le port vcpkg de Jolt ne permet d'ailleurs pas d'activer son mode déterministe entre plateformes.
 

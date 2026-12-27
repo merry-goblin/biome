@@ -30,6 +30,7 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 | Inclusions interdites | `python tools/verifier_style.py inclusions` | idem |
 | Analyse statique | `python tools/verifier_style.py tidy --build build/debug --outil clang-tidy-18` | — |
 | Fichiers gelés depuis la porte | `python tools/check_porte2.py fichiers` | idem |
+| Campagne sur un ordinateur (ADR-0052, mode d'emploi : `tools/README.md`) | `python tools/campagne.py` | `python tools/campagne.py` |
 | Lancer un scénario (après compilation en Release) | `build/release/apps/headless/biome-headless run <scénario.toml>` | `build\win-release\apps\headless\Release\biome-headless run <scénario.toml>` |
 
 Lancer les garde-fous une fois, dans une seule configuration, avant de rendre un travail qui touche `tools/`, `cmake/`, un `CMakeLists.txt`, `CMakePresets.json`, `.github/`, `.claude/` ou `conception/_gabarits/`, et avant chaque porte et chaque PR.
