@@ -105,6 +105,11 @@ TEST_CASE("C11 T12 - table A demandes refusees", "[headless][command_line][C11]"
     CHECK(std::count(shown.begin(), shown.end(), expected) == 1);
   }
   CHECK(contains(run({"run", "absent.toml"}).errors, "absent.toml"));
+  // Une valeur refusée : le message cite l'option telle qu'on l'écrit, et non son ancien nom.
+  const std::string message = run({"run", "s.toml", "--threads-per-seed", "0"}).errors;
+  INFO(message);
+  CHECK(contains(message, "--threads-per-seed"));
+  CHECK_FALSE(contains(message, "--threads-par-graine"));
 }
 
 TEST_CASE("C11 T12 - aide et ordre des options", "[headless][command_line][C11]") {

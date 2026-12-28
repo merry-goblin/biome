@@ -155,6 +155,24 @@ TEST_CASE("C6 T13 - table R ligne par ligne", "[headless][outputs][C6]") {
   CHECK(count_matches(
             passed, "> Critères remplis : 3 sur 3. Événements refusés par le monde : aucun.") == 1);
   CHECK_FALSE(contains(passed, "Échoué"));
+
+  // Les deux autres réglages dont T0.18 a changé le nom : la ligne cite la clé des scénarios.
+  std::vector<SeedResult> settings = only_one;
+  settings[0].rejections = {
+      {Instant{500'000}, SetParameter{Parameter::MaxSpeed, -1.0}, {Rejection::InvalidValue}},
+      {Instant{2'000'000},
+       SetParameter{Parameter::ExchangeRange, -2.5},
+       {Rejection::InvalidValue}}};
+  const std::string rejected = report_text(table_r_scenario(), settings, "un jour");
+  for (const char* const line : {
+           "| 7 | 0.5 s | donner à `max_speed_m_s` la valeur -1 "
+           "| valeur hors des bornes de ce paramètre |",
+           "| 7 | 2 s | donner à `exchange_range_m` la valeur -2.5 "
+           "| valeur hors des bornes de ce paramètre |",
+       }) {
+    INFO(line);
+    CHECK(count_matches(rejected, line) == 1);
+  }
 }
 
 TEST_CASE("C6 T13 - la duree des fenetres est dite", "[headless][outputs][C6]") {

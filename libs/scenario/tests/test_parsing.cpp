@@ -369,6 +369,9 @@ std::vector<TestCase> other_rejections() {
   std::vector<TestCase> test_case{
       // Une clé hors de toute section, et une faute dans ce que décide un `world.type` inconnu.
       {{{1, "x = 1\n[scenario]"}}, "1 x"},
+      // Deux sections d'avant T0.18, à côté des nouvelles : inconnues, et citées seules.
+      {{{10, "[monde]"}}, "10 monde"},
+      {{{25, "[[criteres]]"}}, "25 criteres"},
       {{{7, "type = \"biome\""}, {12, "count = -1"}, {16, "time_s = -1"}}, "7 world.type"},
       // La durée est refusée : l'événement, daté après elle, n'est pas en cause.
       {{{3, "duration_s = 0.495"}}, "3 scenario.duration_s"},
@@ -425,6 +428,7 @@ TEST_CASE("C2 T12 - textes acceptes de la table F", "[scenario][parsing][C2]") {
       {{16, "time_s = 0.123456"}},
       {{16, "time_s = 1"}},
       {{25, "at_s = 1"}},
+      {{10, "topology = \"torus\""}},
       {{10, "topology = \"walls\""},
        {17, "type = \"add_particle\""},
        {18, "position_m = [8, 1]"},
@@ -434,6 +438,9 @@ TEST_CASE("C2 T12 - textes acceptes de la table F", "[scenario][parsing][C2]") {
     INFO(describe_replacements(replacements));
     CHECK(errors_in(scenario_with(replacements)) == Lines{});
   }
+  // Le tore écrit en toutes lettres est celui qu'on a sans rien écrire.
+  CHECK(parsed_lines(scenario_with({{10, "topology = \"torus\""}})) ==
+        parsed_lines(scenario_with({})));
   // Fins de ligne CRLF, et fichier précédé d'un BOM : le numéro de ligne reste juste.
   const std::string faulty = scenario_with({{21, "metric = \"energy\""}});
   std::string with_crlf;
