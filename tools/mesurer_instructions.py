@@ -16,7 +16,7 @@ Ligne de commande ::
   ``comparer`` qui juge.
 - ``comparer`` : juge les mesures de la tête par rapport à celles de la base.
   Une ligne par cas, dans l'ordre des noms, puis ``OK …`` (code 0) ou
-  ``ECHEC …`` (code 1). Règles : fonction ``comparer``.
+  ``ECHEC …`` (code 1). Règles : fonction ``compare``.
 
 Nom d'une mesure : ``<brique>:<nom du cas Catch2>``. Seules comptent les
 instructions exécutées entre les deux demandes client de Cachegrind
@@ -68,7 +68,7 @@ class MeasurementError(Exception):
 
 @dataclass(frozen=True)
 class Measurements:
-    """Mesures d'une construction. ``comptes`` : instructions de chaque cas mesuré ; ``echecs`` : raison pour chaque
+    """Mesures d'une construction. ``counts`` : instructions de chaque cas mesuré ; ``failures`` : raison pour chaque
     cas qui n'a pas pu l'être. Un nom n'est jamais dans les deux."""
 
     counts: dict[str, int] = field(default_factory=dict)
@@ -77,7 +77,7 @@ class Measurements:
 
 @dataclass(frozen=True)
 class Verdict:
-    """Résultat de ``comparer`` : lignes à afficher, la dernière étant ``OK …`` ou ``ECHEC …``."""
+    """Résultat de ``compare`` : lignes à afficher, la dernière étant ``OK …`` ou ``ECHEC …``."""
 
     lines: tuple[str, ...]
     passed: bool
@@ -88,9 +88,9 @@ def read_count(text: str) -> int:
 
     La ligne ``events:`` donne les noms des événements, la ligne ``summary:``
     leurs totaux dans le même ordre ; le résultat est le total de ``Ir``, quelle
-    que soit sa place. Lève ``ErreurMesure`` si une des deux lignes manque, si
+    que soit sa place. Lève ``MeasurementError`` si une des deux lignes manque, si
     leurs longueurs diffèrent, si ``Ir`` est absent, si son total n'est pas un
-    entier, ou s'il est inférieur à ``PLANCHER``.
+    entier, ou s'il est inférieur à ``FLOOR``.
     """
     lines = {}
     for key in ("events", "summary"):
@@ -110,11 +110,11 @@ def read_count(text: str) -> int:
 
 
 def programs(build: Path) -> list[tuple[str, list[str]]]:
-    """Benchmarks construits dans ``build``, triés par nom de brique : couples ``(brique, commande)``.
+    """Benchmarks construits dans ``build``, triés par nom de brique : couples ``(brick, command)``.
 
     Un benchmark est un fichier ``libs/<brique>/alife_<brique>_bench`` (ou
     ``….exe``) ; la commande ne contient que son chemin. Lève
-    ``ErreurConfiguration`` s'il n'y en a aucun.
+    ``ConfigurationError`` s'il n'y en a aucun.
     """
     found = []
     for directory in sorted((build / "libs").glob("*")):
@@ -128,7 +128,8 @@ def programs(build: Path) -> list[tuple[str, list[str]]]:
 
 
 def _run(command: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
-    """Lance une commande, sorties capturées. Laisse passer ``OSError`` ; ``ErreurMesure`` après ``DELAI`` secondes."""
+    """Lance une commande, sorties capturées. Laisse passer ``OSError`` ; ``MeasurementError`` après ``TIMEOUT``
+    secondes."""
     try:
         return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT, check=False)
     except subprocess.TimeoutExpired as exc:
@@ -153,7 +154,7 @@ def _failure_reason(res: subprocess.CompletedProcess[bytes]) -> str:
 def case_names(program: Sequence[str]) -> list[str]:
     """Noms des cas d'un benchmark, dans l'ordre donné par ``<programme> --list-tests --verbosity quiet`` (un par ligne).
 
-    Lève ``ErreurMesure`` si le programme ne se lance pas, si son code de sortie
+    Lève ``MeasurementError`` si le programme ne se lance pas, si son code de sortie
     n'est pas nul ou s'il ne donne aucun nom.
     """
     try:
@@ -173,11 +174,11 @@ def measure_case(valgrind: Sequence[str], program: Sequence[str], name: str) -> 
 
     Lance ``<valgrind> --tool=cachegrind --cache-sim=no --instr-at-start=no
     --cachegrind-out-file=<fichier temporaire> <programme> <nom>``, puis lit le
-    fichier avec ``lire_compte``. Lève ``ErreurMesure`` si le nom contient autre
+    fichier avec ``read_count``. Lève ``MeasurementError`` si le nom contient autre
     chose que des lettres et chiffres ASCII, des espaces, ``_`` et ``-`` (Catch2
     lirait les autres signes comme un filtre), si le code de sortie n'est pas nul
     (même si un fichier a été écrit), si le fichier manque, si le compte est
-    refusé, ou après ``DELAI`` secondes. Lève ``ErreurConfiguration`` si Valgrind
+    refusé, ou après ``TIMEOUT`` secondes. Lève ``ConfigurationError`` si Valgrind
     ne se lance pas.
     """
     if not re.fullmatch(r"[A-Za-z0-9 _-]+", name):
@@ -200,8 +201,8 @@ def measure_case(valgrind: Sequence[str], program: Sequence[str], name: str) -> 
 
 
 def measure(valgrind: Sequence[str], benchmarks: Iterable[tuple[str, Sequence[str]]]) -> Measurements:
-    """Mesure chaque cas de chaque benchmark. Une ``ErreurMesure`` est notée dans ``echecs`` et n'arrête rien ; si la
-    liste des cas elle-même échoue, elle l'est sous le nom ``<brique>:*``."""
+    """Mesure chaque cas de chaque benchmark. Une ``MeasurementError`` est notée dans ``failures`` et n'arrête rien ; si
+    la liste des cas elle-même échoue, elle l'est sous le nom ``<brique>:*``."""
     measurements = Measurements()
     for brick, program in benchmarks:
         try:
@@ -218,19 +219,19 @@ def measure(valgrind: Sequence[str], benchmarks: Iterable[tuple[str, Sequence[st
 
 
 def compare(base: Measurements, head: Measurements, threshold: int = THRESHOLD) -> Verdict:
-    """Juge ``tete`` par rapport à ``base``. Une ligne par nom, dans l'ordre des noms, qui commence par :
+    """Juge ``head`` par rapport à ``base``. Une ligne par nom, dans l'ordre des noms, qui commence par :
 
-    - ``NON MESURE`` : le nom est dans ``tete.echecs`` ; manquement ;
-    - ``DISPARU`` : dans ``base.comptes`` ou ``base.echecs``, mais nulle part dans ``tete`` ; manquement : un benchmark
+    - ``NON MESURE`` : le nom est dans ``head.failures`` ; manquement ;
+    - ``DISPARU`` : dans ``base.counts`` ou ``base.failures``, mais nulle part dans ``head`` ; manquement : un benchmark
       de la porte, même sans mesure, ne disparaît pas sans bruit ;
-    - ``SANS BASE`` : dans ``tete.comptes``, mais pas dans ``base.comptes`` (benchmark nouveau, ou code encore à
-      l'état de squelette dans la base) ; ce n'est pas un manquement ; s'il est dans ``base.echecs``, la ligne donne
+    - ``SANS BASE`` : dans ``head.counts``, mais pas dans ``base.counts`` (benchmark nouveau, ou code encore à
+      l'état de squelette dans la base) ; ce n'est pas un manquement ; s'il est dans ``base.failures``, la ligne donne
       la raison, pour ne pas confondre une panne à la porte avec un benchmark nouveau ;
-    - ``HAUSSE`` : ``tete × 100 > base × (100 + seuil)``, en entiers ; manquement ;
+    - ``HAUSSE`` : ``head × 100 > base × (100 + threshold)``, en entiers ; manquement ;
     - ``MESURE`` : tout autre cas, baisse comprise.
 
     ``HAUSSE`` et ``MESURE`` donnent les deux comptes et l'écart en pour cent ; ``SANS BASE`` donne le compte. Si aucun
-    nom n'est à la fois dans ``base.comptes`` et ``tete.comptes``, c'est aussi un manquement : rien n'a été comparé.
+    nom n'est à la fois dans ``base.counts`` et ``head.counts``, c'est aussi un manquement : rien n'a été comparé.
     """
     lines = []
     failed_count = 0
@@ -268,7 +269,7 @@ def measurements_text(measurements: Measurements) -> str:
 
 
 def read_measurements(text: str) -> Measurements:
-    """Inverse de ``ecrire_mesures``. Lève ``ErreurConfiguration`` si le texte n'a pas cette forme."""
+    """Inverse de ``measurements_text``. Lève ``ConfigurationError`` si le texte n'a pas cette forme."""
     try:
         data = json.loads(text)
     except ValueError as exc:

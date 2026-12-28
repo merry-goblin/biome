@@ -6,34 +6,34 @@ Ligne de commande, sous Windows comme sous Linux ::
     python tools/campagne.py [--sortie DOSSIER]
 
 Se lance à la main, d'où l'on veut ; mode d'emploi pour l'utilisateur : ``tools/README.md``. ``--sortie`` part du
-dossier courant ; sans elle, ``SORTIE``, dans le dépôt. Étapes, dans cet ordre, une seule chose à la fois :
+dossier courant ; sans elle, ``OUTPUT``, dans le dépôt. Étapes, dans cet ordre, une seule chose à la fois :
 
 1. **Contrôles.** ``cmake`` ; ``VCPKG_ROOT``, dont le dossier contient ``scripts/buildsystems/vcpkg.cmake`` ; ``git``,
    et un dépôt qu'il sait lire : le commit et l'état du dépôt se lisent ici. Il manque quelque chose :
-   ``ErreurCampagne``, avec le remède ; rien n'est écrit.
+   ``CampaignError``, avec le remède ; rien n'est écrit.
 2. **Dossier de la campagne** : ``<sortie>/<AAAA-MM-JJ_HHMMSS>/``, heure locale, créé avec ses parents ; s'il existe
-   déjà ou ne peut pas être créé, ``ErreurCampagne``. Il reçoit ``journal.txt`` (chaque commande lancée, précédée de
+   déjà ou ne peut pas être créé, ``CampaignError``. Il reçoit ``journal.txt`` (chaque commande lancée, précédée de
    ``$ ``, et tout ce qu'elle affiche, octet pour octet), ``scenarios/`` (les résultats de ``biome-headless``) et
    ``rapport.md``, **écrit quoi qu'il arrive ensuite**, interruption comprise ; si le disque le refuse,
-   ``ErreurCampagne``.
-3. **Compilation**, dans ``build/campagne`` : ``commandes_de_compilation``. Un échec arrête la campagne : on ne mesure
+   ``CampaignError``.
+3. **Compilation**, dans ``build/campagne`` : ``build_commands``. Un échec arrête la campagne : on ne mesure
    jamais un ancien programme.
 4. **Scénarios des paliers** : chaque ``scenarios/p*/*.toml``, par ordre de chemin, avec pour seule option
    ``--output <campagne>/scenarios``. Un échec n'empêche pas les suivants. Si le code est 0 ou 1, l'état final de
    chaque graine, lu dans ``<nom>/verdict.toml``, est comparé à ``scenarios/reference/hashes-<système>.toml``, où
    ``<système>`` est ``platform.system()`` en minuscules : mêmes graines, mêmes hash.
-5. **Vitesse** : ``SCENARIO_CHRONOMETRE``, avec ``--threads 1 --threads-per-seed <n>``, pour chaque ``n`` de
-   ``niveaux``. ``TOURS`` tours ; chaque tour passe une fois par tous les niveaux, pour qu'un ralentissement passager
+5. **Vitesse** : ``TIMED_SCENARIO``, avec ``--threads 1 --threads-per-seed <n>``, pour chaque ``n`` de
+   ``levels``. ``ROUNDS`` tours ; chaque tour passe une fois par tous les niveaux, pour qu'un ralentissement passager
    de l'ordinateur ne frappe pas toujours le même. Un lancement se chronomètre en entier (``time.perf_counter``) ; ses
    résultats vont dans un dossier temporaire, effacé. Tous les ``verdict.toml`` doivent être les mêmes, octet pour
    octet. Un lancement qui échoue arrête cette étape : aucune mesure n'est gardée. Dans tous les cas, le commit et
    l'état du dépôt sont ensuite relus : ils doivent être ceux de l'étape 1.
-6. **Historique** : ``<sortie>/historique.csv`` reçoit une ligne par niveau (``Mesure``), seulement si tous les
+6. **Historique** : ``<sortie>/historique.csv`` reçoit une ligne par niveau (``Measurement``), seulement si tous les
    lancements de l'étape 5 ont réussi, avec le même résultat ; une mesure ralentie est notée comme une autre. Lu avant
    d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé.
 
-Un programme **échoue** s'il rend un autre code que 0, si ``DELAI`` l'arrête, ou s'il ne peut pas être lancé ; dans ces
-deux derniers cas, la raison tient lieu de code.
+Un programme **échoue** s'il rend un autre code que 0, si ``TIMEOUT`` l'arrête, ou s'il ne peut pas être lancé ; dans
+ces deux derniers cas, la raison tient lieu de code.
 
 **Le rapport** est en Markdown, en français, pour Obsidian. Sa **première ligne** contient « à regarder » s'il y a un
 point à regarder (codes 1 et 2), sinon « conforme » (code 0), avec ou sans majuscules. Le reste de la mise en page est
@@ -44,7 +44,7 @@ comprise ; et, avant le premier tableau, la liste de ce qui est **à regarder**,
 
 - une compilation impossible, avec son code et le nom de ``journal.txt`` ;
 - un scénario qui échoue, avec son code et la dernière ligne qu'il a écrite ;
-- des états finaux différents de la référence : combien, et la table obtenue, prête à recopier (``table_des_hash``) ;
+- des états finaux différents de la référence : combien, et la table obtenue, prête à recopier (``reference_table``) ;
 - un état final qui change avec le nombre de threads ;
 - une vitesse qui n'a pas pu être mesurée, un historique ou un fichier de référence illisible, une campagne
   interrompue ;
@@ -52,7 +52,7 @@ comprise ; et, avant le premier tableau, la liste de ce qui est **à regarder**,
 - un dépôt qui a changé pendant la campagne : on ne sait plus ce qui a été mesuré ;
 - un historique qui ne peut pas être écrit, ou une erreur imprévue (code 2 pour celle-ci).
 
-**Un ralentissement** (``comparer``) n'est pas un point à regarder : il ne change ni le code, ni le nombre de points. Il
+**Un ralentissement** (``compare``) n'est pas un point à regarder : il ne change ni le code, ni le nombre de points. Il
 est dit avant le premier tableau et, si rien n'est à regarder, dès la première ligne, à côté de « conforme », par un mot
 qui commence par « ralenti ».
 
@@ -164,7 +164,7 @@ class Measurement:
     modifie: bool  #: écrit ``oui`` ou ``non``
     processeur: str  #: ``platform.processor()``, à défaut ``platform.machine()`` ; jamais le nom de l'ordinateur
     processeurs: int  #: ``os.cpu_count()``, donc processeurs logiques
-    compilateur: str  #: ``compilateur``
+    compilateur: str  #: ``compiler_name``
     scenario: str  #: ``scenario.name`` du scénario chronométré
     threads: int
     meilleur_ms: int
@@ -183,7 +183,7 @@ class Comparison:
 def build_commands(
     repository: Path, vcpkg: Path, windows: bool, cmake: Sequence[str] = ("cmake",)
 ) -> list[list[str]]:
-    """Les deux commandes qui configurent puis compilent ``biome-headless`` en Release dans ``CONSTRUCTION``.
+    """Les deux commandes qui configurent puis compilent ``biome-headless`` en Release dans ``BUILD``.
 
     Sans preset : CMake choisit lui-même le Visual Studio le plus récent, comme vcpkg, si bien que la même commande
     convient à Visual Studio 2022 et 2026 (fiche « Compiler sous Windows avec Visual Studio 2026 », RC1 et RC2).
@@ -244,7 +244,7 @@ def read_references(text: str, scenario: str) -> dict[int, str] | None:
 
     Le fichier n'emploie que quatre sortes de lignes (``scenarios/README.md``, « États de référence ») : vide,
     commentaire, ``[<nom>]``, ``<graine> = "0x<16 chiffres hexadécimaux minuscules>"``. Python 3.10 ne sait pas lire
-    TOML ; toute autre ligne, une graine répétée ou écrite avant toute table, une table répétée : ``ErreurCampagne``,
+    TOML ; toute autre ligne, une graine répétée ou écrite avant toute table, une table répétée : ``CampaignError``,
     avec le numéro de la ligne, même si elle ne concerne pas ce scénario.
     """
     tables: dict[str, dict[int, str]] = {}
@@ -269,7 +269,7 @@ def read_references(text: str, scenario: str) -> dict[int, str] | None:
 
 
 def reference_table(scenario: str, hashes: dict[int, str]) -> str:
-    """Table à recopier dans un fichier de référence : ``[<nom>]``, puis une ligne par graine. ``lire_references`` en
+    """Table à recopier dans un fichier de référence : ``[<nom>]``, puis une ligne par graine. ``read_references`` en
     est l'inverse."""
     return f"[{scenario}]\n" + "".join(f'{seed} = "{state}"\n' for seed, state in hashes.items())
 
@@ -292,8 +292,8 @@ def _read_column(column: dataclasses.Field, value: str, number: int) -> str | in
 def read_history(text: str) -> list[Measurement]:
     """Mesures d'un ``historique.csv``, dans l'ordre du fichier ; liste vide pour un texte vide.
 
-    Première ligne : les noms des champs de ``Mesure``. Lève ``ErreurCampagne`` si elle est autre, ou si une ligne ne
-    se lit pas.
+    Première ligne : les noms des champs de ``Measurement``. Lève ``CampaignError`` si elle est autre, ou si une ligne
+    ne se lit pas.
     """
     if not text:
         return []
@@ -316,7 +316,7 @@ def read_history(text: str) -> list[Measurement]:
 
 
 def history_text(measurements: Sequence[Measurement]) -> str:
-    """Inverse de ``lire_historique``, ligne de noms comprise (module ``csv``, virgules, LF)."""
+    """Inverse de ``read_history``, ligne de noms comprise (module ``csv``, virgules, LF)."""
     text = io.StringIO(newline="")
     writer = csv.writer(text, lineterminator="\n")
     writer.writerow(column.name for column in dataclasses.fields(Measurement))
@@ -334,9 +334,9 @@ def compare(history: Sequence[Measurement], measurement: Measurement) -> Compari
     """Compare une mesure aux premières de sa série.
 
     **Série** : mêmes ``processeur``, ``processeurs``, ``compilateur``, ``scenario`` et ``threads``. **Référence** : le
-    plus petit ``meilleur_ms`` des ``CAMPAGNES_DE_REFERENCE`` premières mesures de la série, dépôt modifié mis à part.
-    Elle ne bouge plus ensuite : c'est ce qui rend visible une dérive lente. ``ralentie`` : ``meilleur_ms × 100 >
-    référence × (100 + SEUIL)``, en entiers.
+    plus petit ``meilleur_ms`` des ``REFERENCE_CAMPAIGNS`` premières mesures de la série, dépôt modifié mis à part.
+    Elle ne bouge plus ensuite : c'est ce qui rend visible une dérive lente. ``is_slower`` : ``meilleur_ms × 100 >
+    référence × (100 + THRESHOLD)``, en entiers.
     """
     series = [one for one in history if _same_series(one, measurement) and not one.modifie]
     if not series:
@@ -355,8 +355,8 @@ def compare(history: Sequence[Measurement], measurement: Measurement) -> Compari
 class _Outcome:
     """Ce qu'a donné une commande."""
 
-    code: int | None  #: ``None`` : arrêtée par ``DELAI``, ou impossible à lancer
-    timed_out: bool  #: arrêtée par ``DELAI``
+    code: int | None  #: ``None`` : arrêtée par ``TIMEOUT``, ou impossible à lancer
+    timed_out: bool  #: arrêtée par ``TIMEOUT``
     reason: str  #: « code 1 », ou ce qui en tient lieu
     displayed: bytes  #: sortie standard et erreurs mêlées, sauf si la réponse est lue à part
     response: bytes  #: sortie standard seule, si elle est lue à part
@@ -364,10 +364,11 @@ class _Outcome:
 
 
 def _run(command: Sequence[str], log: BinaryIO, directory: Path, capture_response: bool = False) -> _Outcome:
-    """Lance une commande depuis ``dossier`` et attend sa fin. Toutes passent par ici.
+    """Lance une commande depuis ``directory`` et attend sa fin. Toutes passent par ici.
 
     Elle écrit elle-même dans le journal : on peut la suivre pendant qu'elle tourne, et une interruption ne perd rien.
-    ``lire_reponse`` met sa sortie standard à part, pour qu'un avertissement de git ne soit pas pris pour une réponse.
+    ``capture_response`` met sa sortie standard à part, pour qu'un avertissement de git ne soit pas pris pour une
+    réponse.
     """
     if log.seek(0, os.SEEK_END):
         log.seek(-1, os.SEEK_END)
@@ -411,7 +412,7 @@ def _last_line(displayed: bytes) -> str:
 
 
 def _read_text(path: Path) -> str | None:
-    """Contenu d'un fichier, ``None`` s'il n'existe pas. ``ErreurCampagne`` s'il ne se lit pas."""
+    """Contenu d'un fichier, ``None`` s'il n'existe pas. ``CampaignError`` s'il ne se lit pas."""
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -553,7 +554,7 @@ def _check_tools(cmake: Sequence[str]) -> Path:
 
 
 def _read_repository(repository: Path, log: BinaryIO, directory: str = "") -> _RepositoryState:
-    """Le commit et l'état du dépôt. ``dossier`` : nom de celui de la campagne, qui ne compte pas même si
+    """Le commit et l'état du dépôt. ``directory`` : nom de celui de la campagne, qui ne compte pas même si
     ``--sortie`` le met dans le dépôt, là où git le voit."""
     def query(*arguments: str) -> str:
         outcome = _run(["git", *arguments], log, repository, capture_response=True)
@@ -623,13 +624,14 @@ def _build(campaign: _Campaign, commands: Sequence[Sequence[str]]) -> bool:
             advice = " Relancer la campagne : ce qui est déjà compilé est gardé." if outcome.timed_out else ""
             campaign.points.append(
                 f"Compilation impossible, à l'étape « {name} » : {campaign.without_directories(outcome.reason)}. "
-                f"Aucun scénario n'a été lancé.{advice} Les messages d'erreur sont dans `journal.txt`, à côté de ce rapport.")
+                f"Aucun scénario n'a été lancé.{advice} Les messages d'erreur sont dans `journal.txt`, à côté de ce "
+                "rapport.")
             return False
     return True
 
 
 def _find_result(outputs: Path, known: Collection[str] = ()) -> tuple[str, bytes] | None:
-    """Nom et ``verdict.toml`` du scénario qui vient de finir : le seul dossier que ``connus`` ne cite pas.
+    """Nom et ``verdict.toml`` du scénario qui vient de finir : le seul dossier que ``known`` ne cite pas.
 
     Son nom est celui du scénario : inutile de lire le scénario lui-même, que Python 3.10 ne sait pas lire. Un nom avec
     un point est un dossier provisoire, laissé par un programme arrêté.
@@ -943,11 +945,11 @@ def run_campaign(
 ) -> int:
     """Mène une campagne et rend le code de sortie ; étapes et sorties en tête du module.
 
-    Les quatre derniers arguments servent aux tests. ``cmake`` et ``programme`` : débuts de commande ; ``programme``
+    Les quatre derniers arguments servent aux tests. ``cmake`` et ``program`` : débuts de commande ; ``program``
     vaut par défaut le ``biome-headless`` que la compilation vient de produire (``apps/headless/``, puis ``Release/``
     sous Windows). ``processeurs`` : ``os.cpu_count()`` par défaut.
 
-    Lève ``ErreurCampagne`` pour les contrôles de l'étape 1, pour le dossier de l'étape 2, et si ``rapport.md`` ne peut
+    Lève ``CampaignError`` pour les contrôles de l'étape 1, pour le dossier de l'étape 2, et si ``rapport.md`` ne peut
     pas être écrit. Une interruption (Ctrl-C) sort de l'étape 1, où il n'y a pas encore de rapport ; ensuite, elle n'en
     sort pas : elle est dite dans le rapport.
     """

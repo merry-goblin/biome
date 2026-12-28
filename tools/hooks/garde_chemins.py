@@ -6,7 +6,7 @@ Ligne de commande ::
     python tools/hooks/garde_chemins.py --role {implementeur,redacteur-tests} [--racine DOSSIER]
 
 Racine du dépôt : un chemin est dans le dépôt s'il l'est sous **l'une** des
-formes de la racine (``racines_du_depot``) : le dossier deux niveaux au-dessus
+formes de la racine (``repository_roots``) : le dossier deux niveaux au-dessus
 du script, tel quel (``absolute``) et résolu (``resolve``) ; la variable
 d'environnement ``CLAUDE_PROJECT_DIR`` si elle est définie, telle quelle et
 résolue ; ``--racine`` si elle est donnée, telle quelle et résolue. Un dépôt
@@ -36,7 +36,7 @@ Le cas où ce script ne démarre pas (Python introuvable) est couvert par
 ``onFailure: block`` dans l'en-tête de l'agent (Claude Code 2.1.295 ou plus).
 
 Le traitement est purement textuel (aucun accès au disque, aucun appel à git,
-hormis la résolution des formes de la racine par ``racines_du_depot``)
+hormis la résolution des formes de la racine par ``repository_roots``)
 et identique sur toutes les plateformes : un chemin Windows est compris sous
 Linux et inversement, sans tenir compte de la casse. Les formes détournées
 d'un chemin Windows (préfixes ``\\\\?\\`` et ``\\\\.\\``, partages
@@ -90,7 +90,7 @@ except Exception as _exc:  # noqa: BLE001 - refus par défaut
 ROLES: tuple[str, ...] = ("implementeur", "redacteur-tests")
 
 #: Sources privées des briques et des applications, illisibles pour le
-#: rédacteur de tests (même syntaxe que ``check_porte2.MOTIFS_PROTEGES``).
+#: rédacteur de tests (même syntaxe que ``check_porte2.FROZEN_PATTERNS``).
 SOURCE_PATTERNS: tuple[str, ...] = ("libs/*/src/**", "apps/*/src/**")
 
 #: Outils d'écriture et nom du champ de ``tool_input`` qui porte le chemin.
@@ -125,7 +125,7 @@ EXAMINED_NAMES: tuple[str, ...] = (
 )
 
 #: Interpréteurs dont l'argument suivant (le script lancé) n'est pas examiné.
-#: Sont reconnus aussi les noms avec version (``_INTERPRETEUR_AVEC_VERSION``).
+#: Sont reconnus aussi les noms avec version (``_VERSIONED_INTERPRETER``).
 INTERPRETERS: tuple[str, ...] = ("python", "python3", "py")
 
 CODE_ALLOWED = 0
@@ -261,7 +261,7 @@ def _is_frozen(path: str) -> bool:
 
 
 def _decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
-    """Corps de ``decider`` ; peut lever (``decider`` rattrape)."""
+    """Corps de ``decide`` ; peut lever (``decide`` rattrape)."""
     if role not in ROLES:
         return _rejection(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})")
     if not isinstance(hook_input, dict):
@@ -331,9 +331,9 @@ def _has_short_name(relative_paths: Sequence[str]) -> bool:
 
 
 def _cut_suffixes(path: str) -> list[str]:
-    """Suffixes (depuis le ``:``) que le retrait des fins de segments couperait dans ``chemin`` (consigne R3).
+    """Suffixes (depuis le ``:``) que le retrait des fins de segments couperait dans ``path`` (consigne R3).
 
-    Même découpage que ``_sans_fins_de_segments``, après les préfixes et le
+    Même découpage que ``_without_segment_endings``, après les préfixes et le
     partage administratif (W1, W2) : lettre de lecteur ``X:`` du début mise
     à part, segments autres que ``.`` et ``..`` dont la partie avant le
     premier ``:`` n'est pas vide.
@@ -361,7 +361,7 @@ def _short_name_paths(token: str, root: str | Sequence[str], cwd: str | None = N
     prise pour un nom court (consigne R8 de T0.14) ; mais dans
     ``C:\\depot\\biome\\a:b\\..\\VCPKG~1.JSO.``, le point final de
     ``VCPKG~1.JSO.`` est retiré et le nom court reconnu. La partie qui suit
-    ``<révision>:`` reste jugée à part (rédacteur, ``jetons_du_redacteur`` ;
+    ``<révision>:`` reste jugée à part (rédacteur, ``test_writer_tokens`` ;
     ``HEAD:libs/X~1/a`` reste refusé).
 
     Refus par défaut : si l'un des suffixes coupés contient un ``$`` (flux
@@ -392,7 +392,7 @@ def _examine_path(role: str, tool: str, tool_input: dict, field: str, root: str 
 def _examine_implementer_command(role: str, tool: str, tool_input: dict, root: str | Sequence[str],
                                  cwd: str | None,
                                  is_forbidden, reason: str) -> Decision:
-    """Commande de l'implémenteur : jetons de ``jetons_de_chemin`` (règles de T0.3, I1 et W3 b)."""
+    """Commande de l'implémenteur : jetons de ``path_tokens`` (règles de T0.3, I1 et W3 b)."""
     command = tool_input.get("command")
     if not isinstance(command, str):
         return _rejection(role, tool, None, "entrée illisible : command absent ou non textuel")
@@ -557,7 +557,7 @@ def repository_roots(root: str | None = None, environ: Mapping[str, str] | None 
       liens conservés) et résolu (``Path.resolve``) ;
     - ``CLAUDE_PROJECT_DIR`` (lu dans ``environ``, défaut ``os.environ``) si
       elle est définie et non vide, telle quelle et résolue ;
-    - ``racine`` (option ``--racine``) si elle est donnée, telle quelle et résolue.
+    - ``root`` (option ``--racine``) si elle est donnée, telle quelle et résolue.
 
     Un chemin est dans le dépôt s'il commence par l'une de ces formes ; un
     appel est refusé si l'un des chemins relatifs ainsi obtenus est interdit.
@@ -587,13 +587,13 @@ def _root_list(root: str | Sequence[str]) -> list[str]:
 
 def _relative_paths(path: str, root: str | Sequence[str], cwd: str | None = None,
                     forms: tuple[tuple[bool, bool], ...] = ((True, False), (False, False))) -> list[str]:
-    """Chemins relatifs obtenus en ramenant ``chemin`` à chacune des racines (sans doublon).
+    """Chemins relatifs obtenus en ramenant ``path`` à chacune des racines (sans doublon).
 
     Chaque racine est essayée avec la forme simple complète (fins de segments
     retirées, consigne R3), puis sans ce retrait : sous Linux, ``x.`` et
     ``x`` sont deux fichiers, et un refus de l'une des formes suffit.
-    ``formes`` choisit les formes essayées : couples ``(fins, garder_coupes)``
-    de ``_forme_simple``.
+    ``forms`` choisit les formes essayées : couples ``(strip_endings, keep_cut)``
+    de ``_simple_form``.
     """
     results: list[str] = []
     for one_root in _root_list(root):
@@ -607,8 +607,8 @@ def _relative_paths(path: str, root: str | Sequence[str], cwd: str | None = None
 def path_in_repository(path: str, root: str | Sequence[str], cwd: str | None = None) -> str | None:
     """Ramène un chemin à un chemin relatif à la racine du dépôt, normalisé.
 
-    ``racine`` est une racine ou une suite de formes de la racine
-    (``racines_du_depot``) : le premier résultat non ``None`` est renvoyé.
+    ``root`` est une racine ou une suite de formes de la racine
+    (``repository_roots``) : le premier résultat non ``None`` est renvoyé.
 
     - Chemin absolu (``/…``, ``X:\\…``, ``X:/…`` ou ``\\\\serveur\\…``) : s'il
       commence par la racine (comparaison insensible à la casse, ``\\`` et
@@ -616,17 +616,17 @@ def path_in_repository(path: str, root: str | Sequence[str], cwd: str | None = N
     - Chemin relatif : résolu par rapport à ``cwd`` s'il est donné (``cwd``
       absolu, lui-même ramené à la racine ; hors du dépôt, le chemin l'est
       aussi), sinon par rapport à la racine.
-    - Le résultat est normalisé par ``check_porte2.normaliser_chemin`` ; s'il
+    - Le résultat est normalisé par ``check_porte2.normalize_path`` ; s'il
       sort de la racine (commence par ``..``), renvoie ``None``. La racine
       elle-même donne ``""``.
     - Formes Windows (T0.14) : le chemin, le ``cwd`` et la racine passent
-      d'abord par ``forme_simple_windows`` (préfixes ``\\\\?\\``, ``\\\\.\\``,
+      d'abord par ``simple_windows_form`` (préfixes ``\\\\?\\``, ``\\\\.\\``,
       ``\\\\?\\UNC\\`` retirés, partage administratif ``\\\\<hôte>\\<lettre>$``
       lu comme le lecteur ``<lettre>:``, règles W1 et W2 ; suffixe de flux
       NTFS et points et espaces finaux de chaque segment retirés, consigne R3
       après la revue). Deux segments se
       correspondent s'ils sont égaux (casse ignorée) ou si l'un est un nom
-      court qui abrège l'autre (``abrege``, dans un sens ou dans l'autre,
+      court qui abrège l'autre (``abbreviates``, dans un sens ou dans l'autre,
       règle W3 a), y compris dans le serveur et le partage d'un chemin réseau.
     """
     relative_paths = _relative_paths(path, root, cwd)
@@ -640,7 +640,7 @@ def _segment_matches(segment: str, root_segment: str) -> bool:
 
 
 def _prefixes_match(prefix: str, root_prefix: str) -> bool:
-    """Préfixes de ``_absolu`` : ``/``, lecteur ``x:`` ou ``//serveur/partage`` (segments comparés un à un)."""
+    """Préfixes de ``_split_absolute`` : ``/``, lecteur ``x:`` ou ``//serveur/partage`` (segments comparés un à un)."""
     if prefix.startswith("//") and root_prefix.startswith("//"):
         pieces, root_pieces = prefix[2:].split("/"), root_prefix[2:].split("/")
         return len(pieces) == len(root_pieces) and all(
@@ -650,12 +650,13 @@ def _prefixes_match(prefix: str, root_prefix: str) -> bool:
 
 def _path_in_root(path: str, root: str, cwd: str | None = None, strip_endings: bool = True,
                   keep_cut: bool = False) -> str | None:
-    """``chemin_dans_depot`` pour une seule forme de la racine (``fins``, ``garder_coupes`` : voir ``_forme_simple``)."""
+    """``path_in_repository`` pour une seule forme de la racine (``strip_endings``, ``keep_cut`` : voir
+    ``_simple_form``)."""
     if check_porte2 is None:
         raise RuntimeError("check_porte2 indisponible")
     # W1 et W2 : préfixes et partages administratifs ramenés à la forme simple, partout ;
-    # fins de segments (flux NTFS, points et espaces finaux) retirées si « fins » (consigne R3),
-    # sauf pour les segments coupés sans « $ » si « garder_coupes » (règle S12 de T0.15).
+    # fins de segments (flux NTFS, points et espaces finaux) retirées si « strip_endings » (consigne R3),
+    # sauf pour les segments coupés sans « $ » si « keep_cut » (règle S12 de T0.15).
     path = _simple_form(path, strip_endings, keep_cut)
     root = _simple_form(root, strip_endings, keep_cut)
     cwd = _simple_form(cwd, strip_endings, keep_cut) if cwd is not None else None
@@ -687,7 +688,7 @@ def path_tokens(command: str) -> list[str]:
 
     1. La commande est découpée aux blancs et aux caractères
        ``; | & < > ( ) ` ' " =`` (le ``\\`` n'est pas un séparateur).
-    2. Après un interpréteur de ``INTERPRETEURS`` (nom de base sans ``.exe``,
+    2. Après un interpréteur de ``INTERPRETERS`` (nom de base sans ``.exe``,
        casse ignorée), ou un nom avec version (``python3.12``,
        ``python3.12.exe``, ``pythonw3.12`` : forme ``pythonw?<n>[.<n>]``,
        consigne R5 après la revue), règle I1 de T0.14 : sont sautées, sans être examinées,
@@ -701,7 +702,7 @@ def path_tokens(command: str) -> list[str]:
        collé par ``=``, comme ``-X pycache_prefix=<dossier>``) n'est pas pris
        pour le script ; il est examiné comme un jeton ordinaire.
     3. Un jeton est examiné s'il contient ``/`` ou ``\\``, ou si lui-même ou
-       sa forme sans fins se termine par l'un des ``NOMS_EXAMINES`` (casse
+       sa forme sans fins se termine par l'un des ``EXAMINED_NAMES`` (casse
        ignorée ; règle S10 de T0.15). Forme sans fins : la règle des fins de
        segments (consigne R3 de T0.14) appliquée au jeton comme à un seul
        segment, c'est-à-dire suffixe retiré à partir du premier ``:`` si ce
@@ -749,7 +750,7 @@ def path_tokens(command: str) -> list[str]:
 
 
 def _linked_tokens(command: str) -> list[tuple[str, bool]]:
-    """Jetons de la commande (découpage de ``jetons_de_chemin``), chacun avec un drapeau
+    """Jetons de la commande (découpage de ``path_tokens``), chacun avec un drapeau
     « collé au jeton précédent par un seul ``=`` »."""
     tokens: list[tuple[str, bool]] = []
     previous_end: int | None = None
@@ -769,7 +770,7 @@ def _base_name(token: str) -> str:
 def is_source(path: str) -> bool:
     """Indique si un chemin relatif à la racine est dans des sources privées.
 
-    Vrai si le chemin correspond à un motif de ``MOTIFS_SOURCES`` (casse
+    Vrai si le chemin correspond à un motif de ``SOURCE_PATTERNS`` (casse
     ignorée), y compris le dossier ``src`` lui-même.
     """
     if check_porte2 is None:
@@ -810,20 +811,20 @@ GIT_CONTENT_SUBCOMMANDS: tuple[str, ...] = ("grep", "show", "diff", "log")
 
 #: Options de git qui n'affichent que des noms ou des nombres : ``show``,
 #: ``diff`` et ``log`` ne sont alors pas des lectures de contenu, sauf si une
-#: option de contenu les accompagne (``_option_log_contenu``, règle A5 de T0.15).
+#: option de contenu les accompagne (``_is_content_option``, règle A5 de T0.15).
 GIT_NAME_ONLY_OPTIONS: tuple[str, ...] = ("--stat", "--shortstat", "--numstat", "--name-only", "--name-status")
 
 
 def test_writer_tokens(command: str) -> list[tuple[str, bool]]:
     """Chemins examinés dans une commande du rédacteur de tests, dans l'ordre.
 
-    1. La commande est découpée comme dans ``jetons_de_chemin`` (blancs et
+    1. La commande est découpée comme dans ``path_tokens`` (blancs et
        ``; | & < > ( ) ` ' " =``, pas au ``\\``).
     2. **Chaque** jeton est examiné, quel qu'il soit (y compris le jeton qui
-       suit un interpréteur) : couple ``(jeton, False)``.
+       suit un interpréteur) : couple ``(token, False)``.
     3. Si le jeton contient ``:``, la partie qui suit le premier ``:`` est
        examinée en plus si elle n'est pas vide (forme ``<révision>:<chemin>``
-       de git) : couple ``(partie, True)``, placé juste après le jeton.
+       de git) : couple ``(part, True)``, placé juste après le jeton.
 
     ``True`` signale une partie à ramener au dépôt à la fois depuis la racine
     et depuis le ``cwd`` (refus si l'un des deux est interdit) ; ``False``, un
@@ -844,12 +845,12 @@ def implicit_recursive_search(command: str) -> str | None:
 
     La commande est coupée en segments aux caractères ``;``, ``|``, ``&``,
     ``(``, ``)``, accent grave et fins de ligne ; chaque segment est découpé
-    en jetons comme dans ``jetons_de_chemin``. Noms de programmes comparés
+    en jetons comme dans ``path_tokens``. Noms de programmes comparés
     sur leur nom de base (après le dernier ``/`` ou ``\\``, sans ``.exe``,
     casse ignorée). Un segment est une **recherche récursive** si :
 
-    - il contient un jeton de ``PROGRAMMES_RECURSIFS`` ;
-    - ou il contient un jeton de ``PROGRAMMES_GREP`` et une option
+    - il contient un jeton de ``RECURSIVE_PROGRAMS`` ;
+    - ou il contient un jeton de ``GREP_PROGRAMS`` et une option
       récursive : ``--recursive``, ``--dereference-recursive``, ``recurse``,
       ou un jeton qui commence par un seul ``-`` (pas ``--``) et contient
       ``r`` ou ``R`` ;
@@ -857,7 +858,7 @@ def implicit_recursive_search(command: str) -> str | None:
       commence pas par ``-``, de ``grep``, ``show``, ``diff``, ou ``log``
       avec ``-p``, ``--patch`` ou ``-u`` dans le segment ; pour ``show``,
       ``diff`` et ``log``, seulement si aucun jeton de
-      ``OPTIONS_GIT_NOMS_SEULS`` n'est dans le segment, ou si une option
+      ``GIT_NAME_ONLY_OPTIONS`` n'est dans le segment, ou si une option
       de contenu y est aussi (règle A5 de T0.15 : ``git log -p --stat``
       affiche le contenu). Option de contenu : ``-p``, ``-u``, ``--cc``, ou
       un jeton qui commence par ``--patch``, ``-U``, ``--unified``,
@@ -910,9 +911,9 @@ def implicit_recursive_search(command: str) -> str | None:
 
 
 def _recursive_search(command: str) -> tuple[str, bool, bool] | None:
-    """``(nom, depuis_racine, full_diff)`` de la première recherche récursive implicite, sinon ``None``.
+    """``(name, from_root, full_diff)`` de la première recherche récursive implicite, sinon ``None``.
 
-    ``depuis_racine`` est vrai pour ``git show``, ``git diff`` et ``git log``,
+    ``from_root`` est vrai pour ``git show``, ``git diff`` et ``git log``,
     qui ne se limitent pas au dossier courant, et pour ``git grep`` quand un
     chemin « magique » (jeton qui commence par ``:``, comme ``:/``) peut
     viser la racine : la recherche est alors jugée comme lancée depuis la
@@ -952,7 +953,7 @@ def _is_revision_path(token: str) -> bool:
 
 
 def _is_explicit_git(subcommand: str, following: list[tuple[str, bool]]) -> bool:
-    """La sous-commande de git (jetons ``suite`` qui la suivent) vise-t-elle un chemin précis (consigne R1) ?"""
+    """La sous-commande de git (jetons ``following`` qui la suivent) vise-t-elle un chemin précis (consigne R1) ?"""
     words = [token for token, _ in following]
     if any(token.startswith(":") for token in words):
         return False  # chemin « magique » (:/, :(top), :!…) ou :<chemin> de l'index : jamais précis
@@ -968,15 +969,15 @@ def _is_explicit_git(subcommand: str, following: list[tuple[str, bool]]) -> bool
 
 
 def _full_diff_is_cause(subcommand: str, following: list[tuple[str, bool]]) -> bool:
-    """``--full-diff`` suit-il la sous-commande de git (jetons ``suite``), qui serait explicite sans lui (S13) ?"""
+    """``--full-diff`` suit-il la sous-commande de git (jetons ``following``), qui serait explicite sans lui (S13) ?"""
     return (any(token == "--full-diff" for token, _ in following)
             and _is_explicit_git(subcommand, [(token, linked) for token, linked in following
                                               if token != "--full-diff"]))
 
 
 def _recursive_search_in_segment(linked_tokens: list[tuple[str, bool]]) -> tuple[str, bool, bool] | None:
-    """``(nom, depuis_racine, full_diff)`` de la recherche récursive implicite d'un segment déjà découpé, sinon
-    ``None`` (voir ``_recherche_recursive``)."""
+    """``(name, from_root, full_diff)`` de la recherche récursive implicite d'un segment déjà découpé, sinon
+    ``None`` (voir ``_recursive_search``)."""
     tokens = [token for token, _ in linked_tokens]
 
     def is_implicit(program: int) -> bool:
@@ -1037,11 +1038,11 @@ def is_short_name(segment: str) -> bool:
 
 
 def abbreviates(short: str, long: str) -> bool:
-    """Indique si ``court`` (nom court) peut abréger le segment ``long``.
+    """Indique si ``short`` (nom court) peut abréger le segment ``long``.
 
-    Vrai si ``est_nom_court(court)`` et si ``long``, mis en majuscules et
+    Vrai si ``is_short_name(short)`` et si ``long``, mis en majuscules et
     privé de ses espaces et de ses points, commence par la partie de
-    ``court`` qui précède ``~``, mise en majuscules. Approximation
+    ``short`` qui précède ``~``, mise en majuscules. Approximation
     volontairement large (elle ne lit pas le disque) : elle peut reconnaître
     une abréviation que Windows n'aurait pas produite, ce qui ne donne que
     des refus en trop. Fonction pure.
@@ -1065,7 +1066,7 @@ def _segment_without_ending(segment: str, keep_cut: bool = False) -> str:
 
     Suffixe : tout ce qui suit le premier ``:``, si ce qui le précède n'est pas
     vide. ``.``, ``..`` et un segment fait seulement de points et d'espaces
-    restent tels quels. Avec ``garder_coupes`` (règle S12 de T0.15), un
+    restent tels quels. Avec ``keep_cut`` (règle S12 de T0.15), un
     segment coupé par un ``:`` dont le suffixe ne contient pas de ``$`` est
     gardé tel qu'écrit (ni suffixe ni points ou espaces finaux retirés).
     Sert aussi à la forme sans fins d'un mot nu (règle S10 de T0.15).
@@ -1084,7 +1085,7 @@ def _segment_without_ending(segment: str, keep_cut: bool = False) -> str:
 def _without_segment_endings(path: str, keep_cut: bool = False) -> str:
     """Retire de chaque segment le suffixe de flux NTFS, puis les points et espaces finaux (consigne R3).
 
-    ``garder_coupes`` : voir ``_segment_sans_fins`` (règle S12 de T0.15).
+    ``keep_cut`` : voir ``_segment_without_ending`` (règle S12 de T0.15).
     """
     drive = path[:2] if re.match(r"[A-Za-z]:", path) else ""
     pieces = re.split(r"([\\/])", path[len(drive):])
@@ -1123,15 +1124,15 @@ def simple_windows_form(path: str) -> str:
 
     Refus par défaut : ``\\\\.\\UNC\\`` est traité comme ``\\\\?\\UNC\\``, et
     ``UNC`` est reconnu quelle que soit sa casse. Les blocages jugent aussi
-    le chemin sans ce retrait des fins de segments (``_relatifs``) : un
+    le chemin sans ce retrait des fins de segments (``_relative_paths``) : un
     chemin est refusé si l'une des deux formes est interdite.
     """
     return _simple_form(path, strip_endings=True)
 
 
 def _simple_form(path: str, strip_endings: bool, keep_cut: bool = False) -> str:
-    """``forme_simple_windows`` ; avec ``fins`` faux, sans le retrait des fins de segments ; avec
-    ``garder_coupes``, sans ce retrait pour les segments coupés par un ``:`` sans ``$`` (règle S12)."""
+    """``simple_windows_form`` ; avec ``strip_endings`` faux, sans le retrait des fins de segments ; avec
+    ``keep_cut``, sans ce retrait pour les segments coupés par un ``:`` sans ``$`` (règle S12)."""
     unc = _UNC_PREFIX.match(path)
     if unc:
         path = unc.group(1) + unc.group(2) + path[unc.end():]
@@ -1148,35 +1149,35 @@ def _simple_form(path: str, strip_endings: bool, keep_cut: bool = False) -> str:
 
 
 def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
-    """Décide si l'appel d'outil décrit par ``entree`` est autorisé pour ``role``.
+    """Décide si l'appel d'outil décrit par ``hook_input`` est autorisé pour ``role``.
 
-    Règles (``p`` désigne le chemin ramené par ``chemin_dans_depot`` ; un
-    chemin hors du dépôt est toujours autorisé ; si ``racine`` est une suite
+    Règles (``p`` désigne le chemin ramené par ``path_in_repository`` ; un
+    chemin hors du dépôt est toujours autorisé ; si ``root`` est une suite
     de formes de la racine, le chemin est ramené à chacune et l'appel est
     refusé si l'un des résultats est interdit) :
 
     implementeur
-      - outils de ``OUTILS_ECRITURE`` (Write, Edit, NotebookEdit ; MultiEdit
-        par prudence) : refus si ``check_porte2.est_protege(p, ignorer_casse=True)`` ;
-      - outils de ``OUTILS_COMMANDE`` (Bash, PowerShell) : refus si un jeton
-        de ``jetons_de_chemin`` (options de l'interpréteur sautées, règle
+      - outils de ``WRITE_TOOLS`` (Write, Edit, NotebookEdit ; MultiEdit
+        par prudence) : refus si ``check_porte2.is_frozen(p, ignore_case=True)`` ;
+      - outils de ``COMMAND_TOOLS`` (Bash, PowerShell) : refus si un jeton
+        de ``path_tokens`` (options de l'interpréteur sautées, règle
         I1) désigne un chemin protégé ;
-      - outils de ``OUTILS_REFUSES`` (Monitor) : refus ;
+      - outils de ``REJECTED_TOOLS`` (Monitor) : refus ;
       - tout autre outil : autorisé.
 
     redacteur-tests
-      - Read et outils de ``OUTILS_ECRITURE`` : refus si ``est_source(p)`` ;
+      - Read et outils de ``WRITE_TOOLS`` : refus si ``is_source(p)`` ;
       - Grep : chemin ``path`` de ``tool_input``, à défaut ``cwd`` de
-        l'entrée, à défaut la racine ; refus si ``est_source(p)`` ou
-        ``est_ancetre_de_sources(p)`` ;
-      - outils de ``OUTILS_COMMANDE`` (T0.14) : refus si l'une des règles
-        refuse, évaluées dans cet ordre : jetons de ``jetons_du_redacteur``
+        l'entrée, à défaut la racine ; refus si ``is_source(p)`` ou
+        ``is_source_ancestor(p)`` ;
+      - outils de ``COMMAND_TOOLS`` (T0.14) : refus si l'une des règles
+        refuse, évaluées dans cet ordre : jetons de ``test_writer_tokens``
         dans l'ordre de la commande, chacun ramené au dépôt (R1 : jeton
         ramené par rapport au ``cwd``, à défaut la racine ; R2 : partie
         ``<révision>:<chemin>`` ramenée depuis la racine et depuis le
         ``cwd``) et refusé s'il désigne un chemin ``q`` avec
-        ``est_source(q)`` ou ``est_ancetre_de_sources(q)`` ; puis R3 : si
-        ``recherche_recursive_implicite`` trouve une recherche, refus si le
+        ``is_source(q)`` ou ``is_source_ancestor(q)`` ; puis R3 : si
+        ``implicit_recursive_search`` trouve une recherche, refus si le
         ``cwd`` (à défaut la racine) est un tel dossier ; ``git show``,
         ``git diff`` et ``git log``, et ``git grep`` avec un chemin
         « magique » (``:/``), sont jugés depuis la racine quel que soit le
@@ -1185,11 +1186,11 @@ def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
         quand un jeton R1 désigne la racine elle-même (``cd <racine>``,
         ``git -C <racine>``, ``.``), la raison conseille des chemins relatifs
         au dossier courant (consigne R11 après la contre-revue) ;
-      - outils de ``OUTILS_REFUSES`` : refus ;
+      - outils de ``REJECTED_TOOLS`` : refus ;
       - tout autre outil (Glob…) : autorisé.
 
     Deux rôles, règle W3 (b) : un chemin ramené au dépôt qui contient un
-    segment en forme de nom court (``est_nom_court``) est refusé (« nom
+    segment en forme de nom court (``is_short_name``) est refusé (« nom
     court Windows dans le dépôt ») pour Write, Edit, NotebookEdit, pour le
     rédacteur aussi Read et le ``path`` de Grep, pour les jetons de commande
     examinés qui contiennent ``/`` ou ``\\`` et pour la partie
@@ -1222,15 +1223,15 @@ def main(argv: Sequence[str] | None = None, raw_input: bytes | None = None) -> i
     """Point d'entrée : lit l'entrée, décide, renvoie 0 ou 2. Ne lève jamais.
 
     Options : ``--role`` (obligatoire), ``--racine`` (facultative) ; la
-    décision porte sur toutes les formes de ``racines_du_depot(--racine)``,
-    dont celles de ``racine_par_defaut()`` et de ``CLAUDE_PROJECT_DIR`` ; aucune option d'aide (``-h`` et ``--help``
-    sont des options inconnues). ``entree`` : octets qui remplacent l'entrée
+    décision porte sur toutes les formes de ``repository_roots(--racine)``,
+    dont celles de ``default_root()`` et de ``CLAUDE_PROJECT_DIR`` ; aucune option d'aide (``-h`` et ``--help``
+    sont des options inconnues). ``raw_input`` : octets qui remplacent l'entrée
     standard (tests) ; sinon ``sys.stdin.buffer`` est lu en entier.
 
     Refus (message ``BLOQUE`` sur la sortie d'erreur, code 2) : arguments
     invalides ou inconnus, rôle inconnu, entrée qui n'est pas de l'UTF-8
     valide ou pas du JSON, échec de l'import de ``check_porte2``
-    (``_ERREUR_IMPORT``), décision de refus, et toute exception imprévue,
+    (``_IMPORT_ERROR``), décision de refus, et toute exception imprévue,
     rattrapée ici. Le message est écrit en octets UTF-8 sur
     ``sys.stderr.buffer`` si ce tampon existe, sinon en texte sur
     ``sys.stderr``. Rien n'est écrit sur la sortie standard.

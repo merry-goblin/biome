@@ -86,8 +86,8 @@ def select_for_format(tracked: Iterable[str]) -> list[str]:
     """Fichiers à passer à clang-format, triés et sans doublon.
 
     Parmi les chemins suivis (relatifs à la racine, séparateur ``/``), ceux
-    qui ont une extension de ``EXTENSIONS_CPP`` et ne correspondent à aucun
-    motif de ``MOTIFS_HORS_STYLE``.
+    qui ont une extension de ``CPP_EXTENSIONS`` et ne correspondent à aucun
+    motif de ``UNCHECKED_PATTERNS``.
     """
     return sorted({
         path for path in tracked
@@ -98,8 +98,8 @@ def select_for_format(tracked: Iterable[str]) -> list[str]:
 def select_for_includes(tracked: Iterable[str]) -> list[str]:
     """Fichiers dont les inclusions sont contrôlées, triés et sans doublon.
 
-    Ceux de ``selectionner_pour_format`` qui correspondent à un motif de
-    ``MOTIFS_INCLUSIONS``.
+    Ceux de ``select_for_format`` qui correspondent à un motif de
+    ``INCLUDE_CHECK_PATTERNS``.
     """
     return [path for path in select_for_format(tracked) if _matches_any(path, INCLUDE_CHECK_PATTERNS)]
 
@@ -116,7 +116,7 @@ def select_for_tidy(modified: Iterable[str], tracked: Iterable[str]) -> list[str
       retenir tous les ``.cpp`` suivis sous ``apps/<a>/`` (hors tests) ;
     - tout autre chemin (tests, benchmarks, ``tools/``, ``sandbox/``,
       fichiers non C++) n'apporte rien.
-    Seuls les chemins présents dans ``suivis`` sont renvoyés.
+    Seuls les chemins présents dans ``tracked`` sont renvoyés.
     """
     tracked_cpp = sorted({path for path in tracked if path.endswith(".cpp")})
     selected: set[str] = set()
@@ -172,9 +172,9 @@ def settings_outside_root(tracked: Iterable[str]) -> list[str]:
     """Fichiers de réglages interdits parmi les chemins suivis, triés et sans doublon (T0.14).
 
     Un chemin suivi (relatif à la racine, séparateur ``/``) est retenu si son
-    dernier segment est l'un des ``NOMS_REGLAGES`` (casse ignorée : Windows
+    dernier segment est l'un des ``SETTINGS_NAMES`` (casse ignorée : Windows
     lirait ``.Clang-Format``) et s'il ne correspond à aucun motif de
-    ``MOTIFS_HORS_STYLE`` (casse ignorée), sauf ``.clang-format`` et
+    ``UNCHECKED_PATTERNS`` (casse ignorée), sauf ``.clang-format`` et
     ``.clang-tidy`` à la racine (même casse), qui sont admis. Les chemins
     renvoyés sont écrits tels qu'en entrée.
     Contrat : « conception/07 Tranches/T0.14 - Ajustements des agents.md »,

@@ -95,9 +95,9 @@ class ConfigurationError(Exception):
 class Violation:
     """Fichier du périmètre gelé changé depuis la porte, sans exception.
 
-    ``statut`` : lettre de ``git diff --name-status --no-renames`` (``A``
+    ``status`` : lettre de ``git diff --name-status --no-renames`` (``A``
     ajouté, ``M`` modifié, ``D`` supprimé, ``T`` type changé).
-    ``chemin`` : relatif à la racine du dépôt, séparateur ``/``.
+    ``path`` : relatif à la racine du dépôt, séparateur ``/``.
     """
 
     status: str
@@ -108,11 +108,11 @@ class Violation:
 class TestComparison:
     """Résultat de la comparaison de deux listes de tests découverts.
 
-    ``disparus`` : noms présents à la porte et absents de la liste courante,
-    triés. ``nouveaux`` : noms absents à la porte et présents dans la liste
-    courante, triés. ``nb_porte`` et ``nb_courant`` : nombres de noms
+    ``missing`` : noms présents à la porte et absents de la liste courante,
+    triés. ``added`` : noms absents à la porte et présents dans la liste
+    courante, triés. ``gate_count`` et ``head_count`` : nombres de noms
     distincts de chaque liste. La comparaison est conforme si et seulement si
-    ``disparus`` est vide.
+    ``missing`` est vide.
     """
 
     missing: tuple[str, ...]
@@ -205,10 +205,10 @@ def normalize_path(path: str) -> str:
 def matches(path: str, pattern: str, *, ignore_case: bool = False) -> bool:
     """Indique si le chemin, une fois normalisé, correspond entièrement au motif.
 
-    Syntaxe du motif : voir ``MOTIFS_PROTEGES``. La correspondance porte sur
+    Syntaxe du motif : voir ``FROZEN_PATTERNS``. La correspondance porte sur
     le chemin entier, ancré à la racine (``libs/*/tests/**`` ne correspond pas
     à ``build/debug/libs/core/tests/x``). ``**`` peut ne couvrir aucun segment
-    (``scenarios/**`` correspond à ``scenarios``). Avec ``ignorer_casse``, la
+    (``scenarios/**`` correspond à ``scenarios``). Avec ``ignore_case``, la
     comparaison ignore la casse.
     """
     segments = _split_segments(normalize_path(path))
@@ -223,8 +223,8 @@ def is_frozen(path: str, *, ignore_case: bool = False) -> bool:
     """Indique si un chemin relatif à la racine appartient au périmètre gelé.
 
     Vrai si le chemin normalisé correspond à au moins un motif de
-    ``MOTIFS_PROTEGES`` et à aucun motif de ``MOTIFS_NON_PROTEGES``.
-    ``ignorer_casse`` sert aux blocages d'agents (Windows) ; le contrôle de la
+    ``FROZEN_PATTERNS`` et à aucun motif de ``UNFROZEN_PATTERNS``.
+    ``ignore_case`` sert aux blocages d'agents (Windows) ; le contrôle de la
     CI compare des chemins git, sensibles à la casse.
     """
     return any(matches(path, m, ignore_case=ignore_case) for m in FROZEN_PATTERNS) and not any(
@@ -306,13 +306,13 @@ def check_files(
 ) -> list[Violation]:
     """Retient les changements interdits depuis la porte.
 
-    ``changements`` : couples ``(statut, chemin)`` comme ceux de
-    ``changements()``. ``exceptions`` : motifs (même syntaxe que
-    ``MOTIFS_PROTEGES``) lus dans la fiche au commit de la porte.
+    ``changes`` : couples ``(status, path)`` comme ceux de
+    ``changes()``. ``exemptions`` : motifs (même syntaxe que
+    ``FROZEN_PATTERNS``) lus dans la fiche au commit de la porte.
     Renvoie, triées par chemin puis par statut, les violations des chemins
-    protégés (``est_protege``, sensible à la casse) qui ne correspondent à
+    protégés (``is_frozen``, sensible à la casse) qui ne correspondent à
     aucune exception. Une exception est sans effet sur un chemin couvert par
-    ``MOTIFS_SANS_EXCEPTION`` : un test modifié reste toujours une violation.
+    ``NEVER_EXEMPT_PATTERNS`` : un test modifié reste toujours une violation.
     """
     exemption_patterns = list(exemptions)
     violations = []
@@ -330,7 +330,7 @@ def read_ctest_tests(json_text: str) -> set[str]:
     """Extrait les noms des tests de la sortie de ``ctest --show-only=json-v1``.
 
     Le texte est un objet JSON dont la clé ``tests`` est une liste d'objets
-    portant chacun une clé ``name`` (chaîne). Lève ``ErreurConfiguration`` si
+    portant chacun une clé ``name`` (chaîne). Lève ``ConfigurationError`` si
     le texte n'est pas du JSON, si ``tests`` manque ou n'est pas une liste, ou
     si un élément n'a pas de ``name`` textuel.
     """
@@ -352,7 +352,7 @@ def compare_tests(gate: Iterable[str], head: Iterable[str]) -> TestComparison:
     """Compare les noms de tests découverts au commit de la porte et maintenant.
 
     L'ordre et les doublons des entrées sont sans effet. Voir
-    ``ComparaisonTests``.
+    ``TestComparison``.
     """
     gate_names, head_names = set(gate), set(head)
     return TestComparison(
@@ -371,7 +371,7 @@ def compare_tests(gate: Iterable[str], head: Iterable[str]) -> TestComparison:
 def full_revision(repository: Path, revision: str) -> str:
     """Résout une révision (hash court ou long, branche, ``HEAD``) en hash complet.
 
-    Lève ``ErreurConfiguration`` si la révision ne désigne pas un commit.
+    Lève ``ConfigurationError`` si la révision ne désigne pas un commit.
     """
     if not revision or revision.startswith("-"):
         raise ConfigurationError(f"révision invalide : « {revision} »")
@@ -382,7 +382,7 @@ def full_revision(repository: Path, revision: str) -> str:
 
 
 def is_ancestor(repository: Path, ancestor: str, descendant: str) -> bool:
-    """Indique si ``ancetre`` est un ancêtre de ``descendant`` (ou le même commit)."""
+    """Indique si ``ancestor`` est un ancêtre de ``descendant`` (ou le même commit)."""
     res = _git(repository, "merge-base", "--is-ancestor", ancestor, descendant)
     if res.returncode in (0, 1):
         return res.returncode == 0
@@ -400,11 +400,11 @@ def current_branch(repository: Path) -> str:
 
 
 def find_note(repository: Path, revision: str, identifier: str) -> str:
-    """Chemin, à la révision donnée, de la fiche de la tranche ``identifiant``.
+    """Chemin, à la révision donnée, de la fiche de la tranche ``identifier``.
 
-    Cherche dans ``DOSSIER_FICHES`` le fichier dont le nom commence par
-    ``f"{identifiant} - "`` et finit par ``.md``. Lève
-    ``ErreurConfiguration`` s'il n'y en a aucun ou plusieurs.
+    Cherche dans ``NOTES_DIRECTORY`` le fichier dont le nom commence par
+    ``f"{identifier} - "`` et finit par ``.md``. Lève
+    ``ConfigurationError`` s'il n'y en a aucun ou plusieurs.
     """
     res = _git(repository, "ls-tree", "-z", "--name-only", revision, "--", NOTES_DIRECTORY + "/")
     if res.returncode != 0:
@@ -428,12 +428,12 @@ def read_file(repository: Path, revision: str, path: str) -> str | None:
     res = _git(repository, "cat-file", "blob", f"{revision}:{path}")
     if res.returncode == 0:
         return res.stdout
-    full_revision(repository, revision)  # révision inconnue : ErreurConfiguration
+    full_revision(repository, revision)  # révision inconnue : ConfigurationError
     return None
 
 
 def changes(repository: Path, since: str, until: str) -> list[tuple[str, str]]:
-    """Fichiers qui diffèrent entre deux révisions, en couples ``(statut, chemin)``.
+    """Fichiers qui diffèrent entre deux révisions, en couples ``(status, path)``.
 
     Équivaut à ``git diff --name-status --no-renames <depuis> <jusqua>`` :
     un renommage compte comme une suppression et un ajout. Compare des états,
