@@ -23,7 +23,16 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 > Liste YAML (en ligne ou en bloc) de fichiers du périmètre gelé que l'implémentation de cette tranche devra modifier (tranche d'outillage : CMake, scripts de `tools/`, CI, agents). Un chemin exact par élément ; un motif qui commence par `*` est mis entre guillemets. Rempli par l'architecte, validé par Alexandre à la porte, lu par `tools/check_porte2.py` **dans la fiche au commit de la porte** : une exception ajoutée ensuite est sans effet. Un fichier de test n'y figure jamais. Vide : aucune exception (cas général). Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]].
 
 ## Synthèse pour Alexandre
-*Une page en français, sans C++ : ce que fait la tranche, ce qui change pour le projet, ce qui est hors périmètre.*
+*Une page en français : ce que fait la tranche, ce qui change pour le projet, ce qui est hors périmètre. « Comment ça marche » s'y ajoute, une page au plus.*
+
+**Comment ça marche**
+*Pour un développeur qui n'a pas suivi la tranche (ADR-0053). Obligatoire si la tranche ajoute ou change un comportement simulé ou un algorithme ; sinon « sans objet ». Exemple : [[world]], « Comment marche le monde de particules ».*
+- **Pourquoi** : *à quoi cela sert, ce qui irait mal sans cela.*
+- **Données et départ** : *ce qui existe, quantités et unités.*
+- **Règles** : *formules, valeurs, fréquence ; un exemple chiffré qu'on peut refaire à la main.*
+- **Contrôle** : *ce qu'on vérifie, et ce que cela ne prouve pas.*
+- **Choix faits sans te demander** : *chaque règle ou valeur que la note du palier ne fixait pas, avec sa raison.*
+- **Dans le code** : *chaîne d'appels, structures de données, ce qui tourne en parallèle, tableau « quoi, fichier, fonction », tests. Avant l'implémentation : en-têtes publics et fichiers prévus.*
 
 **Questions fermées**
 *En premier, celles dont la réponse change les tests.*
@@ -94,6 +103,11 @@ Tranche décrite dans [[Palier 0 - Fondations]]. Procédure : [[Méthode de dév
 
 **Points d'attention pour la revue**
 -
+
+**Où regarder dans le code**
+*Les fichiers et fonctions réels qui réalisent « Comment ça marche », et ce qui y diffère de la synthèse (ADR-0053). Sans objet si la rubrique l'est.*
+| Quoi | Fichier | Fonction |
+|---|---|---|
 
 ## 4. Revue (relecteur)
 **Verdict** :

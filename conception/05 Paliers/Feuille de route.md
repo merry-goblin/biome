@@ -36,7 +36,7 @@ Les explorations (en pointillé) avancent en parallèle de la voie principale.
 **Jalon « première démo »** : fin du palier 1. On regarde vivre un écosystème simple dans le visualiseur.
 
 ## P0 — Fondations
-**Livré** le 2026-12-27. Spécification détaillée : [[Palier 0 - Fondations]]. Dépôt, CI, garde-fous, agents, `core`, `spatial`, `sched`, `metrics`, squelettes de `world` et `command`, `app-headless`. Validation sur un monde de particules factices.
+**Critères remplis** le 2026-12-28. Restent deux tranches d'outillage avant le palier 1, T0.18 et T0.19 : les noms du code passent en anglais ([[ADR-0054 Noms en anglais dans le code]]). Spécification détaillée : [[Palier 0 - Fondations]]. Dépôt, CI, garde-fous, agents, `core`, `spatial`, `sched`, `metrics`, squelettes de `world` et `command`, `app-headless`. Validation sur un monde de particules factices.
 
 ## P1 — Écosystème jouet et visualiseur
 Le premier écosystème, volontairement simple, qui fait travailler toutes les briques ensemble. Chaque composant sera remplacé plus tard derrière la même interface.
@@ -49,7 +49,7 @@ Le premier écosystème, volontairement simple, qui fait travailler toutes les b
 - Reports de T0.12 (hors périmètre validé à la porte ; [[T0.12 - Scénarios et app-headless]], section 1) : date de départ d'un scénario, avec le premier système qui lit le calendrier (report de T0.7) ; dates et durées en jours ; profils `mini`, `standard`, `grand` ; condition `equilibre_avant`, à définir après exploration ; critère sur un événement, au premier besoin ; écrire le journal ou l'état final dans un fichier.
 - Reports de T0.13 (hors périmètre validé à la porte ; [[T0.13 - Acceptation du palier]], section 1) : quand une campagne durera des heures, empêcher la veille, la programmer, lui donner une heure limite et des statistiques sur l'historique ([[Campagne de nuit sous Windows]]) ; dire ce qu'il faut de plus aux états de référence d'un monde qui emploie des fonctions mathématiques ([[ADR-0052 États de référence et campagne sur un ordinateur]], point 3).
 - Leçons de l'acceptation du palier 0 (`scenarios/rapports/palier-0.md`) : un monde figé remplirait les deux critères du scénario, donc un critère du palier 1 doit exiger que quelque chose se passe ; l'énergie n'a été jugée que sur deux secondes simulées, une dérive lente est à chercher sur de longues durées.
-- Dette de T0.13, destinations proposées, à confirmer à la porte 3 ([[T0.13 - Acceptation du palier#6. Clôture (greffier)]]) : R5 avec le premier nouveau scénario de palier ; R6, R8 (b), (c), (e), R9 et R11 à la première réouverture de `tools/campagne.py`.
+- Dette de T0.13, destinations confirmées par Alexandre le 2026-12-28 ([[T0.13 - Acceptation du palier#6. Clôture (greffier)]]) : R5 avec le premier nouveau scénario de palier ; R6, R8 (b), (c), (e), R9 et R11 à la première réouverture de `tools/campagne.py`.
 - **Visualiseur** (`app-viewer`) : SDL3 avec son API GPU (capable de 3D plus tard) et Dear ImGui ; contrôle du temps, inspection d'un organisme, courbes de population, outils d'intervention de base.
 
 **Phénomènes attendus** : les herbivores se dirigent vers les plantes et les broutent ; les plantes repoussent ; les populations oscillent sans s'effondrer.

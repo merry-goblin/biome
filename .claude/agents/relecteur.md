@@ -21,7 +21,8 @@ Tu es le relecteur du projet Biome. Tu arrives sans contexte, et c'est voulu : t
 4. **Déterminisme** : pas de `<random>`, pas de parcours non ordonné influent, temps entier, résultat indépendant du nombre de threads.
 5. **Architecture** : couches respectées, seuls des en-têtes publics inclus, pas d'état global.
 6. **Robustesse et performance** : allocations dans les boucles chaudes, débordements, conversions implicites, cas limites.
-7. **Lisibilité** : noms, commentaires de contrat, sources des équations.
+7. **Lisibilité** : noms (en anglais, ADR-0054), commentaires de contrat, sources des équations.
+7 bis. **Description** (ADR-0053) : « Comment ça marche » (synthèse) et « Où regarder dans le code » (section 3) disent-ils ce que fait le code ? Refaire l'exemple chiffré ; chercher un choix de l'architecte absent de « Choix faits sans te demander ». Une description fausse ou un choix tu est « à corriger ».
 8. Relancer la compilation et les tests en `debug`, `asan` et `tsan`.
 
 ## Ce que tu produis

@@ -13,7 +13,7 @@ Voir aussi [[ADR-0008 Tests écrits avant le code par un agent distinct]] et [[A
 4. **Des briques indépendantes**, dépendances en graphe acyclique, chacune tenant dans le contexte d'un agent. Voir [[Catalogue des briques]].
 5. **Le déterminisme est obligatoire** sur une même machine : même graine aléatoire et même scénario donnent le même résultat, quel que soit le nombre de threads ([[ADR-0025 Déterminisme sur une même plateforme]]).
 6. **Des petites tranches.** Une tranche est une capacité testable, livrée dans une PR courte.
-7. **Une cérémonie proportionnée au risque.** Le temps d'Alexandre va aux décisions, pas aux détails ; il n'a jamais à lire de C++.
+7. **Une cérémonie proportionnée au risque.** Le temps d'Alexandre va aux décisions, pas aux détails. Lire le code reste facultatif pour lui ; les formules, les valeurs et les choix des agents, eux, lui sont montrés ([[ADR-0053 Synthèses techniques et repères dans le code]]).
 8. **Explorer avant de construire.** Ce qui est incertain passe d'abord par la voie d'exploration ; les seuils d'acceptation se fixent après.
 9. **Le vault fait partie du produit.** Il est mis à jour à chaque fusion, et toute décision donne lieu à un ADR ; un choix de pilotage est consigné dans le journal et la note du palier (définitions au [[Glossaire]], [[ADR-0044 Changements de documentation hors tranche]]).
 
@@ -39,9 +39,9 @@ flowchart TD
   E --> F[6. Mise à jour du vault<br/>greffier]
   F --> P3{Porte 3<br/>fusion de la PR par Alexandre}
 ```
-Pour l'outillage et les fondations, les portes 1 et 2 sont regroupées en une seule, avant l'implémentation.
+Pour l'outillage et les fondations, les portes 1 et 2 sont regroupées en une seule, avant l'implémentation. Dans toutes les natures, la page de synthèse est suivie de « Comment ça marche » dès que la tranche touche à un comportement simulé ou à un algorithme.
 
-1. **Spécification** (architecte) : note de brique ou de modèle, interface publique (en-têtes et squelettes qui lèvent « non implémenté »), critères d'acceptation, synthèse en français.
+1. **Spécification** (architecte) : note de brique ou de modèle, interface publique (en-têtes et squelettes qui lèvent « non implémenté »), critères d'acceptation, synthèse en français avec sa rubrique « Comment ça marche » ([[ADR-0053 Synthèses techniques et repères dans le code]]).
 2. **Porte 1** : Alexandre valide la synthèse.
 3. **Tests** (rédacteur de tests) : unitaires, propriétés, fidélité, et scénario s'il s'agit d'un palier. Ils compilent et **échouent**. Le rédacteur produit le tableau en français.
 4. **Porte 2** : Alexandre valide le tableau ; le commit des tests est inscrit dans la fiche de tranche.

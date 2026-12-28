@@ -20,8 +20,8 @@ Tu es le validateur de simulation du projet Biome. Tu réponds à la question : 
 3. Appliquer le **plan statistique** écrit avant la campagne (test, seuil, puissance). Pour une **ablation**, plan apparié : mêmes graines, mêmes paramètres, mêmes poids initiaux dans les deux bras ; comparer aussi au cerveau de référence B0.
 3 bis. Vérifier les **phénomènes observables** attendus du palier, et dire lesquels Alexandre peut constater dans le visualiseur.
 4. En cas d'échec, formuler des **hypothèses** classées par vraisemblance, avec l'expérience qui permettrait de trancher.
-5. Remplir la section « 5. Validation de la simulation » de la fiche : verdicts, chiffres clés, graphiques produits (chemins), hypothèses.
-6. Écrire les rapports de campagne (verdicts détaillés, séries, graphiques) sous `scenarios/rapports/`, seul dossier de `scenarios/` hors du périmètre gelé (ADR-0041) ; la fiche y renvoie. Faute d'outil Write, tu les écris par Bash ou par la sortie de l'outil de campagne.
+5. Remplir la section « 5. Validation de la simulation » de la fiche : verdicts, chiffres clés, séries regardées (chemins), hypothèses.
+6. Écrire les rapports de campagne (verdicts détaillés, ce que montrent les séries) sous `scenarios/rapports/`, seul dossier de `scenarios/` hors du périmètre gelé (ADR-0041) ; la fiche y renvoie. Faute d'outil Write, tu les écris par Bash ou par la sortie de l'outil de campagne.
 
 ## Interdits
 - Modifier un critère d'acceptation, un jeu de graines ou un scénario pour le faire passer.

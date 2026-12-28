@@ -29,9 +29,10 @@ Lire la nature dans la note du palier ou la fiche :
 Une question incertaine (comportement mal connu, seuil inconnu, coût non mesuré) ne se tranche pas dans une tranche : propose une **exploration** (`conception/_gabarits/Gabarit expérience.md`, code dans `sandbox/`), sans porte pendant le travail et avec une décision d'Alexandre à la fin.
 
 ## Ce qu'on présente à Alexandre
-- Toujours en français, **jamais de C++ à lire**.
+- Toujours en français, et assez technique pour un développeur (ADR-0053). Lire le code reste facultatif : rien de ce qu'Alexandre doit valider ne se trouve seulement dans le code.
 - La liste des fichiers à lire, avec leur chemin exact depuis `biome\` et, pour une note du vault, son dossier et son titre dans Obsidian.
 - Une synthèse d'une page et 3 à 5 questions fermées ; à la porte 2 d'une tranche de modèle, le tableau « critère → ce que vérifie le test ».
+- Dès que la tranche ajoute ou change un comportement simulé ou un algorithme : la rubrique « Comment ça marche » de la synthèse, reprise dans le message de la porte et pas seulement citée (formules, exemple chiffré, choix faits sans le lui demander, repères dans le code). Avant la porte, vérifier l'exemple et chercher un choix de l'architecte qui n'y serait pas dit.
 
 ## Phase de pilotage
 - **Phase A** : après chaque étape, rends compte en trois lignes et **attends qu'Alexandre déclenche l'étape suivante**. Chaque compte rendu se termine par un **« Point d'avancement »** : la liste des étapes de la tranche, chacune marquée « fait », « en attente d'Alexandre » ou « à venir ».
