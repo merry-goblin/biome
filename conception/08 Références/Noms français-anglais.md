@@ -11,7 +11,7 @@ La table qui a servi à passer le code en anglais ([[ADR-0054 Noms en anglais da
 
 Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le choix des mots est expliqué dans la synthèse de la fiche.
 
-**En chiffres** : 2 410 noms déclarés par le projet, dont 2 072 changent ; 338 étaient déjà bons ; 80 se traduisent de plusieurs façons selon l'endroit ; 204 arrivent à un nom que porte aussi un autre ; 129 fichiers renommés.
+**En chiffres** : 2 410 noms déclarés par le projet, dont 2 072 changent ; 338 étaient déjà bons ; 81 se traduisent de plusieurs façons selon l'endroit ; 206 arrivent à un nom que porte aussi un autre ; 129 fichiers renommés.
 
 **Comment lire « Noms »**
 - *Ancien* : le nom d'avant. `resultat.refus` : seulement le `refus` écrit après `resultat.` ou `resultat->` ; `Usage.Essai` : après `Usage::` ; `.nombre` : après un point, quel que soit ce qui le précède ; `{.refus` et `].refus` : après ce signe.
@@ -1076,7 +1076,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `grande` | `larger` |  | variable |  |
 | `grande_annee` | `large_year` |  | variable |  |
 | `grandes` | `large_count` |  | variable |  |
-| `grandeur` | `magnitude` |  | variable |  |
+| `grandeur` | `magnitude` |  | variable | fusion : même sens que taille |
 | `Grandeurs` | `Quantities` |  | type |  |
 | `gravite` | `severity` |  | fonction |  |
 | `grille` | `on_grid` |  | variable |  |
@@ -2281,6 +2281,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `tableaux` | `tables` |  | variable |  |
 | `tableaux_de` | `tables_of` |  | fonction |  |
 | `taille` | `size` |  | fonction, variable |  |
+| `taille` | `magnitude` | `libs/scenario/src/section.cpp` | variable | fusion : même sens que grandeur |
 | `taille_` | `size_` |  | variable |  |
 | `taille_bloc` | `block_size` |  | variable |  |
 | `taille_cellule` | `cell_size` |  | variable |  |

@@ -74,9 +74,9 @@ template <class Real>
 std::string format_shortest(Real number) {
   constexpr auto min_without_exponent = static_cast<Real>(1e-6);
   constexpr auto max_without_exponent = static_cast<Real>(1e15);
-  const Real size = std::abs(number);
-  const bool without_exponent =
-      size == Real{0} || (size >= min_without_exponent && size < max_without_exponent);
+  const Real magnitude = std::abs(number);
+  const bool without_exponent = magnitude == Real{0} || (magnitude >= min_without_exponent &&
+                                                         magnitude < max_without_exponent);
   std::array<char, 32> digits{};  // assez : 25 caractères au plus, « -0.0000012… »
   const auto written =
       std::to_chars(digits.data(), digits.data() + digits.size(), number,

@@ -17,7 +17,7 @@
 //   constexpr Step period{10'000};                        // horloge du corps : 10 ms
 //   const StepNumber n = step_number(now, period);        // pas en cours, pour Random::stream
 //   const Instant next = now + period;
-//   const NeuralDuration dt = to_duration(period);    // 0,01 s, pour les équations
+//   const NeuralDuration dt = to_duration(period);        // 0,01 s, pour les équations
 //
 // Trois types à ne pas confondre : Instant (une date), Step (une durée) et StepNumber (un rang,
 // random.hpp). Seules les opérations déclarées ici existent ; toute autre ne compile pas, en

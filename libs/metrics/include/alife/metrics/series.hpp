@@ -15,9 +15,9 @@
 // section 1. Une série se crée par Registry::add_series (registry.hpp).
 //
 //   Series& energy = registry.add_series({.name = "total_energy",
-//                                            .unit = "J",
-//                                            .description = "particules et reservoir",
-//                                            .period = core::Step{10'000}});
+//                                         .unit = "J",
+//                                         .description = "particules et reservoir",
+//                                         .period = core::Step{10'000}});
 //   energy.record(context.now(), total.value());
 //
 // Mémoire bornée, toute la durée gardée : une série ne garde pas ses mesures, mais au plus C

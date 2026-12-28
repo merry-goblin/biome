@@ -15,14 +15,14 @@
 // résultat quel que soit le nombre de threads (tranche T0.9, ADR-0048). Contrat complet : fiche de
 // tranche « conception/07 Tranches/T0.9 - Horloges, phases, parallélisme.md », section 1.
 //
-//   constexpr core::Step body_clock{10'000};       // une horloge est une période
+//   constexpr core::Step body_clock{10'000};      // une horloge est une période
 //   constexpr core::Step neural_clock{250};
 //   Scheduler scheduler{thread_count};            // choisi par l'application
 //   scheduler.add({.name = "movement", .period = body_clock, .priority = 10,
-//                         .usages = {core::Usage::Movement}}, movement);
+//                  .usages = {core::Usage::Movement}}, movement);
 //   scheduler.add({.name = "brains", .period = body_clock, .priority = 90,
-//                         .fine_period = neural_clock,
-//                         .usages = {core::Usage::NeuralNoise}}, brains);
+//                  .fine_period = neural_clock,
+//                  .usages = {core::Usage::NeuralNoise}}, brains);
 //   scheduler.advance_to(command_time);           // tout ce qui commence avant cette date
 //   apply(command);                               // puis la commande
 //   scheduler.advance_to(end);                    // puis ce qui commence à cette date
