@@ -19,15 +19,15 @@ Linux, processeur x86-64 (la bascule entre threads simulés est écrite en assem
 
 - **Réussite** : une ligne `EXHAUSTIF` par scénario, code 0. `INCOMPLET` : limite d'états atteinte, rien n'est prouvé.
 - **Échec** : une ligne `ECHEC : <raison>`, code 1 ; un accès à un objet détruit peut aussi arrêter le programme (code 139).
-- **`ERREUR : …`, code 2** : le pool a changé de forme (membre renommé, nouvelle primitive). Le script remplace les types par des expressions régulières et compte ses remplacements ; il faut l'adapter, et ajouter la primitive à `modele.hpp` si besoin.
+- **`ERREUR : …`, code 2** : le pool a changé de forme (membre renommé, nouvelle primitive). Le script remplace les types par des expressions régulières et compte ses remplacements ; il faut l'adapter, et ajouter la primitive à `model.hpp` si besoin.
 
 La copie transformée et le programme vont dans `build/verificateur-pool/` ; le dépôt n'est pas modifié.
 
 ## Fichiers
 - `lancer.sh` : transforme le pool, contrôle la transformation, compile, lance.
-- `modele.hpp` : primitives simulées et parcours des ordres.
+- `model.hpp` : primitives simulées et parcours des ordres.
 - `scenarios.cpp` : les scénarios et leurs vérifications.
-- `abstrait.cpp` : second modèle, indépendant du code, qui va jusqu'à 3 ouvriers et 3 boucles. Exemple, depuis ce dossier, pour 3 boucles de 4, 2 et 4 lots : `clang++ -std=c++20 -O2 -DNBW=3 -DNBL=3 -DPARASITES=1 abstrait.cpp -o /tmp/abstrait && /tmp/abstrait 4 2 4`.
+- `abstract.cpp` : second modèle, indépendant du code, qui va jusqu'à 3 ouvriers et 3 boucles. Exemple, depuis ce dossier, pour 3 boucles de 4, 2 et 4 lots : `clang++ -std=c++20 -O2 -DWORKER_COUNT=3 -DLOOP_COUNT=3 -DSPURIOUS=1 abstract.cpp -o /tmp/abstract && /tmp/abstract 4 2 4`.
 
 ## Limites
 - Mémoire supposée séquentielle : les effets d'un processeur à mémoire faiblement ordonnée ne sont pas vus. Aucune donnée du pool n'est partagée sans verrou ni atomique ordinaire.

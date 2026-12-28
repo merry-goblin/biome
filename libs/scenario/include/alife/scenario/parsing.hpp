@@ -23,13 +23,13 @@
 namespace alife::scenario {
 
 /// Une faute dans un fichier.
-struct Erreur {
-  std::filesystem::path fichier{};
+struct Error {
+  std::filesystem::path file{};
 
   /// Comptée depuis 1. Celle de la clé en cause, ou de l'élément en cause dans une liste ; pour une
   /// clé absente, celle de l'en-tête de sa section. 0 : le fichier entier (fichier introuvable,
   /// section absente, aucun critère, jeu de graines sans la clé `graines`).
-  std::size_t ligne{0};
+  std::size_t line{0};
 
   /// En français. Commence par le chemin de la clé, puis « : » entre deux espaces :
   /// « monde.agitation : doit aller de 0 à 1 (lu : 2) ». Pas de rang pour un événement ou un
@@ -40,13 +40,13 @@ struct Erreur {
 
 /// « fichier:ligne: message », ou « fichier: message » si la ligne vaut 0 ; en UTF-8, avec des
 /// « / » dans le chemin sur tous les systèmes.
-[[nodiscard]] std::string texte(const Erreur& erreur);
+[[nodiscard]] std::string error_text(const Error& error);
 
 /// Un scénario refusé, avec toutes ses fautes. what() donne leurs textes, une par ligne.
-class ScenarioRefuse : public std::runtime_error {
+class ScenarioRejected : public std::runtime_error {
  public:
   /// Lève std::invalid_argument si la liste est vide.
-  explicit ScenarioRefuse(std::vector<Erreur> liste);
+  explicit ScenarioRejected(std::vector<Error> list);
 
   /// Au moins une. Une faute de syntaxe du scénario est seule : l'analyse s'arrête là. Sinon,
   /// toutes les fautes du scénario, une au plus par clé, par ligne croissante (0 d'abord ; à ligne
@@ -62,10 +62,10 @@ class ScenarioRefuse : public std::runtime_error {
   /// vraie garde sa valeur par défaut, avec laquelle le reste est jugé. `topologi = "murs"` laisse
   /// ainsi un tore, où une particule posée sur le côté du monde est une seconde faute. La première
   /// corrigée, l'autre disparaît.
-  [[nodiscard]] const std::vector<Erreur>& erreurs() const noexcept;
+  [[nodiscard]] const std::vector<Error>& errors() const noexcept;
 
  private:
-  std::vector<Erreur> erreurs_;
+  std::vector<Error> errors_;
 };
 
 /// Le scénario que contient ce texte, comme s'il était lu dans le fichier `chemin`. Ce fichier
@@ -79,11 +79,11 @@ class ScenarioRefuse : public std::runtime_error {
 /// place. Avec une liste écrite dans le scénario, aucun fichier n'est ouvert.
 ///
 /// Lève ScenarioRefuse.
-[[nodiscard]] Scenario analyser_scenario(std::string_view contenu,
-                                         const std::filesystem::path& chemin);
+[[nodiscard]] Scenario parse_scenario(std::string_view contents,
+                                         const std::filesystem::path& path);
 
 /// Lit le fichier, puis analyser_scenario. Lève ScenarioRefuse, y compris si le fichier est absent,
 /// illisible, ou si c'est un dossier.
-[[nodiscard]] Scenario lire_scenario(const std::filesystem::path& chemin);
+[[nodiscard]] Scenario read_scenario(const std::filesystem::path& path);
 
 }  // namespace alife::scenario

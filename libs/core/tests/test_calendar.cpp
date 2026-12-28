@@ -23,55 +23,55 @@
 
 namespace {
 
-using alife::core::Calendrier;
+using alife::core::Calendar;
 using alife::core::Date;
-using alife::core::DureeEcologique;
-using alife::core::FacteurAnnuel;
-using alife::core::FacteurK;
+using alife::core::EcologicalDuration;
+using alife::core::AnnualFactor;
+using alife::core::KFactor;
 using alife::core::Instant;
-using alife::core::Pas;
-using alife::core::Saison;
-using alife::core::vers_duree;
-using alife::core::vers_ecologique;
-using alife::core::vers_neuronale;
-using alife::core::vers_pas;
-using alife::core::tests::calendrier_de;
-using alife::core::tests::entier_max;
-using alife::core::tests::entier_min;
-using alife::core::tests::gen_entier;
-using alife::core::tests::inconnu_du_compilateur;
-using alife::core::tests::jour_max;
-using alife::core::tests::Reglages;
-using alife::core::tests::texte;
-using alife::core::tests::tirer_reglages;
+using alife::core::Step;
+using alife::core::Season;
+using alife::core::to_duration;
+using alife::core::to_ecological;
+using alife::core::to_neural;
+using alife::core::to_step;
+using alife::core::tests::calendar_from;
+using alife::core::tests::max_int;
+using alife::core::tests::min_int;
+using alife::core::tests::gen_int;
+using alife::core::tests::hide_from_compiler;
+using alife::core::tests::max_day;
+using alife::core::tests::Settings;
+using alife::core::tests::to_text;
+using alife::core::tests::draw_settings;
 
 }  // namespace
 
 // --- C6 : temps écologique ----------------------------------------------------------------------
 
 TEST_CASE("C6 T07 - temps ecologique du calendrier par defaut", "[core][calendrier][C6]") {
-  const Calendrier calendrier;
-  const FacteurK k = calendrier.facteur_k();
-  const double jour = vers_ecologique(vers_duree(calendrier.duree_jour()), k).valeur();
-  INFO("un jour fait " << texte(jour) << " s écologiques");
-  CHECK(jour == 86'400.0);
-  CHECK(vers_pas(vers_neuronale(DureeEcologique{3'600.0}, k)) == Pas{10'000'000});
+  const Calendar calendar;
+  const KFactor k = calendar.k_factor();
+  const double day = to_ecological(to_duration(calendar.day_duration()), k).value();
+  INFO("un jour fait " << to_text(day) << " s écologiques");
+  CHECK(day == 86'400.0);
+  CHECK(to_step(to_neural(EcologicalDuration{3'600.0}, k)) == Step{10'000'000});
 }
 
 TEST_CASE("C6 T07 - propriete - un jour fait 86400 s ecologiques", "[core][calendrier][C6]") {
   rc::prop("C6 un jour dure 86 400 s écologiques, à 1e-15 près en relatif", [] {
-    const Calendrier calendrier = calendrier_de(tirer_reglages());
-    const double duree =
-        vers_ecologique(vers_duree(calendrier.duree_jour()), calendrier.facteur_k()).valeur();
-    RC_LOG() << "durée " << texte(duree) << '\n';
-    RC_ASSERT(std::abs(duree - 86'400.0) <= 1e-15 * 86'400.0);
+    const Calendar calendar = calendar_from(draw_settings());
+    const double duration =
+        to_ecological(to_duration(calendar.day_duration()), calendar.k_factor()).value();
+    RC_LOG() << "durée " << to_text(duration) << '\n';
+    RC_ASSERT(std::abs(duration - 86'400.0) <= 1e-15 * 86'400.0);
   });
 
   rc::prop("C6 86 400 s écologiques redonnent exactement la durée du jour", [] {
-    const Reglages reglages = tirer_reglages();
-    const Calendrier calendrier = calendrier_de(reglages);
-    const Pas jour = vers_pas(vers_neuronale(DureeEcologique{86'400.0}, calendrier.facteur_k()));
-    RC_ASSERT(jour == Pas{reglages.jour});
+    const Settings settings = draw_settings();
+    const Calendar calendar = calendar_from(settings);
+    const Step day = to_step(to_neural(EcologicalDuration{86'400.0}, calendar.k_factor()));
+    RC_ASSERT(day == Step{settings.day});
   });
 }
 
@@ -80,20 +80,20 @@ TEST_CASE("C6 T07 - propriete - un jour fait 86400 s ecologiques", "[core][calen
 // Passe dès la porte : calendrier par défaut et accesseurs définitifs, constructeur sans contrôle.
 TEST_CASE("C7 T07 - calendrier par defaut et reglages acceptes", "[core][calendrier][C7]") {
   SECTION("C7 par défaut : 4 minutes et 24 jours") {
-    const Calendrier calendrier;
-    CHECK(calendrier.duree_jour() == Pas{240'000'000});
-    CHECK(calendrier.jours_par_an() == 24);
+    const Calendar calendar;
+    CHECK(calendar.day_duration() == Step{240'000'000});
+    CHECK(calendar.days_per_year() == 24);
   }
 
   SECTION("C7 les accesseurs rendent les réglages donnés") {
-    constexpr std::int64_t grande_annee = std::int64_t{1} << 62U;  // aucune limite dans le contrat
-    for (const std::int64_t jour : {std::int64_t{1}, std::int64_t{180'000'000}, jour_max}) {
-      for (const std::int64_t jours :
-           {std::int64_t{4}, std::int64_t{364}, std::int64_t{368}, grande_annee}) {
-        CAPTURE(jour, jours);
-        const Calendrier calendrier{Pas{jour}, jours};
-        CHECK(calendrier.duree_jour() == Pas{jour});
-        CHECK(calendrier.jours_par_an() == jours);
+    constexpr std::int64_t large_year = std::int64_t{1} << 62U;  // aucune limite dans le contrat
+    for (const std::int64_t day : {std::int64_t{1}, std::int64_t{180'000'000}, max_day}) {
+      for (const std::int64_t days :
+           {std::int64_t{4}, std::int64_t{364}, std::int64_t{368}, large_year}) {
+        CAPTURE(day, days);
+        const Calendar calendar{Step{day}, days};
+        CHECK(calendar.day_duration() == Step{day});
+        CHECK(calendar.days_per_year() == days);
       }
     }
   }
@@ -101,18 +101,18 @@ TEST_CASE("C7 T07 - calendrier par defaut et reglages acceptes", "[core][calendr
 
 TEST_CASE("C7 T07 - reglages refuses", "[core][calendrier][C7]") {
   SECTION("C7 un jour de plus de 86 400 secondes") {
-    for (const std::int64_t jour : {jour_max + 1, entier_max}) {
-      CAPTURE(jour);
-      CHECK_THROWS_AS((Calendrier{Pas{jour}, 24}), std::invalid_argument);
+    for (const std::int64_t day : {max_day + 1, max_int}) {
+      CAPTURE(day);
+      CHECK_THROWS_AS((Calendar{Step{day}, 24}), std::invalid_argument);
     }
   }
 
   SECTION("C7 un nombre de jours nul, négatif ou non multiple de 4") {
-    constexpr std::array<std::int64_t, 10> refuses{-4, 0, 1,   2,          3,
-                                                   5,  6, 365, entier_min, entier_max};
-    for (const std::int64_t jours : refuses) {
-      CAPTURE(jours);
-      CHECK_THROWS_AS((Calendrier{Pas{240'000'000}, jours}), std::invalid_argument);
+    constexpr std::array<std::int64_t, 10> rejected_values{-4, 0, 1,   2,          3,
+                                                   5,  6, 365, min_int, max_int};
+    for (const std::int64_t days : rejected_values) {
+      CAPTURE(days);
+      CHECK_THROWS_AS((Calendar{Step{240'000'000}, days}), std::invalid_argument);
     }
   }
 }
@@ -122,93 +122,93 @@ TEST_CASE("C7 T07 - reglages refuses", "[core][calendrier][C7]") {
 namespace {
 
 /// Une ligne de la table J.
-struct LigneDate {
+struct DateRow {
   std::int64_t instant{};
-  std::int64_t jour{};
-  std::int64_t annee{};
-  std::int64_t jour_de_l_annee{};
-  Saison saison{};
+  std::int64_t day{};
+  std::int64_t year{};
+  std::int64_t day_of_year{};
+  Season season{};
   double fraction{};
 };
 
-void verifier_date(const Calendrier& calendrier, const LigneDate& ligne) {
-  CAPTURE(ligne.instant, calendrier.duree_jour(), calendrier.jours_par_an());
-  const Date obtenue = calendrier.date(Instant{ligne.instant});
-  INFO("fraction " << texte(obtenue.fraction_du_jour) << ", attendue " << texte(ligne.fraction));
-  CHECK(obtenue.jour == ligne.jour);
-  CHECK(obtenue.annee == ligne.annee);
-  CHECK(obtenue.jour_de_l_annee == ligne.jour_de_l_annee);
-  CHECK(obtenue.saison == ligne.saison);
-  CHECK(obtenue.fraction_du_jour == ligne.fraction);
+void check_date(const Calendar& calendar, const DateRow& row) {
+  CAPTURE(row.instant, calendar.day_duration(), calendar.days_per_year());
+  const Date actual = calendar.date(Instant{row.instant});
+  INFO("fraction " << to_text(actual.day_fraction) << ", attendue " << to_text(row.fraction));
+  CHECK(actual.day == row.day);
+  CHECK(actual.year == row.year);
+  CHECK(actual.day_of_year == row.day_of_year);
+  CHECK(actual.season == row.season);
+  CHECK(actual.day_fraction == row.fraction);
 }
 
 }  // namespace
 
 // Passe dès la porte : valeurs de l'en-tête.
 TEST_CASE("C8 T07 - valeurs des saisons", "[core][calendrier][C8]") {
-  CHECK(static_cast<int>(Saison::Printemps) == 0);
-  CHECK(static_cast<int>(Saison::Ete) == 1);
-  CHECK(static_cast<int>(Saison::Automne) == 2);
-  CHECK(static_cast<int>(Saison::Hiver) == 3);
-  CHECK(std::is_same_v<std::underlying_type_t<Saison>, std::uint8_t>);
+  CHECK(static_cast<int>(Season::Spring) == 0);
+  CHECK(static_cast<int>(Season::Summer) == 1);
+  CHECK(static_cast<int>(Season::Autumn) == 2);
+  CHECK(static_cast<int>(Season::Winter) == 3);
+  CHECK(std::is_same_v<std::underlying_type_t<Season>, std::uint8_t>);
 }
 
 TEST_CASE("C8 T07 - table des dates - calendrier par defaut", "[core][calendrier][C8]") {
-  constexpr Saison printemps = Saison::Printemps;
-  constexpr Saison ete = Saison::Ete;
-  constexpr Saison automne = Saison::Automne;
-  constexpr Saison hiver = Saison::Hiver;
-  constexpr double derniere = 0x1.ffffffdc35673p-1;  // 239 999 999 / 240 000 000
-  constexpr std::array<LigneDate, 17> table{{
-      {0, 0, 0, 0, printemps, 0.0},
-      {60'000'000, 0, 0, 0, printemps, 0.25},
-      {120'000'000, 0, 0, 0, printemps, 0.5},
-      {180'000'000, 0, 0, 0, printemps, 0.75},
-      {239'999'999, 0, 0, 0, printemps, derniere},
-      {240'000'000, 1, 0, 1, printemps, 0.0},
-      {1'439'999'999, 5, 0, 5, printemps, derniere},
-      {1'440'000'000, 6, 0, 6, ete, 0.0},
-      {2'879'999'999, 11, 0, 11, ete, derniere},
-      {2'880'000'000, 12, 0, 12, automne, 0.0},
-      {4'319'999'999, 17, 0, 17, automne, derniere},
-      {4'320'000'000, 18, 0, 18, hiver, 0.0},
-      {5'759'999'999, 23, 0, 23, hiver, derniere},
-      {5'760'000'000, 24, 1, 0, printemps, 0.0},
-      {575'999'999'999, 2'399, 99, 23, hiver, derniere},
-      {576'000'000'000, 2'400, 100, 0, printemps, 0.0},
-      {entier_max, 38'430'716'820, 1'601'279'867, 12, automne, 0x1.d36b93853bccfp-3},
+  constexpr Season spring = Season::Spring;
+  constexpr Season summer = Season::Summer;
+  constexpr Season autumn = Season::Autumn;
+  constexpr Season winter = Season::Winter;
+  constexpr double last = 0x1.ffffffdc35673p-1;  // 239 999 999 / 240 000 000
+  constexpr std::array<DateRow, 17> table{{
+      {0, 0, 0, 0, spring, 0.0},
+      {60'000'000, 0, 0, 0, spring, 0.25},
+      {120'000'000, 0, 0, 0, spring, 0.5},
+      {180'000'000, 0, 0, 0, spring, 0.75},
+      {239'999'999, 0, 0, 0, spring, last},
+      {240'000'000, 1, 0, 1, spring, 0.0},
+      {1'439'999'999, 5, 0, 5, spring, last},
+      {1'440'000'000, 6, 0, 6, summer, 0.0},
+      {2'879'999'999, 11, 0, 11, summer, last},
+      {2'880'000'000, 12, 0, 12, autumn, 0.0},
+      {4'319'999'999, 17, 0, 17, autumn, last},
+      {4'320'000'000, 18, 0, 18, winter, 0.0},
+      {5'759'999'999, 23, 0, 23, winter, last},
+      {5'760'000'000, 24, 1, 0, spring, 0.0},
+      {575'999'999'999, 2'399, 99, 23, winter, last},
+      {576'000'000'000, 2'400, 100, 0, spring, 0.0},
+      {max_int, 38'430'716'820, 1'601'279'867, 12, autumn, 0x1.d36b93853bccfp-3},
   }};
-  const Calendrier calendrier;
-  for (const LigneDate& ligne : table) {
-    verifier_date(calendrier, ligne);
+  const Calendar calendar;
+  for (const DateRow& row : table) {
+    check_date(calendar, row);
   }
 }
 
 TEST_CASE("C8 T07 - table des dates - autres calendriers", "[core][calendrier][C8]") {
   SECTION("C8 jour de 3 minutes, année de 364 jours") {
-    constexpr double derniere = 0x1.ffffffd047344p-1;  // 179 999 999 / 180 000 000
-    const Calendrier calendrier{Pas{180'000'000}, 364};
-    verifier_date(calendrier, {16'379'999'999, 90, 0, 90, Saison::Printemps, derniere});
-    verifier_date(calendrier, {16'380'000'000, 91, 0, 91, Saison::Ete, 0.0});
-    verifier_date(calendrier, {65'519'999'999, 363, 0, 363, Saison::Hiver, derniere});
-    verifier_date(calendrier, {65'520'000'000, 364, 1, 0, Saison::Printemps, 0.0});
+    constexpr double last = 0x1.ffffffd047344p-1;  // 179 999 999 / 180 000 000
+    const Calendar calendar{Step{180'000'000}, 364};
+    check_date(calendar, {16'379'999'999, 90, 0, 90, Season::Spring, last});
+    check_date(calendar, {16'380'000'000, 91, 0, 91, Season::Summer, 0.0});
+    check_date(calendar, {65'519'999'999, 363, 0, 363, Season::Winter, last});
+    check_date(calendar, {65'520'000'000, 364, 1, 0, Season::Spring, 0.0});
   }
 
   SECTION("C8 jour de 7 secondes, année de 8 jours") {
-    const Calendrier calendrier{Pas{7'000'000}, 8};
-    verifier_date(calendrier, {1'234'567'890, 176, 22, 0, Saison::Printemps, 0x1.77a5478a20fa9p-2});
+    const Calendar calendar{Step{7'000'000}, 8};
+    check_date(calendar, {1'234'567'890, 176, 22, 0, Season::Spring, 0x1.77a5478a20fa9p-2});
   }
 
   SECTION("C8 jour réel, année de 4 jours") {
-    const Calendrier calendrier{Pas{86'400'000'000}, 4};
-    verifier_date(calendrier, {345'599'999'999, 3, 0, 3, Saison::Hiver, 0x1.ffffffffe68c6p-1});
-    verifier_date(calendrier, {345'600'000'000, 4, 1, 0, Saison::Printemps, 0.0});
+    const Calendar calendar{Step{86'400'000'000}, 4};
+    check_date(calendar, {345'599'999'999, 3, 0, 3, Season::Winter, 0x1.ffffffffe68c6p-1});
+    check_date(calendar, {345'600'000'000, 4, 1, 0, Season::Spring, 0.0});
   }
 
   SECTION("C8 jour d'une microseconde, année de 4 jours") {
-    const Calendrier calendrier{Pas{1}, 4};
-    verifier_date(calendrier,
-                  {entier_max, entier_max, 2'305'843'009'213'693'951, 3, Saison::Hiver, 0.0});
+    const Calendar calendar{Step{1}, 4};
+    check_date(calendar,
+                  {max_int, max_int, 2'305'843'009'213'693'951, 3, Season::Winter, 0.0});
   }
 }
 
@@ -218,17 +218,17 @@ namespace {
 
 /// Instant quelconque ; une fois sur trois, le premier instant de son jour ; une fois sur trois,
 /// le dernier (s'il est représentable).
-Instant tirer_instant(const Reglages& reglages) {
-  const std::int64_t quelconque = *gen_entier(0, entier_max).as("instant tiré");
-  const std::int64_t minuit = quelconque - quelconque % reglages.jour;
-  const int endroit = *rc::gen::resize(100, rc::gen::inRange(0, 3)).as("endroit du jour");
-  if (endroit == 0) {
-    return Instant{minuit};
+Instant draw_instant(const Settings& settings) {
+  const std::int64_t any_value = *gen_int(0, max_int).as("instant tiré");
+  const std::int64_t midnight = any_value - any_value % settings.day;
+  const int location = *rc::gen::resize(100, rc::gen::inRange(0, 3)).as("endroit du jour");
+  if (location == 0) {
+    return Instant{midnight};
   }
-  if (endroit == 1 && minuit <= entier_max - (reglages.jour - 1)) {
-    return Instant{minuit + (reglages.jour - 1)};
+  if (location == 1 && midnight <= max_int - (settings.day - 1)) {
+    return Instant{midnight + (settings.day - 1)};
   }
-  return Instant{quelconque};
+  return Instant{any_value};
 }
 
 }  // namespace
@@ -236,35 +236,35 @@ Instant tirer_instant(const Reglages& reglages) {
 TEST_CASE("C9 T07 - propriete - dates quelconques", "[core][calendrier][C9]") {
   // Les produits ne sont calculés qu'après avoir vérifié qu'ils ne débordent pas.
   rc::prop("C9 jour, année, jour de l'année et saison sont cohérents avec l'instant", [] {
-    const Reglages reglages = tirer_reglages();
-    const Instant instant = tirer_instant(reglages);
-    const Date date = calendrier_de(reglages).date(instant);
-    const std::int64_t t = instant.microsecondes();
-    RC_LOG() << "instant " << t << ", jour " << date.jour << ", année " << date.annee
-             << ", jour de l'année " << date.jour_de_l_annee << '\n';
+    const Settings settings = draw_settings();
+    const Instant instant = draw_instant(settings);
+    const Date date = calendar_from(settings).date(instant);
+    const std::int64_t t = instant.microseconds();
+    RC_LOG() << "instant " << t << ", jour " << date.day << ", année " << date.year
+             << ", jour de l'année " << date.day_of_year << '\n';
 
-    RC_ASSERT(date.jour >= 0);
-    RC_ASSERT(date.jour <= entier_max / reglages.jour);
-    RC_ASSERT(date.jour * reglages.jour <= t);
-    RC_ASSERT(t - date.jour * reglages.jour < reglages.jour);
+    RC_ASSERT(date.day >= 0);
+    RC_ASSERT(date.day <= max_int / settings.day);
+    RC_ASSERT(date.day * settings.day <= t);
+    RC_ASSERT(t - date.day * settings.day < settings.day);
 
-    RC_ASSERT(date.jour_de_l_annee >= 0);
-    RC_ASSERT(date.jour_de_l_annee < reglages.annee);
-    RC_ASSERT(date.annee >= 0);
-    RC_ASSERT(date.annee <= date.jour / reglages.annee);
-    RC_ASSERT(date.jour_de_l_annee == date.jour - date.annee * reglages.annee);
+    RC_ASSERT(date.day_of_year >= 0);
+    RC_ASSERT(date.day_of_year < settings.year);
+    RC_ASSERT(date.year >= 0);
+    RC_ASSERT(date.year <= date.day / settings.year);
+    RC_ASSERT(date.day_of_year == date.day - date.year * settings.year);
 
-    RC_ASSERT(static_cast<std::int64_t>(date.saison) == 4 * date.jour_de_l_annee / reglages.annee);
+    RC_ASSERT(static_cast<std::int64_t>(date.season) == 4 * date.day_of_year / settings.year);
   });
 
   rc::prop("C9 fraction du jour = reste / jour, exactement, dans [0, 1)", [] {
-    const Reglages reglages = tirer_reglages();
-    const Instant instant = tirer_instant(reglages);
-    const double fraction = calendrier_de(reglages).date(instant).fraction_du_jour;
-    const double attendue = static_cast<double>(instant.microsecondes() % reglages.jour) /
-                            static_cast<double>(reglages.jour);
-    RC_LOG() << "fraction " << texte(fraction) << ", attendue " << texte(attendue) << '\n';
-    RC_ASSERT(fraction == attendue);
+    const Settings settings = draw_settings();
+    const Instant instant = draw_instant(settings);
+    const double fraction = calendar_from(settings).date(instant).day_fraction;
+    const double expected = static_cast<double>(instant.microseconds() % settings.day) /
+                            static_cast<double>(settings.day);
+    RC_LOG() << "fraction " << to_text(fraction) << ", attendue " << to_text(expected) << '\n';
+    RC_ASSERT(fraction == expected);
     RC_ASSERT(fraction >= 0.0);
     RC_ASSERT(fraction < 1.0);
   });
@@ -272,76 +272,76 @@ TEST_CASE("C9 T07 - propriete - dates quelconques", "[core][calendrier][C9]") {
 
 TEST_CASE("C9 T07 - annee gigantesque sans debordement", "[core][calendrier][C9]") {
   // Année de 2^62 jours d'une microseconde : 4 × jour de l'année dépasserait 2^63.
-  constexpr std::int64_t annee = std::int64_t{1} << 62U;
-  const Calendrier calendrier{Pas{1}, annee};
-  verifier_date(calendrier, {annee - 1, annee - 1, 0, annee - 1, Saison::Hiver, 0.0});
-  verifier_date(calendrier, {annee, annee, 1, 0, Saison::Printemps, 0.0});
-  verifier_date(calendrier, {entier_max, entier_max, 1, annee - 1, Saison::Hiver, 0.0});
+  constexpr std::int64_t year = std::int64_t{1} << 62U;
+  const Calendar calendar{Step{1}, year};
+  check_date(calendar, {year - 1, year - 1, 0, year - 1, Season::Winter, 0.0});
+  check_date(calendar, {year, year, 1, 0, Season::Spring, 0.0});
+  check_date(calendar, {max_int, max_int, 1, year - 1, Season::Winter, 0.0});
 }
 
 // --- C10 : début d'un jour ----------------------------------------------------------------------
 
 TEST_CASE("C10 T07 - debut d un jour - calendrier par defaut", "[core][calendrier][C10]") {
-  const Calendrier calendrier;
+  const Calendar calendar;
 
   SECTION("C10 jours acceptés, jusqu'au dernier") {
-    struct Ligne {
-      std::int64_t jour;
+    struct Row {
+      std::int64_t day;
       std::int64_t instant;
     };
-    constexpr std::array<Ligne, 5> table{{
+    constexpr std::array<Row, 5> table{{
         {0, 0},
         {6, 1'440'000'000},
         {24, 5'760'000'000},
         {120, 28'800'000'000},
         {38'430'716'820, 9'223'372'036'800'000'000},
     }};
-    for (const Ligne& ligne : table) {
-      CAPTURE(ligne.jour);
-      CHECK(calendrier.debut_jour(ligne.jour) == Instant{ligne.instant});
+    for (const Row& row : table) {
+      CAPTURE(row.day);
+      CHECK(calendar.day_start(row.day) == Instant{row.instant});
     }
   }
 
   SECTION("C10 jours trop lointains") {
-    for (const std::int64_t numero : {std::int64_t{38'430'716'821}, entier_max}) {
-      CAPTURE(numero);
-      CHECK_THROWS_AS(calendrier.debut_jour(numero), std::overflow_error);
+    for (const std::int64_t number : {std::int64_t{38'430'716'821}, max_int}) {
+      CAPTURE(number);
+      CHECK_THROWS_AS(calendar.day_start(number), std::overflow_error);
     }
   }
 
   SECTION("C10 jours négatifs") {
-    for (const std::int64_t numero : {std::int64_t{-1}, entier_min}) {
-      CAPTURE(numero);
-      CHECK_THROWS_AS(calendrier.debut_jour(numero), std::invalid_argument);
+    for (const std::int64_t number : {std::int64_t{-1}, min_int}) {
+      CAPTURE(number);
+      CHECK_THROWS_AS(calendar.day_start(number), std::invalid_argument);
     }
   }
 }
 
 TEST_CASE("C10 T07 - propriete - debut d un jour", "[core][calendrier][C10]") {
   rc::prop("C10 le jour j commence à minuit ; l'instant précédent est la fin du jour j - 1", [] {
-    const Reglages reglages = tirer_reglages();
-    const Calendrier calendrier = calendrier_de(reglages);
-    const std::int64_t j = *gen_entier(0, entier_max / reglages.jour).as("jour");
-    const Instant minuit = calendrier.debut_jour(j);
-    RC_ASSERT(minuit.microsecondes() == j * reglages.jour);
-    const Date premiere = calendrier.date(minuit);
-    RC_ASSERT(premiere.jour == j);
-    RC_ASSERT(premiere.fraction_du_jour == 0.0);
+    const Settings settings = draw_settings();
+    const Calendar calendar = calendar_from(settings);
+    const std::int64_t j = *gen_int(0, max_int / settings.day).as("jour");
+    const Instant midnight = calendar.day_start(j);
+    RC_ASSERT(midnight.microseconds() == j * settings.day);
+    const Date first = calendar.date(midnight);
+    RC_ASSERT(first.day == j);
+    RC_ASSERT(first.day_fraction == 0.0);
     if (j > 0) {  // aucun instant ne précède le jour 0
-      const Date derniere = calendrier.date(Instant{minuit.microsecondes() - 1});
-      RC_ASSERT(derniere.jour == j - 1);
-      RC_ASSERT(derniere.fraction_du_jour ==
-                static_cast<double>(reglages.jour - 1) / static_cast<double>(reglages.jour));
+      const Date last = calendar.date(Instant{midnight.microseconds() - 1});
+      RC_ASSERT(last.day == j - 1);
+      RC_ASSERT(last.day_fraction ==
+                static_cast<double>(settings.day - 1) / static_cast<double>(settings.day));
     }
   });
 
   rc::prop("C10 le premier jour dont le début n'est pas représentable est refusé", [] {
-    Reglages reglages = tirer_reglages();
-    if (reglages.jour == 1) {  // tous les jours d'une microseconde sont représentables
-      reglages.jour = 2;
+    Settings settings = draw_settings();
+    if (settings.day == 1) {  // tous les jours d'une microseconde sont représentables
+      settings.day = 2;
     }
-    const Calendrier calendrier = calendrier_de(reglages);
-    RC_ASSERT_THROWS_AS(static_cast<void>(calendrier.debut_jour(entier_max / reglages.jour + 1)),
+    const Calendar calendar = calendar_from(settings);
+    RC_ASSERT_THROWS_AS(static_cast<void>(calendar.day_start(max_int / settings.day + 1)),
                         std::overflow_error);
   });
 }
@@ -350,81 +350,81 @@ TEST_CASE("C10 T07 - propriete - debut d un jour", "[core][calendrier][C10]") {
 
 TEST_CASE("C11 T07 - table des facteurs", "[core][calendrier][C11]") {
   SECTION("C11 facteur K") {
-    struct Ligne {
-      std::int64_t jour;
+    struct Row {
+      std::int64_t day;
       double k;
     };
-    constexpr std::array<Ligne, 5> table{{
+    constexpr std::array<Row, 5> table{{
         {240'000'000, 360.0},
         {180'000'000, 480.0},
         {86'400'000'000, 1.0},
         {7'000'000, 0x1.81b6db6db6db7p+13},
         {123'456'789, 0x1.5deb855424aa1p+9},
     }};
-    for (const Ligne& ligne : table) {
-      const double k = Calendrier{Pas{ligne.jour}, 24}.facteur_k().valeur();
-      INFO("jour " << ligne.jour << ", K " << texte(k) << ", attendu " << texte(ligne.k));
-      CHECK(k == ligne.k);
+    for (const Row& row : table) {
+      const double k = Calendar{Step{row.day}, 24}.k_factor().value();
+      INFO("jour " << row.day << ", K " << to_text(k) << ", attendu " << to_text(row.k));
+      CHECK(k == row.k);
     }
-    CHECK(Calendrier{}.facteur_k().valeur() == 360.0);
+    CHECK(Calendar{}.k_factor().value() == 360.0);
   }
 
   SECTION("C11 facteur annuel") {
-    struct Ligne {
-      std::int64_t jours;
-      double facteur;
+    struct Row {
+      std::int64_t days;
+      double factor;
     };
-    constexpr std::array<Ligne, 5> table{{
+    constexpr std::array<Row, 5> table{{
         {24, 0x1.e6aaaaaaaaaabp+3},
         {4, 91.25},
         {12, 0x1.e6aaaaaaaaaabp+4},
         {100, 0x1.d333333333333p+1},
         {364, 0x1.00b40b40b40b4p+0},
     }};
-    for (const Ligne& ligne : table) {
-      const double facteur = Calendrier{Pas{240'000'000}, ligne.jours}.facteur_annuel().valeur();
-      INFO("année de " << ligne.jours << " jours, facteur " << texte(facteur) << ", attendu "
-                       << texte(ligne.facteur));
-      CHECK(facteur == ligne.facteur);
+    for (const Row& row : table) {
+      const double factor = Calendar{Step{240'000'000}, row.days}.annual_factor().value();
+      INFO("année de " << row.days << " jours, facteur " << to_text(factor) << ", attendu "
+                       << to_text(row.factor));
+      CHECK(factor == row.factor);
     }
-    CHECK(Calendrier{}.facteur_annuel().valeur() == 0x1.e6aaaaaaaaaabp+3);
+    CHECK(Calendar{}.annual_factor().value() == 0x1.e6aaaaaaaaaabp+3);
   }
 }
 
 TEST_CASE("C11 T07 - propriete - une seule division", "[core][calendrier][C11]") {
   rc::prop("C11 K = 86 400 000 000 / jour, exactement", [] {
-    const Reglages reglages = tirer_reglages();
-    const double k = calendrier_de(reglages).facteur_k().valeur();
-    RC_LOG() << "K " << texte(k) << '\n';
-    RC_ASSERT(k == 86'400'000'000.0 / static_cast<double>(reglages.jour));
+    const Settings settings = draw_settings();
+    const double k = calendar_from(settings).k_factor().value();
+    RC_LOG() << "K " << to_text(k) << '\n';
+    RC_ASSERT(k == 86'400'000'000.0 / static_cast<double>(settings.day));
   });
 
   rc::prop("C11 facteur annuel = 365 / jours par an, exactement", [] {
-    const Reglages reglages = tirer_reglages();
-    const double facteur = calendrier_de(reglages).facteur_annuel().valeur();
-    RC_LOG() << "facteur " << texte(facteur) << '\n';
-    RC_ASSERT(facteur == 365.0 / static_cast<double>(reglages.annee));
+    const Settings settings = draw_settings();
+    const double factor = calendar_from(settings).annual_factor().value();
+    RC_LOG() << "facteur " << to_text(factor) << '\n';
+    RC_ASSERT(factor == 365.0 / static_cast<double>(settings.year));
   });
 }
 
 // Passe dès la porte : constructeur du squelette (sans contrôle), accesseur définitif.
 TEST_CASE("C11 T07 - facteur annuel - valeurs acceptees", "[core][calendrier][C11]") {
-  for (const double nombre : {1.0, 365.0 / 24.0, std::numeric_limits<double>::denorm_min(),
+  for (const double number : {1.0, 365.0 / 24.0, std::numeric_limits<double>::denorm_min(),
                               (std::numeric_limits<double>::max)()}) {
-    CAPTURE(nombre);
-    CHECK(FacteurAnnuel{nombre}.valeur() == nombre);
+    CAPTURE(number);
+    CHECK(AnnualFactor{number}.value() == number);
   }
-  constexpr FacteurAnnuel constante{1.0};
-  CHECK(constante.valeur() == 1.0);
+  constexpr AnnualFactor constant{1.0};
+  CHECK(constant.value() == 1.0);
 }
 
 TEST_CASE("C11 T07 - facteur annuel - valeurs refusees", "[core][calendrier][C11]") {
-  constexpr double infini_positif = std::numeric_limits<double>::infinity();
-  constexpr auto nan_positif = std::bit_cast<double>(std::uint64_t{0x7FF8'0000'0000'0000U});
-  constexpr auto nan_negatif = std::bit_cast<double>(std::uint64_t{0xFFF8'0000'0000'0000U});
-  for (const double nombre :
-       {0.0, -0.0, -1.0, infini_positif, -infini_positif, nan_positif, nan_negatif}) {
-    CAPTURE(nombre);
-    CHECK_THROWS_AS(FacteurAnnuel{inconnu_du_compilateur(nombre)}, std::invalid_argument);
+  constexpr double positive_infinity = std::numeric_limits<double>::infinity();
+  constexpr auto positive_nan = std::bit_cast<double>(std::uint64_t{0x7FF8'0000'0000'0000U});
+  constexpr auto negative_nan = std::bit_cast<double>(std::uint64_t{0xFFF8'0000'0000'0000U});
+  for (const double number :
+       {0.0, -0.0, -1.0, positive_infinity, -positive_infinity, positive_nan, negative_nan}) {
+    CAPTURE(number);
+    CHECK_THROWS_AS(AnnualFactor{hide_from_compiler(number)}, std::invalid_argument);
   }
 }

@@ -34,19 +34,19 @@
 // les instants et les réponses.
 
 namespace alife::metrics {
-class Registre;
+class Registry;
 }  // namespace alife::metrics
 
 namespace alife::command {
 
 /// Une ligne du journal : une commande que le monde a reçue, l'instant exact où il l'a reçue, et ce
 /// qu'il a répondu. Une commande refusée y figure aussi.
-struct Entree {
+struct JournalEntry {
   core::Instant instant{};
-  Commande commande{};
-  world::Reponse reponse{};
+  Command command{};
+  world::Response response{};
 
-  friend bool operator==(const Entree&, const Entree&) = default;
+  friend bool operator==(const JournalEntry&, const JournalEntry&) = default;
 };
 
 /// Une simulation pilotée par des commandes datées. Employée par un seul thread à la fois ; des
@@ -61,8 +61,8 @@ struct Entree {
 class Simulation {
  public:
   /// Crée le monde : mêmes arguments et mêmes erreurs que world::MondeParticules.
-  Simulation(const world::Depart& depart, std::size_t nb_threads,
-             metrics::Registre* registre = nullptr);
+  Simulation(const world::Setup& setup, std::size_t thread_count,
+             metrics::Registry* registry = nullptr);
 
   /// Ni copiable ni déplaçable.
   Simulation(const Simulation&) = delete;
@@ -79,35 +79,35 @@ class Simulation {
   /// Lève std::invalid_argument, sans rien changer, si l'instant est avant maintenant() : le passé
   /// ne se modifie pas. Une commande que le monde refuse n'est pas une erreur : elle est sans
   /// effet, sa raison est notée au journal, et la simulation continue.
-  void soumettre(core::Instant instant, const Commande& commande);
+  void submit(core::Instant instant, const Command& command);
 
   /// Avance jusqu'à cet instant, en s'arrêtant à la date de chaque commande pour l'appliquer. Les
   /// commandes datées de `fin` sont appliquées ; les pas qui commencent à `fin` ne sont pas faits.
   /// Avancer en une ou en plusieurs fois donne donc le même résultat.
   ///
   /// Lève std::invalid_argument, sans rien changer, si fin < maintenant().
-  void avancer_jusqua(core::Instant fin);
+  void advance_to(core::Instant end);
 
   /// Le monde, en lecture seule.
-  [[nodiscard]] const world::MondeParticules& monde() const noexcept;
+  [[nodiscard]] const world::ParticleWorld& world() const noexcept;
 
   /// Les commandes appliquées, dans l'ordre où elles l'ont été ; celles qui attendent n'y sont pas.
   /// Référence valable tant que la simulation existe.
-  [[nodiscard]] const std::vector<Entree>& journal() const noexcept;
+  [[nodiscard]] const std::vector<JournalEntry>& journal() const noexcept;
 
  private:
   /// Fait faire la commande au monde, à l'instant qu'il a atteint, et l'écrit au journal : les
   /// deux, ou aucun des deux si une erreur sort d'ici.
-  void appliquer(const Commande& commande);
+  void apply(const Command& command);
 
-  world::MondeParticules monde_;
-  std::vector<Entree> journal_{};
+  world::ParticleWorld world_;
+  std::vector<JournalEntry> journal_{};
 
   /// Commandes qui attendent leur date, toutes après maintenant(). Une exception : si la mémoire a
   /// manqué pour appliquer une commande, elle attend encore, à la date maintenant(). Rangées par
   /// date ; à date égale, dans l'ordre des appels : une multimap insère après les éléments de même
   /// clé.
-  std::multimap<core::Instant, Commande> attentes_{};
+  std::multimap<core::Instant, Command> pending_{};
 };
 
 }  // namespace alife::command

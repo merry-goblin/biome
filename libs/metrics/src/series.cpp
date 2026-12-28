@@ -27,65 +27,65 @@ namespace alife::metrics {
 
 namespace {
 
-constexpr std::int64_t dernier_instant = (std::numeric_limits<std::int64_t>::max)();
+constexpr std::int64_t last_instant = (std::numeric_limits<std::int64_t>::max)();
 
-[[noreturn]] void refuser(const std::string& raison) {
-  throw std::invalid_argument("alife::metrics, série : " + raison);
+[[noreturn]] void reject(const std::string& reason) {
+  throw std::invalid_argument("alife::metrics, série : " + reason);
 }
 
 /// Début de la fenêtre de cette durée qui contient cet instant.
-core::Instant debut_de(core::Instant instant, std::uint64_t duree) {
-  const auto microsecondes = static_cast<std::uint64_t>(instant.microsecondes());
-  return core::Instant{static_cast<std::int64_t>(microsecondes / duree * duree)};
+core::Instant start_of(core::Instant instant, std::uint64_t duration) {
+  const auto microseconds = static_cast<std::uint64_t>(instant.microseconds());
+  return core::Instant{static_cast<std::int64_t>(microseconds / duration * duration)};
 }
 
 /// Fin de la fenêtre de cette durée qui commence à cet instant, ramenée au dernier instant. La
 /// somme ne déborde pas : `debut` est nul, ou au moins égal à la durée et inférieur à 2^63.
-core::Instant fin_de(core::Instant debut, std::uint64_t duree) {
-  const std::uint64_t fin = static_cast<std::uint64_t>(debut.microsecondes()) + duree;
+core::Instant end_of(core::Instant start, std::uint64_t duration) {
+  const std::uint64_t end = static_cast<std::uint64_t>(start.microseconds()) + duration;
   return core::Instant{
-      static_cast<std::int64_t>((std::min)(fin, static_cast<std::uint64_t>(dernier_instant)))};
+      static_cast<std::int64_t>((std::min)(end, static_cast<std::uint64_t>(last_instant)))};
 }
 
 /// Ajoute à une fenêtre les mesures d'une autre, qui les suivent. NaN se propage par une règle
 /// écrite : std::min et std::max ne le gardent que selon l'ordre de leurs arguments. Le minimum
 /// d'une fenêtre est NaN si et seulement si elle a reçu NaN, et son maximum de même.
-void reunir(Fenetre& fenetre, const Fenetre& suivante) {
-  fenetre.nombre += suivante.nombre;
-  fenetre.somme += suivante.somme;
-  if (std::isnan(fenetre.minimum) || std::isnan(suivante.minimum)) {
-    fenetre.minimum = std::numeric_limits<double>::quiet_NaN();
-    fenetre.maximum = std::numeric_limits<double>::quiet_NaN();
+void merge(Window& window, const Window& next) {
+  window.count += next.count;
+  window.sum += next.sum;
+  if (std::isnan(window.minimum) || std::isnan(next.minimum)) {
+    window.minimum = std::numeric_limits<double>::quiet_NaN();
+    window.maximum = std::numeric_limits<double>::quiet_NaN();
   } else {
-    fenetre.minimum = (std::min)(fenetre.minimum, suivante.minimum);
-    fenetre.maximum = (std::max)(fenetre.maximum, suivante.maximum);
+    window.minimum = (std::min)(window.minimum, next.minimum);
+    window.maximum = (std::max)(window.maximum, next.maximum);
   }
 }
 
 /// Donne aux fenêtres cette durée, double de la leur, et réunit celles qui n'en font alors plus
 /// qu'une. Sur place, sans réserver de mémoire : on n'écrit jamais au-delà de ce qu'on a lu.
-void elargir(std::vector<Fenetre>& fenetres, std::uint64_t duree) {
-  std::size_t gardees = 0;
-  for (std::size_t rang = 0; rang < fenetres.size(); ++rang) {
-    Fenetre fenetre = fenetres[rang];
-    fenetre.debut = debut_de(fenetre.debut, duree);
-    fenetre.fin = fin_de(fenetre.debut, duree);
-    if (gardees > 0 && fenetres[gardees - 1].debut == fenetre.debut) {
-      reunir(fenetres[gardees - 1], fenetre);
+void widen(std::vector<Window>& windows, std::uint64_t duration) {
+  std::size_t kept = 0;
+  for (std::size_t index = 0; index < windows.size(); ++index) {
+    Window window = windows[index];
+    window.start = start_of(window.start, duration);
+    window.end = end_of(window.start, duration);
+    if (kept > 0 && windows[kept - 1].start == window.start) {
+      merge(windows[kept - 1], window);
     } else {
-      fenetres[gardees] = fenetre;
-      ++gardees;
+      windows[kept] = window;
+      ++kept;
     }
   }
-  fenetres.resize(gardees);
+  windows.resize(kept);
 }
 
 }  // namespace
 
 // --- Fenetre ------------------------------------------------------------------------------------
 
-double Fenetre::moyenne() const noexcept {
-  const double quotient = somme / static_cast<double>(nombre);
+double Window::mean() const noexcept {
+  const double quotient = sum / static_cast<double>(count);
   // Un quotient NaN échoue aux deux comparaisons, et reste NaN.
   if (quotient < minimum) {
     return minimum;
@@ -98,66 +98,66 @@ double Fenetre::moyenne() const noexcept {
 
 // --- Serie --------------------------------------------------------------------------------------
 
-Serie::Serie(DefinitionSerie definition_serie, std::size_t fenetres_max)
-    : definition_{std::move(definition_serie)},
-      fenetres_max_{fenetres_max},
-      duree_{static_cast<std::uint64_t>(definition_.periode.microsecondes())} {
-  verifier_nom("nom de série", definition_.nom);
-  const std::string qui = "série « " + definition_.nom + " » : ";
-  verifier_texte(qui + "unité", definition_.unite);
-  verifier_texte(qui + "description", definition_.description);
-  if (fenetres_max_ == 0) {
-    refuser("« " + definition_.nom + " » : il faut au moins une fenêtre");
+Series::Series(SeriesDefinition series_definition, std::size_t max_windows)
+    : definition_{std::move(series_definition)},
+      max_windows_{max_windows},
+      duration_{static_cast<std::uint64_t>(definition_.period.microseconds())} {
+  check_name("nom de série", definition_.name);
+  const std::string label = "série « " + definition_.name + " » : ";
+  check_text(label + "unité", definition_.unit);
+  check_text(label + "description", definition_.description);
+  if (max_windows_ == 0) {
+    reject("« " + definition_.name + " » : il faut au moins une fenêtre");
   }
 }
 
-const DefinitionSerie& Serie::definition() const noexcept {
+const SeriesDefinition& Series::definition() const noexcept {
   return definition_;
 }
 
-void Serie::mesurer(core::Instant instant, double valeur) {
-  if (instant.microsecondes() % definition_.periode.microsecondes() != 0) {
-    refuser("« " + definition_.nom + " » : l'instant " + std::to_string(instant.microsecondes()) +
+void Series::record(core::Instant instant, double value) {
+  if (instant.microseconds() % definition_.period.microseconds() != 0) {
+    reject("« " + definition_.name + " » : l'instant " + std::to_string(instant.microseconds()) +
             " µs n'est pas un multiple de la période (" +
-            std::to_string(definition_.periode.microsecondes()) + " µs)");
+            std::to_string(definition_.period.microseconds()) + " µs)");
   }
-  if (derniere_ && instant <= derniere_->instant) {
-    refuser("« " + definition_.nom + " » : l'instant " + std::to_string(instant.microsecondes()) +
+  if (last_ && instant <= last_->instant) {
+    reject("« " + definition_.name + " » : l'instant " + std::to_string(instant.microseconds()) +
             " µs n'est pas après celui de la mesure précédente (" +
-            std::to_string(derniere_->instant.microsecondes()) + " µs)");
+            std::to_string(last_->instant.microseconds()) + " µs)");
   }
 
   // On ne double que si la mesure tombe après la dernière fenêtre : la durée est alors au plus
   // égale à l'instant, donc inférieure à 2^63, et son double tient dans 64 bits. La boucle finit :
   // une fenêtre plus longue que l'instant commence à 0 et contient tout.
-  core::Instant debut = debut_de(instant, duree_);
-  while (fenetres_.size() == fenetres_max_ && fenetres_.back().debut != debut) {
-    duree_ *= 2;
-    elargir(fenetres_, duree_);
-    debut = debut_de(instant, duree_);
+  core::Instant start = start_of(instant, duration_);
+  while (windows_.size() == max_windows_ && windows_.back().start != start) {
+    duration_ *= 2;
+    widen(windows_, duration_);
+    start = start_of(instant, duration_);
   }
 
-  const double recue = valeur_recue(valeur);
-  const Fenetre mesure{.debut = debut,
-                       .fin = fin_de(debut, duree_),
-                       .nombre = 1,
-                       .somme = recue,
-                       .minimum = recue,
-                       .maximum = recue};
-  if (!fenetres_.empty() && fenetres_.back().debut == debut) {
-    reunir(fenetres_.back(), mesure);
+  const double received = received_value(value);
+  const Window sample{.start = start,
+                       .end = end_of(start, duration_),
+                       .count = 1,
+                       .sum = received,
+                       .minimum = received,
+                       .maximum = received};
+  if (!windows_.empty() && windows_.back().start == start) {
+    merge(windows_.back(), sample);
   } else {
-    fenetres_.push_back(mesure);
+    windows_.push_back(sample);
   }
-  derniere_ = Mesure{instant, recue};
+  last_ = Sample{instant, received};
 }
 
-std::span<const Fenetre> Serie::fenetres() const noexcept {
-  return fenetres_;
+std::span<const Window> Series::windows() const noexcept {
+  return windows_;
 }
 
-std::optional<Mesure> Serie::derniere() const noexcept {
-  return derniere_;
+std::optional<Sample> Series::last() const noexcept {
+  return last_;
 }
 
 }  // namespace alife::metrics

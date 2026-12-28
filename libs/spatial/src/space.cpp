@@ -11,77 +11,77 @@ namespace alife::spatial {
 
 namespace {
 
-bool cote_valide(float cote) {
-  return std::isfinite(cote) && cote > 0.0F;
+bool is_valid_side(float side) {
+  return std::isfinite(side) && side > 0.0F;
 }
 
-float replier_sur_un_axe(float x, float cote) {
-  float r = std::fmod(x, cote);
+float wrap_on_axis(float x, float side) {
+  float r = std::fmod(x, side);
   if (r < 0.0F) {
-    r = r + cote;
+    r = r + side;
   }
-  if (r >= cote) {  // reste minuscule et négatif : r + cote s'est arrondi au côté lui-même
+  if (r >= side) {  // reste minuscule et négatif : r + cote s'est arrondi au côté lui-même
     r = 0.0F;
   }
   return r + 0.0F;  // -0 devient +0
 }
 
 // Image minimale : fiche de référence « Recherche de voisins dans le plan et tore », section 1.
-float ecart_sur_un_axe(float depart, float arrivee, float cote) {
-  const float d = arrivee - depart;
-  if (d >= cote / 2.0F) {
-    return d - cote;
+float displacement_on_axis(float from, float to, float side) {
+  const float d = to - from;
+  if (d >= side / 2.0F) {
+    return d - side;
   }
-  if (d < -cote / 2.0F) {
-    return d + cote;
+  if (d < -side / 2.0F) {
+    return d + side;
   }
   return d;
 }
 
 }  // namespace
 
-Espace::Espace(core::Vec2<float> cotes, Topologie forme) : taille_{cotes}, topologie_{forme} {
-  if (!cote_valide(cotes.x) || !cote_valide(cotes.y)) {
+Space::Space(core::Vec2<float> sides, Topology shape) : size_{sides}, topology_{shape} {
+  if (!is_valid_side(sides.x) || !is_valid_side(sides.y)) {
     throw std::invalid_argument(
         "alife::spatial, espace : chaque côté du monde doit être fini et strictement positif");
   }
 }
 
-core::Vec2<float> Espace::taille() const noexcept {
-  return taille_;
+core::Vec2<float> Space::size() const noexcept {
+  return size_;
 }
 
-Topologie Espace::topologie() const noexcept {
-  return topologie_;
+Topology Space::topology() const noexcept {
+  return topology_;
 }
 
-bool Espace::contient(core::Vec2<float> point) const noexcept {
+bool Space::contains(core::Vec2<float> point) const noexcept {
   if (!(point.x >= 0.0F && point.y >= 0.0F)) {
     return false;
   }
-  if (topologie_ == Topologie::Tore) {
-    return point.x < taille_.x && point.y < taille_.y;
+  if (topology_ == Topology::Torus) {
+    return point.x < size_.x && point.y < size_.y;
   }
-  return point.x <= taille_.x && point.y <= taille_.y;
+  return point.x <= size_.x && point.y <= size_.y;
 }
 
-core::Vec2<float> Espace::replier(core::Vec2<float> point) const {
+core::Vec2<float> Space::wrap(core::Vec2<float> point) const {
   if (!std::isfinite(point.x) || !std::isfinite(point.y)) {
     throw std::invalid_argument("alife::spatial, espace : coordonnée infinie ou indéfinie");
   }
-  if (topologie_ == Topologie::Murs) {
+  if (topology_ == Topology::Walls) {
     return point;
   }
-  return {replier_sur_un_axe(point.x, taille_.x), replier_sur_un_axe(point.y, taille_.y)};
+  return {wrap_on_axis(point.x, size_.x), wrap_on_axis(point.y, size_.y)};
 }
 
-core::Vec2<float> Espace::ecart(core::Vec2<float> depart,
-                                core::Vec2<float> arrivee) const noexcept {
-  if (topologie_ == Topologie::Murs) {
-    return arrivee - depart;
+core::Vec2<float> Space::displacement(core::Vec2<float> from,
+                                core::Vec2<float> to) const noexcept {
+  if (topology_ == Topology::Walls) {
+    return to - from;
   }
-  return {ecart_sur_un_axe(depart.x, arrivee.x, taille_.x),
-          ecart_sur_un_axe(depart.y, arrivee.y, taille_.y)};
+  return {displacement_on_axis(from.x, to.x, size_.x),
+          displacement_on_axis(from.y, to.y, size_.y)};
 }
 
 }  // namespace alife::spatial

@@ -21,7 +21,7 @@ namespace {
 constexpr std::uint64_t increment = 0x9E37'79B9'7F4A'7C15U;
 
 /// Bijection sur 64 bits (question 2) : deux entrées différentes donnent deux sorties différentes.
-std::uint64_t melange(std::uint64_t z) noexcept {
+std::uint64_t mix(std::uint64_t z) noexcept {
   z = (z ^ (z >> 30U)) * 0xBF58'476D'1CE4'E5B9U;
   z = (z ^ (z >> 27U)) * 0x94D0'49BB'1331'11EBU;
   return z ^ (z >> 31U);
@@ -29,33 +29,33 @@ std::uint64_t melange(std::uint64_t z) noexcept {
 
 }  // namespace
 
-void HacheurEtat::ajouter_mot(std::uint64_t mot) noexcept {
-  etat_ = melange(etat_ + increment + mot);
-  ++nombre_;
+void StateHasher::add_word(std::uint64_t word) noexcept {
+  state_ = mix(state_ + increment + word);
+  ++count_;
 }
 
 // Le nombre de valeurs sépare des suites de longueurs différentes qui mènent au même état, comme la
 // suite vide et la suite d'un seul mot -increment (question 3).
-std::uint64_t HacheurEtat::valeur() const noexcept {
-  return melange(etat_ + increment + nombre_);
+std::uint64_t StateHasher::value() const noexcept {
+  return mix(state_ + increment + count_);
 }
 
 // Instanciations explicites : elles soumettent le corps d'ajouter, qui est dans l'en-tête, aux
 // avertissements et à l'analyse statique, pour chaque sorte de conversion. Types fondamentaux et
 // non std::int64_t ou std::size_t : ceux-ci désignent `long` sous Linux et `long long` sous
 // Windows, et la même instanciation serait écrite deux fois sur l'une des plateformes.
-template void HacheurEtat::ajouter(bool) noexcept;
-template void HacheurEtat::ajouter(signed char) noexcept;
-template void HacheurEtat::ajouter(short) noexcept;
-template void HacheurEtat::ajouter(int) noexcept;
-template void HacheurEtat::ajouter(long) noexcept;
-template void HacheurEtat::ajouter(long long) noexcept;
-template void HacheurEtat::ajouter(unsigned char) noexcept;
-template void HacheurEtat::ajouter(unsigned short) noexcept;
-template void HacheurEtat::ajouter(unsigned int) noexcept;
-template void HacheurEtat::ajouter(unsigned long) noexcept;
-template void HacheurEtat::ajouter(unsigned long long) noexcept;
-template void HacheurEtat::ajouter(float) noexcept;
-template void HacheurEtat::ajouter(double) noexcept;
+template void StateHasher::add(bool) noexcept;
+template void StateHasher::add(signed char) noexcept;
+template void StateHasher::add(short) noexcept;
+template void StateHasher::add(int) noexcept;
+template void StateHasher::add(long) noexcept;
+template void StateHasher::add(long long) noexcept;
+template void StateHasher::add(unsigned char) noexcept;
+template void StateHasher::add(unsigned short) noexcept;
+template void StateHasher::add(unsigned int) noexcept;
+template void StateHasher::add(unsigned long) noexcept;
+template void StateHasher::add(unsigned long long) noexcept;
+template void StateHasher::add(float) noexcept;
+template void StateHasher::add(double) noexcept;
 
 }  // namespace alife::core

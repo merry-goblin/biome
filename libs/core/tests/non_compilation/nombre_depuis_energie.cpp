@@ -9,11 +9,11 @@
 
 namespace alife::core::tests::non_compilation {
 
-double nc6_nombre_depuis_energie(Energie e) {
+double nc6_number_from_energy(Energy e) {
 #ifdef ALIFE_NON_COMPILATION
   double x = e;
 #else
-  double x = e.valeur();
+  double x = e.value();
 #endif
   return x;
 }

@@ -28,164 +28,164 @@ namespace {
 // --- Juger --------------------------------------------------------------------------------------
 
 /// Un NaN ne remplit aucune condition : toute comparaison avec lui est fausse.
-bool remplit(const Critere& critere, double x) {
-  switch (critere.condition) {
-    case Condition::AuMoins:
-      return x >= critere.valeur;
-    case Condition::AuPlus:
-      return x <= critere.valeur;
-    case Condition::ConstantA:
+bool satisfies(const Criterion& criterion, double x) {
+  switch (criterion.condition) {
+    case Condition::AtLeast:
+      return x >= criterion.value;
+    case Condition::AtMost:
+      return x <= criterion.value;
+    case Condition::EqualTo:
       break;
   }
-  return std::abs(x - critere.valeur) <= critere.tolerance_relative * std::abs(critere.valeur);
+  return std::abs(x - criterion.value) <= criterion.relative_tolerance * std::abs(criterion.value);
 }
 
 /// Vrai si x est strictement plus défavorable que y : à égalité, le premier vu reste le pire.
-bool pire_que(const Critere& critere, double x, double y) {
+bool is_worse(const Criterion& criterion, double x, double y) {
   if (std::isnan(x) || std::isnan(y)) {
     return !std::isnan(y);
   }
-  switch (critere.condition) {
-    case Condition::AuMoins:
+  switch (criterion.condition) {
+    case Condition::AtLeast:
       return x < y;
-    case Condition::AuPlus:
+    case Condition::AtMost:
       return x > y;
-    case Condition::ConstantA:
+    case Condition::EqualTo:
       break;
   }
-  return std::abs(x - critere.valeur) > std::abs(y - critere.valeur);
+  return std::abs(x - criterion.value) > std::abs(y - criterion.value);
 }
 
 // --- Exécuter -----------------------------------------------------------------------------------
 
-constexpr core::Pas une_microseconde{1};
+constexpr core::Step one_microsecond{1};
 
 /// La série que juge chaque critère.
-std::vector<const metrics::Serie*> series_jugees(const Scenario& scenario,
-                                                 const metrics::Registre& registre) {
-  std::vector<const metrics::Serie*> series;
-  for (const Critere& critere : scenario.criteres) {
-    const metrics::Serie* const serie = registre.serie(critere.metrique);
-    if (serie == nullptr) {
-      throw std::invalid_argument("executer_graine : ce monde ne mesure pas « " + critere.metrique +
+std::vector<const metrics::Series*> evaluated_series(const Scenario& scenario,
+                                                 const metrics::Registry& registry) {
+  std::vector<const metrics::Series*> series_list;
+  for (const Criterion& criterion : scenario.criteria) {
+    const metrics::Series* const series = registry.series(criterion.metric);
+    if (series == nullptr) {
+      throw std::invalid_argument("executer_graine : ce monde ne mesure pas « " + criterion.metric +
                                   " »");
     }
-    series.push_back(serie);
+    series_list.push_back(series);
   }
-  return series;
+  return series_list;
 }
 
 /// Juge la mesure de cette date, qui vient d'être faite. Une fenêtre de la série pourrait en
 /// résumer plusieurs : seule la dernière mesure est encore entière.
-Constat juger_la_derniere(const Critere& critere, const metrics::Serie& serie, core::Instant date) {
-  const std::optional<metrics::Mesure> derniere = serie.derniere();
-  if (!derniere || derniere->instant != date) {
-    return juger(critere, {});
+Finding evaluate_last(const Criterion& criterion, const metrics::Series& series, core::Instant time) {
+  const std::optional<metrics::Sample> last = series.last();
+  if (!last || last->instant != time) {
+    return evaluate(criterion, {});
   }
-  const std::array seule{metrics::Fenetre{.debut = date,
-                                          .fin = date + une_microseconde,
-                                          .nombre = 1,
-                                          .somme = derniere->valeur,
-                                          .minimum = derniere->valeur,
-                                          .maximum = derniere->valeur}};
-  return juger(critere, seule);
+  const std::array single{metrics::Window{.start = time,
+                                          .end = time + one_microsecond,
+                                          .count = 1,
+                                          .sum = last->value,
+                                          .minimum = last->value,
+                                          .maximum = last->value}};
+  return evaluate(criterion, single);
 }
 
-std::vector<command::Entree> refus_de(const command::Simulation& simulation) {
-  std::vector<command::Entree> refus;
-  for (const command::Entree& entree : simulation.journal()) {
-    if (entree.reponse.refus != world::Refus::Aucun) {
-      refus.push_back(entree);
+std::vector<command::JournalEntry> rejections_of(const command::Simulation& simulation) {
+  std::vector<command::JournalEntry> rejections;
+  for (const command::JournalEntry& entry : simulation.journal()) {
+    if (entry.response.rejection != world::Rejection::None) {
+      rejections.push_back(entry);
     }
   }
-  return refus;
+  return rejections;
 }
 
 }  // namespace
 
-Constat juger(const Critere& critere, std::span<const metrics::Fenetre> fenetres) {
-  Constat constat{.reussi = !fenetres.empty()};
-  for (const metrics::Fenetre& fenetre : fenetres) {
-    for (const double x : {fenetre.minimum, fenetre.maximum}) {
-      constat.reussi = constat.reussi && remplit(critere, x);
-      if (!constat.pire || pire_que(critere, x, constat.pire->valeur)) {
-        constat.pire = metrics::Mesure{fenetre.debut, x};
+Finding evaluate(const Criterion& criterion, std::span<const metrics::Window> windows) {
+  Finding finding{.passed = !windows.empty()};
+  for (const metrics::Window& window : windows) {
+    for (const double x : {window.minimum, window.maximum}) {
+      finding.passed = finding.passed && satisfies(criterion, x);
+      if (!finding.worst || is_worse(criterion, x, finding.worst->value)) {
+        finding.worst = metrics::Sample{window.start, x};
       }
     }
   }
-  return constat;
+  return finding;
 }
 
-ResultatGraine executer_graine(const Scenario& scenario, std::uint64_t graine,
-                               std::size_t nb_threads, metrics::Registre& registre) {
-  world::Depart depart = scenario.depart;
-  depart.graine = graine;
-  command::Simulation simulation{depart, nb_threads, &registre};
-  const std::vector<const metrics::Serie*> series = series_jugees(scenario, registre);
-  for (const Evenement& evenement : scenario.evenements) {
-    simulation.soumettre(evenement.date, evenement.commande);
+SeedResult run_seed(const Scenario& scenario, std::uint64_t seed,
+                               std::size_t thread_count, metrics::Registry& registry) {
+  world::Setup setup = scenario.setup;
+  setup.seed = seed;
+  command::Simulation simulation{setup, thread_count, &registry};
+  const std::vector<const metrics::Series*> series_list = evaluated_series(scenario, registry);
+  for (const Event& event : scenario.events) {
+    simulation.submit(event.time, event.command);
   }
 
-  ResultatGraine resultat{.graine = graine};
-  resultat.constats.resize(scenario.criteres.size());
-  const auto juger_a = [&](core::Instant date) {
-    for (std::size_t rang = 0; rang < scenario.criteres.size(); ++rang) {
-      if (scenario.criteres[rang].date == date) {
-        resultat.constats[rang] = juger_la_derniere(scenario.criteres[rang], *series[rang], date);
+  SeedResult result{.seed = seed};
+  result.findings.resize(scenario.criteria.size());
+  const auto evaluate_at = [&](core::Instant time) {
+    for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
+      if (scenario.criteria[index].time == time) {
+        result.findings[index] = evaluate_last(scenario.criteria[index], *series_list[index], time);
       }
     }
   };
 
   // Une mesure se fait dans le pas qui commence à sa date : elle existe une microseconde plus tard.
-  std::set<core::Instant> dates;
-  for (const Critere& critere : scenario.criteres) {
-    if (critere.date && *critere.date < scenario.fin) {
-      dates.insert(*critere.date);
+  std::set<core::Instant> times;
+  for (const Criterion& criterion : scenario.criteria) {
+    if (criterion.time && *criterion.time < scenario.end) {
+      times.insert(*criterion.time);
     }
   }
-  for (const core::Instant date : dates) {
-    simulation.avancer_jusqua(date + une_microseconde);
-    juger_a(date);
+  for (const core::Instant time : times) {
+    simulation.advance_to(time + one_microsecond);
+    evaluate_at(time);
   }
 
   // Le hash d'abord : à la microseconde suivante, le monde a déjà commencé le pas d'après.
-  simulation.avancer_jusqua(scenario.fin);
-  resultat.hash = simulation.monde().hash();
-  resultat.refus = refus_de(simulation);
-  simulation.avancer_jusqua(scenario.fin + une_microseconde);
-  juger_a(scenario.fin);
-  for (std::size_t rang = 0; rang < scenario.criteres.size(); ++rang) {
-    if (!scenario.criteres[rang].date) {
-      resultat.constats[rang] = juger(scenario.criteres[rang], series[rang]->fenetres());
+  simulation.advance_to(scenario.end);
+  result.hash = simulation.world().hash();
+  result.rejections = rejections_of(simulation);
+  simulation.advance_to(scenario.end + one_microsecond);
+  evaluate_at(scenario.end);
+  for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
+    if (!scenario.criteria[index].time) {
+      result.findings[index] = evaluate(scenario.criteria[index], series_list[index]->windows());
     }
   }
-  return resultat;
+  return result;
 }
 
-Bilan dresser_bilan(const Scenario& scenario, std::span<const ResultatGraine> resultats) {
-  if (resultats.empty()) {
+Summary summarize(const Scenario& scenario, std::span<const SeedResult> results) {
+  if (results.empty()) {
     throw std::invalid_argument("dresser_bilan : aucun résultat");
   }
-  Bilan bilan{.criteres = std::vector<BilanCritere>(scenario.criteres.size()), .reussi = true};
-  for (const ResultatGraine& resultat : resultats) {
-    if (resultat.constats.size() != scenario.criteres.size()) {
-      throw std::invalid_argument("dresser_bilan : la graine " + std::to_string(resultat.graine) +
+  Summary summary{.criteria = std::vector<CriterionSummary>(scenario.criteria.size()), .passed = true};
+  for (const SeedResult& result : results) {
+    if (result.findings.size() != scenario.criteria.size()) {
+      throw std::invalid_argument("dresser_bilan : la graine " + std::to_string(result.seed) +
                                   " n'a pas un constat par critère");
     }
-    for (std::size_t rang = 0; rang < bilan.criteres.size(); ++rang) {
-      bilan.criteres[rang].graines_reussies += resultat.constats[rang].reussi ? 1U : 0U;
+    for (std::size_t index = 0; index < summary.criteria.size(); ++index) {
+      summary.criteria[index].passed_seeds += result.findings[index].passed ? 1U : 0U;
     }
-    bilan.reussi = bilan.reussi && resultat.refus.empty();
+    summary.passed = summary.passed && result.rejections.empty();
   }
-  for (std::size_t rang = 0; rang < bilan.criteres.size(); ++rang) {
-    BilanCritere& critere = bilan.criteres[rang];
+  for (std::size_t index = 0; index < summary.criteria.size(); ++index) {
+    CriterionSummary& criterion = summary.criteria[index];
     // Diviser, ne pas multiplier : 0,07 * 100 dépasse 7 en double.
-    const double part =
-        static_cast<double>(critere.graines_reussies) / static_cast<double>(resultats.size());
-    critere.reussi = part >= scenario.criteres[rang].proportion_graines_min;
-    bilan.reussi = bilan.reussi && critere.reussi;
+    const double fraction =
+        static_cast<double>(criterion.passed_seeds) / static_cast<double>(results.size());
+    criterion.passed = fraction >= scenario.criteria[index].min_seed_fraction;
+    summary.passed = summary.passed && criterion.passed;
   }
-  return bilan;
+  return summary;
 }
 
 }  // namespace alife::scenario

@@ -18,74 +18,74 @@
 namespace {
 
 using namespace alife::world::tests;
-using alife::world::MondeParticules;
-using alife::world::Particule;
-using alife::world::Reponse;
+using alife::world::ParticleWorld;
+using alife::world::Particle;
+using alife::world::Response;
 
 /// Une ligne de la table M : côté 8 m, un pas de 0,5 s, sans hasard.
-struct LigneM {
-  Topologie topologie;
+struct RowM {
+  Topology topology;
   float x;
   float v;
-  double vitesse_max;
-  float x_apres;
-  float v_apres;
+  double max_speed;
+  float x_after;
+  float v_after;
 };
 
-constexpr std::array<LigneM, 19> table_m{{
-    {Topologie::Tore, 1.0F, 2.0F, 1000.0, 2.0F, 2.0F},
-    {Topologie::Tore, 7.5F, 2.0F, 1000.0, 0.5F, 2.0F},
-    {Topologie::Tore, 0.5F, -2.0F, 1000.0, 7.5F, -2.0F},
-    {Topologie::Tore, 7.0F, 2.0F, 1000.0, 0.0F, 2.0F},
-    {Topologie::Tore, 1.0F, 80.0F, 1000.0, 1.0F, 80.0F},
-    {Topologie::Tore, 1.0F, -80.0F, 1000.0, 1.0F, -80.0F},
-    {Topologie::Tore, 1.0F, 4.0F, 1.0, 1.5F, 1.0F},
-    {Topologie::Tore, 1.0F, -4.0F, 1.0, 0.5F, -1.0F},
-    {Topologie::Tore, 1.0F, 4.0F, 0.0, 1.0F, 0.0F},
-    {Topologie::Murs, 1.0F, 2.0F, 1000.0, 2.0F, 2.0F},
-    {Topologie::Murs, 7.5F, 2.0F, 1000.0, 7.5F, -2.0F},
-    {Topologie::Murs, 0.5F, -2.0F, 1000.0, 0.5F, 2.0F},
-    {Topologie::Murs, 7.0F, 2.0F, 1000.0, 8.0F, 2.0F},
-    {Topologie::Murs, 8.0F, 2.0F, 1000.0, 7.0F, -2.0F},
-    {Topologie::Murs, 1.0F, 80.0F, 1000.0, 7.0F, -80.0F},
-    {Topologie::Murs, 1.0F, -80.0F, 1000.0, 7.0F, 80.0F},
-    {Topologie::Murs, 1.0F, 30.0F, 1000.0, 0.0F, 30.0F},
-    {Topologie::Murs, 1.0F, 36.0F, 1000.0, 3.0F, 36.0F},
-    {Topologie::Murs, 4.0F, -40.0F, 1000.0, 0.0F, -40.0F},
+constexpr std::array<RowM, 19> table_m{{
+    {Topology::Torus, 1.0F, 2.0F, 1000.0, 2.0F, 2.0F},
+    {Topology::Torus, 7.5F, 2.0F, 1000.0, 0.5F, 2.0F},
+    {Topology::Torus, 0.5F, -2.0F, 1000.0, 7.5F, -2.0F},
+    {Topology::Torus, 7.0F, 2.0F, 1000.0, 0.0F, 2.0F},
+    {Topology::Torus, 1.0F, 80.0F, 1000.0, 1.0F, 80.0F},
+    {Topology::Torus, 1.0F, -80.0F, 1000.0, 1.0F, -80.0F},
+    {Topology::Torus, 1.0F, 4.0F, 1.0, 1.5F, 1.0F},
+    {Topology::Torus, 1.0F, -4.0F, 1.0, 0.5F, -1.0F},
+    {Topology::Torus, 1.0F, 4.0F, 0.0, 1.0F, 0.0F},
+    {Topology::Walls, 1.0F, 2.0F, 1000.0, 2.0F, 2.0F},
+    {Topology::Walls, 7.5F, 2.0F, 1000.0, 7.5F, -2.0F},
+    {Topology::Walls, 0.5F, -2.0F, 1000.0, 0.5F, 2.0F},
+    {Topology::Walls, 7.0F, 2.0F, 1000.0, 8.0F, 2.0F},
+    {Topology::Walls, 8.0F, 2.0F, 1000.0, 7.0F, -2.0F},
+    {Topology::Walls, 1.0F, 80.0F, 1000.0, 7.0F, -80.0F},
+    {Topology::Walls, 1.0F, -80.0F, 1000.0, 7.0F, 80.0F},
+    {Topology::Walls, 1.0F, 30.0F, 1000.0, 0.0F, 30.0F},
+    {Topology::Walls, 1.0F, 36.0F, 1000.0, 3.0F, 36.0F},
+    {Topology::Walls, 4.0F, -40.0F, 1000.0, 0.0F, -40.0F},
 }};
 
 /// Particule après un pas. L'axe essayé mesure 8 m, l'autre 32 m, où elle reste à 5 m.
-Particule apres_un_pas(const LigneM& ligne, bool sur_x) {
-  const Vec2<float> cotes = sur_x ? Vec2<float>{8.0F, 32.0F} : Vec2<float>{32.0F, 8.0F};
-  const Vec2<float> position = sur_x ? Vec2<float>{ligne.x, 5.0F} : Vec2<float>{5.0F, ligne.x};
-  const Vec2<float> vitesse = sur_x ? Vec2<float>{ligne.v, 0.0F} : Vec2<float>{0.0F, ligne.v};
-  MondeParticules monde{{.graine = 3,
-                         .espace = Espace{cotes, ligne.topologie},
-                         .parametres = {.vitesse_max = ligne.vitesse_max, .agitation = 0.0},
-                         .energie_totale = Energie{1.0},
-                         .periode_mouvement = Pas{500'000}},
+Particle after_one_step(const RowM& row, bool on_x) {
+  const Vec2<float> sides = on_x ? Vec2<float>{8.0F, 32.0F} : Vec2<float>{32.0F, 8.0F};
+  const Vec2<float> position = on_x ? Vec2<float>{row.x, 5.0F} : Vec2<float>{5.0F, row.x};
+  const Vec2<float> velocity = on_x ? Vec2<float>{row.v, 0.0F} : Vec2<float>{0.0F, row.v};
+  ParticleWorld world{{.seed = 3,
+                         .space = Space{sides, row.topology},
+                         .parameters = {.max_speed = row.max_speed, .agitation = 0.0},
+                         .total_energy = Energy{1.0},
+                         .movement_period = Step{500'000}},
                         1};
-  REQUIRE(monde.ajouter(position, vitesse, Energie{1.0}) == Reponse{.entite = IdEntite{1}});
-  monde.avancer_jusqua(Instant{1});
-  REQUIRE(monde.particules().size() == 1);
-  return monde.particules().front();
+  REQUIRE(world.add(position, velocity, Energy{1.0}) == Response{.entity = EntityId{1}});
+  world.advance_to(Instant{1});
+  REQUIRE(world.particles().size() == 1);
+  return world.particles().front();
 }
 
 }  // namespace
 
 TEST_CASE("C2 T11 - table M sur chaque axe", "[world][mouvement][C2]") {
-  for (const LigneM& ligne : table_m) {
-    for (const bool sur_x : {true, false}) {
-      CAPTURE(nom_de(ligne.topologie), ligne.x, ligne.v, ligne.vitesse_max, sur_x);
-      const Particule une = apres_un_pas(ligne, sur_x);
-      CHECK((sur_x ? une.position.x : une.position.y) == ligne.x_apres);
-      CHECK((sur_x ? une.vitesse.x : une.vitesse.y) == ligne.v_apres);
-      CHECK((sur_x ? une.position.y : une.position.x) == 5.0F);
-      CHECK((sur_x ? une.vitesse.y : une.vitesse.x) == 0.0F);
-      CHECK(une.position.z == 0.0F);
-      CHECK(une.vitesse.z == 0.0F);
-      CHECK_FALSE(std::signbit(une.position.x));  // jamais -0, que == ne distingue pas de 0
-      CHECK_FALSE(std::signbit(une.position.y));
+  for (const RowM& row : table_m) {
+    for (const bool on_x : {true, false}) {
+      CAPTURE(name_of(row.topology), row.x, row.v, row.max_speed, on_x);
+      const Particle item = after_one_step(row, on_x);
+      CHECK((on_x ? item.position.x : item.position.y) == row.x_after);
+      CHECK((on_x ? item.velocity.x : item.velocity.y) == row.v_after);
+      CHECK((on_x ? item.position.y : item.position.x) == 5.0F);
+      CHECK((on_x ? item.velocity.y : item.velocity.x) == 0.0F);
+      CHECK(item.position.z == 0.0F);
+      CHECK(item.velocity.z == 0.0F);
+      CHECK_FALSE(std::signbit(item.position.x));  // jamais -0, que == ne distingue pas de 0
+      CHECK_FALSE(std::signbit(item.position.y));
     }
   }
 }
@@ -93,34 +93,34 @@ TEST_CASE("C2 T11 - table M sur chaque axe", "[world][mouvement][C2]") {
 TEST_CASE("C3 T11 - aucune particule hors du monde", "[world][mouvement][C3]") {
   // Petit monde aux côtés sans valeur exacte : les bords sont franchis à tout instant. L'échange
   // n'a lieu qu'une fois : il n'est pas en cause ici.
-  constexpr std::int64_t nombre_de_pas = 100;
-  constexpr std::int64_t pas = 10'000;
-  for (const Topologie topologie : deux_topologies) {
-    const Espace espace{{0.7F, 2.3F}, topologie};
-    for (const double vitesse_max : {5.0, 1'000'000.0}) {
-      const float limite = static_cast<float>(vitesse_max);
-      for (std::uint64_t graine = 1; graine <= 20; ++graine) {
-        MondeParticules monde{{.graine = graine,
-                               .espace = espace,
-                               .parametres = {.vitesse_max = vitesse_max},
-                               .nombre_particules = 40,
-                               .energie_totale = Energie{40.0},
-                               .energie_max_initiale = Energie{1.0},
-                               .periode_mouvement = Pas{pas},
-                               .periode_echange = Pas{nombre_de_pas * pas}},
+  constexpr std::int64_t step_count = 100;
+  constexpr std::int64_t step = 10'000;
+  for (const Topology topology : both_topologies) {
+    const Space space{{0.7F, 2.3F}, topology};
+    for (const double max_speed : {5.0, 1'000'000.0}) {
+      const float limit = static_cast<float>(max_speed);
+      for (std::uint64_t seed = 1; seed <= 20; ++seed) {
+        ParticleWorld world{{.seed = seed,
+                               .space = space,
+                               .parameters = {.max_speed = max_speed},
+                               .particle_count = 40,
+                               .total_energy = Energy{40.0},
+                               .max_initial_energy = Energy{1.0},
+                               .movement_period = Step{step},
+                               .exchange_period = Step{step_count * step}},
                               1};
-        for (std::int64_t numero = 0; numero <= nombre_de_pas; ++numero) {
-          monde.avancer_jusqua(Instant{numero * pas});
-          std::size_t bonnes = 0;
-          for (const Particule& une : monde.particules()) {
-            const bool dedans = espace.contient(alife::core::horizontal(une.position));
-            const bool permise =
-                std::abs(une.vitesse.x) <= limite && std::abs(une.vitesse.y) <= limite;
-            const bool a_plat = une.position.z == 0.0F && une.vitesse.z == 0.0F;
-            bonnes += dedans && permise && a_plat ? 1U : 0U;
+        for (std::int64_t number = 0; number <= step_count; ++number) {
+          world.advance_to(Instant{number * step});
+          std::size_t good_count = 0;
+          for (const Particle& item : world.particles()) {
+            const bool inside = space.contains(alife::core::horizontal(item.position));
+            const bool allowed =
+                std::abs(item.velocity.x) <= limit && std::abs(item.velocity.y) <= limit;
+            const bool is_flat = item.position.z == 0.0F && item.velocity.z == 0.0F;
+            good_count += inside && allowed && is_flat ? 1U : 0U;
           }
-          CAPTURE(nom_de(topologie), vitesse_max, graine, numero);
-          REQUIRE(bonnes == 40);
+          CAPTURE(name_of(topology), max_speed, seed, number);
+          REQUIRE(good_count == 40);
         }
       }
     }

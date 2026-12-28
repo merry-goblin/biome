@@ -29,106 +29,106 @@ namespace alife::headless {
 namespace {
 
 /// « 2026-12-25 14:03:12 UTC ». Le seul endroit où le programme lit la date réelle.
-std::string maintenant() {
-  const auto secondes = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
-  const auto minuit = std::chrono::floor<std::chrono::days>(secondes);
-  const std::chrono::year_month_day jour{minuit};
-  const std::chrono::hh_mm_ss heure{secondes - minuit};
-  const auto deux_chiffres = [](auto nombre) {
-    return (nombre < 10 ? "0" : "") + std::to_string(nombre);
+std::string now() {
+  const auto seconds = std::chrono::floor<std::chrono::seconds>(std::chrono::system_clock::now());
+  const auto midnight = std::chrono::floor<std::chrono::days>(seconds);
+  const std::chrono::year_month_day day{midnight};
+  const std::chrono::hh_mm_ss time_of_day{seconds - midnight};
+  const auto two_digits = [](auto number) {
+    return (number < 10 ? "0" : "") + std::to_string(number);
   };
-  return std::to_string(static_cast<int>(jour.year())) + "-" +
-         deux_chiffres(static_cast<unsigned>(jour.month())) + "-" +
-         deux_chiffres(static_cast<unsigned>(jour.day())) + " " +
-         deux_chiffres(heure.hours().count()) + ":" + deux_chiffres(heure.minutes().count()) + ":" +
-         deux_chiffres(heure.seconds().count()) + " UTC";
+  return std::to_string(static_cast<int>(day.year())) + "-" +
+         two_digits(static_cast<unsigned>(day.month())) + "-" +
+         two_digits(static_cast<unsigned>(day.day())) + " " +
+         two_digits(time_of_day.hours().count()) + ":" + two_digits(time_of_day.minutes().count()) + ":" +
+         two_digits(time_of_day.seconds().count()) + " UTC";
 }
 
 /// Ce qui s'affiche : une ligne par critère, le dossier, le verdict.
-std::string resumer(const scenario::Scenario& scenario,
-                    const std::vector<scenario::ResultatGraine>& resultats,
-                    const scenario::Bilan& bilan, const std::filesystem::path& dossier) {
-  std::string lignes;
-  for (std::size_t rang = 0; rang < scenario.criteres.size(); ++rang) {
-    const scenario::Critere& critere = scenario.criteres[rang];
-    const scenario::BilanCritere& constat = bilan.criteres[rang];
-    lignes += std::string{constat.reussi ? "rempli      " : "NON REMPLI  "} + critere.metrique +
-              ", " + exigence(critere) + ", " + moment(critere) +
-              " ; graines : " + std::to_string(constat.graines_reussies) + " sur " +
-              std::to_string(resultats.size()) + ", part exigée " + part_exigee(critere) + "\n";
+std::string make_digest(const scenario::Scenario& scenario,
+                    const std::vector<scenario::SeedResult>& results,
+                    const scenario::Summary& summary, const std::filesystem::path& directory) {
+  std::string lines;
+  for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
+    const scenario::Criterion& criterion = scenario.criteria[index];
+    const scenario::CriterionSummary& finding = summary.criteria[index];
+    lines += std::string{finding.passed ? "rempli      " : "NON REMPLI  "} + criterion.metric +
+              ", " + requirement(criterion) + ", " + when(criterion) +
+              " ; graines : " + std::to_string(finding.passed_seeds) + " sur " +
+              std::to_string(results.size()) + ", part exigée " + required_fraction(criterion) + "\n";
   }
-  std::size_t nb_refus = 0;
-  for (const scenario::ResultatGraine& resultat : resultats) {
-    nb_refus += resultat.refus.size();
+  std::size_t rejection_count = 0;
+  for (const scenario::SeedResult& result : results) {
+    rejection_count += result.rejections.size();
   }
-  lignes += "Résultats : " + en_utf8(dossier);
-  if (nb_refus > 0) {
-    lignes +=
-        " (événements refusés par le monde : " + std::to_string(nb_refus) + ", voir rapport.md)";
+  lines += "Résultats : " + to_utf8(directory);
+  if (rejection_count > 0) {
+    lines +=
+        " (événements refusés par le monde : " + std::to_string(rejection_count) + ", voir rapport.md)";
   }
-  return lignes + "\nVERDICT " + (bilan.reussi ? "reussi" : "echoue") + "\n";
+  return lines + "\nVERDICT " + (summary.passed ? "reussi" : "echoue") + "\n";
 }
 
-int executer(std::span<const char* const> arguments, std::ostream& sortie, std::ostream& erreurs) {
-  const Demande demande = lire_arguments(arguments);
-  if (demande.aide) {
-    sortie << texte_d_aide();
-    return code_reussi;
+int execute(std::span<const char* const> arguments, std::ostream& output, std::ostream& errors) {
+  const Request request = parse_arguments(arguments);
+  if (request.help) {
+    output << help_text();
+    return code_passed;
   }
-  const scenario::Scenario scenario = scenario::lire_scenario(demande.scenario);
-  DossierDeResultats dossier{demande.sortie, scenario.nom, demande.remplacer};
+  const scenario::Scenario scenario = scenario::read_scenario(request.scenario);
+  ResultDirectory directory{request.output, scenario.name, request.replace};
 
-  scenario::Bilan bilan;
-  std::string resume;
+  scenario::Summary summary;
+  std::string digest;
   try {
-    const std::vector<scenario::ResultatGraine> resultats = simuler_les_graines(
-        scenario, dossier.provisoire(), demande.graines_a_la_fois, demande.threads_par_graine);
-    dossier.ecrire_fichier("rapport.md", texte_rapport(scenario, resultats, maintenant()));
-    dossier.ecrire_fichier("verdict.toml", texte_verdict(scenario, resultats));  // en dernier
-    bilan = dresser_bilan(scenario, resultats);
-    resume = resumer(scenario, resultats, bilan, dossier.definitif());
-  } catch (const DossierModifie&) {
-    dossier.laisser_en_place();
+    const std::vector<scenario::SeedResult> results = run_all_seeds(
+        scenario, directory.staging(), request.parallel_seeds, request.threads_per_seed);
+    directory.write_file("rapport.md", report_text(scenario, results, now()));
+    directory.write_file("verdict.toml", verdict_text(scenario, results));  // en dernier
+    summary = summarize(scenario, results);
+    digest = make_digest(scenario, results, summary, directory.final_path());
+  } catch (const DirectoryChanged&) {
+    directory.leave_in_place();
     throw;
-  } catch (const std::exception& erreur) {
-    throw std::runtime_error(expliquer(erreur) + dossier.abandonner());
+  } catch (const std::exception& error) {
+    throw std::runtime_error(explain(error) + directory.discard());
   }
 
-  const std::string ancien = citer(dossier.ancien());
-  dossier.publier();
+  const std::string old = quote(directory.old());
+  directory.publish();
   // Le résultat est en place : le code est celui du verdict, quoi qu'il arrive ensuite.
-  sortie << resume << std::flush;
+  output << digest << std::flush;
   try {
-    const std::string avertissement = dossier.effacer_l_ancien();
-    if (!avertissement.empty()) {
-      erreurs << "biome-headless : avertissement : " << avertissement << '\n';
+    const std::string warning_text = directory.erase_old();
+    if (!warning_text.empty()) {
+      errors << "biome-headless : avertissement : " << warning_text << '\n';
     }
   } catch (const std::exception&) {
-    erreurs << "biome-headless : avertissement : le nouveau résultat est en place, mais l'ancien, "
-            << ancien << ", n'est peut-être pas effacé en entier\n";
+    errors << "biome-headless : avertissement : le nouveau résultat est en place, mais l'ancien, "
+            << old << ", n'est peut-être pas effacé en entier\n";
   }
-  return bilan.reussi ? code_reussi : code_echoue;
+  return summary.passed ? code_passed : code_failed;
 }
 
 }  // namespace
 
-int executer_commande(std::span<const char* const> arguments, std::ostream& sortie,
-                      std::ostream& erreurs) {
+int run_command_line(std::span<const char* const> arguments, std::ostream& output,
+                      std::ostream& errors) {
   try {
-    return executer(arguments, sortie, erreurs);
-  } catch (const scenario::ScenarioRefuse& refus) {
-    erreurs << refus.what() << '\n';
-    return code_demande;
-  } catch (const DemandeRefusee& refus) {
-    erreurs << "biome-headless : " << refus.what() << '\n';
-    return code_demande;
-  } catch (const std::exception& erreur) {
+    return execute(arguments, output, errors);
+  } catch (const scenario::ScenarioRejected& rejection) {
+    errors << rejection.what() << '\n';
+    return code_request;
+  } catch (const RequestRejected& rejection) {
+    errors << "biome-headless : " << rejection.what() << '\n';
+    return code_request;
+  } catch (const std::exception& error) {
     try {
-      erreurs << "biome-headless : " << expliquer(erreur) << '\n';
+      errors << "biome-headless : " << explain(error) << '\n';
     } catch (const std::exception&) {
-      erreurs << "biome-headless : mémoire épuisée\n";  // jusque dans l'écriture du message
+      errors << "biome-headless : mémoire épuisée\n";  // jusque dans l'écriture du message
     }
-    return code_erreur;
+    return code_error;
   }
 }
 

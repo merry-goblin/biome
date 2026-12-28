@@ -20,79 +20,79 @@ namespace alife::world {
 namespace {
 
 /// Dans l'ordre de l'énumération Parametre.
-constexpr std::array<Domaine, 4> domaines{{
-    {"vitesse_max", &Parametres::vitesse_max, 1'000'000.0},
-    {"agitation", &Parametres::agitation, 1.0},
-    {"portee_echange", &Parametres::portee_echange, 1'000'000.0},
-    {"part_echangee", &Parametres::part_echangee, 1.0},
+constexpr std::array<Domain, 4> domains{{
+    {"vitesse_max", &Parameters::max_speed, 1'000'000.0},
+    {"agitation", &Parameters::agitation, 1.0},
+    {"portee_echange", &Parameters::exchange_range, 1'000'000.0},
+    {"part_echangee", &Parameters::exchange_fraction, 1.0},
 }};
 
-[[noreturn]] void refuser(const std::string& raison) {
-  throw std::invalid_argument("alife::world, départ du monde de particules : " + raison);
+[[noreturn]] void reject(const std::string& reason) {
+  throw std::invalid_argument("alife::world, départ du monde de particules : " + reason);
 }
 
-void exiger_energie(const std::string& nom, core::Energie energie) {
-  if (!std::isfinite(energie.valeur()) || energie.valeur() < 0.0) {
-    refuser(nom + " vaut " + std::to_string(energie.valeur()) +
+void require_valid_energy(const std::string& name, core::Energy energy) {
+  if (!std::isfinite(energy.value()) || energy.value() < 0.0) {
+    reject(name + " vaut " + std::to_string(energy.value()) +
             " J ; il faut un nombre fini, positif ou nul");
   }
 }
 
 /// Rend ce départ, ou lève std::invalid_argument.
-const Depart& exiger_valide(const Depart& depart) {
-  for (const Domaine& domaine : domaines) {
-    const double valeur = depart.parametres.*domaine.champ;
-    if (!domaine.contient(valeur)) {
-      refuser(std::string{domaine.nom} + " vaut " + std::to_string(valeur) +
-              " ; il faut un nombre de 0 à " + std::to_string(domaine.maximum));
+const Setup& require_valid(const Setup& setup) {
+  for (const Domain& domain : domains) {
+    const double value = setup.parameters.*domain.field;
+    if (!domain.contains(value)) {
+      reject(std::string{domain.name} + " vaut " + std::to_string(value) +
+              " ; il faut un nombre de 0 à " + std::to_string(domain.maximum));
     }
   }
-  exiger_energie("energie_totale", depart.energie_totale);
-  exiger_energie("energie_max_initiale", depart.energie_max_initiale);
+  require_valid_energy("energie_totale", setup.total_energy);
+  require_valid_energy("energie_max_initiale", setup.max_initial_energy);
   // Le réservoir paie les particules du départ : cette limite, qui ne dépend pas des tirages,
   // garantit qu'il peut toutes les payer.
-  if (static_cast<double>(depart.nombre_particules) * depart.energie_max_initiale >
-      depart.energie_totale) {
-    refuser(std::to_string(depart.nombre_particules) + " particules d'au plus " +
-            std::to_string(depart.energie_max_initiale.valeur()) +
+  if (static_cast<double>(setup.particle_count) * setup.max_initial_energy >
+      setup.total_energy) {
+    reject(std::to_string(setup.particle_count) + " particules d'au plus " +
+            std::to_string(setup.max_initial_energy.value()) +
             " J peuvent dépasser l'énergie totale, " +
-            std::to_string(depart.energie_totale.valeur()) + " J");
+            std::to_string(setup.total_energy.value()) + " J");
   }
-  return depart;
+  return setup;
 }
 
 /// Particule de cet identifiant à l'instant 0 : contrat de Depart::nombre_particules. Chaque tirage
 /// a sa ligne, car leur ordre fait partie du contrat.
-Particule placer(core::IdEntite id, const core::Aleatoire& aleatoire, const Depart& depart) {
-  core::FluxAleatoire flux = aleatoire.flux(id, core::Usage::PlacementInitial, core::NumeroPas{0});
-  const core::Vec2<float> cotes = depart.espace.taille();
-  const auto vitesse_max = static_cast<float>(depart.parametres.vitesse_max);
-  Particule particule{.id = id};
-  particule.position.x = flux.uniformef() * cotes.x;
-  particule.position.y = flux.uniformef() * cotes.y;
-  particule.vitesse.x = vitesse_max * (2.0F * flux.uniformef() - 1.0F);
-  particule.vitesse.y = vitesse_max * (2.0F * flux.uniformef() - 1.0F);
-  particule.energie = depart.energie_max_initiale * flux.uniforme();
-  return particule;
+Particle place(core::EntityId id, const core::Random& random, const Setup& setup) {
+  core::RandomStream stream = random.stream(id, core::Usage::InitialPlacement, core::StepNumber{0});
+  const core::Vec2<float> sides = setup.space.size();
+  const auto max_speed = static_cast<float>(setup.parameters.max_speed);
+  Particle particle{.id = id};
+  particle.position.x = stream.uniformf() * sides.x;
+  particle.position.y = stream.uniformf() * sides.y;
+  particle.velocity.x = max_speed * (2.0F * stream.uniformf() - 1.0F);
+  particle.velocity.y = max_speed * (2.0F * stream.uniformf() - 1.0F);
+  particle.energy = setup.max_initial_energy * stream.uniform();
+  return particle;
 }
 
 }  // namespace
 
-Etat::Etat(const Depart& depart_du_monde)
-    : depart{exiger_valide(depart_du_monde)},
-      parametres{depart_du_monde.parametres},
-      reservoir{depart_du_monde.energie_totale} {
-  const core::Aleatoire aleatoire{depart.graine};
-  particules.reserve(depart.nombre_particules);
-  while (particules.size() < depart.nombre_particules) {
-    particules.push_back(placer(identifiants.suivant(), aleatoire, depart));
-    reservoir -= particules.back().energie;
+State::State(const Setup& world_setup)
+    : setup{require_valid(world_setup)},
+      parameters{world_setup.parameters},
+      reservoir{world_setup.total_energy} {
+  const core::Random random{setup.seed};
+  particles.reserve(setup.particle_count);
+  while (particles.size() < setup.particle_count) {
+    particles.push_back(place(ids.next(), random, setup));
+    reservoir -= particles.back().energy;
   }
 }
 
-const Domaine* domaine_de(Parametre parametre) noexcept {
-  const auto rang = static_cast<std::size_t>(parametre);
-  return rang < domaines.size() ? &domaines[rang] : nullptr;
+const Domain* domain_of(Parameter parameter) noexcept {
+  const auto index = static_cast<std::size_t>(parameter);
+  return index < domains.size() ? &domains[index] : nullptr;
 }
 
 }  // namespace alife::world

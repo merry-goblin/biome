@@ -15,36 +15,36 @@ namespace alife::sched {
 
 namespace {
 
-[[noreturn]] void refuser_numero(std::size_t numero, std::size_t nombre_lots) {
-  throw std::out_of_range("alife::sched, lots : lot " + std::to_string(numero) +
-                          " demandé, sur un découpage de " + std::to_string(nombre_lots) +
+[[noreturn]] void reject_number(std::size_t number, std::size_t chunk_count) {
+  throw std::out_of_range("alife::sched, lots : lot " + std::to_string(number) +
+                          " demandé, sur un découpage de " + std::to_string(chunk_count) +
                           " lot(s) numérotés à partir de 0");
 }
 
-std::size_t compter_lots(std::size_t nombre_elements, std::size_t taille_lot) {
-  if (taille_lot == 0) {
+std::size_t count_chunks(std::size_t element_count, std::size_t chunk_size) {
+  if (chunk_size == 0) {
     throw std::invalid_argument("alife::sched, lots : la taille de lot doit être d'au moins 1");
   }
-  return nombre_elements / taille_lot + (nombre_elements % taille_lot == 0 ? 0U : 1U);
+  return element_count / chunk_size + (element_count % chunk_size == 0 ? 0U : 1U);
 }
 
 }  // namespace
 
-Decoupage::Decoupage(std::size_t nombre_elements, std::size_t taille_lot)
-    : nombre_elements_{nombre_elements},
-      taille_lot_{taille_lot},
-      nombre_lots_{compter_lots(nombre_elements, taille_lot)} {}
+Partition::Partition(std::size_t element_count, std::size_t chunk_size)
+    : element_count_{element_count},
+      chunk_size_{chunk_size},
+      chunk_count_{count_chunks(element_count, chunk_size)} {}
 
-std::size_t Decoupage::nombre_lots() const noexcept {
-  return nombre_lots_;
+std::size_t Partition::chunk_count() const noexcept {
+  return chunk_count_;
 }
 
-Lot Decoupage::lot(std::size_t numero) const {
-  if (numero >= nombre_lots_) {
-    refuser_numero(numero, nombre_lots_);
+Chunk Partition::chunk(std::size_t number) const {
+  if (number >= chunk_count_) {
+    reject_number(number, chunk_count_);
   }
-  const std::size_t debut = numero * taille_lot_;
-  return {numero, debut, debut + (std::min)(taille_lot_, nombre_elements_ - debut)};
+  const std::size_t start = number * chunk_size_;
+  return {number, start, start + (std::min)(chunk_size_, element_count_ - start)};
 }
 
 }  // namespace alife::sched

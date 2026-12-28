@@ -23,10 +23,10 @@
 namespace {
 
 using namespace alife::sched::tests;
-using alife::sched::Contexte;
-using alife::sched::Decoupage;
-using alife::sched::Lot;
-using alife::sched::Ordonnanceur;
+using alife::sched::Context;
+using alife::sched::Partition;
+using alife::sched::Chunk;
+using alife::sched::Scheduler;
 
 }  // namespace
 
@@ -36,34 +36,34 @@ TEST_CASE("C12 T10 - plus petit numero parmi les ouvriers", "[sched][reports][C1
   // Un lot par thread, finis dans l'ordre inverse. Le lot de l'appelant ne lève rien : sa propre
   // erreur, presque toujours celle du lot 0, cacherait une erreur mal choisie entre les ouvriers.
   for (const std::size_t n : {8U, 16U}) {
-    for (int passage = 0; passage < 20; ++passage) {
-      INFO(n << " threads, passage " << passage);
-      Echeance echeance;
-      std::atomic<std::size_t> arrives{0};
+    for (int pass = 0; pass < 20; ++pass) {
+      INFO(n << " threads, passage " << pass);
+      Deadline deadline;
+      std::atomic<std::size_t> arrived{0};
       // Le lot k attend le signal k + 1 : la fin du lot suivant ou, pour le dernier, l'arrivée de
       // tous. Chacun attend donc que tous soient arrivés, puis que le suivant ait fini.
-      std::vector<Signal> signaux(n + 1);
-      std::size_t lot_de_l_appelant = n;
-      const std::string message = message_d_essai([&] {
-        dans_une_phase(n, [&](const Contexte& contexte) {
-          const std::thread::id appelant = std::this_thread::get_id();
-          contexte.pour_chaque_lot(Decoupage{n, 1}, [&](const Lot& lot) {
-            if (++arrives == n) {
-              signaux[n].donner();
+      std::vector<Signal> signals(n + 1);
+      std::size_t caller_chunk = n;
+      const std::string message = test_error_message([&] {
+        run_in_phase(n, [&](const Context& context) {
+          const std::thread::id caller = std::this_thread::get_id();
+          context.for_each_chunk(Partition{n, 1}, [&](const Chunk& chunk) {
+            if (++arrived == n) {
+              signals[n].raise();
             }
-            echeance.attendre_signal(signaux[lot.numero + 1]);
-            signaux[lot.numero].donner();
-            if (std::this_thread::get_id() == appelant) {
-              lot_de_l_appelant = lot.numero;
+            deadline.wait_for_signal(signals[chunk.number + 1]);
+            signals[chunk.number].raise();
+            if (std::this_thread::get_id() == caller) {
+              caller_chunk = chunk.number;
               return;
             }
-            throw ErreurDEssai{"lot " + std::to_string(lot.numero)};
+            throw TestError{"lot " + std::to_string(chunk.number)};
           });
         });
       });
-      REQUIRE_FALSE(echeance.depassee());
-      REQUIRE(lot_de_l_appelant < n);
-      CHECK(message == (lot_de_l_appelant == 0 ? "lot 1" : "lot 0"));
+      REQUIRE_FALSE(deadline.expired());
+      REQUIRE(caller_chunk < n);
+      CHECK(message == (caller_chunk == 0 ? "lot 1" : "lot 0"));
     }
   }
 }
@@ -71,48 +71,48 @@ TEST_CASE("C12 T10 - plus petit numero parmi les ouvriers", "[sched][reports][C1
 // --- C13 : petites boucles ----------------------------------------------------------------------
 
 TEST_CASE("C13 T10 - moins de lots que de threads", "[sched][reports][C13]") {
-  struct Cas {
-    std::size_t nb_threads;
-    std::size_t lots;
+  struct TestCase {
+    std::size_t thread_count;
+    std::size_t chunks;
   };
-  constexpr std::array<Cas, 5> table{{{3, 2}, {8, 2}, {8, 3}, {8, 7}, {16, 9}}};
-  for (const Cas& cas : table) {
-    INFO(cas.lots << " lots, " << cas.nb_threads << " threads");
-    int reussies = 0;
-    dans_une_phase(cas.nb_threads, [&](const Contexte& contexte) {
-      while (reussies < 3 && tous_ensemble(contexte, cas.lots)) {
-        ++reussies;
+  constexpr std::array<TestCase, 5> table{{{3, 2}, {8, 2}, {8, 3}, {8, 7}, {16, 9}}};
+  for (const TestCase& test_case : table) {
+    INFO(test_case.chunks << " lots, " << test_case.thread_count << " threads");
+    int passed_counts = 0;
+    run_in_phase(test_case.thread_count, [&](const Context& context) {
+      while (passed_counts < 3 && all_together(context, test_case.chunks)) {
+        ++passed_counts;
       }
     });
-    CHECK(reussies == 3);
+    CHECK(passed_counts == 3);
   }
 }
 
 TEST_CASE("C13 T10 - boucle d un seul lot", "[sched][reports][C13]") {
-  constexpr std::size_t lots_internes = 16;
-  for (const std::size_t nb_threads : nombres_de_threads) {
-    INFO(nb_threads << " threads");
-    std::atomic<std::size_t> faits{0};
-    std::atomic<std::size_t> ailleurs{0};  // dans un autre thread que l'unique lot externe
-    bool erreur_attrapee = false;
-    bool ensuite_ensemble = false;
-    dans_une_phase(nb_threads, [&](const Contexte& contexte) {
-      contexte.pour_chaque_lot(Decoupage{1, 1}, [&](const Lot&) {
-        const std::thread::id ici = std::this_thread::get_id();
-        contexte.pour_chaque_lot(Decoupage{lots_internes, 1}, [&](const Lot&) {
-          ++faits;
-          ailleurs += std::this_thread::get_id() == ici ? 0U : 1U;
+  constexpr std::size_t inner_chunks = 16;
+  for (const std::size_t thread_count : thread_counts) {
+    INFO(thread_count << " threads");
+    std::atomic<std::size_t> done{0};
+    std::atomic<std::size_t> elsewhere{0};  // dans un autre thread que l'unique lot externe
+    bool error_caught = false;
+    bool together_afterwards = false;
+    run_in_phase(thread_count, [&](const Context& context) {
+      context.for_each_chunk(Partition{1, 1}, [&](const Chunk&) {
+        const std::thread::id here = std::this_thread::get_id();
+        context.for_each_chunk(Partition{inner_chunks, 1}, [&](const Chunk&) {
+          ++done;
+          elsewhere += std::this_thread::get_id() == here ? 0U : 1U;
           // Assez long pour qu'un ouvrier appelé à tort ait le temps de prendre un lot.
           std::this_thread::sleep_for(std::chrono::milliseconds{1});
         });
       });
-      erreur_attrapee = tous_ensemble(contexte, 1, true);
-      ensuite_ensemble = tous_ensemble(contexte, nb_threads);
+      error_caught = all_together(context, 1, true);
+      together_afterwards = all_together(context, thread_count);
     });
-    CHECK(faits == lots_internes);
-    CHECK(ailleurs == 0);
-    CHECK(erreur_attrapee);
-    CHECK(ensuite_ensemble);
+    CHECK(done == inner_chunks);
+    CHECK(elsewhere == 0);
+    CHECK(error_caught);
+    CHECK(together_afterwards);
   }
 }
 
@@ -120,59 +120,59 @@ TEST_CASE("C13 T10 - boucle d un seul lot", "[sched][reports][C13]") {
 
 TEST_CASE("C14 T10 - erreur au pas zero", "[sched][reports][C14]") {
   // À l'instant 0, seul l'arrêt peut faire refuser une inscription : le temps n'a pas avancé.
-  const SystemeDEssai::Phase lever = [](const Contexte&) { throw ErreurDEssai{"pas 0"}; };
-  const std::array<SystemeDEssai::Phases, 3> fautes{
-      {{.dans_preparer = lever}, {.dans_resoudre = lever}, {.dans_appliquer = lever}}};
-  for (std::size_t phase = 0; phase < fautes.size(); ++phase) {
+  const TestSystem::Phase throw_error = [](const Context&) { throw TestError{"pas 0"}; };
+  const std::array<TestSystem::Phases, 3> error_list{
+      {{.on_prepare = throw_error}, {.on_resolve = throw_error}, {.on_apply = throw_error}}};
+  for (std::size_t phase = 0; phase < error_list.size(); ++phase) {
     INFO("phase " << phase);
-    SystemeDEssai fautif{fautes[phase]};
-    SystemeDEssai tard{SystemeDEssai::Phases{}};
-    Ordonnanceur ordonnanceur{2};
-    ordonnanceur.ajouter({.nom = "fautif", .periode = Pas{10}}, fautif);
-    CHECK(message_d_essai([&] { ordonnanceur.avancer_jusqua(Instant{100}); }) == "pas 0");
-    CHECK(ordonnanceur.maintenant() == Instant{0});
-    CHECK(erreur_de([&] { ordonnanceur.ajouter({.nom = "tard", .periode = Pas{10}}, tard); }) ==
-          Erreur::Logique);
+    TestSystem faulty{error_list[phase]};
+    TestSystem late{TestSystem::Phases{}};
+    Scheduler scheduler{2};
+    scheduler.add({.name = "fautif", .period = Step{10}}, faulty);
+    CHECK(test_error_message([&] { scheduler.advance_to(Instant{100}); }) == "pas 0");
+    CHECK(scheduler.now() == Instant{0});
+    CHECK(error_from([&] { scheduler.add({.name = "tard", .period = Step{10}}, late); }) ==
+          Error::Logic);
   }
 }
 
 TEST_CASE("C14 T10 - usage en conflit avec chacun des inscrits", "[sched][reports][C14]") {
-  struct Inscrit {
-    const char* nom;
+  struct Registered {
+    const char* name;
     Usage usage;
-    SystemeDEssai* systeme;
+    TestSystem* system;
   };
   std::string journal;
-  const auto ecrire = [&](char lettre) {
-    return SystemeDEssai::Phases{
-        .dans_preparer = [&, lettre](const Contexte&) { journal += lettre; }};
+  const auto write_letter = [&](char letter) {
+    return TestSystem::Phases{
+        .on_prepare = [&, letter](const Context&) { journal += letter; }};
   };
-  SystemeDEssai zebre{ecrire('z')};
-  SystemeDEssai yack{ecrire('y')};
-  SystemeDEssai wapiti{ecrire('w')};
-  SystemeDEssai nouveau{ecrire('x')};
-  const std::array<Inscrit, 3> inscrits{{{"zebre", Usage::PlacementInitial, &zebre},
-                                         {"yack", Usage::Mouvement, &yack},
-                                         {"wapiti", Usage::BruitNeuronal, &wapiti}}};
-  Ordonnanceur ordonnanceur{1};
-  for (const Inscrit& inscrit : inscrits) {
-    ordonnanceur.ajouter({.nom = inscrit.nom, .periode = Pas{10}, .usages = {inscrit.usage}},
-                         *inscrit.systeme);
+  TestSystem zebra{write_letter('z')};
+  TestSystem yak{write_letter('y')};
+  TestSystem wapiti{write_letter('w')};
+  TestSystem fresh{write_letter('x')};
+  const std::array<Registered, 3> registered_systems{{{"zebre", Usage::InitialPlacement, &zebra},
+                                         {"yack", Usage::Movement, &yak},
+                                         {"wapiti", Usage::NeuralNoise, &wapiti}}};
+  Scheduler scheduler{1};
+  for (const Registered& registered_system : registered_systems) {
+    scheduler.add({.name = registered_system.name, .period = Step{10}, .usages = {registered_system.usage}},
+                         *registered_system.system);
   }
-  for (const Inscrit& inscrit : inscrits) {
-    INFO("usage de " << inscrit.nom);
+  for (const Registered& registered_system : registered_systems) {
+    INFO("usage de " << registered_system.name);
     std::string message;
-    CHECK(erreur_de(
+    CHECK(error_from(
               [&] {
-                ordonnanceur.ajouter(
-                    {.nom = "xerus", .periode = Pas{10}, .usages = {Usage::Climat, inscrit.usage}},
-                    nouveau);
+                scheduler.add(
+                    {.name = "xerus", .period = Step{10}, .usages = {Usage::Climate, registered_system.usage}},
+                    fresh);
               },
-              &message) == Erreur::ArgumentInvalide);
-    CHECK(message.find(inscrit.nom) != std::string::npos);
+              &message) == Error::InvalidArgument);
+    CHECK(message.find(registered_system.name) != std::string::npos);
   }
-  ordonnanceur.ajouter({.nom = "xerus", .periode = Pas{10}, .usages = {Usage::Climat}}, nouveau);
-  ordonnanceur.avancer_jusqua(Instant{1});
+  scheduler.add({.name = "xerus", .period = Step{10}, .usages = {Usage::Climate}}, fresh);
+  scheduler.advance_to(Instant{1});
   CHECK(journal == "zywx");
 }
 
@@ -182,31 +182,31 @@ namespace {
 
 /// Une fonction ordinaire n'a où ranger un résultat que dans une variable globale. Elle lève donc
 /// une erreur, qui dit quel lot elle a reçu.
-void refuser_a_partir_du_lot_cinq(const Lot& lot) {
-  if (lot.numero >= 5) {
-    throw ErreurDEssai{"lot " + std::to_string(lot.numero) + ", debut " +
-                       std::to_string(lot.debut)};
+void reject_from_chunk_five(const Chunk& chunk) {
+  if (chunk.number >= 5) {
+    throw TestError{"lot " + std::to_string(chunk.number) + ", debut " +
+                       std::to_string(chunk.start)};
   }
 }
 
-double carre_du_debut(const Lot& lot) {
-  return static_cast<double>(lot.debut * lot.debut);
+double start_squared(const Chunk& chunk) {
+  return static_cast<double>(chunk.start * chunk.start);
 }
 
 }  // namespace
 
 TEST_CASE("C15 T10 - action donnee par le nom d une fonction", "[sched][reports][C15]") {
-  const Decoupage lots{16, 2};  // débuts 0, 2, 4… 14
+  const Partition chunks{16, 2};  // débuts 0, 2, 4… 14
   std::array<std::string, 2> messages{};
-  double somme = 0.0;
-  dans_une_phase(2, [&](const Contexte& contexte) {
+  double sum = 0.0;
+  run_in_phase(2, [&](const Context& context) {
     messages[0] =
-        message_d_essai([&] { contexte.pour_chaque_lot(lots, refuser_a_partir_du_lot_cinq); });
+        test_error_message([&] { context.for_each_chunk(chunks, reject_from_chunk_five); });
     messages[1] =
-        message_d_essai([&] { contexte.pour_chaque_lot(lots, &refuser_a_partir_du_lot_cinq); });
-    somme = contexte.sommer(lots, 0.0, carre_du_debut);
+        test_error_message([&] { context.for_each_chunk(chunks, &reject_from_chunk_five); });
+    sum = context.sum_chunks(chunks, 0.0, start_squared);
   });
   CHECK(messages[0] == "lot 5, debut 10");
   CHECK(messages[1] == "lot 5, debut 10");
-  CHECK(somme == 560.0);  // 0 + 4 + 16 + 36 + 64 + 100 + 144 + 196
+  CHECK(sum == 560.0);  // 0 + 4 + 16 + 36 + 64 + 100 + 144 + 196
 }

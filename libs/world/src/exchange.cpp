@@ -25,85 +25,85 @@ namespace {
 
 /// Sans effet sur le résultat : les paires s'appliquent dans l'ordre des particules, quel que soit
 /// le découpage. Plus petit que celui du mouvement, car une particule coûte ici une requête.
-constexpr std::size_t particules_par_lot = 64;
+constexpr std::size_t particles_per_chunk = 64;
 
 /// L'index emploie des cellules de la taille de la portée ; il borne lui-même leur nombre. Une
 /// portée nulle est permise, une cellule nulle non.
-spatial::Index creer_index(const spatial::Espace& espace, float portee) {
-  return {espace, {.taille_cellule = std::max(portee, std::numeric_limits<float>::min())}};
+spatial::SpatialIndex make_spatial_index(const spatial::Space& space, float range) {
+  return {space, {.cell_size = std::max(range, std::numeric_limits<float>::min())}};
 }
 
 }  // namespace
 
-SystemeEchange::SystemeEchange(Etat& etat)
-    : etat_{etat},
-      portee_indexee_{static_cast<float>(etat.parametres.portee_echange)},
-      index_{creer_index(etat.depart.espace, portee_indexee_)} {}
+ExchangeSystem::ExchangeSystem(State& state)
+    : state_{state},
+      indexed_range_{static_cast<float>(state.parameters.exchange_range)},
+      spatial_index_{make_spatial_index(state.setup.space, indexed_range_)} {}
 
 /// Met dans l'index les positions du moment.
-void SystemeEchange::indexer(float portee) {
-  if (portee != portee_indexee_) {  // une commande a changé la portée
-    index_ = creer_index(etat_.depart.espace, portee);
-    portee_indexee_ = portee;
+void ExchangeSystem::rebuild_index(float range) {
+  if (range != indexed_range_) {  // une commande a changé la portée
+    spatial_index_ = make_spatial_index(state_.setup.space, range);
+    indexed_range_ = range;
   }
   elements_.clear();
-  for (const Particule& particule : etat_.particules) {
+  for (const Particle& particle : state_.particles) {
     elements_.push_back(
-        {.id = particule.id, .position = core::horizontal(particule.position), .categories = 1U});
+        {.id = particle.id, .position = core::horizontal(particle.position), .categories = 1U});
   }
-  index_.reconstruire(elements_);
+  spatial_index_.rebuild(elements_);
 }
 
-void SystemeEchange::preparer(const sched::Contexte& contexte) {
-  const std::vector<Particule>& particules = etat_.particules;
-  const auto portee = static_cast<float>(etat_.parametres.portee_echange);
-  const double part_echangee = etat_.parametres.part_echangee;
-  const sched::Decoupage lots{particules.size(), particules_par_lot};
-  indexer(portee);
-  nombre_voisines_.resize(particules.size());
-  cases_.resize(lots.nombre_lots());
+void ExchangeSystem::prepare(const sched::Context& context) {
+  const std::vector<Particle>& particles = state_.particles;
+  const auto range = static_cast<float>(state_.parameters.exchange_range);
+  const double exchange_fraction = state_.parameters.exchange_fraction;
+  const sched::Partition chunks{particles.size(), particles_per_chunk};
+  rebuild_index(range);
+  neighbor_counts_.resize(particles.size());
+  slots_.resize(chunks.chunk_count());
 
   // D'abord les paires : une quantité dépend du nombre de voisines des deux particules, donc de
   // particules d'autres lots. Une paire appartient à celle de plus petit identifiant ; l'index rend
   // les voisines dans l'ordre du contrat, distance puis identifiant.
-  contexte.pour_chaque_lot(lots, [&](const sched::Lot& lot) {
+  context.for_each_chunk(chunks, [&](const sched::Chunk& chunk) {
     // Le lot sort sa case du tableau, puis l'y remet : remplies sur place, des cases voisines en
     // mémoire font que les threads se gênent (mesuré à deux threads : 15 % du temps).
-    Case du_lot = std::move(cases_[lot.numero]);
-    du_lot.transferts.clear();
-    for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-      const Particule& particule = particules[rang];
-      index_.disque(core::horizontal(particule.position), portee, {.sauf = particule.id},
-                    du_lot.voisines);
-      nombre_voisines_[rang] = du_lot.voisines.size();
-      for (const spatial::Resultat& voisine : du_lot.voisines) {
-        if (voisine.id > particule.id) {
-          du_lot.transferts.push_back({.rang_i = rang, .rang_j = voisine.indice});
+    Slot chunk_slot = std::move(slots_[chunk.number]);
+    chunk_slot.transfers.clear();
+    for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+      const Particle& particle = particles[index];
+      spatial_index_.disk(core::horizontal(particle.position), range, {.excluded = particle.id},
+                    chunk_slot.neighbors);
+      neighbor_counts_[index] = chunk_slot.neighbors.size();
+      for (const spatial::Result& neighbor : chunk_slot.neighbors) {
+        if (neighbor.id > particle.id) {
+          chunk_slot.transfers.push_back({.index_i = index, .index_j = neighbor.index});
         }
       }
     }
-    cases_[lot.numero] = std::move(du_lot);
+    slots_[chunk.number] = std::move(chunk_slot);
   });
 
   // Puis les quantités. Diviser par 1 + le plus grand des deux nombres de voisines empêche une
   // particule entourée de donner plus qu'elle n'a.
-  contexte.pour_chaque_lot(lots, [&](const sched::Lot& lot) {
-    for (Transfert& transfert : cases_[lot.numero].transferts) {
-      const std::size_t voisines =
-          std::max(nombre_voisines_[transfert.rang_i], nombre_voisines_[transfert.rang_j]);
-      transfert.quantite =
-          part_echangee *
-          (particules[transfert.rang_i].energie - particules[transfert.rang_j].energie) /
-          (1.0 + static_cast<double>(voisines));
+  context.for_each_chunk(chunks, [&](const sched::Chunk& chunk) {
+    for (Transfer& transfer : slots_[chunk.number].transfers) {
+      const std::size_t neighbors =
+          std::max(neighbor_counts_[transfer.index_i], neighbor_counts_[transfer.index_j]);
+      transfer.amount =
+          exchange_fraction *
+          (particles[transfer.index_i].energy - particles[transfer.index_j].energy) /
+          (1.0 + static_cast<double>(neighbors));
     }
   });
 }
 
-void SystemeEchange::resoudre(const sched::Contexte& /*contexte*/) {
-  for (const Case& du_lot : cases_) {
-    for (const Transfert& transfert : du_lot.transferts) {
-      etat_.particules[transfert.rang_i].energie -= transfert.quantite;
-      etat_.particules[transfert.rang_j].energie += transfert.quantite;
+void ExchangeSystem::resolve(const sched::Context& /*contexte*/) {
+  for (const Slot& chunk_slot : slots_) {
+    for (const Transfer& transfer : chunk_slot.transfers) {
+      state_.particles[transfer.index_i].energy -= transfer.amount;
+      state_.particles[transfer.index_j].energy += transfer.amount;
     }
   }
 }

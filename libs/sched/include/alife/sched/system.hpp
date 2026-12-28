@@ -59,39 +59,39 @@ class Pool;  // privé : src/pool.hpp
 /// valeur par défaut et se copie, comme tout ce qui se range dans un tableau ; cette valeur
 /// n'entre jamais dans une somme.
 template <class T>
-concept Sommable = std::semiregular<T> && requires(const T& a, const T& b) {
+concept Summable = std::semiregular<T> && requires(const T& a, const T& b) {
   { a + b } -> std::same_as<T>;
 };
 
 /// Action d'une boucle : appelée avec un lot, par plusieurs threads à la fois (d'où le const : une
 /// lambda mutable ne compile pas).
 template <class Action>
-concept ActionDeLot = std::invocable<const Action&, const Lot&>;
+concept ChunkAction = std::invocable<const Action&, const Chunk&>;
 
 /// Calcul d'un partiel : comme ActionDeLot, et rend exactement un T. Une conversion silencieuse
 /// (départ 0 entier, partiels en double) ne compile pas.
-template <class Calcul, class T>
-concept PartielDeLot =
-    ActionDeLot<Calcul> && std::same_as<std::invoke_result_t<const Calcul&, const Lot&>, T>;
+template <class Compute, class T>
+concept ChunkPartial =
+    ChunkAction<Compute> && std::same_as<std::invoke_result_t<const Compute&, const Chunk&>, T>;
 
 /// Le pas en cours d'un système, et ses boucles parallèles. Créé par l'Ordonnanceur ; ne sert que
 /// pendant la phase qui le reçoit. Ses accesseurs peuvent être appelés depuis les lots.
-class Contexte {
+class Context {
  public:
-  Contexte(const Contexte&) = delete;
-  Contexte& operator=(const Contexte&) = delete;
-  Contexte(Contexte&&) = delete;
-  Contexte& operator=(Contexte&&) = delete;
-  ~Contexte() = default;
+  Context(const Context&) = delete;
+  Context& operator=(const Context&) = delete;
+  Context(Context&&) = delete;
+  Context& operator=(Context&&) = delete;
+  ~Context() = default;
 
   /// Instant où commence le pas : numero() * periode().
-  [[nodiscard]] core::Instant maintenant() const noexcept;
+  [[nodiscard]] core::Instant now() const noexcept;
 
   /// Numéro du pas de l'horloge du système : 0 au premier appel, puis 1, 2… sans trou ni retour.
-  [[nodiscard]] core::NumeroPas numero() const noexcept;
+  [[nodiscard]] core::StepNumber number() const noexcept;
 
   /// Période de l'horloge du système, donc durée du pas.
-  [[nodiscard]] core::Pas periode() const noexcept;
+  [[nodiscard]] core::Step period() const noexcept;
 
   // --- Sous-cyclage (Inscription::periode_fine) ---
   // Un système sous-cyclé avance chaque entité de nombre_sous_pas() petits pas d'un coup. Sans
@@ -101,14 +101,14 @@ class Contexte {
   //   }
 
   /// Durée d'un petit pas : la période fine déclarée, ou periode() sans sous-cyclage.
-  [[nodiscard]] core::Pas periode_fine() const noexcept;
+  [[nodiscard]] core::Step fine_period() const noexcept;
 
   /// Nombre N de petits pas dans un pas : periode() / periode_fine(), au moins 1.
-  [[nodiscard]] std::uint64_t nombre_sous_pas() const noexcept;
+  [[nodiscard]] std::uint64_t substep_count() const noexcept;
 
   /// Numéro du petit pas de ce rang, sur l'horloge fine : numero() * N + rang. C'est lui qui indexe
   /// les tirages de la boucle fine. Lève std::out_of_range si rang >= nombre_sous_pas().
-  [[nodiscard]] core::NumeroPas sous_pas(std::uint64_t rang) const;
+  [[nodiscard]] core::StepNumber substep(std::uint64_t index) const;
 
   // --- Boucles par lots ---
   // Appelables dans preparer et dans appliquer, depuis le thread de la phase ou depuis un lot ;
@@ -125,36 +125,36 @@ class Contexte {
   ///
   /// Depuis un lot, la boucle interne s'exécute sur place, dans le thread de ce lot : mêmes lots,
   /// même contrat, aucun parallélisme en plus et aucun risque d'interblocage.
-  template <ActionDeLot Action>
-  void pour_chaque_lot(const Decoupage& decoupage, const Action& action) const;
+  template <ChunkAction Action>
+  void for_each_chunk(const Partition& partition, const Action& action) const;
 
   /// Somme par lots : chaque lot rend son partiel, et le résultat est
   ///   ((depart + partiel du lot 0) + partiel du lot 1) + …
   /// additionné dans l'ordre des numéros par le thread appelant, après la fin de tous les lots.
   /// Sans aucun lot, rend `depart`. Pour le reste, contrat de pour_chaque_lot. Une somme globale
   /// d'énergie ou de matière se fait en double (ADR-0015). Réserve un tableau d'un T par lot.
-  template <Sommable T, PartielDeLot<T> Calcul>
-  [[nodiscard]] T sommer(const Decoupage& decoupage, T depart, const Calcul& calcul) const;
+  template <Summable T, ChunkPartial<T> Compute>
+  [[nodiscard]] T sum_chunks(const Partition& partition, T initial, const Compute& compute) const;
 
  private:
-  friend class Inscrit;  // privé : src/ordonnanceur.cpp ; crée le contexte et suit les phases
+  friend class Registered;  // privé : src/ordonnanceur.cpp ; crée le contexte et suit les phases
 
   /// Appelle, avec ce lot, l'action dont voici l'adresse.
-  using Appel = void (*)(const void* action, const Lot& lot);
+  using Call = void (*)(const void* action, const Chunk& chunk);
 
-  Contexte(Pool& pool, core::Instant maintenant_du_pas, core::NumeroPas numero_du_pas,
-           core::Pas periode_du_pas, core::Pas periode_des_sous_pas) noexcept;
+  Context(Pool& pool, core::Instant step_instant, core::StepNumber step_number,
+           core::Step step_period, core::Step substep_period) noexcept;
 
-  void exiger_boucles_permises() const;
-  void executer(const Decoupage& decoupage, const void* action, Appel appeler) const;
+  void require_loops_allowed() const;
+  void execute(const Partition& partition, const void* action, Call call_action) const;
 
   Pool* pool_;
-  core::Instant maintenant_;
-  core::NumeroPas numero_;
-  core::Pas periode_;
-  core::Pas periode_fine_;
-  std::uint64_t nombre_sous_pas_;
-  bool boucles_permises_{true};  // faux pendant resoudre
+  core::Instant now_;
+  core::StepNumber number_;
+  core::Step period_;
+  core::Step fine_period_;
+  std::uint64_t substep_count_;
+  bool loops_allowed_{true};  // faux pendant resoudre
 };
 
 /// Un morceau de la simulation, exécuté à chaque pas de son horloge : mouvement, croissance,
@@ -170,54 +170,54 @@ class Contexte {
 ///   - dans une boucle : tous les lots lisent le même état, celui d'avant la boucle. Un état que
 ///     d'autres entités lisent s'écrit donc dans une copie (double tampon), ou plus tard, dans
 ///     resoudre ou appliquer. L'état privé d'une entité (son cerveau) s'écrit sur place.
-class Systeme {
+class System {
  public:
   /// Ni copiable ni déplaçable : l'ordonnanceur garde son adresse.
-  Systeme(const Systeme&) = delete;
-  Systeme& operator=(const Systeme&) = delete;
-  Systeme(Systeme&&) = delete;
-  Systeme& operator=(Systeme&&) = delete;
-  virtual ~Systeme() = default;
+  System(const System&) = delete;
+  System& operator=(const System&) = delete;
+  System(System&&) = delete;
+  System& operator=(System&&) = delete;
+  virtual ~System() = default;
 
   /// Boucles permises. Lire l'état et écrire des intentions, dans des cases propres à chaque lot
   /// ou à chaque élément.
-  virtual void preparer(const Contexte& contexte);
+  virtual void prepare(const Context& context);
 
   /// Un seul thread, aucune boucle par lots. Trancher les conflits dans un ordre stable, réunir les
   /// cases des lots dans l'ordre des lots, attribuer les identifiants des nouveau-nés.
-  virtual void resoudre(const Contexte& contexte);
+  virtual void resolve(const Context& context);
 
   /// Boucles permises. Écrire le nouvel état, chaque lot dans ses propres éléments.
-  virtual void appliquer(const Contexte& contexte);
+  virtual void apply(const Context& context);
 
  protected:
-  Systeme() = default;
+  System() = default;
 };
 
 // --- Corps ---------------------------------------------------------------------------------------
 // Seulement les deux boucles, qui sont des modèles. Elles ne passent au pool, privé, que l'adresse
 // de l'action et la fonction qui sait l'appeler : aucune réservation de mémoire par boucle.
 
-template <ActionDeLot Action>
-void Contexte::pour_chaque_lot(const Decoupage& decoupage, const Action& action) const {
+template <ChunkAction Action>
+void Context::for_each_chunk(const Partition& partition, const Action& action) const {
   // Une lambda de plus, car l'action peut être une simple fonction, dont l'adresse ne se convertit
   // pas en const void*.
-  const auto appel = [&action](const Lot& lot) { static_cast<void>(std::invoke(action, lot)); };
-  using TypeAppel = decltype(appel);  // const compris
-  executer(decoupage, &appel,
-           [](const void* adresse, const Lot& lot) { (*static_cast<TypeAppel*>(adresse))(lot); });
+  const auto call = [&action](const Chunk& chunk) { static_cast<void>(std::invoke(action, chunk)); };
+  using CallType = decltype(call);  // const compris
+  execute(partition, &call,
+           [](const void* address, const Chunk& chunk) { (*static_cast<CallType*>(address))(chunk); });
 }
 
-template <Sommable T, PartielDeLot<T> Calcul>
-T Contexte::sommer(const Decoupage& decoupage, T depart, const Calcul& calcul) const {
-  exiger_boucles_permises();  // avant de réserver le tableau
-  std::vector<T> partiels(decoupage.nombre_lots());
-  pour_chaque_lot(decoupage,
-                  [&](const Lot& lot) { partiels[lot.numero] = std::invoke(calcul, lot); });
-  for (const T& partiel : partiels) {
-    depart = depart + partiel;
+template <Summable T, ChunkPartial<T> Compute>
+T Context::sum_chunks(const Partition& partition, T initial, const Compute& compute) const {
+  require_loops_allowed();  // avant de réserver le tableau
+  std::vector<T> partials(partition.chunk_count());
+  for_each_chunk(partition,
+                  [&](const Chunk& chunk) { partials[chunk.number] = std::invoke(compute, chunk); });
+  for (const T& partial : partials) {
+    initial = initial + partial;
   }
-  return depart;
+  return initial;
 }
 
 }  // namespace alife::sched

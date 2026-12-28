@@ -11,26 +11,26 @@
 
 namespace alife::headless {
 
-std::string en_utf8(const std::filesystem::path& chemin) {
-  std::string octets;
+std::string to_utf8(const std::filesystem::path& path) {
+  std::string bytes;
   try {
-    for (const char8_t octet : chemin.generic_u8string()) {
-      octets += static_cast<char>(octet);
+    for (const char8_t byte : path.generic_u8string()) {
+      bytes += static_cast<char>(byte);
     }
   } catch (const std::system_error&) {
     return "(nom impossible à écrire en UTF-8)";  // Windows admet de tels noms
   }
-  return octets;
+  return bytes;
 }
 
-std::string citer(const std::filesystem::path& chemin) {
-  return "« " + en_utf8(chemin) + " »";
+std::string quote(const std::filesystem::path& path) {
+  return "« " + to_utf8(path) + " »";
 }
 
-std::string raison(const std::error_code& erreur) {
+std::string reason(const std::error_code& error) {
   struct Cause {
     std::errc condition;
-    std::string_view texte;
+    std::string_view text;
   };
   constexpr std::array<Cause, 13> causes{{
       {std::errc::permission_denied, "accès refusé"},
@@ -48,24 +48,24 @@ std::string raison(const std::error_code& erreur) {
       {std::errc::io_error, "écriture impossible ; le disque est peut-être plein"},
   }};
   for (const Cause& cause : causes) {
-    if (erreur == cause.condition) {
-      return std::string{cause.texte};
+    if (error == cause.condition) {
+      return std::string{cause.text};
     }
   }
-  return "erreur " + std::to_string(erreur.value()) + " du système";
+  return "erreur " + std::to_string(error.value()) + " du système";
 }
 
-std::string expliquer(const std::exception& erreur) {
-  if (const auto* const fichier = dynamic_cast<const std::filesystem::filesystem_error*>(&erreur)) {
-    return citer(fichier->path1()) + " : " + raison(fichier->code());
+std::string explain(const std::exception& error) {
+  if (const auto* const file = dynamic_cast<const std::filesystem::filesystem_error*>(&error)) {
+    return quote(file->path1()) + " : " + reason(file->code());
   }
-  if (const auto* const systeme = dynamic_cast<const std::system_error*>(&erreur)) {
-    return "refus du système : " + raison(systeme->code());
+  if (const auto* const system = dynamic_cast<const std::system_error*>(&error)) {
+    return "refus du système : " + reason(system->code());
   }
-  if (dynamic_cast<const std::bad_alloc*>(&erreur) != nullptr) {
+  if (dynamic_cast<const std::bad_alloc*>(&error) != nullptr) {
     return "mémoire épuisée";
   }
-  return erreur.what();
+  return error.what();
 }
 
 }  // namespace alife::headless

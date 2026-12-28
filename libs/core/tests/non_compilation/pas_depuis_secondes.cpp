@@ -9,11 +9,11 @@
 
 namespace alife::core::tests::non_compilation {
 
-Pas c17_pas_depuis_secondes() {
+Step c17_step_from_seconds() {
 #ifdef ALIFE_NON_COMPILATION
-  return Pas{0.01};
+  return Step{0.01};
 #else
-  return Pas{10'000};
+  return Step{10'000};
 #endif
 }
 

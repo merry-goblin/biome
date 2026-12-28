@@ -10,12 +10,12 @@ namespace alife::metrics {
 
 /// Lève std::invalid_argument si `nom` n'est pas un nom simple (DefinitionSerie::nom). `quoi` dit
 /// de quel nom il s'agit, pour le message : « nom de série ».
-void verifier_nom(std::string_view quoi, std::string_view nom);
+void check_name(std::string_view what, std::string_view name);
 
 /// Lève std::invalid_argument si `contenu` n'est pas un texte simple (DefinitionSerie::unite).
-void verifier_texte(std::string_view quoi, std::string_view contenu);
+void check_text(std::string_view what, std::string_view contents);
 
 /// Valeur gardée pour une valeur reçue : 0 pour -0, sinon la même.
-[[nodiscard]] double valeur_recue(double valeur) noexcept;
+[[nodiscard]] double received_value(double value) noexcept;
 
 }  // namespace alife::metrics

@@ -22,64 +22,64 @@ namespace alife::world {
 namespace {
 
 /// Sans effet sur le résultat : chaque particule se calcule seule.
-constexpr std::size_t particules_par_lot = 256;
+constexpr std::size_t particles_per_chunk = 256;
 
 /// Ce qui est commun à toutes les particules pendant un pas.
-struct Reglages {
-  float vitesse_max{};  ///< V
+struct Settings {
+  float max_speed{};  ///< V
   float agitation{};    ///< a
-  float duree{};        ///< dt, en secondes neuronales
+  float duration{};        ///< dt, en secondes neuronales
 };
 
 /// Nouvelle vitesse sur un axe, d'après le tirage u.
-float changer(float vitesse, float u, const Reglages& reglages) {
-  const float cible = reglages.vitesse_max * (2.0F * u - 1.0F);
+float change(float velocity, float u, const Settings& settings) {
+  const float target = settings.max_speed * (2.0F * u - 1.0F);
   // std::clamp et pas une autre écriture : elle donne le signe du zéro quand V vaut 0.
-  return std::clamp((1.0F - reglages.agitation) * vitesse + reglages.agitation * cible,
-                    -reglages.vitesse_max, reglages.vitesse_max);
+  return std::clamp((1.0F - settings.agitation) * velocity + settings.agitation * target,
+                    -settings.max_speed, settings.max_speed);
 }
 
 /// Ramène entre les murs d'un axe, avec autant de rebonds qu'il faut : le trajet se replie tous les
 /// deux côtés, et sa seconde moitié se parcourt à l'envers.
-void rebondir(float& position, float& vitesse, float cote) {
-  float r = std::fmod(position, 2.0F * cote);
+void bounce(float& position, float& velocity, float side) {
+  float r = std::fmod(position, 2.0F * side);
   if (r < 0.0F) {
-    r = r + 2.0F * cote;
+    r = r + 2.0F * side;
   }
-  if (r > cote) {
-    r = 2.0F * cote - r;
-    vitesse = -vitesse;
+  if (r > side) {
+    r = 2.0F * side - r;
+    velocity = -velocity;
   }
   position = r + 0.0F;  // -0 devient 0
 }
 
 }  // namespace
 
-SystemeMouvement::SystemeMouvement(Etat& etat) : etat_{etat}, aleatoire_{etat.depart.graine} {}
+MovementSystem::MovementSystem(State& state) : state_{state}, random_{state.setup.seed} {}
 
-void SystemeMouvement::appliquer(const sched::Contexte& contexte) {
-  const Reglages reglages{
-      .vitesse_max = static_cast<float>(etat_.parametres.vitesse_max),
-      .agitation = static_cast<float>(etat_.parametres.agitation),
-      .duree = static_cast<float>(core::vers_duree(contexte.periode()).valeur())};
-  const spatial::Espace& espace = etat_.depart.espace;
-  const sched::Decoupage lots{etat_.particules.size(), particules_par_lot};
-  contexte.pour_chaque_lot(lots, [&](const sched::Lot& lot) {
-    for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-      Particule& particule = etat_.particules[rang];
-      core::FluxAleatoire flux =
-          aleatoire_.flux(particule.id, core::Usage::Mouvement, contexte.numero());
-      core::Vec3<float>& position = particule.position;
-      core::Vec3<float>& vitesse = particule.vitesse;
-      vitesse.x = changer(vitesse.x, flux.uniformef(), reglages);
-      vitesse.y = changer(vitesse.y, flux.uniformef(), reglages);
-      position.x = position.x + vitesse.x * reglages.duree;
-      position.y = position.y + vitesse.y * reglages.duree;
-      if (espace.topologie() == spatial::Topologie::Tore) {
-        position = core::en_3d(espace.replier(core::horizontal(position)));
+void MovementSystem::apply(const sched::Context& context) {
+  const Settings settings{
+      .max_speed = static_cast<float>(state_.parameters.max_speed),
+      .agitation = static_cast<float>(state_.parameters.agitation),
+      .duration = static_cast<float>(core::to_duration(context.period()).value())};
+  const spatial::Space& space = state_.setup.space;
+  const sched::Partition chunks{state_.particles.size(), particles_per_chunk};
+  context.for_each_chunk(chunks, [&](const sched::Chunk& chunk) {
+    for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+      Particle& particle = state_.particles[index];
+      core::RandomStream stream =
+          random_.stream(particle.id, core::Usage::Movement, context.number());
+      core::Vec3<float>& position = particle.position;
+      core::Vec3<float>& velocity = particle.velocity;
+      velocity.x = change(velocity.x, stream.uniformf(), settings);
+      velocity.y = change(velocity.y, stream.uniformf(), settings);
+      position.x = position.x + velocity.x * settings.duration;
+      position.y = position.y + velocity.y * settings.duration;
+      if (space.topology() == spatial::Topology::Torus) {
+        position = core::to_3d(space.wrap(core::horizontal(position)));
       } else {
-        rebondir(position.x, vitesse.x, espace.taille().x);
-        rebondir(position.y, vitesse.y, espace.taille().y);
+        bounce(position.x, velocity.x, space.size().x);
+        bounce(position.y, velocity.y, space.size().y);
       }
     }
   });

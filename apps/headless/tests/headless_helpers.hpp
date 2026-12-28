@@ -33,52 +33,52 @@
 
 namespace alife::headless::tests {
 
-using Lignes = std::vector<std::string>;
+using Lines = std::vector<std::string>;
 
-inline Lignes lignes_de(const std::string& contenu) {
-  Lignes lignes;
-  std::istringstream flux{contenu};
-  for (std::string ligne; std::getline(flux, ligne);) {
-    lignes.push_back(ligne);
+inline Lines lines_of(const std::string& contents) {
+  Lines lines;
+  std::istringstream stream{contents};
+  for (std::string line; std::getline(stream, line);) {
+    lines.push_back(line);
   }
-  return lignes;
+  return lines;
 }
 
 // --- Commandes ----------------------------------------------------------------------------------
 
 /// Ce que donne une commande.
-struct Issue {
+struct Outcome {
   int code{};
-  std::string sortie{};
-  std::string erreurs{};
+  std::string output{};
+  std::string errors{};
 };
 
-inline Issue lancer(const std::vector<std::string>& mots) {
+inline Outcome run(const std::vector<std::string>& words) {
   std::vector<const char*> arguments;
-  for (const std::string& mot : mots) {
-    arguments.push_back(mot.c_str());
+  for (const std::string& word : words) {
+    arguments.push_back(word.c_str());
   }
-  std::ostringstream sortie;
-  std::ostringstream erreurs;
-  const int code = executer_commande(arguments, sortie, erreurs);
-  return {code, sortie.str(), erreurs.str()};
+  std::ostringstream output;
+  std::ostringstream errors;
+  const int code = run_command_line(arguments, output, errors);
+  return {code, output.str(), errors.str()};
 }
 
 /// La dernière ligne affichée, sans sa fin de ligne.
-inline std::string derniere_ligne(const std::string& contenu) {
-  const Lignes lignes = lignes_de(contenu);
-  return lignes.empty() ? std::string{} : lignes.back();
+inline std::string last_line(const std::string& contents) {
+  const Lines lines = lines_of(contents);
+  return lines.empty() ? std::string{} : lines.back();
 }
 
 // --- Erreurs ------------------------------------------------------------------------------------
 
 /// Vrai si l'appel lève exactement std::invalid_argument, et non un type dérivé.
-template <class Appel>
-bool argument_invalide(const Appel& appel) {
+template <class Call>
+bool throws_invalid_argument(const Call& call) {
   try {
-    static_cast<void>(appel());
-  } catch (const std::exception& erreur) {
-    return typeid(erreur) == typeid(std::invalid_argument);
+    static_cast<void>(call());
+  } catch (const std::exception& error) {
+    return typeid(error) == typeid(std::invalid_argument);
   }
   return false;
 }
@@ -88,168 +88,168 @@ bool argument_invalide(const Appel& appel) {
 /// Dossier neuf, à ce seul test, effacé avec tout son contenu à la fin, même après un échec. ctest
 /// lance plusieurs tests à la fois : un seul obtient chaque nom. Une erreur fait passer au nom
 /// suivant, comme un nom pris (voir outils_metrics.hpp).
-class DossierTemporaire {
+class TemporaryDirectory {
  public:
-  DossierTemporaire() : chemin_{creer()} {}
+  TemporaryDirectory() : path_{create()} {}
 
-  DossierTemporaire(const DossierTemporaire&) = delete;
-  DossierTemporaire& operator=(const DossierTemporaire&) = delete;
-  DossierTemporaire(DossierTemporaire&&) = delete;
-  DossierTemporaire& operator=(DossierTemporaire&&) = delete;
+  TemporaryDirectory(const TemporaryDirectory&) = delete;
+  TemporaryDirectory& operator=(const TemporaryDirectory&) = delete;
+  TemporaryDirectory(TemporaryDirectory&&) = delete;
+  TemporaryDirectory& operator=(TemporaryDirectory&&) = delete;
 
-  ~DossierTemporaire() {
-    std::error_code ignore;
-    std::filesystem::remove_all(chemin_, ignore);
+  ~TemporaryDirectory() {
+    std::error_code ignored;
+    std::filesystem::remove_all(path_, ignored);
   }
 
-  [[nodiscard]] const std::filesystem::path& chemin() const { return chemin_; }
+  [[nodiscard]] const std::filesystem::path& path() const { return path_; }
 
  private:
-  static constexpr int essais_max = 1000;
+  static constexpr int max_attempts = 1000;
 
-  static std::filesystem::path creer() {
+  static std::filesystem::path create() {
     const std::filesystem::path base = std::filesystem::temp_directory_path();
-    std::error_code erreur;
-    for (int numero = 0; numero < essais_max; ++numero) {
-      std::filesystem::path essai = base / ("biome-headless-" + std::to_string(numero));
-      if (std::filesystem::create_directory(essai, erreur)) {
-        return essai;
+    std::error_code error;
+    for (int number = 0; number < max_attempts; ++number) {
+      std::filesystem::path trial = base / ("biome-headless-" + std::to_string(number));
+      if (std::filesystem::create_directory(trial, error)) {
+        return trial;
       }
     }
     throw std::filesystem::filesystem_error{
         "aucun dossier temporaire : tous les noms biome-headless-<n> sont pris ou refuses", base,
-        erreur};
+        error};
   }
 
-  std::filesystem::path chemin_;
+  std::filesystem::path path_;
 };
 
 /// Change le dossier courant du programme ; revient à l'ancien à la fin, même après une erreur. À
 /// déclarer après le dossier temporaire : Windows n'efface pas un dossier courant.
-class DossierCourant {
+class WorkingDirectory {
  public:
-  explicit DossierCourant(const std::filesystem::path& dossier)
-      : ancien_{std::filesystem::current_path()} {
-    std::filesystem::current_path(dossier);
+  explicit WorkingDirectory(const std::filesystem::path& directory)
+      : old_{std::filesystem::current_path()} {
+    std::filesystem::current_path(directory);
   }
-  DossierCourant(const DossierCourant&) = delete;
-  DossierCourant& operator=(const DossierCourant&) = delete;
-  DossierCourant(DossierCourant&&) = delete;
-  DossierCourant& operator=(DossierCourant&&) = delete;
-  ~DossierCourant() {
-    std::error_code ignore;
-    std::filesystem::current_path(ancien_, ignore);
+  WorkingDirectory(const WorkingDirectory&) = delete;
+  WorkingDirectory& operator=(const WorkingDirectory&) = delete;
+  WorkingDirectory(WorkingDirectory&&) = delete;
+  WorkingDirectory& operator=(WorkingDirectory&&) = delete;
+  ~WorkingDirectory() {
+    std::error_code ignored;
+    std::filesystem::current_path(old_, ignored);
   }
 
  private:
-  std::filesystem::path ancien_;
+  std::filesystem::path old_;
 };
 
 /// Écrit ce fichier, et ses dossiers parents au besoin.
-inline void ecrire_fichier(const std::filesystem::path& fichier, std::string_view octets) {
-  std::filesystem::create_directories(fichier.parent_path());
-  std::ofstream flux{fichier, std::ios::binary};
-  flux << octets;
+inline void write_file(const std::filesystem::path& file, std::string_view bytes) {
+  std::filesystem::create_directories(file.parent_path());
+  std::ofstream stream{file, std::ios::binary};
+  stream << bytes;
 }
 
 /// Octets du fichier, sans aucune traduction des fins de ligne.
-inline std::string lire(const std::filesystem::path& fichier) {
-  std::ifstream flux{fichier, std::ios::binary};
-  if (!flux.is_open()) {
+inline std::string read(const std::filesystem::path& file) {
+  std::ifstream stream{file, std::ios::binary};
+  if (!stream.is_open()) {
     return "fichier illisible";
   }
-  return {std::istreambuf_iterator<char>{flux}, std::istreambuf_iterator<char>{}};
+  return {std::istreambuf_iterator<char>{stream}, std::istreambuf_iterator<char>{}};
 }
 
 /// Tout ce qu'il y a sous un dossier : chemin depuis lui, avec des « / », puis octets.
-using Contenu = std::map<std::string, std::string>;
+using Contents = std::map<std::string, std::string>;
 
-inline Contenu contenu_de(const std::filesystem::path& dossier) {
-  Contenu contenu;
-  if (!std::filesystem::is_directory(dossier)) {
-    contenu["."] = "n'est pas un dossier";
-    return contenu;
+inline Contents contents_of(const std::filesystem::path& directory) {
+  Contents contents;
+  if (!std::filesystem::is_directory(directory)) {
+    contents["."] = "n'est pas un dossier";
+    return contents;
   }
-  for (const auto& entree : std::filesystem::recursive_directory_iterator{dossier}) {
-    const std::string nom = entree.path().lexically_relative(dossier).generic_string();
-    if (entree.is_symlink()) {
-      contenu[nom] =
-          "un lien vers " + std::filesystem::read_symlink(entree.path()).generic_string();
+  for (const auto& entry : std::filesystem::recursive_directory_iterator{directory}) {
+    const std::string name = entry.path().lexically_relative(directory).generic_string();
+    if (entry.is_symlink()) {
+      contents[name] =
+          "un lien vers " + std::filesystem::read_symlink(entry.path()).generic_string();
     } else {
-      contenu[nom] = entree.is_directory() ? "un dossier" : lire(entree.path());
+      contents[name] = entry.is_directory() ? "un dossier" : read(entry.path());
     }
   }
-  return contenu;
+  return contents;
 }
 
 /// Première différence entre deux contenus, en clair ; vide s'ils sont égaux octet pour octet.
-inline std::string difference(const Contenu& obtenu, const Contenu& attendu) {
-  for (const auto& [nom, octets] : attendu) {
-    const auto trouve = obtenu.find(nom);
-    if (trouve == obtenu.end()) {
-      return nom + " manque";
+inline std::string difference(const Contents& actual, const Contents& expected) {
+  for (const auto& [name, bytes] : expected) {
+    const auto found = actual.find(name);
+    if (found == actual.end()) {
+      return name + " manque";
     }
-    if (trouve->second != octets) {
-      const Lignes lues = lignes_de(trouve->second);
-      const Lignes voulues = lignes_de(octets);
-      std::size_t rang = 0;
-      while (rang < lues.size() && rang < voulues.size() && lues[rang] == voulues[rang]) {
-        ++rang;
+    if (found->second != bytes) {
+      const Lines parsed_values = lines_of(found->second);
+      const Lines wanted = lines_of(bytes);
+      std::size_t index = 0;
+      while (index < parsed_values.size() && index < wanted.size() && parsed_values[index] == wanted[index]) {
+        ++index;
       }
-      return nom + ", ligne " + std::to_string(rang + 1) + " : obtenu <" +
-             (rang < lues.size() ? lues[rang] : "rien") + "> ; attendu <" +
-             (rang < voulues.size() ? voulues[rang] : "rien") + ">";
+      return name + ", ligne " + std::to_string(index + 1) + " : obtenu <" +
+             (index < parsed_values.size() ? parsed_values[index] : "rien") + "> ; attendu <" +
+             (index < wanted.size() ? wanted[index] : "rien") + ">";
     }
   }
-  for (const auto& [nom, octets] : obtenu) {
-    if (!attendu.contains(nom)) {
-      return nom + " est en trop (" + std::to_string(octets.size()) + " octets)";
+  for (const auto& [name, bytes] : actual) {
+    if (!expected.contains(name)) {
+      return name + " est en trop (" + std::to_string(bytes.size()) + " octets)";
     }
   }
   return {};
 }
 
 /// Le texte d'un rapport sans sa ligne « Date : », la seule qui change d'une exécution à l'autre.
-inline std::string sans_date(const std::string& rapport) {
-  std::string reste;
-  for (const std::string& ligne : lignes_de(rapport)) {
-    if (!ligne.starts_with("Date : ")) {
-      reste += ligne + "\n";
+inline std::string without_date(const std::string& report) {
+  std::string remaining;
+  for (const std::string& line : lines_of(report)) {
+    if (!line.starts_with("Date : ")) {
+      remaining += line + "\n";
     }
   }
-  return reste;
+  return remaining;
 }
 
 /// Le contenu d'un dossier de résultats, sans la ligne « Date : » de son rapport.
-inline Contenu resultat_de(const std::filesystem::path& dossier) {
-  Contenu contenu = contenu_de(dossier);
-  const auto rapport = contenu.find("rapport.md");
-  if (rapport != contenu.end()) {
-    rapport->second = sans_date(rapport->second);
+inline Contents result_in(const std::filesystem::path& directory) {
+  Contents contents = contents_of(directory);
+  const auto report = contents.find("rapport.md");
+  if (report != contents.end()) {
+    report->second = without_date(report->second);
   }
-  return contenu;
+  return contents;
 }
 
 // --- Scénario d'essai ---------------------------------------------------------------------------
 
 /// Ce qui change d'un essai à l'autre.
-struct Essai {
-  std::string graines{"[1, 2, 3]"};
-  std::string critere{"valeur = 200"};  ///< fin du critère « au plus » de particules
-  std::string evenement{};              ///< bloc entier, facultatif
-  std::string duree{"0.1"};
+struct Trial {
+  std::string seeds{"[1, 2, 3]"};
+  std::string criterion{"valeur = 200"};  ///< fin du critère « au plus » de particules
+  std::string event{};              ///< bloc entier, facultatif
+  std::string duration{"0.1"};
 };
 
 /// Un scénario « essai » de trente particules, qui réussit, avec deux critères.
-inline std::string scenario_d_essai(const Essai& essai = {}) {
-  return "[scenario]\nnom = \"essai\"\nduree_s = " + essai.duree + "\ngraines = " + essai.graines +
+inline std::string test_scenario(const Trial& trial = {}) {
+  return "[scenario]\nnom = \"essai\"\nduree_s = " + trial.duration + "\ngraines = " + trial.seeds +
          "\n\n[monde]\ntype = \"particules\"\ntaille_m = [6, 5]\nenergie_totale_j = 200\n"
          "\n[population_initiale]\nnombre = 30\nenergie_max_j = 4\n\n" +
-         essai.evenement +
+         trial.event +
          "\n[[criteres]]\nmetrique = \"energie_totale\"\ncondition = \"constant_a\"\n"
          "valeur = 200\ntolerance_relative = 1e-12\n"
          "\n[[criteres]]\nmetrique = \"particules\"\ncondition = \"au_plus\"\n" +
-         essai.critere + "\n";
+         trial.criterion + "\n";
 }
 
 }  // namespace alife::headless::tests

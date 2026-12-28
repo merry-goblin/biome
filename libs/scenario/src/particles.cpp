@@ -29,210 +29,210 @@ namespace alife::scenario {
 
 namespace {
 
-constexpr Domaine de_zero_a_un_million{0.0, 1e6, "doit aller de 0 à 1 000 000"};
-constexpr Domaine cote_permis{1e-3, 1e6, "chaque côté doit aller de 0,001 à 1 000 000 m"};
-constexpr Domaine vitesse_permise{-1e6, 1e6,
+constexpr Domain zero_to_one_million{0.0, 1e6, "doit aller de 0 à 1 000 000"};
+constexpr Domain allowed_side{1e-3, 1e6, "chaque côté doit aller de 0,001 à 1 000 000 m"};
+constexpr Domain allowed_velocity{-1e6, 1e6,
                                   "chaque vitesse doit aller de -1 000 000 à 1 000 000 m/s"};
-constexpr Domaine energie_permise{0.0, 1e100, "doit aller de 0 à 1e100"};
-constexpr DomaineEntier effectif_permis{0, 1'000'000, "doit aller de 0 à 1 000 000"};
-constexpr DomaineEntier numero_permis{1, (std::numeric_limits<std::int64_t>::max)(),
+constexpr Domain allowed_energy{0.0, 1e100, "doit aller de 0 à 1e100"};
+constexpr IntegerDomain allowed_count{0, 1'000'000, "doit aller de 0 à 1 000 000"};
+constexpr IntegerDomain allowed_number{1, (std::numeric_limits<std::int64_t>::max)(),
                                       "doit être au moins 1 : les particules sont numérotées à "
                                       "partir de 1"};
 
 /// Un réglage du monde : une clé de `monde`, et une valeur de `evenements.parametre`.
-struct Reglage {
-  std::string_view cle{};
-  world::Parametre parametre{};
-  double world::Parametres::*champ{};
-  Domaine domaine{};
+struct ParameterSpec {
+  std::string_view key{};
+  world::Parameter parameter{};
+  double world::Parameters::*field{};
+  Domain domain{};
 };
 
-constexpr std::array<Reglage, 4> reglages{{
-    {"vitesse_max_m_s", world::Parametre::VitesseMax, &world::Parametres::vitesse_max,
-     de_zero_a_un_million},
-    {"agitation", world::Parametre::Agitation, &world::Parametres::agitation, de_zero_a_un},
-    {"portee_echange_m", world::Parametre::PorteeEchange, &world::Parametres::portee_echange,
-     de_zero_a_un_million},
-    {"part_echangee", world::Parametre::PartEchangee, &world::Parametres::part_echangee,
-     de_zero_a_un},
+constexpr std::array<ParameterSpec, 4> parameter_specs{{
+    {"vitesse_max_m_s", world::Parameter::MaxSpeed, &world::Parameters::max_speed,
+     zero_to_one_million},
+    {"agitation", world::Parameter::Agitation, &world::Parameters::agitation, zero_to_one},
+    {"portee_echange_m", world::Parameter::ExchangeRange, &world::Parameters::exchange_range,
+     zero_to_one_million},
+    {"part_echangee", world::Parameter::ExchangeFraction, &world::Parameters::exchange_fraction,
+     zero_to_one},
 }};
 
-std::optional<spatial::Espace> lire_espace(Section& monde) {
+std::optional<spatial::Space> read_space(Section& world) {
   constexpr std::array<std::string_view, 2> topologies{"tore", "murs"};
-  const auto taille = monde.paire("taille_m", cote_permis, "[largeur, hauteur]");
-  const auto topologie = monde.choix("topologie", topologies, 0);
-  if (!taille || !topologie) {
+  const auto size = world.pair("taille_m", allowed_side, "[largeur, hauteur]");
+  const auto topology = world.choice("topologie", topologies, 0);
+  if (!size || !topology) {
     return std::nullopt;
   }
-  return spatial::Espace{{static_cast<float>((*taille)[0]), static_cast<float>((*taille)[1])},
-                         *topologie == 0 ? spatial::Topologie::Tore : spatial::Topologie::Murs};
+  return spatial::Space{{static_cast<float>((*size)[0]), static_cast<float>((*size)[1])},
+                         *topology == 0 ? spatial::Topology::Torus : spatial::Topology::Walls};
 }
 
 /// La période, ou rien si elle est refusée ; `defaut` si elle n'est pas écrite.
-std::optional<core::Pas> lire_periode(Section& monde, std::string_view cle, core::Pas defaut) {
-  const std::optional<std::int64_t> duree =
-      monde.microsecondes(cle, duree_permise, defaut.microsecondes());
-  return duree ? std::optional{core::Pas{*duree}} : std::nullopt;
+std::optional<core::Step> read_period(Section& world, std::string_view key, core::Step default_value) {
+  const std::optional<std::int64_t> duration =
+      world.microseconds(key, allowed_duration, default_value.microseconds());
+  return duration ? std::optional{core::Step{*duration}} : std::nullopt;
 }
 
 /// Lit la section, si elle est écrite, dans `depart`. `energie_totale` est vide si elle est
 /// refusée.
-void lire_population(Section& racine, std::optional<double> energie_totale, world::Depart& depart) {
-  std::optional<Section> population = racine.section("population_initiale", false);
+void read_population(Section& root, std::optional<double> total_energy, world::Setup& setup) {
+  std::optional<Section> population = root.section("population_initiale", false);
   if (!population) {
     return;
   }
-  const std::optional<std::int64_t> nombre = population->entier("nombre", effectif_permis);
-  const std::optional<double> chacune = population->reel("energie_max_j", energie_permise);
-  population->refuser_inconnues();
-  if (!nombre || !chacune) {
+  const std::optional<std::int64_t> count = population->integer("nombre", allowed_count);
+  const std::optional<double> max_each = population->real("energie_max_j", allowed_energy);
+  population->reject_unknown_keys();
+  if (!count || !max_each) {
     return;
   }
   // Le même calcul que world, arrondi compris : 3 particules de 0,1 J dépassent 0,3 J.
-  if (energie_totale && static_cast<double>(*nombre) * *chacune > *energie_totale) {
-    population->refuser(
+  if (total_energy && static_cast<double>(*count) * *max_each > *total_energy) {
+    population->reject(
         "energie_max_j",
         "nombre × energie_max_j ne doit pas dépasser monde.energie_totale_j, soit " +
-            std::to_string(*nombre) + " × " + ecrire_reel(*chacune) + " pour " +
-            ecrire_reel(*energie_totale) + " J");
+            std::to_string(*count) + " × " + format_real(*max_each) + " pour " +
+            format_real(*total_energy) + " J");
     return;
   }
-  depart.nombre_particules = static_cast<std::size_t>(*nombre);
-  depart.energie_max_initiale = core::Energie{*chacune};
+  setup.particle_count = static_cast<std::size_t>(*count);
+  setup.max_initial_energy = core::Energy{*max_each};
 }
 
 // --- Commandes ----------------------------------------------------------------------------------
 
 /// La coordonnée telle que la gardera le monde. Avant de l'arrondir en float, écarter ce qui est
 /// très loin de tout monde permis : hors du domaine d'un float, la conversion est indéfinie en C++.
-std::optional<float> coordonnee(double metres) {
-  constexpr double tres_loin = 1e9;
-  return std::abs(metres) < tres_loin ? std::optional{static_cast<float>(metres)} : std::nullopt;
+std::optional<float> coordinate(double meters) {
+  constexpr double very_far = 1e9;
+  return std::abs(meters) < very_far ? std::optional{static_cast<float>(meters)} : std::nullopt;
 }
 
 /// Vide si la position est refusée. Sans espace connu, tout nombre fini convient.
-std::optional<core::Vec2<float>> lire_position(Section& evenement,
-                                               const std::optional<spatial::Espace>& espace) {
-  const auto lue = evenement.paire("position_m", nombre_fini, "[x, y]");
-  if (!lue || !espace) {
+std::optional<core::Vec2<float>> read_position(Section& event,
+                                               const std::optional<spatial::Space>& space) {
+  const auto parsed = event.pair("position_m", finite_number, "[x, y]");
+  if (!parsed || !space) {
     return std::nullopt;
   }
-  const std::optional<float> x = coordonnee((*lue)[0]);
-  const std::optional<float> y = coordonnee((*lue)[1]);
+  const std::optional<float> x = coordinate((*parsed)[0]);
+  const std::optional<float> y = coordinate((*parsed)[1]);
   // Un axe à la fois, l'autre à 0, toujours permis : la faute cite la coordonnée en cause.
-  const bool x_dedans = x && espace->contient({*x, 0.0F});
-  const bool y_dedans = y && espace->contient({0.0F, *y});
-  if (x_dedans && y_dedans) {
+  const bool x_inside = x && space->contains({*x, 0.0F});
+  const bool y_inside = y && space->contains({0.0F, *y});
+  if (x_inside && y_inside) {
     return core::Vec2<float>{*x, *y};
   }
-  const core::Vec2<float> taille = espace->taille();
-  const bool tore = espace->topologie() == spatial::Topologie::Tore;
-  evenement.refuser_element("position_m", x_dedans ? 1 : 0,
-                            std::string{x_dedans ? "y" : "x"} +
+  const core::Vec2<float> size = space->size();
+  const bool torus = space->topology() == spatial::Topology::Torus;
+  event.reject_element("position_m", x_inside ? 1 : 0,
+                            std::string{x_inside ? "y" : "x"} +
                                 " est hors du monde, qui va de 0 à " +
-                                ecrire_reel(x_dedans ? taille.y : taille.x) + " m" +
-                                (tore ? ", ce côté non compris (tore)" : ", côtés compris (murs)"));
+                                format_real(x_inside ? size.y : size.x) + " m" +
+                                (torus ? ", ce côté non compris (tore)" : ", côtés compris (murs)"));
   return std::nullopt;
 }
 
-std::optional<command::Commande> lire_ajout(Section& evenement,
-                                            const std::optional<spatial::Espace>& espace) {
-  const auto position = lire_position(evenement, espace);
-  const auto vitesse =
-      evenement.paire("vitesse_m_s", vitesse_permise, "[x, y]", std::array{0.0, 0.0});
-  const std::optional<double> energie = evenement.reel("energie_j", energie_permise);
-  if (!position || !vitesse || !energie) {
+std::optional<command::Command> read_addition(Section& event,
+                                            const std::optional<spatial::Space>& space) {
+  const auto position = read_position(event, space);
+  const auto velocity =
+      event.pair("vitesse_m_s", allowed_velocity, "[x, y]", std::array{0.0, 0.0});
+  const std::optional<double> energy = event.real("energie_j", allowed_energy);
+  if (!position || !velocity || !energy) {
     return std::nullopt;
   }
-  return command::AjouterParticule{
+  return command::AddParticle{
       *position,
-      {static_cast<float>((*vitesse)[0]), static_cast<float>((*vitesse)[1])},
-      core::Energie{*energie}};
+      {static_cast<float>((*velocity)[0]), static_cast<float>((*velocity)[1])},
+      core::Energy{*energy}};
 }
 
-std::optional<command::Commande> lire_retrait(Section& evenement) {
-  const std::optional<std::int64_t> numero = evenement.entier("particule", numero_permis);
-  if (!numero) {
+std::optional<command::Command> read_removal(Section& event) {
+  const std::optional<std::int64_t> number = event.integer("particule", allowed_number);
+  if (!number) {
     return std::nullopt;
   }
-  return command::RetirerParticule{core::IdEntite{static_cast<std::uint64_t>(*numero)}};
+  return command::RemoveParticle{core::EntityId{static_cast<std::uint64_t>(*number)}};
 }
 
-std::optional<command::Commande> lire_modification(Section& evenement) {
-  std::vector<std::string_view> cles;
-  cles.reserve(reglages.size());
-  for (const Reglage& reglage : reglages) {
-    cles.push_back(reglage.cle);
+std::optional<command::Command> read_parameter_change(Section& event) {
+  std::vector<std::string_view> keys;
+  keys.reserve(parameter_specs.size());
+  for (const ParameterSpec& spec : parameter_specs) {
+    keys.push_back(spec.key);
   }
-  const std::optional<std::size_t> rang = evenement.choix("parametre", cles);
+  const std::optional<std::size_t> index = event.choice("parametre", keys);
   // Les bornes de la valeur dépendent du paramètre : s'il est refusé, il reste qu'elle est finie.
-  const std::optional<double> valeur =
-      evenement.reel("valeur", rang ? reglages.at(*rang).domaine : nombre_fini);
-  if (!rang || !valeur) {
+  const std::optional<double> value =
+      event.real("valeur", index ? parameter_specs.at(*index).domain : finite_number);
+  if (!index || !value) {
     return std::nullopt;
   }
-  return command::ModifierParametre{reglages.at(*rang).parametre, *valeur};
+  return command::SetParameter{parameter_specs.at(*index).parameter, *value};
 }
 
 }  // namespace
 
-DepartLu lire_depart(Section& monde, Section& racine) {
-  const std::optional<spatial::Espace> espace = lire_espace(monde);
-  const spatial::Espace a_defaut{{1.0F, 1.0F}, spatial::Topologie::Tore};
-  DepartLu lu{.depart = {.espace = espace.value_or(a_defaut)}, .espace = espace};
+ParsedSetup read_setup(Section& world, Section& root) {
+  const std::optional<spatial::Space> space = read_space(world);
+  const spatial::Space fallback{{1.0F, 1.0F}, spatial::Topology::Torus};
+  ParsedSetup parsed{.setup = {.space = space.value_or(fallback)}, .space = space};
 
-  const std::optional<double> energie_totale = monde.reel("energie_totale_j", energie_permise);
-  lu.depart.energie_totale = core::Energie{energie_totale.value_or(0.0)};
-  for (const Reglage& reglage : reglages) {
-    double& valeur = lu.depart.parametres.*(reglage.champ);
-    valeur = monde.reel(reglage.cle, reglage.domaine, valeur).value_or(valeur);
+  const std::optional<double> total_energy = world.real("energie_totale_j", allowed_energy);
+  parsed.setup.total_energy = core::Energy{total_energy.value_or(0.0)};
+  for (const ParameterSpec& spec : parameter_specs) {
+    double& value = parsed.setup.parameters.*(spec.field);
+    value = world.real(spec.key, spec.domain, value).value_or(value);
   }
-  lu.periode_mouvement = lire_periode(monde, "periode_mouvement_s", lu.depart.periode_mouvement);
-  lu.depart.periode_mouvement = lu.periode_mouvement.value_or(lu.depart.periode_mouvement);
-  lu.depart.periode_echange = lire_periode(monde, "periode_echange_s", lu.depart.periode_echange)
-                                  .value_or(lu.depart.periode_echange);
-  monde.refuser_inconnues();
+  parsed.movement_period = read_period(world, "periode_mouvement_s", parsed.setup.movement_period);
+  parsed.setup.movement_period = parsed.movement_period.value_or(parsed.setup.movement_period);
+  parsed.setup.exchange_period = read_period(world, "periode_echange_s", parsed.setup.exchange_period)
+                                  .value_or(parsed.setup.exchange_period);
+  world.reject_unknown_keys();
 
-  lire_population(racine, energie_totale, lu.depart);
-  return lu;
+  read_population(root, total_energy, parsed.setup);
+  return parsed;
 }
 
-std::optional<command::Commande> lire_commande(Section& evenement,
-                                               const std::optional<spatial::Espace>& espace) {
+std::optional<command::Command> read_command(Section& event,
+                                               const std::optional<spatial::Space>& space) {
   constexpr std::array<std::string_view, 3> types{"ajouter_particule", "retirer_particule",
                                                   "modifier_parametre"};
-  const std::optional<std::size_t> type = evenement.choix("type", types);
+  const std::optional<std::size_t> type = event.choice("type", types);
   if (!type) {
     return std::nullopt;  // rien ne dit quelles autres clés sont permises
   }
-  std::optional<command::Commande> commande;
+  std::optional<command::Command> command;
   switch (*type) {  // dans l'ordre de `types`
     case 0:
-      commande = lire_ajout(evenement, espace);
+      command = read_addition(event, space);
       break;
     case 1:
-      commande = lire_retrait(evenement);
+      command = read_removal(event);
       break;
     default:
-      commande = lire_modification(evenement);
+      command = read_parameter_change(event);
       break;
   }
-  evenement.refuser_inconnues(types.at(*type));
-  return commande;
+  event.reject_unknown_keys(types.at(*type));
+  return command;
 }
 
-std::vector<metrics::DefinitionSerie> series_mesurees(const DepartLu& lu) {
+std::vector<metrics::SeriesDefinition> recorded_series(const ParsedSetup& parsed) {
   // Un monde vide, de mêmes périodes : il déclare ses séries à sa construction.
-  const world::Depart vide{.espace = lu.depart.espace,
-                           .periode_mouvement = lu.depart.periode_mouvement,
-                           .periode_echange = lu.depart.periode_echange};
-  metrics::Registre registre;
-  const world::MondeParticules monde{vide, 1, &registre};
-  std::vector<metrics::DefinitionSerie> series;
-  for (const metrics::Serie& serie : registre.series()) {
-    series.push_back(serie.definition());
+  const world::Setup empty{.space = parsed.setup.space,
+                           .movement_period = parsed.setup.movement_period,
+                           .exchange_period = parsed.setup.exchange_period};
+  metrics::Registry registry;
+  const world::ParticleWorld world{empty, 1, &registry};
+  std::vector<metrics::SeriesDefinition> series_list;
+  for (const metrics::Series& series : registry.series_list()) {
+    series_list.push_back(series.definition());
   }
-  return series;
+  return series_list;
 }
 
 }  // namespace alife::scenario

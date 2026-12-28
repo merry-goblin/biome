@@ -16,15 +16,15 @@ namespace alife::metrics {
 
 namespace {
 
-[[noreturn]] void refuser(const std::string& raison) {
-  throw std::invalid_argument("alife::metrics, registre : " + raison);
+[[noreturn]] void reject(const std::string& reason) {
+  throw std::invalid_argument("alife::metrics, registre : " + reason);
 }
 
 /// La série, ou le type d'événements, de ce nom ; nullptr si aucun ne le porte.
 template <class Element>
-const Element* chercher(const std::deque<Element>& elements, std::string_view nom) noexcept {
+const Element* find(const std::deque<Element>& elements, std::string_view name) noexcept {
   for (const Element& element : elements) {
-    if (element.definition().nom == nom) {
+    if (element.definition().name == name) {
       return &element;
     }
   }
@@ -33,39 +33,39 @@ const Element* chercher(const std::deque<Element>& elements, std::string_view no
 
 }  // namespace
 
-Registre::Registre(std::size_t fenetres_max) : fenetres_max_{fenetres_max} {
-  if (fenetres_max == 0) {
-    refuser("il faut au moins une fenêtre par série");
+Registry::Registry(std::size_t max_windows) : max_windows_{max_windows} {
+  if (max_windows == 0) {
+    reject("il faut au moins une fenêtre par série");
   }
 }
 
 // Dans les deux ajouts, une erreur du constructeur laisse la liste telle quelle : c'est une
 // garantie de std::deque pour un élément ajouté au bout.
 
-Serie& Registre::ajouter_serie(const DefinitionSerie& definition) {
-  if (chercher(series_, definition.nom) != nullptr) {
-    refuser("la série « " + definition.nom + " » existe déjà");
+Series& Registry::add_series(const SeriesDefinition& definition) {
+  if (find(series_, definition.name) != nullptr) {
+    reject("la série « " + definition.name + " » existe déjà");
   }
-  return series_.emplace_back(definition, fenetres_max_);
+  return series_.emplace_back(definition, max_windows_);
 }
 
-Evenements& Registre::ajouter_evenements(const DefinitionEvenements& definition) {
-  if (chercher(evenements_, definition.nom) != nullptr) {
-    refuser("le type d'événements « " + definition.nom + " » existe déjà");
+EventLog& Registry::add_event_log(const EventDefinition& definition) {
+  if (find(event_logs_, definition.name) != nullptr) {
+    reject("le type d'événements « " + definition.name + " » existe déjà");
   }
-  return evenements_.emplace_back(definition);
+  return event_logs_.emplace_back(definition);
 }
 
-const Serie* Registre::serie(std::string_view nom) const noexcept {
-  return chercher(series_, nom);
+const Series* Registry::series(std::string_view name) const noexcept {
+  return find(series_, name);
 }
 
-const std::deque<Serie>& Registre::series() const noexcept {
+const std::deque<Series>& Registry::series_list() const noexcept {
   return series_;
 }
 
-const std::deque<Evenements>& Registre::evenements() const noexcept {
-  return evenements_;
+const std::deque<EventLog>& Registry::event_logs() const noexcept {
+  return event_logs_;
 }
 
 }  // namespace alife::metrics

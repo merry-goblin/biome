@@ -16,36 +16,36 @@
 namespace {
 
 using namespace alife::command::tests;
-using alife::command::AjouterParticule;
-using alife::command::Commande;
-using alife::command::Entree;
+using alife::command::AddParticle;
+using alife::command::Command;
+using alife::command::JournalEntry;
 using alife::command::Simulation;
-using alife::world::Particule;
+using alife::world::Particle;
 
 }  // namespace
 
 TEST_CASE("C16 T12 - refaire une commande du journal", "[command][journal][C16]") {
-  constexpr std::size_t fois = 200;  // le journal change de place plusieurs fois en grandissant
-  Simulation simulation{{.graine = 1605,
-                         .espace = Espace{{8.0F, 8.0F}, Topologie::Tore},
-                         .energie_totale = Energie{100.0}},
+  constexpr std::size_t repeat = 200;  // le journal change de place plusieurs fois en grandissant
+  Simulation simulation{{.seed = 1605,
+                         .space = Space{{8.0F, 8.0F}, Topology::Torus},
+                         .total_energy = Energy{100.0}},
                         1};
-  const Commande originale = AjouterParticule{{1.5F, 2.5F}, {0.5F, -0.25F}, Energie{0.25}};
-  simulation.soumettre(Instant{0}, originale);
-  while (simulation.journal().size() < fois) {
+  const Command original = AddParticle{{1.5F, 2.5F}, {0.5F, -0.25F}, Energy{0.25}};
+  simulation.submit(Instant{0}, original);
+  while (simulation.journal().size() < repeat) {
     // La commande donnée est dans le journal, à qui l'on demande d'en écrire une de plus.
-    simulation.soumettre(Instant{0}, simulation.journal().front().commande);
+    simulation.submit(Instant{0}, simulation.journal().front().command);
   }
-  CHECK(nombre_de_refus(simulation.journal()) == 0);
-  for (const Entree& entree : simulation.journal()) {
-    REQUIRE(ecrire(entree.commande) == ecrire(originale));
+  CHECK(rejection_count(simulation.journal()) == 0);
+  for (const JournalEntry& entry : simulation.journal()) {
+    REQUIRE(to_text(entry.command) == to_text(original));
   }
-  CHECK(simulation.monde().particules().size() == fois);
-  for (const Particule& une : simulation.monde().particules()) {
-    REQUIRE(une.position.x == 1.5F);
-    REQUIRE(une.position.y == 2.5F);
-    REQUIRE(une.vitesse.x == 0.5F);
-    REQUIRE(une.energie == Energie{0.25});
+  CHECK(simulation.world().particles().size() == repeat);
+  for (const Particle& item : simulation.world().particles()) {
+    REQUIRE(item.position.x == 1.5F);
+    REQUIRE(item.position.y == 2.5F);
+    REQUIRE(item.velocity.x == 0.5F);
+    REQUIRE(item.energy == Energy{0.25});
   }
-  CHECK(simulation.monde().reservoir() == Energie{100.0 - 0.25 * static_cast<double>(fois)});
+  CHECK(simulation.world().reservoir() == Energy{100.0 - 0.25 * static_cast<double>(repeat)});
 }

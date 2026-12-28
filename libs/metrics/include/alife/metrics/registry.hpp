@@ -32,42 +32,42 @@ namespace alife::metrics {
 /// Les séries et les événements d'une exécution, dans l'ordre où ils ont été ajoutés. Ni copiable
 /// ni déplaçable. Les références rendues par ajouter_serie et ajouter_evenements restent valables
 /// tant que le registre existe.
-class Registre {
+class Registry {
  public:
   /// Nombre de fenêtres par série, si rien n'est demandé : 48 octets chacune, donc 0,2 Mo par série
   /// et entre 2 048 et 4 096 points par courbe, quelle que soit la durée.
-  static constexpr std::size_t fenetres_max_par_defaut = 4096;
+  static constexpr std::size_t default_max_windows = 4096;
 
   /// Registre vide, dont chaque série aura au plus `fenetres_max` fenêtres. Lève
   /// std::invalid_argument si fenetres_max vaut 0.
-  explicit Registre(std::size_t fenetres_max = fenetres_max_par_defaut);
+  explicit Registry(std::size_t max_windows = default_max_windows);
 
-  Registre(const Registre&) = delete;
-  Registre& operator=(const Registre&) = delete;
-  Registre(Registre&&) = delete;
-  Registre& operator=(Registre&&) = delete;
-  ~Registre() = default;
+  Registry(const Registry&) = delete;
+  Registry& operator=(const Registry&) = delete;
+  Registry(Registry&&) = delete;
+  Registry& operator=(Registry&&) = delete;
+  ~Registry() = default;
 
   /// Ajoute une série vide. Permis à tout moment, même quand d'autres ont déjà des mesures. Lève
   /// std::invalid_argument, sans rien changer, si la définition est refusée (Serie::Serie) ou si
   /// une série de ce registre porte déjà ce nom.
-  Serie& ajouter_serie(const DefinitionSerie& definition);
+  Series& add_series(const SeriesDefinition& definition);
 
   /// Ajoute un type d'événements. Mêmes règles ; une série et un type d'événements peuvent porter
   /// le même nom.
-  Evenements& ajouter_evenements(const DefinitionEvenements& definition);
+  EventLog& add_event_log(const EventDefinition& definition);
 
   /// La série de ce nom, ou nullptr si aucune ne le porte : un scénario peut citer une métrique qui
   /// n'existe pas.
-  [[nodiscard]] const Serie* serie(std::string_view nom) const noexcept;
+  [[nodiscard]] const Series* series(std::string_view name) const noexcept;
 
-  [[nodiscard]] const std::deque<Serie>& series() const noexcept;
-  [[nodiscard]] const std::deque<Evenements>& evenements() const noexcept;
+  [[nodiscard]] const std::deque<Series>& series_list() const noexcept;
+  [[nodiscard]] const std::deque<EventLog>& event_logs() const noexcept;
 
  private:
-  std::size_t fenetres_max_;
-  std::deque<Serie> series_{};  // deque : ajouter ne déplace pas les éléments
-  std::deque<Evenements> evenements_{};
+  std::size_t max_windows_;
+  std::deque<Series> series_{};  // deque : ajouter ne déplace pas les éléments
+  std::deque<EventLog> event_logs_{};
 };
 
 }  // namespace alife::metrics

@@ -23,58 +23,58 @@
 namespace {
 
 using namespace alife::command::tests;
-using alife::command::AjouterParticule;
-using alife::command::Commande;
-using alife::command::Entree;
-using alife::command::ModifierParametre;
-using alife::command::RetirerParticule;
+using alife::command::AddParticle;
+using alife::command::Command;
+using alife::command::JournalEntry;
+using alife::command::SetParameter;
+using alife::command::RemoveParticle;
 using alife::command::Simulation;
-using alife::metrics::Registre;
-using alife::world::MondeParticules;
+using alife::metrics::Registry;
+using alife::world::ParticleWorld;
 
 /// Monde de la table D : un pas de 0,5 s, sans hasard.
-Depart depart_de_la_table_d() {
-  return {.graine = 4,
-          .espace = Espace{{8.0F, 8.0F}, Topologie::Tore},
-          .parametres = {.vitesse_max = 10.0, .agitation = 0.0},
-          .energie_totale = Energie{10.0},
-          .periode_mouvement = Pas{500'000}};
+Setup table_d_setup() {
+  return {.seed = 4,
+          .space = Space{{8.0F, 8.0F}, Topology::Torus},
+          .parameters = {.max_speed = 10.0, .agitation = 0.0},
+          .total_energy = Energy{10.0},
+          .movement_period = Step{500'000}};
 }
 
 /// Un ajout en (1 ; 1), à 2 m/s vers la droite : 1 m par pas.
-const Commande lancer = AjouterParticule{{1.0F, 1.0F}, {2.0F, 0.0F}, Energie{1.0}};
+const Command launch = AddParticle{{1.0F, 1.0F}, {2.0F, 0.0F}, Energy{1.0}};
 
 /// Une ligne de la table D : date de la commande, puis position x à 2 s et à 2,5 s.
-struct LigneD {
-  std::int64_t date;
-  float x_a_2_s;  ///< 0 : absente
-  float x_a_2_5_s;
+struct RowD {
+  std::int64_t time;
+  float x_at_2_s;  ///< 0 : absente
+  float x_at_2_5_s;
 };
 
 /// Position x de la seule particule ; 0 s'il n'y en a pas.
-float x_de(const Simulation& simulation) {
-  const auto particules = simulation.monde().particules();
-  return particules.size() == 1 ? particules.front().position.x : 0.0F;
+float x_of(const Simulation& simulation) {
+  const auto particles = simulation.world().particles();
+  return particles.size() == 1 ? particles.front().position.x : 0.0F;
 }
 
 /// Date, en microsecondes, du seul événement « ajout » du registre ; -1 s'il n'y en a pas un seul.
-std::int64_t date_de_l_ajout(const Registre& registre) {
-  for (const alife::metrics::Evenements& type : registre.evenements()) {
-    if (type.definition().nom == "ajout" && type.nombre() == 1) {
-      return type.evenement(0).instant.microsecondes();
+std::int64_t addition_time(const Registry& registry) {
+  for (const alife::metrics::EventLog& type : registry.event_logs()) {
+    if (type.definition().name == "ajout" && type.count() == 1) {
+      return type.event(0).instant.microseconds();
     }
   }
   return -1;
 }
 
 /// Après la dernière date de commandes_au_hasard.
-constexpr Instant fin_des_essais{250'000};
-constexpr std::int64_t petit_pas = 5'000;
+constexpr Instant test_end{250'000};
+constexpr std::int64_t small_step = 5'000;
 
 }  // namespace
 
 TEST_CASE("C11 T11 - table D date exacte", "[command][dates][C11]") {
-  constexpr std::array<LigneD, 9> table_d{{{0, 5.0F, 6.0F},
+  constexpr std::array<RowD, 9> table_d{{{0, 5.0F, 6.0F},
                                            {1, 4.0F, 5.0F},
                                            {500'000, 4.0F, 5.0F},
                                            {500'001, 3.0F, 4.0F},
@@ -83,58 +83,58 @@ TEST_CASE("C11 T11 - table D date exacte", "[command][dates][C11]") {
                                            {1'500'001, 1.0F, 2.0F},
                                            {2'000'000, 1.0F, 2.0F},
                                            {2'000'001, 0.0F, 1.0F}}};
-  for (const LigneD& ligne : table_d) {
-    CAPTURE(ligne.date);
-    const Instant date{ligne.date};
-    Registre registre;
-    Simulation simulation{depart_de_la_table_d(), 1, &registre};
-    simulation.soumettre(date, lancer);
-    simulation.avancer_jusqua(Instant{2'000'000});
-    const bool absente = ligne.date > 2'000'000;
-    CHECK(x_de(simulation) == ligne.x_a_2_s);
-    CHECK(simulation.monde().particules().size() == (absente ? 0U : 1U));
-    CHECK(simulation.journal().size() == (absente ? 0U : 1U));
-    CHECK(simulation.monde().maintenant() == Instant{2'000'000});
+  for (const RowD& row : table_d) {
+    CAPTURE(row.time);
+    const Instant time{row.time};
+    Registry registry;
+    Simulation simulation{table_d_setup(), 1, &registry};
+    simulation.submit(time, launch);
+    simulation.advance_to(Instant{2'000'000});
+    const bool absent = row.time > 2'000'000;
+    CHECK(x_of(simulation) == row.x_at_2_s);
+    CHECK(simulation.world().particles().size() == (absent ? 0U : 1U));
+    CHECK(simulation.journal().size() == (absent ? 0U : 1U));
+    CHECK(simulation.world().now() == Instant{2'000'000});
 
-    simulation.avancer_jusqua(Instant{2'500'000});
-    CHECK(x_de(simulation) == ligne.x_a_2_5_s);
-    CHECK(simulation.monde().maintenant() == Instant{2'500'000});
-    const Entree attendue{date, lancer, {Refus::Aucun, IdEntite{1}}};
-    CHECK(difference(simulation.journal(), {attendue}) == "");
+    simulation.advance_to(Instant{2'500'000});
+    CHECK(x_of(simulation) == row.x_at_2_5_s);
+    CHECK(simulation.world().now() == Instant{2'500'000});
+    const JournalEntry expected{time, launch, {Rejection::None, EntityId{1}}};
+    CHECK(difference(simulation.journal(), {expected}) == "");
     // Le monde lui-même était à cet instant exact, et non au début du pas suivant.
-    CHECK(date_de_l_ajout(registre) == ligne.date);
+    CHECK(addition_time(registry) == row.time);
   }
 }
 
 TEST_CASE("C12 T11 - ordre des appels a date egale", "[command][dates][C12]") {
-  Simulation simulation{depart_de_la_table_d(), 1};  // 10 J au réservoir
-  const auto soumettre = [&](std::int64_t date, const Commande& commande) {
-    simulation.soumettre(Instant{date}, commande);
+  Simulation simulation{table_d_setup(), 1};  // 10 J au réservoir
+  const auto submit = [&](std::int64_t time, const Command& command) {
+    simulation.submit(Instant{time}, command);
   };
-  const auto ajouter = [](double joules) {
-    return AjouterParticule{{4.0F, 4.0F}, {}, Energie{joules}};
+  const auto add = [](double joules) {
+    return AddParticle{{4.0F, 4.0F}, {}, Energy{joules}};
   };
-  soumettre(9, RetirerParticule{IdEntite{1}});
-  soumettre(7, ajouter(6.0));
-  soumettre(9, RetirerParticule{IdEntite{1}});
-  soumettre(7, ajouter(5.0));
-  soumettre(8, ajouter(2.0));
-  soumettre(7, ajouter(3.0));
-  soumettre(8, ajouter(1.0));
-  soumettre(9, ModifierParametre{Parametre::Agitation, 0.25});
+  submit(9, RemoveParticle{EntityId{1}});
+  submit(7, add(6.0));
+  submit(9, RemoveParticle{EntityId{1}});
+  submit(7, add(5.0));
+  submit(8, add(2.0));
+  submit(7, add(3.0));
+  submit(8, add(1.0));
+  submit(9, SetParameter{Parameter::Agitation, 0.25});
   CHECK(simulation.journal().empty());
-  simulation.avancer_jusqua(Instant{8});
+  simulation.advance_to(Instant{8});
   // Même date que des commandes qui attendent déjà : après elles, donc après le retrait qui rend
   // 6 J au réservoir.
-  soumettre(9, ajouter(5.5));
-  soumettre(9, ModifierParametre{Parametre::Agitation, 0.75});
-  simulation.avancer_jusqua(Instant{100});
+  submit(9, add(5.5));
+  submit(9, SetParameter{Parameter::Agitation, 0.75});
+  simulation.advance_to(Instant{100});
 
-  std::vector<std::string> lignes;
-  for (const Entree& entree : simulation.journal()) {
-    lignes.push_back(ecrire(entree));
+  std::vector<std::string> lines;
+  for (const JournalEntry& entry : simulation.journal()) {
+    lines.push_back(to_text(entry));
   }
-  CHECK(lignes == std::vector<std::string>{
+  CHECK(lines == std::vector<std::string>{
                       "7 : ajouter en (4 ; 4), 6 J -> acceptee, particule 1",
                       "7 : ajouter en (4 ; 4), 5 J -> ReservoirInsuffisant",
                       "7 : ajouter en (4 ; 4), 3 J -> acceptee, particule 2",
@@ -146,106 +146,106 @@ TEST_CASE("C12 T11 - ordre des appels a date egale", "[command][dates][C12]") {
                       "9 : ajouter en (4 ; 4), 5.5 J -> acceptee, particule 4",
                       "9 : Agitation = 0.75 -> acceptee",
                   });
-  CHECK(simulation.monde().parametres().agitation == 0.75);
+  CHECK(simulation.world().parameters().agitation == 0.75);
 }
 
 TEST_CASE("C12 T11 - commandes d avance ou une a une", "[command][dates][C12]") {
-  for (const Topologie topologie : deux_topologies) {
-    for (const std::uint64_t graine : {1201U, 1202U, 1203U}) {
-      CAPTURE(nom_de(topologie), graine);
-      const Depart depart = depart_d_essai(graine, topologie);
-      const std::vector<CommandeDatee> desordre = commandes_au_hasard(graine, 60);
-      std::vector<CommandeDatee> par_date = desordre;
+  for (const Topology topology : both_topologies) {
+    for (const std::uint64_t seed : {1201U, 1202U, 1203U}) {
+      CAPTURE(name_of(topology), seed);
+      const Setup setup = test_setup(seed, topology);
+      const std::vector<TimedCommand> shuffled = random_commands(seed, 60);
+      std::vector<TimedCommand> by_time = shuffled;
       std::stable_sort(
-          par_date.begin(), par_date.end(),
-          [](const CommandeDatee& a, const CommandeDatee& b) { return a.instant < b.instant; });
+          by_time.begin(), by_time.end(),
+          [](const TimedCommand& a, const TimedCommand& b) { return a.instant < b.instant; });
 
       // Toutes soumises d'avance, en désordre, puis un seul avancement.
-      Simulation d_un_coup{depart, 1};
-      soumettre_tout(d_un_coup, desordre);
-      d_un_coup.avancer_jusqua(fin_des_essais);
+      Simulation in_one_go{setup, 1};
+      submit_all(in_one_go, shuffled);
+      in_one_go.advance_to(test_end);
 
       // Les mêmes, mais de petits avancements ; et une à une, chacune à sa date.
-      Simulation par_etapes{depart, 1};
-      soumettre_tout(par_etapes, desordre);
-      Simulation une_a_une{depart, 1};
-      std::size_t suivante = 0;
-      for (Instant instant{}; instant <= fin_des_essais; instant = instant + Pas{petit_pas}) {
-        while (suivante < par_date.size() && par_date[suivante].instant <= instant) {
-          une_a_une.avancer_jusqua(par_date[suivante].instant);
-          une_a_une.soumettre(par_date[suivante].instant, par_date[suivante].commande);
-          ++suivante;
+      Simulation stepwise{setup, 1};
+      submit_all(stepwise, shuffled);
+      Simulation one_by_one{setup, 1};
+      std::size_t next = 0;
+      for (Instant instant{}; instant <= test_end; instant = instant + Step{small_step}) {
+        while (next < by_time.size() && by_time[next].instant <= instant) {
+          one_by_one.advance_to(by_time[next].instant);
+          one_by_one.submit(by_time[next].instant, by_time[next].command);
+          ++next;
         }
-        une_a_une.avancer_jusqua(instant);
-        par_etapes.avancer_jusqua(instant);
-        CAPTURE(instant.microsecondes());
-        REQUIRE(difference(par_etapes.journal(), une_a_une.journal()) == "");
-        REQUIRE(par_etapes.monde().hash() == une_a_une.monde().hash());
+        one_by_one.advance_to(instant);
+        stepwise.advance_to(instant);
+        CAPTURE(instant.microseconds());
+        REQUIRE(difference(stepwise.journal(), one_by_one.journal()) == "");
+        REQUIRE(stepwise.world().hash() == one_by_one.world().hash());
       }
-      REQUIRE(une_a_une.journal().size() == 60);
-      CHECK(difference(d_un_coup.journal(), une_a_une.journal()) == "");
-      CHECK(d_un_coup.monde().hash() == une_a_une.monde().hash());
+      REQUIRE(one_by_one.journal().size() == 60);
+      CHECK(difference(in_one_go.journal(), one_by_one.journal()) == "");
+      CHECK(in_one_go.world().hash() == one_by_one.world().hash());
       // Le hasard donne bien des refus et des commandes acceptées.
-      CHECK(nombre_de_refus(une_a_une.journal()) > 5);
-      CHECK(nombre_de_refus(une_a_une.journal()) < 40);
+      CHECK(rejection_count(one_by_one.journal()) > 5);
+      CHECK(rejection_count(one_by_one.journal()) < 40);
     }
   }
 }
 
 TEST_CASE("C14 T11 - dates refusees sans rien changer", "[command][dates][C14]") {
-  Simulation simulation{depart_de_la_table_d(), 1};
+  Simulation simulation{table_d_setup(), 1};
   // Datée de maintenant : appliquée aussitôt, sans que l'instant change.
-  simulation.soumettre(Instant{0}, lancer);
-  CHECK(simulation.monde().particules().size() == 1);
+  simulation.submit(Instant{0}, launch);
+  CHECK(simulation.world().particles().size() == 1);
   CHECK(simulation.journal().size() == 1);
-  CHECK(simulation.monde().maintenant() == Instant{0});
+  CHECK(simulation.world().now() == Instant{0});
 
-  simulation.avancer_jusqua(Instant{600'000});
-  simulation.soumettre(Instant{1'200'000}, lancer);  // attend
-  const std::uint64_t hash = simulation.monde().hash();
-  const std::vector<Entree> journal = simulation.journal();
-  const auto rien_n_a_change = [&] {
-    return simulation.monde().hash() == hash && simulation.journal() == journal;
+  simulation.advance_to(Instant{600'000});
+  simulation.submit(Instant{1'200'000}, launch);  // attend
+  const std::uint64_t hash = simulation.world().hash();
+  const std::vector<JournalEntry> journal = simulation.journal();
+  const auto nothing_changed = [&] {
+    return simulation.world().hash() == hash && simulation.journal() == journal;
   };
   CHECK(journal.size() == 1);
-  for (const std::int64_t passe : {0, 500'000, 599'999}) {
-    CAPTURE(passe);
-    CHECK(erreur_de([&] { simulation.soumettre(Instant{passe}, lancer); }) ==
-          Erreur::ArgumentInvalide);
-    CHECK(rien_n_a_change());
-    CHECK(erreur_de([&] { simulation.avancer_jusqua(Instant{passe}); }) ==
-          Erreur::ArgumentInvalide);
-    CHECK(rien_n_a_change());
+  for (const std::int64_t past : {0, 500'000, 599'999}) {
+    CAPTURE(past);
+    CHECK(error_from([&] { simulation.submit(Instant{past}, launch); }) ==
+          Error::InvalidArgument);
+    CHECK(nothing_changed());
+    CHECK(error_from([&] { simulation.advance_to(Instant{past}); }) ==
+          Error::InvalidArgument);
+    CHECK(nothing_changed());
   }
   // Avancer jusqu'à maintenant est permis, et ne fait rien.
-  simulation.avancer_jusqua(Instant{600'000});
-  CHECK(rien_n_a_change());
+  simulation.advance_to(Instant{600'000});
+  CHECK(nothing_changed());
 
   // La commande qui attendait s'applique à sa date, et les dates refusées n'ont rien laissé.
-  simulation.avancer_jusqua(Instant{1'199'999});
+  simulation.advance_to(Instant{1'199'999});
   CHECK(simulation.journal().size() == 1);
-  simulation.avancer_jusqua(Instant{3'000'000});
-  const std::vector<Entree> attendu{
-      {Instant{0}, lancer, {Refus::Aucun, IdEntite{1}}},
-      {Instant{1'200'000}, lancer, {Refus::Aucun, IdEntite{2}}},
+  simulation.advance_to(Instant{3'000'000});
+  const std::vector<JournalEntry> expected{
+      {Instant{0}, launch, {Rejection::None, EntityId{1}}},
+      {Instant{1'200'000}, launch, {Rejection::None, EntityId{2}}},
   };
-  CHECK(difference(simulation.journal(), attendu) == "");
+  CHECK(difference(simulation.journal(), expected) == "");
 
   // De même pour le monde seul.
-  MondeParticules monde{depart_de_la_table_d(), 1};
-  monde.avancer_jusqua(Instant{600'000});
-  const std::uint64_t hash_du_monde = monde.hash();
-  CHECK(erreur_de([&] { monde.avancer_jusqua(Instant{599'999}); }) == Erreur::ArgumentInvalide);
-  CHECK(monde.hash() == hash_du_monde);
+  ParticleWorld world{table_d_setup(), 1};
+  world.advance_to(Instant{600'000});
+  const std::uint64_t world_hash = world.hash();
+  CHECK(error_from([&] { world.advance_to(Instant{599'999}); }) == Error::InvalidArgument);
+  CHECK(world.hash() == world_hash);
 
   // Un départ refusé par le monde l'est aussi par la simulation, sans rien laisser au registre.
-  Registre registre;
-  Depart faux = depart_de_la_table_d();
-  faux.parametres.agitation = 1.5;
-  CHECK(erreur_de([&] { const Simulation refusee{faux, 1, &registre}; }) ==
-        Erreur::ArgumentInvalide);
-  CHECK(erreur_de([&] { const Simulation refusee{depart_de_la_table_d(), 0, &registre}; }) ==
-        Erreur::ArgumentInvalide);
-  CHECK(registre.series().empty());
-  CHECK(registre.evenements().empty());
+  Registry registry;
+  Setup wrong = table_d_setup();
+  wrong.parameters.agitation = 1.5;
+  CHECK(error_from([&] { const Simulation rejected{wrong, 1, &registry}; }) ==
+        Error::InvalidArgument);
+  CHECK(error_from([&] { const Simulation rejected{table_d_setup(), 0, &registry}; }) ==
+        Error::InvalidArgument);
+  CHECK(registry.series_list().empty());
+  CHECK(registry.event_logs().empty());
 }

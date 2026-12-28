@@ -30,17 +30,17 @@
 namespace alife::sched {
 
 /// Comment un système s'inscrit dans l'ordonnanceur.
-struct Inscription {
+struct Registration {
   /// Nom, pour les messages d'erreur ; non vide, unique.
-  std::string nom{};
+  std::string name{};
 
   /// Horloge du système. Une horloge n'est rien d'autre que sa période : son pas n commence à
   /// l'instant n * periode (core::debut_pas), et deux systèmes de même période ont la même horloge.
-  core::Pas periode;
+  core::Step period;
 
   /// Ordre à instant égal, quelles que soient les horloges : la plus petite passe la première ; à
   /// priorité égale, le premier inscrit. Toute valeur est permise.
-  int priorite{0};
+  int priority{0};
 
   /// Sous-cyclage : période d'une horloge plus fine, que le système parcourt lui-même, entité par
   /// entité (Contexte::nombre_sous_pas). Doit diviser `periode` exactement. Par défaut : aucun.
@@ -58,7 +58,7 @@ struct Inscription {
   /// déterministes. L'ordonnanceur ne vérifie que la divisibilité, faute de savoir ce que lit
   /// et écrit un système. En pratique : le cerveau passe en dernier. S'il passait avant le corps,
   /// le corps agirait à l'instant t sur l'activité de la fin du pas.
-  std::optional<core::Pas> periode_fine{};
+  std::optional<core::Step> fine_period{};
 
   /// Usages aléatoires dont le système tire des nombres. Un usage n'appartient qu'à un système
   /// (aleatoire.hpp, règle 1). sched ne voit pas les tirages : un usage employé sans être déclaré
@@ -82,24 +82,24 @@ struct Inscription {
 /// Si un appel a plusieurs raisons d'être refusé, le moment l'emporte sur les arguments :
 /// std::logic_error d'abord, std::invalid_argument ensuite. Entre plusieurs arguments fautifs, le
 /// message en décrit un ; lequel n'est pas promis.
-class Ordonnanceur {
+class Scheduler {
  public:
   /// Plus grand nombre de threads accepté : arrête une faute de frappe avant le système.
-  static constexpr std::size_t nb_threads_max = 256;
+  static constexpr std::size_t max_thread_count = 256;
 
   /// `nb_threads` : threads employés par les boucles, celui de l'appelant compris ; avec 1, aucun
   /// n'est créé. Ne change que la vitesse, jamais un résultat. Lève std::invalid_argument hors de
   /// 1 à nb_threads_max, std::system_error si le système refuse un thread.
-  explicit Ordonnanceur(std::size_t nb_threads);
+  explicit Scheduler(std::size_t thread_count);
 
   /// Ni copiable ni déplaçable.
-  Ordonnanceur(const Ordonnanceur&) = delete;
-  Ordonnanceur& operator=(const Ordonnanceur&) = delete;
-  Ordonnanceur(Ordonnanceur&&) = delete;
-  Ordonnanceur& operator=(Ordonnanceur&&) = delete;
+  Scheduler(const Scheduler&) = delete;
+  Scheduler& operator=(const Scheduler&) = delete;
+  Scheduler(Scheduler&&) = delete;
+  Scheduler& operator=(Scheduler&&) = delete;
 
   /// Arrête les threads. Permise à tout moment, sauf depuis un système.
-  ~Ordonnanceur();
+  ~Scheduler();
 
   /// Inscrit un système, qui doit vivre aussi longtemps que l'ordonnanceur. Son premier pas est le
   /// pas 0, à l'instant 0. Un objet ne s'inscrit qu'une fois : deux horloges, deux objets.
@@ -109,7 +109,7 @@ class Ordonnanceur {
   /// autre nom, si le nom est vide ou déjà pris, si la période fine ne divise pas la période, ou si
   /// un usage est déjà déclaré, par un autre système (le message cite les deux noms) ou deux fois
   /// dans cette inscription. Après un refus, rien n'a changé.
-  void ajouter(const Inscription& inscription, Systeme& systeme);
+  void add(const Registration& registration, System& system);
 
   /// Exécute, dans l'ordre du temps, tous les pas qui commencent avant `fin`, à partir de
   /// maintenant(). Un pas qui commence exactement à `fin` n'est pas exécuté : il le sera au
@@ -123,7 +123,7 @@ class Ordonnanceur {
   /// change. Lève std::logic_error depuis un système, ou après une erreur, quel que soit `fin`. Une
   /// exception sortie d'un système sort d'ici telle quelle : ni ses phases suivantes ni les
   /// systèmes suivants ne sont appelés, et l'ordonnanceur est arrêté.
-  void avancer_jusqua(core::Instant fin);
+  void advance_to(core::Instant end);
 
   /// Entre deux avancements, l'instant atteint : tous les pas qui commencent avant lui sont faits,
   /// aucun de ceux qui commencent à lui ou après. 0 au départ, puis `fin` après
@@ -132,11 +132,11 @@ class Ordonnanceur {
   ///
   /// Pendant un avancement, depuis une phase ou un lot : l'instant où commence le pas en cours,
   /// comme Contexte::maintenant(). C'est aussi celui qui reste après une erreur.
-  [[nodiscard]] core::Instant maintenant() const noexcept;
+  [[nodiscard]] core::Instant now() const noexcept;
 
  private:
-  class Interne;
-  std::unique_ptr<Interne> interne_;
+  class Impl;
+  std::unique_ptr<Impl> impl_;
 };
 
 }  // namespace alife::sched

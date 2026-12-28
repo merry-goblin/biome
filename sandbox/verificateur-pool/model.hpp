@@ -13,11 +13,11 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
-extern "C" void fibre_echanger(void** de, void* vers);
+extern "C" void fiber_switch(void** from, void* to);
 asm(R"(
 .text
-.weak fibre_echanger
-fibre_echanger:
+.weak fiber_switch
+fiber_switch:
   pushq %rbp
   pushq %rbx
   pushq %r12
@@ -34,176 +34,176 @@ fibre_echanger:
   popq %rbp
   ret
 )");
-namespace modele {
+namespace model {
 using H = std::uint64_t;
 inline H mix(H a, H b) { a ^= b + 0x9e3779b97f4a7c15ULL + (a << 12) + (a >> 4); a *= 0xff51afd7ed558ccdULL; a ^= a >> 33; a *= 0xc4ceb9fe1a85ec53ULL; return a ^ (a >> 29); }
-constexpr int MAXT = 8;
-struct VC { std::uint32_t c[MAXT]{}; void joindre(const VC& o) { for (int i = 0; i < MAXT; ++i) if (o.c[i] > c[i]) c[i] = o.c[i]; } bool avant(const VC& o) const { for (int i = 0; i < MAXT; ++i) if (c[i] > o.c[i]) return false; return true; } };
-struct Globals { void* pris; unsigned non_pris; };
-struct Fibre {
-  void* sp{}; std::vector<char> pile; std::function<void()> corps; Globals eh{};
-  bool vivante{}, finie{}; std::function<bool()> prete; bool dort{}; const void* cond{}; H hist{}; VC vc; const char* op{""}; std::uint32_t crees{};
+constexpr int MAX_THREADS = 8;
+struct VC { std::uint32_t c[MAX_THREADS]{}; void join(const VC& o) { for (int i = 0; i < MAX_THREADS; ++i) if (o.c[i] > c[i]) c[i] = o.c[i]; } bool before(const VC& o) const { for (int i = 0; i < MAX_THREADS; ++i) if (c[i] > o.c[i]) return false; return true; } };
+struct Globals { void* taken; unsigned uncaught; };
+struct Fiber {
+  void* sp{}; std::vector<char> stack; std::function<void()> body; Globals eh{};
+  bool alive{}, finished{}; std::function<bool()> ready; bool asleep{}; const void* cond{}; H history{}; VC vc; const char* op{""}; std::uint32_t created{};
 };
-struct Choix { int n, pris; };
-struct Partage { H id{}; virtual H valeur() const = 0; Partage(); Partage(const Partage&) = delete; virtual ~Partage(); };
-struct Monde { std::vector<Partage*> partages; std::uint32_t crees[MAXT]{};
-  Fibre f[MAXT]; int nb{}, cour{}; void* sp_ord{};
-  std::vector<Choix> pile_choix; std::size_t prof{}; bool elague{}; std::unordered_set<H> vus;
-  std::vector<std::string> trace; bool tracer{}; int parasites_max{}, parasites{}; long executions{}, etats{}, points{};
-  int echec_creation{-1}, creations{}; long objets_vivants{};
-  H objets{};  // hash commutatif des (objet, dernière histoire)
-  bool aleatoire{}; std::uint64_t graine{1};
+struct Choice { int n, taken; };
+struct SharedObject { H id{}; virtual H value() const = 0; SharedObject(); SharedObject(const SharedObject&) = delete; virtual ~SharedObject(); };
+struct World { std::vector<SharedObject*> shares; std::uint32_t created[MAX_THREADS]{};
+  Fiber f[MAX_THREADS]; int nb{}, current{}; void* scheduler_sp{};
+  std::vector<Choice> choice_stack; std::size_t depth{}; bool pruned{}; std::unordered_set<H> seen;
+  std::vector<std::string> trace; bool tracing{}; int max_spurious{}, spurious{}; long executions{}, states{}, points{};
+  int failing_creation{-1}, creations{}; long live_objects{};
+  H objects{};  // hash commutatif des (objet, dernière histoire)
+  bool random{}; std::uint64_t seed{1};
 };
-inline Monde M;
-[[noreturn]] inline void echec(const std::string& m) {
+inline World M;
+[[noreturn]] inline void fail(const std::string& m) {
   std::fflush(stdout);
-  std::printf("ECHEC : %s (exécution %ld, %zu choix)\n", m.c_str(), M.executions, M.pile_choix.size());
+  std::printf("ECHEC : %s (exécution %ld, %zu choix)\n", m.c_str(), M.executions, M.choice_stack.size());
   std::size_t d = M.trace.size() > 60 ? M.trace.size() - 60 : 0;
   for (std::size_t i = d; i < M.trace.size(); ++i) std::printf("  %s\n", M.trace[i].c_str());
   std::fflush(stdout); std::_Exit(1);
 }
-inline Fibre& moi() { return M.f[M.cour]; }
-inline void rendre() {  // vers l'ordonnanceur
-  int c = M.cour; Globals* g = reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals());
-  M.f[c].eh = *g; fibre_echanger(&M.f[c].sp, M.sp_ord);
+inline Fiber& self() { return M.f[M.current]; }
+inline void yield_to_scheduler() {  // vers l'ordonnanceur
+  int c = M.current; Globals* g = reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals());
+  M.f[c].eh = *g; fiber_switch(&M.f[c].sp, M.scheduler_sp);
   *reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals()) = M.f[c].eh;
 }
-inline Partage::Partage() { id = H(M.cour) * 100000 + ++M.crees[M.cour]; M.partages.push_back(this); }
-inline Partage::~Partage() { for (std::size_t i = M.partages.size(); i-- > 0;) if (M.partages[i] == this) { M.partages.erase(M.partages.begin() + long(i)); break; } }
+inline SharedObject::SharedObject() { id = H(M.current) * 100000 + ++M.created[M.current]; M.shares.push_back(this); }
+inline SharedObject::~SharedObject() { for (std::size_t i = M.shares.size(); i-- > 0;) if (M.shares[i] == this) { M.shares.erase(M.shares.begin() + long(i)); break; } }
 template <class T> H bits(const T& v) { H h = 0; static_assert(sizeof(T) <= 8); __builtin_memcpy(&h, &v, sizeof(T)); return h; }
-inline void observer(H v) { moi().hist = mix(moi().hist, v + 7); }
-#ifdef VALEURS
-inline void oublier(H etape) { moi().hist = mix(etape, H(M.cour) + 31); }  // plus aucune variable locale vivante
+inline void observe(H v) { self().history = mix(self().history, v + 7); }
+#ifdef BY_VALUE
+inline void forget(H stage) { self().history = mix(stage, H(M.current) + 31); }  // plus aucune variable locale vivante
 #else
-inline void oublier(H) {}
+inline void forget(H) {}
 #endif
-struct Miroir : Partage { const std::size_t* p; explicit Miroir(const std::size_t* q) : p{q} {} H valeur() const override { return *p; } void lire() { observer(*p); } };
-struct Objet {
-  H id{}, h{}; std::uint32_t magie{0xCAFEu};
-  Objet() { id = mix(moi().hist, ++moi().crees); h = id; M.objets += mix(id, h); }
-  ~Objet() { M.objets -= mix(id, h); magie = 0xDEADu; }
-  Objet(const Objet&) = delete; Objet& operator=(const Objet&) = delete;
-  void toucher(int code) { if (magie != 0xCAFEu) echec("objet détruit touché"); M.objets -= mix(id, h); 
-#ifdef VALEURS
-    moi().hist = mix(moi().hist, H(code)); M.objets += mix(id, h); }
+struct Mirror : SharedObject { const std::size_t* p; explicit Mirror(const std::size_t* q) : p{q} {} H value() const override { return *p; } void read() { observe(*p); } };
+struct Object {
+  H id{}, h{}; std::uint32_t magic{0xCAFEu};
+  Object() { id = mix(self().history, ++self().created); h = id; M.objects += mix(id, h); }
+  ~Object() { M.objects -= mix(id, h); magic = 0xDEADu; }
+  Object(const Object&) = delete; Object& operator=(const Object&) = delete;
+  void touch(int code) { if (magic != 0xCAFEu) fail("objet détruit touché"); M.objects -= mix(id, h); 
+#ifdef BY_VALUE
+    self().history = mix(self().history, H(code)); M.objects += mix(id, h); }
 #else
-    h = moi().hist = mix(mix(moi().hist, h), H(code)); M.objets += mix(id, h); }
+    h = self().history = mix(mix(self().history, h), H(code)); M.objects += mix(id, h); }
 #endif
 };
-inline void point(const char* op, std::function<bool()> prete = {}) { Fibre& x = moi(); x.op = op; x.hist = mix(x.hist, 1000); x.prete = std::move(prete); rendre(); x.prete = {}; }
-struct mutex : Partage {
-  H valeur() const override { return H(tenant + 1); }
-  Objet o; int tenant{-1}; VC vc;
-  void prendre() { tenant = M.cour; o.toucher(1); moi().vc.joindre(vc); }
-  void lock() { if (o.magie != 0xCAFEu) echec("verrou détruit"); if (tenant == M.cour) echec("verrou repris par son tenant"); point("lock", [this] { return tenant < 0; }); prendre(); }
-  void unlock() { if (tenant != M.cour) echec("unlock par un autre"); o.toucher(2); vc = moi().vc; ++moi().vc.c[M.cour]; tenant = -1; }
-  ~mutex() { if (tenant >= 0) echec("verrou détruit en étant pris"); }
+inline void point(const char* op, std::function<bool()> ready = {}) { Fiber& x = self(); x.op = op; x.history = mix(x.history, 1000); x.ready = std::move(ready); yield_to_scheduler(); x.ready = {}; }
+struct mutex : SharedObject {
+  H value() const override { return H(owner + 1); }
+  Object o; int owner{-1}; VC vc;
+  void take() { owner = M.current; o.touch(1); self().vc.join(vc); }
+  void lock() { if (o.magic != 0xCAFEu) fail("verrou détruit"); if (owner == M.current) fail("verrou repris par son tenant"); point("lock", [this] { return owner < 0; }); take(); }
+  void unlock() { if (owner != M.current) fail("unlock par un autre"); o.touch(2); vc = self().vc; ++self().vc.c[M.current]; owner = -1; }
+  ~mutex() { if (owner >= 0) fail("verrou détruit en étant pris"); }
 };
 struct condition_variable {
-  Objet o; int dormeurs{};
-  ~condition_variable() { if (dormeurs) echec("condition détruite avec un dormeur"); }
-  template <class P> void wait(std::unique_lock<mutex>& g, P p) { while (!p()) attendre(g); }
-  void attendre(std::unique_lock<mutex>& g) {
-    point("wait"); o.toucher(3); mutex* m = g.mutex(); m->unlock(); ++dormeurs;
-    Fibre& x = moi(); x.dort = true; x.cond = this;
-    point("dort", [&x, m] { return !x.dort && m->tenant < 0; });
-    --dormeurs; m->prendre();
+  Object o; int sleepers{};
+  ~condition_variable() { if (sleepers) fail("condition détruite avec un dormeur"); }
+  template <class P> void wait(std::unique_lock<mutex>& g, P p) { while (!p()) wait_for(g); }
+  void wait_for(std::unique_lock<mutex>& g) {
+    point("wait"); o.touch(3); mutex* m = g.mutex(); m->unlock(); ++sleepers;
+    Fiber& x = self(); x.asleep = true; x.cond = this;
+    point("dort", [&x, m] { return !x.asleep && m->owner < 0; });
+    --sleepers; m->take();
   }
-  void notify_one() noexcept { point("notify"); o.toucher(4); reveiller(false); }
-  void notify_all() noexcept { point("notify_all"); o.toucher(5); reveiller(true); }
-  void reveiller(bool tous) { // l'appelant choisit : un seul dormeur attendu par condition ; s'il y en a plusieurs, le premier
-    int n = 0; for (int i = 0; i < M.nb; ++i) if (M.f[i].dort && M.f[i].cond == this) ++n;
-    if (n > 1 && !tous) { static bool dit = false; if (!dit) { std::printf("(note : plusieurs dormeurs sur une condition)\n"); dit = true; } }
-    for (int i = 0; i < M.nb; ++i) if (M.f[i].dort && M.f[i].cond == this) { M.f[i].dort = false; if (!tous) break; } }
+  void notify_one() noexcept { point("notify"); o.touch(4); wake(false); }
+  void notify_all() noexcept { point("notify_all"); o.touch(5); wake(true); }
+  void wake(bool all) { // l'appelant choisit : un seul dormeur attendu par condition ; s'il y en a plusieurs, le premier
+    int n = 0; for (int i = 0; i < M.nb; ++i) if (M.f[i].asleep && M.f[i].cond == this) ++n;
+    if (n > 1 && !all) { static bool told = false; if (!told) { std::printf("(note : plusieurs dormeurs sur une condition)\n"); told = true; } }
+    for (int i = 0; i < M.nb; ++i) if (M.f[i].asleep && M.f[i].cond == this) { M.f[i].asleep = false; if (!all) break; } }
 };
-template <class T> struct atomic : Partage {
-  H valeur() const override { return bits(v); }
-  Objet o; T v; VC vc; atomic(T x = T{}) : v{x} {}
-  void sync(int c) { o.toucher(c); moi().vc.joindre(vc); vc = moi().vc; ++moi().vc.c[M.cour]; }
-  T operator++(int) { point("fetch_add"); sync(6); observer(bits(v)); return v++; }
-  T operator++() { point("fetch_add"); sync(6); observer(bits(v)); return ++v; }
-  T load() { point("load"); sync(7); observer(bits(v)); return v; }
+template <class T> struct atomic : SharedObject {
+  H value() const override { return bits(v); }
+  Object o; T v; VC vc; atomic(T x = T{}) : v{x} {}
+  void sync(int c) { o.touch(c); self().vc.join(vc); vc = self().vc; ++self().vc.c[M.current]; }
+  T operator++(int) { point("fetch_add"); sync(6); observe(bits(v)); return v++; }
+  T operator++() { point("fetch_add"); sync(6); observe(bits(v)); return ++v; }
+  T load() { point("load"); sync(7); observe(bits(v)); return v; }
   operator T() { return load(); }
   T operator=(T x) { point("store"); sync(8); v = x; return x; }
-  void attendre(std::function<bool(T)> p) { point("attendre", [this, p] { return p(v); }); sync(9); observer(bits(v)); }
+  void wait_for(std::function<bool(T)> p) { point("attendre", [this, p] { return p(v); }); sync(9); observe(bits(v)); }
 };
-template <class T> struct donnee : Partage { H valeur() const override { return bits(v); }  // donnée ordinaire : toute course est signalée
-  T v{}; VC ecr; int qui{-1}; VC lec; std::uint32_t magie{0xBEEFu}; const char* nom{""};
-  donnee() = default; donnee(T x) : v{x} { noter_e(); }
-  ~donnee() { noter_e(); magie = 0xDEADu; }
-  void noter_l() const { auto& s = const_cast<donnee&>(*this); if (magie != 0xBEEFu) echec("donnée détruite lue"); if (!ecr.avant(moi().vc)) echec("course : lecture"); s.lec.c[M.cour] = moi().vc.c[M.cour]; }
-  void noter_e() { if (magie != 0xBEEFu) echec("donnée détruite écrite"); if (!ecr.avant(moi().vc) || !lec.avant(moi().vc)) echec("course : écriture"); ecr = VC{}; ecr.c[M.cour] = moi().vc.c[M.cour]; }
-  operator T() const { noter_l(); observer(bits(v)); return v; }
-  donnee& operator=(T x) { noter_e(); v = x; return *this; }
-  donnee& operator++() { noter_l(); noter_e(); ++v; return *this; }
-  donnee& operator--() { noter_l(); noter_e(); --v; return *this; }
-  donnee& operator+=(T x) { noter_l(); noter_e(); v += x; return *this; }
+template <class T> struct watched : SharedObject { H value() const override { return bits(v); }  // donnée ordinaire : toute course est signalée
+  T v{}; VC write_clock; int label{-1}; VC read_clock; std::uint32_t magic{0xBEEFu}; const char* name{""};
+  watched() = default; watched(T x) : v{x} { note_write(); }
+  ~watched() { note_write(); magic = 0xDEADu; }
+  void note_read() const { auto& s = const_cast<watched&>(*this); if (magic != 0xBEEFu) fail("donnée détruite lue"); if (!write_clock.before(self().vc)) fail("course : lecture"); s.read_clock.c[M.current] = self().vc.c[M.current]; }
+  void note_write() { if (magic != 0xBEEFu) fail("donnée détruite écrite"); if (!write_clock.before(self().vc) || !read_clock.before(self().vc)) fail("course : écriture"); write_clock = VC{}; write_clock.c[M.current] = self().vc.c[M.current]; }
+  operator T() const { note_read(); observe(bits(v)); return v; }
+  watched& operator=(T x) { note_write(); v = x; return *this; }
+  watched& operator++() { note_read(); note_write(); ++v; return *this; }
+  watched& operator--() { note_read(); note_write(); --v; return *this; }
+  watched& operator+=(T x) { note_read(); note_write(); v += x; return *this; }
 };
-extern "C" inline void fibre_debut() { 
-  *reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals()) = M.f[M.cour].eh;
-  M.f[M.cour].corps(); M.f[M.cour].corps = {}; M.f[M.cour].finie = true; rendre(); std::abort(); }
-inline int creer(std::function<void()> c) {
-  if (M.nb >= MAXT) echec("trop de fibres");
-  int i = M.nb++; Fibre& x = M.f[i]; if (x.pile.empty()) x.pile.resize(128 * 1024);
-  x.corps = std::move(c); x.finie = false; x.vivante = true; x.dort = false; x.cond = nullptr; x.prete = {}; x.op = "départ"; x.eh = {}; x.crees = 0; x.vc = VC{};
-  if (i > 0) { x.hist = H(100 + i); x.vc = moi().vc; ++moi().vc.c[M.cour]; } else x.hist = 1;
+extern "C" inline void fiber_start() { 
+  *reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals()) = M.f[M.current].eh;
+  M.f[M.current].body(); M.f[M.current].body = {}; M.f[M.current].finished = true; yield_to_scheduler(); std::abort(); }
+inline int create(std::function<void()> c) {
+  if (M.nb >= MAX_THREADS) fail("trop de fibres");
+  int i = M.nb++; Fiber& x = M.f[i]; if (x.stack.empty()) x.stack.resize(128 * 1024);
+  x.body = std::move(c); x.finished = false; x.alive = true; x.asleep = false; x.cond = nullptr; x.ready = {}; x.op = "départ"; x.eh = {}; x.created = 0; x.vc = VC{};
+  if (i > 0) { x.history = H(100 + i); x.vc = self().vc; ++self().vc.c[M.current]; } else x.history = 1;
   x.vc.c[i] = 1;
-  auto top = reinterpret_cast<std::uintptr_t>(x.pile.data() + x.pile.size()) & ~std::uintptr_t{15};
-  void** s = reinterpret_cast<void**>(top); *--s = nullptr; *--s = reinterpret_cast<void*>(&fibre_debut); for (int k = 0; k < 6; ++k) *--s = nullptr; x.sp = s;
+  auto top = reinterpret_cast<std::uintptr_t>(x.stack.data() + x.stack.size()) & ~std::uintptr_t{15};
+  void** s = reinterpret_cast<void**>(top); *--s = nullptr; *--s = reinterpret_cast<void*>(&fiber_start); for (int k = 0; k < 6; ++k) *--s = nullptr; x.sp = s;
   return i;
 }
 class jthread {
   int id{-1};
  public:
   jthread() = default;
-  template <class F> explicit jthread(F f) { point("créer"); if (M.creations++ == M.echec_creation) throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again)); moi().hist = mix(moi().hist, 77); id = creer(std::function<void()>(f)); }
+  template <class F> explicit jthread(F f) { point("créer"); if (M.creations++ == M.failing_creation) throw std::system_error(std::make_error_code(std::errc::resource_unavailable_try_again)); self().history = mix(self().history, 77); id = create(std::function<void()>(f)); }
   jthread(jthread&& o) noexcept : id{std::exchange(o.id, -1)} {}
-  jthread& operator=(jthread&& o) noexcept { fini(); id = std::exchange(o.id, -1); return *this; }
-  ~jthread() { fini(); }
-  void fini() { if (id < 0) return; int i = id; id = -1; point("join", [i] { return M.f[i].finie; }); if (false) moi().hist = 0; moi().vc.joindre(M.f[i].vc); }
+  jthread& operator=(jthread&& o) noexcept { finish(); id = std::exchange(o.id, -1); return *this; }
+  ~jthread() { finish(); }
+  void finish() { if (id < 0) return; int i = id; id = -1; point("join", [i] { return M.f[i].finished; }); if (false) self().history = 0; self().vc.join(M.f[i].vc); }
 };
 /// Une exécution complète. Rend faux quand tout est exploré.
-inline void executer_une(const std::function<void()>& prog) {
-  M.nb = 0; M.cour = 0; M.prof = 0; M.elague = false; M.trace.clear(); M.parasites = M.parasites_max; M.creations = 0; M.objets = 0; M.partages.clear(); for (auto& c : M.crees) c = 0;
-  creer(prog);
+inline void run_once(const std::function<void()>& program) {
+  M.nb = 0; M.current = 0; M.depth = 0; M.pruned = false; M.trace.clear(); M.spurious = M.max_spurious; M.creations = 0; M.objects = 0; M.shares.clear(); for (auto& c : M.created) c = 0;
+  create(program);
   while (true) {
-    int opt[2 * MAXT], n = 0; bool toutes = true;
-    for (int i = 0; i < M.nb; ++i) { Fibre& x = M.f[i]; if (x.finie) continue; toutes = false; if (!x.prete || x.prete()) opt[n++] = i; }
-    if (toutes) break;
-    if (n == 0) echec("INTERBLOCAGE");
-    if (M.parasites > 0) for (int i = 0; i < M.nb; ++i) if (!M.f[i].finie && M.f[i].dort) opt[n++] = i + 100;
+    int options[2 * MAX_THREADS], n = 0; bool all = true;
+    for (int i = 0; i < M.nb; ++i) { Fiber& x = M.f[i]; if (x.finished) continue; all = false; if (!x.ready || x.ready()) options[n++] = i; }
+    if (all) break;
+    if (n == 0) fail("INTERBLOCAGE");
+    if (M.spurious > 0) for (int i = 0; i < M.nb; ++i) if (!M.f[i].finished && M.f[i].asleep) options[n++] = i + 100;
     ++M.points; int c = 0;
-    if (M.aleatoire) { M.graine = M.graine * 6364136223846793005ULL + 1442695040888963407ULL; c = int((M.graine >> 33) % unsigned(n)); }
-    else if (M.prof < M.pile_choix.size()) c = M.pile_choix[M.prof++].pris;
-    else if (!M.elague) {
+    if (M.random) { M.seed = M.seed * 6364136223846793005ULL + 1442695040888963407ULL; c = int((M.seed >> 33) % unsigned(n)); }
+    else if (M.depth < M.choice_stack.size()) c = M.choice_stack[M.depth++].taken;
+    else if (!M.pruned) {
       
-#ifdef VALEURS
-      H h = 0; for (const Partage* p : M.partages) h += mix(p->id, p->valeur()); for (int i = 0; i < M.nb; ++i) if (M.f[i].dort) h += mix(H(i) + 5000, reinterpret_cast<H>(M.f[i].cond));
+#ifdef BY_VALUE
+      H h = 0; for (const SharedObject* p : M.shares) h += mix(p->id, p->value()); for (int i = 0; i < M.nb; ++i) if (M.f[i].asleep) h += mix(H(i) + 5000, reinterpret_cast<H>(M.f[i].cond));
 #else
-      H h = M.objets;
+      H h = M.objects;
 #endif
-      for (int i = 0; i < M.nb; ++i) h = mix(h, mix(M.f[i].hist, H(M.f[i].finie) * 4 + H(M.f[i].dort) * 2 + 1)); h = mix(h, H(M.parasites) * 64 + H(M.nb));
-      if (!M.vus.insert(h).second) M.elague = true; else { ++M.etats; M.pile_choix.push_back({n, 0}); ++M.prof; }
+      for (int i = 0; i < M.nb; ++i) h = mix(h, mix(M.f[i].history, H(M.f[i].finished) * 4 + H(M.f[i].asleep) * 2 + 1)); h = mix(h, H(M.spurious) * 64 + H(M.nb));
+      if (!M.seen.insert(h).second) M.pruned = true; else { ++M.states; M.choice_stack.push_back({n, 0}); ++M.depth; }
     }
-    int i = opt[c];
-    if (i >= 100) { M.f[i - 100].dort = false; --M.parasites; M.f[i-100].hist = mix(M.f[i-100].hist, 55); if (M.tracer) M.trace.push_back("réveil parasite de " + std::to_string(i - 100)); continue; }
-    if (M.tracer) M.trace.push_back("t" + std::to_string(i) + " " + M.f[i].op);
-    M.cour = i; Globals g = *reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals());
-    fibre_echanger(&M.sp_ord, M.f[i].sp);
+    int i = options[c];
+    if (i >= 100) { M.f[i - 100].asleep = false; --M.spurious; M.f[i-100].history = mix(M.f[i-100].history, 55); if (M.tracing) M.trace.push_back("réveil parasite de " + std::to_string(i - 100)); continue; }
+    if (M.tracing) M.trace.push_back("t" + std::to_string(i) + " " + M.f[i].op);
+    M.current = i; Globals g = *reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals());
+    fiber_switch(&M.scheduler_sp, M.f[i].sp);
     *reinterpret_cast<Globals*>(__cxxabiv1::__cxa_get_globals()) = g;
   }
   ++M.executions;
 }
-inline void explorer(const char* nom, const std::function<void()>& prog, int parasites = 0, long max_etats = 40'000'000) {
-  M.vus.clear(); M.pile_choix.clear(); M.executions = M.etats = M.points = 0; M.parasites_max = parasites; M.tracer = std::getenv("TRACE") != nullptr;
-  bool complet = true;
+inline void explore(const char* name, const std::function<void()>& program, int spurious = 0, long max_states = 40'000'000) {
+  M.seen.clear(); M.choice_stack.clear(); M.executions = M.states = M.points = 0; M.max_spurious = spurious; M.tracing = std::getenv("TRACE") != nullptr;
+  bool complete = true;
   while (true) {
-    executer_une(prog);
-    while (!M.pile_choix.empty() && M.pile_choix.back().pris + 1 >= M.pile_choix.back().n) M.pile_choix.pop_back();
-    if (M.pile_choix.empty()) break;
-    ++M.pile_choix.back().pris;
-    if (M.etats > max_etats) { complet = false; break; }
+    run_once(program);
+    while (!M.choice_stack.empty() && M.choice_stack.back().taken + 1 >= M.choice_stack.back().n) M.choice_stack.pop_back();
+    if (M.choice_stack.empty()) break;
+    ++M.choice_stack.back().taken;
+    if (M.states > max_states) { complete = false; break; }
   }
-  std::printf("%-58s parasites %d : %s, %ld états, %ld exécutions\n", nom, parasites, complet ? "EXHAUSTIF" : "INCOMPLET", M.etats, M.executions); std::fflush(stdout);
+  std::printf("%-58s parasites %d : %s, %ld états, %ld exécutions\n", name, spurious, complete ? "EXHAUSTIF" : "INCOMPLET", M.states, M.executions); std::fflush(stdout);
 }
 }  // namespace modele

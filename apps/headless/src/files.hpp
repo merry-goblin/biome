@@ -15,36 +15,36 @@
 namespace alife::headless {
 
 /// Ce qu'on voit à un endroit, sans suivre les liens. Un lien sans cible est quelque chose.
-enum class Presence : std::uint8_t { Rien, QuelqueChose, Inconnue };
+enum class Presence : std::uint8_t { Nothing, Something, Unknown };
 
-struct Regard {
-  Presence presence{Presence::Inconnue};
-  std::error_code erreur{};  ///< pourquoi le système n'a pas laissé regarder, si Inconnue
+struct Inspection {
+  Presence presence{Presence::Unknown};
+  std::error_code error{};  ///< pourquoi le système n'a pas laissé regarder, si Inconnue
 };
 
-[[nodiscard]] Regard regarder(const std::filesystem::path& chemin);
+[[nodiscard]] Inspection inspect(const std::filesystem::path& path);
 
 /// Le contenu d'un dossier de résultats, provisoire ou non, trié selon ce que ce programme écrit.
-struct Inventaire {
+struct Inventory {
   /// verdict.toml d'abord, s'il y est ; puis rapport.md et les mesures de chaque graine.
-  std::vector<std::filesystem::path> fichiers{};
+  std::vector<std::filesystem::path> files{};
 
   /// Les dossiers nommés d'une graine.
-  std::vector<std::filesystem::path> graines{};
+  std::vector<std::filesystem::path> seeds{};
 
   /// Tout le reste, liens compris ; le dossier lui-même, si ce n'en est pas un.
-  std::vector<std::filesystem::path> etrangers{};
+  std::vector<std::filesystem::path> foreign_entries{};
 
   /// Le premier endroit que le système n'a pas laissé regarder, s'il y en a un, et pourquoi.
-  std::filesystem::path illisible{};
-  std::error_code erreur{};
+  std::filesystem::path unreadable{};
+  std::error_code error{};
 
   /// Vrai si verdict.toml y est. Il s'écrit en dernier : le résultat est alors complet.
-  [[nodiscard]] bool complet() const;
+  [[nodiscard]] bool complete() const;
 };
 
 /// Vide si le dossier n'existe pas.
-[[nodiscard]] Inventaire inventorier(const std::filesystem::path& dossier);
+[[nodiscard]] Inventory take_inventory(const std::filesystem::path& directory);
 
 // Les trois fonctions suivantes insistent tant que le système refuse, pendant trois secondes au
 // plus : sous Windows, un antivirus tient parfois un fichier un instant. `erreur` : celle du
@@ -52,24 +52,24 @@ struct Inventaire {
 
 /// Donne à ce dossier un nom libre. Si le nom est pris (std::errc::file_exists), ou s'il n'y a rien
 /// à renommer, l'échec est immédiat.
-void renommer(const std::filesystem::path& depuis, const std::filesystem::path& vers,
-              std::error_code& erreur);
+void rename_with_retry(const std::filesystem::path& from, const std::filesystem::path& to,
+              std::error_code& error);
 
 /// Efface d'un dossier de résultats ce que ce programme écrit, puis chaque dossier resté vide. S'il
 /// y reste quelque chose d'étranger, l'échec est immédiat (std::errc::directory_not_empty).
-void effacer(const std::filesystem::path& dossier, std::error_code& erreur);
+void erase(const std::filesystem::path& directory, std::error_code& error);
 
 /// Taille d'un fichier, en octets. S'il est absent, l'échec est immédiat.
-[[nodiscard]] std::uintmax_t taille(const std::filesystem::path& fichier, std::error_code& erreur);
+[[nodiscard]] std::uintmax_t size(const std::filesystem::path& file, std::error_code& error);
 
 /// Ce que l'utilisateur a à faire de ce dossier, qu'il doit libérer à la main : « supprimer … »,
 /// ou, s'il s'y trouve un fichier étranger, « ranger ailleurs …, puis supprimer … ». Parcourt le
 /// dossier : réservé à ceux de cette exécution.
-[[nodiscard]] std::string a_faire_de(const std::filesystem::path& dossier);
+[[nodiscard]] std::string advice_for(const std::filesystem::path& directory);
 
 /// De même, pour un dossier peut-être à une autre exécution : Windows refuse de renommer un dossier
 /// que quelqu'un parcourt.
-inline constexpr const char* conseil_sans_regarder =
+inline constexpr const char* unchecked_advice =
     "ranger ailleurs ce qu'on y aurait posé, puis supprimer ce dossier";
 
 }  // namespace alife::headless

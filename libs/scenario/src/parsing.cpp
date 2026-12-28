@@ -34,223 +34,223 @@ namespace alife::scenario {
 
 namespace {
 
-std::string toutes_les_lignes(const std::vector<Erreur>& liste) {
-  if (liste.empty()) {
+std::string all_lines(const std::vector<Error>& list) {
+  if (list.empty()) {
     throw std::invalid_argument("ScenarioRefuse : il faut au moins une faute");
   }
-  std::string lignes;
-  for (const Erreur& erreur : liste) {
-    lignes += (lignes.empty() ? "" : "\n") + texte(erreur);
+  std::string lines;
+  for (const Error& error : list) {
+    lines += (lines.empty() ? "" : "\n") + error_text(error);
   }
-  return lignes;
+  return lines;
 }
 
 /// Une date du scénario, qui ne dépasse pas sa fin si elle est connue.
-std::optional<core::Instant> lire_date(Section& bloc, std::string_view cle,
-                                       std::optional<core::Instant> fin) {
-  const std::optional<std::int64_t> date = bloc.microsecondes(cle, date_permise);
-  if (!date) {
+std::optional<core::Instant> read_time(Section& block, std::string_view key,
+                                       std::optional<core::Instant> end) {
+  const std::optional<std::int64_t> time = block.microseconds(key, allowed_time);
+  if (!time) {
     return std::nullopt;
   }
-  if (fin && *date > fin->microsecondes()) {
-    bloc.refuser(cle, "est après la fin du scénario, scenario.duree_s = " +
-                          ecrire_secondes(fin->microsecondes()));
+  if (end && *time > end->microseconds()) {
+    block.reject(key, "est après la fin du scénario, scenario.duree_s = " +
+                          format_seconds(end->microseconds()));
     return std::nullopt;
   }
-  return core::Instant{*date};
+  return core::Instant{*time};
 }
 
 /// Lit `monde` et `population_initiale`. Vide si le type du monde n'est pas connu : rien de ce
 /// qu'il décide n'est alors regardé.
-std::optional<DepartLu> lire_monde(Section& racine) {
+std::optional<ParsedSetup> read_world(Section& root) {
   constexpr std::array<std::string_view, 1> types{"particules"};
-  std::optional<Section> monde = racine.section("monde", true);
-  if (!monde || !monde->choix("type", types)) {
+  std::optional<Section> world = root.section("monde", true);
+  if (!world || !world->choice("type", types)) {
     return std::nullopt;
   }
-  return lire_depart(*monde, racine);
+  return read_setup(*world, root);
 }
 
-struct EnTete {
-  std::string nom{};
-  std::optional<core::Instant> fin{};  ///< vide si la durée est refusée
-  std::vector<std::uint64_t> graines{};
+struct Header {
+  std::string name{};
+  std::optional<core::Instant> end{};  ///< vide si la durée est refusée
+  std::vector<std::uint64_t> seeds{};
 };
 
 /// Lit la section `scenario`. `periode` : celle des mesures, si elle est connue.
-EnTete lire_en_tete(Section& racine, const std::filesystem::path& chemin,
-                    std::optional<core::Pas> periode, std::vector<Erreur>& fautes_du_jeu) {
-  EnTete lu;
-  std::optional<Section> section = racine.section("scenario", true);
+Header read_header(Section& root, const std::filesystem::path& path,
+                    std::optional<core::Step> period, std::vector<Error>& seed_set_errors) {
+  Header parsed;
+  std::optional<Section> section = root.section("scenario", true);
   if (!section) {
-    return lu;
+    return parsed;
   }
-  lu.nom = section->nom_de_fichier("nom").value_or("");
-  if (const std::optional<std::int64_t> duree = section->microsecondes("duree_s", duree_permise)) {
-    if (periode && *duree % periode->microsecondes() != 0) {
-      section->refuser("duree_s", "doit être un multiple de monde.periode_mouvement_s, " +
-                                      ecrire_secondes(periode->microsecondes()) +
+  parsed.name = section->file_name("nom").value_or("");
+  if (const std::optional<std::int64_t> duration = section->microseconds("duree_s", allowed_duration)) {
+    if (period && *duration % period->microseconds() != 0) {
+      section->reject("duree_s", "doit être un multiple de monde.periode_mouvement_s, " +
+                                      format_seconds(period->microseconds()) +
                                       ", car l'état final est mesuré");
     } else {
-      lu.fin = core::Instant{*duree};
+      parsed.end = core::Instant{*duration};
     }
   }
-  lu.graines = lire_graines(*section, chemin, fautes_du_jeu);
-  section->refuser_inconnues();
-  return lu;
+  parsed.seeds = read_seeds(*section, path, seed_set_errors);
+  section->reject_unknown_keys();
+  return parsed;
 }
 
-std::vector<Evenement> lire_evenements(Section& racine,
-                                       const std::optional<spatial::Espace>& espace,
-                                       std::optional<core::Instant> fin) {
-  std::vector<Evenement> evenements;
-  for (Section& bloc : racine.blocs("evenements", false)) {
-    const std::optional<core::Instant> date = lire_date(bloc, "date_s", fin);
-    const std::optional<command::Commande> commande = lire_commande(bloc, espace);
-    if (date && commande) {
-      evenements.push_back({*date, *commande});
+std::vector<Event> read_events(Section& root,
+                                       const std::optional<spatial::Space>& space,
+                                       std::optional<core::Instant> end) {
+  std::vector<Event> events;
+  for (Section& block : root.blocks("evenements", false)) {
+    const std::optional<core::Instant> time = read_time(block, "date_s", end);
+    const std::optional<command::Command> command = read_command(block, space);
+    if (time && command) {
+      events.push_back({*time, *command});
     }
   }
-  return evenements;
+  return events;
 }
 
 /// `series` : celles que mesure le monde ; aucune si on ne le connaît pas.
-Critere lire_critere(Section& bloc, const std::vector<metrics::DefinitionSerie>& series,
-                     bool periode_connue, std::optional<core::Instant> fin) {
+Criterion read_criterion(Section& block, const std::vector<metrics::SeriesDefinition>& series_list,
+                     bool period_known, std::optional<core::Instant> end) {
   constexpr std::array<std::string_view, 3> conditions{"au_moins", "au_plus", "constant_a"};
-  Critere critere;
+  Criterion criterion;
 
-  const metrics::DefinitionSerie* serie = nullptr;
-  if (series.empty()) {
-    static_cast<void>(bloc.exiger("metrique"));
+  const metrics::SeriesDefinition* series = nullptr;
+  if (series_list.empty()) {
+    static_cast<void>(block.require("metrique"));
   } else {
-    std::vector<std::string_view> noms;
-    noms.reserve(series.size());
-    for (const metrics::DefinitionSerie& une : series) {
-      noms.push_back(une.nom);
+    std::vector<std::string_view> names;
+    names.reserve(series_list.size());
+    for (const metrics::SeriesDefinition& item : series_list) {
+      names.push_back(item.name);
     }
-    if (const std::optional<std::size_t> rang = bloc.choix("metrique", noms)) {
-      serie = &series.at(*rang);
-      critere.metrique = serie->nom;
+    if (const std::optional<std::size_t> index = block.choice("metrique", names)) {
+      series = &series_list.at(*index);
+      criterion.metric = series->name;
     }
   }
 
-  const std::optional<std::size_t> condition = bloc.choix("condition", conditions);
+  const std::optional<std::size_t> condition = block.choice("condition", conditions);
   if (condition) {
-    critere.condition = std::array{Condition::AuMoins, Condition::AuPlus, Condition::ConstantA}.at(
+    criterion.condition = std::array{Condition::AtLeast, Condition::AtMost, Condition::EqualTo}.at(
         *condition);  // dans l'ordre de `conditions`
   }
-  critere.valeur = bloc.reel("valeur", nombre_fini).value_or(0.0);
-  if (condition && critere.condition != Condition::ConstantA &&
-      bloc.contient("tolerance_relative")) {
-    bloc.refuser("tolerance_relative", "n'a de sens qu'avec la condition constant_a");
+  criterion.value = block.real("valeur", finite_number).value_or(0.0);
+  if (condition && criterion.condition != Condition::EqualTo &&
+      block.contains("tolerance_relative")) {
+    block.reject("tolerance_relative", "n'a de sens qu'avec la condition constant_a");
   } else {
-    critere.tolerance_relative = bloc.reel("tolerance_relative", de_zero_a_un, 0.0).value_or(0.0);
+    criterion.relative_tolerance = block.real("tolerance_relative", zero_to_one, 0.0).value_or(0.0);
   }
 
-  if (bloc.contient("au_s")) {
-    critere.date = lire_date(bloc, "au_s", fin);
-    if (critere.date && serie != nullptr && periode_connue &&
-        critere.date->microsecondes() % serie->periode.microsecondes() != 0) {
-      bloc.refuser("au_s", "n'est pas la date d'une mesure ; " + serie->nom +
+  if (block.contains("au_s")) {
+    criterion.time = read_time(block, "au_s", end);
+    if (criterion.time && series != nullptr && period_known &&
+        criterion.time->microseconds() % series->period.microseconds() != 0) {
+      block.reject("au_s", "n'est pas la date d'une mesure ; " + series->name +
                                " se mesure toutes les " +
-                               ecrire_secondes(serie->periode.microsecondes()));
+                               format_seconds(series->period.microseconds()));
     }
   }
 
-  constexpr Domaine proportion{juste_au_dessus_de_zero, 1.0,
+  constexpr Domain proportion{just_above_zero, 1.0,
                                "doit être plus grande que 0, et 1 au plus"};
-  critere.proportion_graines_min =
-      bloc.reel("proportion_graines_min", proportion, 1.0).value_or(1.0);
-  bloc.refuser_inconnues();
-  return critere;
+  criterion.min_seed_fraction =
+      block.real("proportion_graines_min", proportion, 1.0).value_or(1.0);
+  block.reject_unknown_keys();
+  return criterion;
 }
 
-std::vector<Critere> lire_criteres(Section& racine, const std::optional<DepartLu>& monde,
-                                   std::optional<core::Instant> fin) {
-  const std::vector<metrics::DefinitionSerie> series =
-      monde ? series_mesurees(*monde) : std::vector<metrics::DefinitionSerie>{};
-  const bool periode_connue = monde && monde->periode_mouvement;
-  std::vector<Critere> criteres;
-  for (Section& bloc : racine.blocs("criteres", true)) {
-    criteres.push_back(lire_critere(bloc, series, periode_connue, fin));
+std::vector<Criterion> read_criteria(Section& root, const std::optional<ParsedSetup>& world,
+                                   std::optional<core::Instant> end) {
+  const std::vector<metrics::SeriesDefinition> series_list =
+      world ? recorded_series(*world) : std::vector<metrics::SeriesDefinition>{};
+  const bool period_known = world && world->movement_period;
+  std::vector<Criterion> criteria;
+  for (Section& block : root.blocks("criteres", true)) {
+    criteria.push_back(read_criterion(block, series_list, period_known, end));
   }
-  return criteres;
+  return criteria;
 }
 
 /// Lit tout le fichier. Vide si une faute empêche même de construire le scénario ; plein, il n'est
 /// juste que si aucune faute n'est notée.
-std::optional<Scenario> lire_racine(Section& racine, const std::filesystem::path& chemin,
-                                    std::vector<Erreur>& fautes_du_jeu) {
-  for (const char* const cle :
+std::optional<Scenario> read_root(Section& root, const std::filesystem::path& path,
+                                    std::vector<Error>& seed_set_errors) {
+  for (const char* const key :
        {"scenario", "monde", "population_initiale", "evenements", "criteres"}) {
-    racine.connaitre(cle);
+    root.mark_known(key);
   }
-  const std::optional<DepartLu> monde = lire_monde(racine);
-  const std::optional<core::Pas> periode = monde ? monde->periode_mouvement : std::nullopt;
-  EnTete en_tete = lire_en_tete(racine, chemin, periode, fautes_du_jeu);
+  const std::optional<ParsedSetup> world = read_world(root);
+  const std::optional<core::Step> period = world ? world->movement_period : std::nullopt;
+  Header header = read_header(root, path, period, seed_set_errors);
 
-  const std::vector<Evenement> evenements =
-      monde ? lire_evenements(racine, monde->espace, en_tete.fin) : std::vector<Evenement>{};
-  const std::vector<Critere> criteres = lire_criteres(racine, monde, en_tete.fin);
-  racine.refuser_inconnues();
+  const std::vector<Event> events =
+      world ? read_events(root, world->space, header.end) : std::vector<Event>{};
+  const std::vector<Criterion> criteria = read_criteria(root, world, header.end);
+  root.reject_unknown_keys();
 
-  std::optional<Scenario> lu;
-  if (monde && en_tete.fin) {
-    lu = Scenario{.nom = std::move(en_tete.nom),
-                  .fin = *en_tete.fin,
-                  .graines = std::move(en_tete.graines),
-                  .depart = monde->depart,
-                  .evenements = evenements,
-                  .criteres = criteres};
+  std::optional<Scenario> parsed;
+  if (world && header.end) {
+    parsed = Scenario{.name = std::move(header.name),
+                  .end = *header.end,
+                  .seeds = std::move(header.seeds),
+                  .setup = world->setup,
+                  .events = events,
+                  .criteria = criteria};
   }
-  return lu;
+  return parsed;
 }
 
 }  // namespace
 
 // --- Erreurs ------------------------------------------------------------------------------------
 
-std::string texte(const Erreur& erreur) {
-  return en_utf8(erreur.fichier) + (erreur.ligne == 0 ? "" : ":" + std::to_string(erreur.ligne)) +
-         ": " + erreur.message;
+std::string error_text(const Error& error) {
+  return to_utf8(error.file) + (error.line == 0 ? "" : ":" + std::to_string(error.line)) +
+         ": " + error.message;
 }
 
-ScenarioRefuse::ScenarioRefuse(std::vector<Erreur> liste)
-    : std::runtime_error{toutes_les_lignes(liste)}, erreurs_{std::move(liste)} {}
+ScenarioRejected::ScenarioRejected(std::vector<Error> list)
+    : std::runtime_error{all_lines(list)}, errors_{std::move(list)} {}
 
-const std::vector<Erreur>& ScenarioRefuse::erreurs() const noexcept {
-  return erreurs_;
+const std::vector<Error>& ScenarioRejected::errors() const noexcept {
+  return errors_;
 }
 
 // --- Lecture ------------------------------------------------------------------------------------
 
-Scenario analyser_scenario(std::string_view contenu, const std::filesystem::path& chemin) {
-  Fautes fautes{chemin};
-  std::vector<Erreur> fautes_du_jeu;
-  std::optional<Scenario> lu;
-  if (const std::optional<toml::table> table = analyser_toml(contenu, fautes)) {
-    Section racine{*table, fautes};
-    lu = lire_racine(racine, chemin, fautes_du_jeu);
+Scenario parse_scenario(std::string_view contents, const std::filesystem::path& path) {
+  ErrorList error_list{path};
+  std::vector<Error> seed_set_errors;
+  std::optional<Scenario> parsed;
+  if (const std::optional<toml::table> table = parse_toml(contents, error_list)) {
+    Section root{*table, error_list};
+    parsed = read_root(root, path, seed_set_errors);
   }
-  std::vector<Erreur> toutes;
-  fautes.verser_dans(toutes);
-  toutes.insert(toutes.end(), fautes_du_jeu.begin(), fautes_du_jeu.end());
-  if (!lu || !toutes.empty()) {
-    throw ScenarioRefuse{std::move(toutes)};
+  std::vector<Error> all;
+  error_list.append_to(all);
+  all.insert(all.end(), seed_set_errors.begin(), seed_set_errors.end());
+  if (!parsed || !all.empty()) {
+    throw ScenarioRejected{std::move(all)};
   }
-  return *std::move(lu);
+  return *std::move(parsed);
 }
 
-Scenario lire_scenario(const std::filesystem::path& chemin) {
-  Fautes fautes{chemin};
-  const std::optional<std::string> contenu = lire_octets(chemin, fautes);
-  if (!contenu) {
-    std::vector<Erreur> toutes;
-    fautes.verser_dans(toutes);
-    throw ScenarioRefuse{std::move(toutes)};
+Scenario read_scenario(const std::filesystem::path& path) {
+  ErrorList error_list{path};
+  const std::optional<std::string> contents = read_bytes(path, error_list);
+  if (!contents) {
+    std::vector<Error> all;
+    error_list.append_to(all);
+    throw ScenarioRejected{std::move(all)};
   }
-  return analyser_scenario(*contenu, chemin);
+  return parse_scenario(*contents, path);
 }
 
 }  // namespace alife::scenario

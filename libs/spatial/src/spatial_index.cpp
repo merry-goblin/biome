@@ -34,47 +34,47 @@ namespace {
 using core::Vec2;
 
 /// Nombre maximal de cellules par axe.
-constexpr double cellules_max_par_axe = 4096.0;
+constexpr double max_cells_per_axis = 4096.0;
 
 /// Nombre maximal de cellules par élément : au-delà, parcourir des cellules vides coûte plus que
 /// d'examiner quelques éléments de trop (mesures : fiche T0.8, section 3).
-constexpr double cellules_max_par_element = 4.0;
+constexpr double max_cells_per_element = 4.0;
 
 /// Ordre des résultats : distance, identifiant, indice.
-bool avant(const Resultat& a, const Resultat& b) {
-  return std::tie(a.distance, a.id, a.indice) < std::tie(b.distance, b.id, b.indice);
+bool before(const Result& a, const Result& b) {
+  return std::tie(a.distance, a.id, a.index) < std::tie(b.distance, b.id, b.index);
 }
 
-[[noreturn]] void refuser(const std::string& raison) {
-  throw std::invalid_argument("alife::spatial, index : " + raison);
+[[noreturn]] void reject(const std::string& reason) {
+  throw std::invalid_argument("alife::spatial, index : " + reason);
 }
 
-bool fini_et_positif_ou_nul(float x) {
+bool is_finite_and_nonnegative(float x) {
   return std::isfinite(x) && x >= 0.0F;
 }
 
 /// Ce qui interdit d'indexer cet élément ; nullptr s'il est valable.
-const char* defaut(const Element& element, const Espace& monde, float rayon_max) {
-  if (element.id == core::IdEntite{}) {
+const char* defect(const Element& element, const Space& world, float max_radius) {
+  if (element.id == core::EntityId{}) {
     return "identifiant 0, réservé à « aucune entité »";
   }
-  if (!monde.contient(element.position)) {
+  if (!world.contains(element.position)) {
     return "position hors du monde ou non finie";
   }
-  if (!(element.rayon >= 0.0F && element.rayon <= rayon_max)) {
+  if (!(element.radius >= 0.0F && element.radius <= max_radius)) {
     return "rayon indéfini, négatif ou supérieur à rayon_max";
   }
   return nullptr;
 }
 
 /// core::normalise, avec les refus du contrat.
-Vec2<float> normaliser_direction(Vec2<float> direction) {
+Vec2<float> normalize_direction(Vec2<float> direction) {
   if (!std::isfinite(direction.x) || !std::isfinite(direction.y)) {
-    refuser("direction infinie ou indéfinie");
+    reject("direction infinie ou indéfinie");
   }
-  const Vec2<float> u = core::normalise(direction);
+  const Vec2<float> u = core::normalized(direction);
   if (u == Vec2<float>{}) {
-    refuser("direction nulle, trop courte ou trop longue pour être normalisée");
+    reject("direction nulle, trop courte ou trop longue pour être normalisée");
   }
   return u;
 }
@@ -87,23 +87,23 @@ Vec2<float> normaliser_direction(Vec2<float> direction) {
 /// des recherches. En tore, les numéros continuent hors du monde : -1 désigne la dernière cellule,
 /// `nombre` la première. Bornés avant la conversion : hors de la plage d'un int, elle serait
 /// indéfinie. Un tour de plus de chaque côté suffit, car ecart ne dépasse jamais un demi-tour.
-int Index::Axe::cellule(double x) const {
-  const double bas = tore ? -nombre : 0;
-  const double haut = tore ? 2 * nombre : nombre - 1;
-  return static_cast<int>(std::floor(std::clamp(x * cellules_par_metre, bas, haut)));
+int SpatialIndex::Axis::cell(double x) const {
+  const double low = torus ? -count : 0;
+  const double high = torus ? 2 * count : count - 1;
+  return static_cast<int>(std::floor(std::clamp(x * cells_per_meter, low, high)));
 }
 
 /// Cellules de numéros `debut` à `fin`, ramenées dans le monde, chacune une seule fois.
-Index::Plage Index::Axe::plage(int debut, int fin) const {
-  return {(debut + nombre) % nombre, std::min(fin - debut + 1, nombre)};
+SpatialIndex::CellSpan SpatialIndex::Axis::cell_span(int start, int end) const {
+  return {(start + count) % count, std::min(end - start + 1, count)};
 }
 
-Index::Axe Index::decouper(float cote, double cellule_minimale) const {
-  const auto metres = static_cast<double>(cote);
-  const double nombre =
-      std::clamp(std::floor(metres / cellule_minimale), 1.0, cellules_max_par_axe);
-  return {metres / nombre, nombre / metres, static_cast<int>(nombre),
-          espace_.topologie() == Topologie::Tore};
+SpatialIndex::Axis SpatialIndex::split(float side, double min_cell) const {
+  const auto meters = static_cast<double>(side);
+  const double count =
+      std::clamp(std::floor(meters / min_cell), 1.0, max_cells_per_axis);
+  return {meters / count, count / meters, static_cast<int>(count),
+          space_.topology() == Topology::Torus};
 }
 
 /// Marge d'arrondi d'une recherche qui porte à `longueur` : 0,5 mm pour 250 m, bien moins qu'une
@@ -115,96 +115,96 @@ Index::Axe Index::decouper(float cote, double cellule_minimale) const {
 /// h * h + racine * racine vaut toujours R * R, à l'arrondi près : l'impact calculé glisse le long
 /// du bord du disque, sans jamais s'éloigner du centre de plus de R. Les bornes et l'arrêt de
 /// visiter_trajet ne supposent rien d'autre de t ; ils ne doivent pas compter sur sa précision.
-double Index::marge(double longueur) const {
-  const auto cote = static_cast<double>(std::max(espace_.taille().x, espace_.taille().y));
-  return 0x1p-19 * (longueur + cote);
+double SpatialIndex::margin(double length) const {
+  const auto side = static_cast<double>(std::max(space_.size().x, space_.size().y));
+  return 0x1p-19 * (length + side);
 }
 
 /// Appelle action(élément, indice) pour chaque élément de ces cellules que le filtre retient.
 template <class Action>
-void Index::visiter(Plage en_x, Plage en_y, Filtre filtre, const Action& action) const {
+void SpatialIndex::visit(CellSpan x_span, CellSpan y_span, Filter filter, const Action& action) const {
   // Cellules de `debut` à `fin` exclue de la même ligne : leurs éléments se suivent en mémoire.
-  const auto parcourir = [&](int ligne, int debut, int fin) {
-    const std::size_t premiere =
-        static_cast<std::size_t>(ligne) * static_cast<std::size_t>(colonnes_.nombre);
-    const std::size_t arret = debuts_[premiere + static_cast<std::size_t>(fin)];
-    for (std::size_t rang = debuts_[premiere + static_cast<std::size_t>(debut)]; rang < arret;
-         ++rang) {
-      const Element& element = elements_[rang];
-      if ((element.categories & filtre.categories) != 0U && element.id != filtre.sauf) {
-        action(element, indices_[rang]);
+  const auto scan = [&](int row, int start, int end) {
+    const std::size_t first =
+        static_cast<std::size_t>(row) * static_cast<std::size_t>(columns_.count);
+    const std::size_t stop = starts_[first + static_cast<std::size_t>(end)];
+    for (std::size_t index = starts_[first + static_cast<std::size_t>(start)]; index < stop;
+         ++index) {
+      const Element& element = elements_[index];
+      if ((element.categories & filter.categories) != 0U && element.id != filter.excluded) {
+        action(element, indices_[index]);
       }
     }
   };
-  const int suivante = en_x.premiere + en_x.nombre;
-  for (int i = 0; i < en_y.nombre; ++i) {
-    const int ligne = (en_y.premiere + i) % lignes_.nombre;
-    parcourir(ligne, en_x.premiere, std::min(suivante, colonnes_.nombre));
-    if (suivante > colonnes_.nombre) {  // raccord du tore
-      parcourir(ligne, 0, suivante - colonnes_.nombre);
+  const int next = x_span.first + x_span.count;
+  for (int i = 0; i < y_span.count; ++i) {
+    const int row = (y_span.first + i) % rows_.count;
+    scan(row, x_span.first, std::min(next, columns_.count));
+    if (next > columns_.count) {  // raccord du tore
+      scan(row, 0, next - columns_.count);
     }
   }
 }
 
 /// Visite toutes les cellules où un élément peut être à `rayon` ou moins du départ.
 template <class Action>
-void Index::visiter_autour(Vec2<float> depart, float rayon, Filtre filtre,
+void SpatialIndex::visit_around(Vec2<float> from, float radius, Filter filter,
                            const Action& action) const {
-  const auto x = static_cast<double>(depart.x);
-  const auto y = static_cast<double>(depart.y);
-  const auto r = static_cast<double>(rayon);
-  const double elargi = r + marge(r);
-  visiter(colonnes_.plage(colonnes_.cellule(x - elargi), colonnes_.cellule(x + elargi)),
-          lignes_.plage(lignes_.cellule(y - elargi), lignes_.cellule(y + elargi)), filtre, action);
+  const auto x = static_cast<double>(from.x);
+  const auto y = static_cast<double>(from.y);
+  const auto r = static_cast<double>(radius);
+  const double widened = r + margin(r);
+  visit(columns_.cell_span(columns_.cell(x - widened), columns_.cell(x + widened)),
+          rows_.cell_span(rows_.cell(y - widened), rows_.cell(y + widened)), filter, action);
 }
 
 /// Visite tout le monde, chaque cellule une fois, par anneaux de plus en plus larges autour de
 /// celle du départ (fiche V, section 6). Après chaque anneau, fini(d) dit s'il faut s'arrêter :
 /// aucun centre à venir n'est à une distance inférieure à d.
-template <class Action, class Fini>
-void Index::visiter_par_anneaux(Vec2<float> depart, Filtre filtre, const Action& action,
-                                const Fini& fini) const {
+template <class Action, class Finished>
+void SpatialIndex::visit_rings(Vec2<float> from, Filter filter, const Action& action,
+                                const Finished& finished) const {
   // Sur un axe : cellule du départ, décalages qui donnent chaque cellule du monde une fois (en
   // tore, un demi-tour de chaque côté), et distance du départ au bord de sa cellule. Un départ hors
   // des murs est ramené au mur : tout élément en est plus loin encore.
-  struct Vue {
-    int cellule;
-    int premier;
-    int dernier;
-    double bord;
+  struct View {
+    int cell;
+    int first;
+    int last;
+    double edge;
   };
-  const auto regarder = [](const Axe& axe, float x) {
-    const int cellule = axe.cellule(static_cast<double>(x));
-    const int premier = axe.tore ? -(axe.nombre - 1) / 2 : -cellule;
-    const double position = std::clamp(static_cast<double>(x) * axe.cellules_par_metre, 0.0,
-                                       static_cast<double>(axe.nombre));
-    const double bord = std::min(position - cellule, cellule + 1 - position);
-    return Vue{cellule, premier, premier + axe.nombre - 1, bord * axe.metres_par_cellule};
+  const auto view_from = [](const Axis& axis, float x) {
+    const int cell = axis.cell(static_cast<double>(x));
+    const int first = axis.torus ? -(axis.count - 1) / 2 : -cell;
+    const double position = std::clamp(static_cast<double>(x) * axis.cells_per_meter, 0.0,
+                                       static_cast<double>(axis.count));
+    const double edge = std::min(position - cell, cell + 1 - position);
+    return View{cell, first, first + axis.count - 1, edge * axis.meters_per_cell};
   };
-  const Vue x = regarder(colonnes_, depart.x);
-  const Vue y = regarder(lignes_, depart.y);
-  const auto visiter_ligne = [&](int ligne, int debut, int fin) {
-    visiter(colonnes_.plage(x.cellule + debut, x.cellule + fin),
-            lignes_.plage(y.cellule + ligne, y.cellule + ligne), filtre, action);
+  const View x = view_from(columns_, from.x);
+  const View y = view_from(rows_, from.y);
+  const auto visit_row = [&](int row, int start, int end) {
+    visit(columns_.cell_span(x.cell + start, x.cell + end),
+            rows_.cell_span(y.cell + row, y.cell + row), filter, action);
   };
 
-  const int dernier_anneau = std::max({-x.premier, x.dernier, -y.premier, y.dernier});
-  for (int anneau = 0; anneau <= dernier_anneau; ++anneau) {
-    for (int ligne = std::max(-anneau, y.premier); ligne <= std::min(anneau, y.dernier); ++ligne) {
-      if (std::abs(ligne) == anneau) {  // haut ou bas de l'anneau
-        visiter_ligne(ligne, std::max(-anneau, x.premier), std::min(anneau, x.dernier));
+  const int last_ring = std::max({-x.first, x.last, -y.first, y.last});
+  for (int ring = 0; ring <= last_ring; ++ring) {
+    for (int row = std::max(-ring, y.first); row <= std::min(ring, y.last); ++row) {
+      if (std::abs(row) == ring) {  // haut ou bas de l'anneau
+        visit_row(row, std::max(-ring, x.first), std::min(ring, x.last));
         continue;
       }
-      if (-anneau >= x.premier) {
-        visiter_ligne(ligne, -anneau, -anneau);
+      if (-ring >= x.first) {
+        visit_row(row, -ring, -ring);
       }
-      if (anneau <= x.dernier) {
-        visiter_ligne(ligne, anneau, anneau);
+      if (ring <= x.last) {
+        visit_row(row, ring, ring);
       }
     }
-    const double au_dela = std::min(anneau * colonnes_.metres_par_cellule + x.bord,
-                                    anneau * lignes_.metres_par_cellule + y.bord);
-    if (fini(au_dela - marge(au_dela))) {
+    const double beyond = std::min(ring * columns_.meters_per_cell + x.edge,
+                                    ring * rows_.meters_per_cell + y.edge);
+    if (finished(beyond - margin(beyond))) {
       return;
     }
   }
@@ -215,53 +215,53 @@ void Index::visiter_par_anneaux(Vec2<float> depart, Filtre filtre, const Action&
 /// dominant du regard ; dans chacune, seules comptent les cellules à moins du plus grand rayon
 /// présent de la droite. Après chaque tranche, fini(d) dit s'il faut s'arrêter : aucun impact à
 /// venir n'est à une distance inférieure à d.
-template <class Action, class Fini>
-void Index::visiter_trajet(Vec2<float> depart, Vec2<float> u, float portee, Filtre filtre,
-                           const Action& action, const Fini& fini) const {
-  const bool selon_x = std::abs(u.x) >= std::abs(u.y);
-  const Axe& axe_long = selon_x ? colonnes_ : lignes_;
-  const Axe& axe_travers = selon_x ? lignes_ : colonnes_;
-  const auto depart_long = static_cast<double>(selon_x ? depart.x : depart.y);
-  const auto depart_travers = static_cast<double>(selon_x ? depart.y : depart.x);
-  const auto u_long = static_cast<double>(selon_x ? u.x : u.y);
-  const auto u_travers = static_cast<double>(selon_x ? u.y : u.x);
+template <class Action, class Finished>
+void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filter filter,
+                           const Action& action, const Finished& finished) const {
+  const bool along_x = std::abs(u.x) >= std::abs(u.y);
+  const Axis& long_axis = along_x ? columns_ : rows_;
+  const Axis& cross_axis = along_x ? rows_ : columns_;
+  const auto from_long = static_cast<double>(along_x ? from.x : from.y);
+  const auto from_cross = static_cast<double>(along_x ? from.y : from.x);
+  const auto u_along = static_cast<double>(along_x ? u.x : u.y);
+  const auto u_cross = static_cast<double>(along_x ? u.y : u.x);
 
   // u n'est unitaire qu'à l'arrondi près, et s'en écarte même beaucoup pour une direction
   // minuscule : les distances du contrat, divisées par `norme_u`, sont en mètres.
-  const double norme_u = core::norme(Vec2<double>{u_long, u_travers});
-  const double avance = std::abs(u_long) / norme_u;  // sur l'axe dominant, par mètre de trajet
-  const double pente = u_travers / u_long;
-  const int sens = u_long > 0.0 ? 1 : -1;
-  const double trajet = static_cast<double>(portee) / norme_u;
-  const double rayon = static_cast<double>(rayon_present_) / norme_u;
-  const double arrondi = marge(trajet + rayon);
+  const double u_norm = core::norm(Vec2<double>{u_along, u_cross});
+  const double progress = std::abs(u_along) / u_norm;  // sur l'axe dominant, par mètre de trajet
+  const double slope = u_cross / u_along;
+  const int sign = u_along > 0.0 ? 1 : -1;
+  const double path_length = static_cast<double>(range) / u_norm;
+  const double radius = static_cast<double>(present_radius_) / u_norm;
+  const double rounding_margin = margin(path_length + radius);
 
-  const auto visiter_tranches = [&](int bas, int haut) {
-    const double a = depart_travers + (bas * axe_long.metres_par_cellule - depart_long) * pente;
+  const auto visit_slices = [&](int low, int high) {
+    const double a = from_cross + (low * long_axis.meters_per_cell - from_long) * slope;
     const double b =
-        depart_travers + ((haut + 1) * axe_long.metres_par_cellule - depart_long) * pente;
-    const double elargi = rayon / avance + arrondi;
-    const Plage tranches = axe_long.plage(bas, haut);
-    const Plage bande = axe_travers.plage(axe_travers.cellule(std::min(a, b) - elargi),
-                                          axe_travers.cellule(std::max(a, b) + elargi));
-    visiter(selon_x ? tranches : bande, selon_x ? bande : tranches, filtre, action);
+        from_cross + ((high + 1) * long_axis.meters_per_cell - from_long) * slope;
+    const double widened = radius / progress + rounding_margin;
+    const CellSpan slices = long_axis.cell_span(low, high);
+    const CellSpan band = cross_axis.cell_span(cross_axis.cell(std::min(a, b) - widened),
+                                          cross_axis.cell(std::max(a, b) + widened));
+    visit(along_x ? slices : band, along_x ? band : slices, filter, action);
   };
 
   // Centres possibles : de `rayon` en arrière du départ à `rayon` au-delà du bout du trajet.
-  const int debut = axe_long.cellule(depart_long - sens * (rayon + arrondi));
-  const int fin = axe_long.cellule(depart_long + sens * (trajet * avance + rayon + arrondi));
-  if (std::abs(fin - debut) >= axe_long.nombre) {
+  const int start = long_axis.cell(from_long - sign * (radius + rounding_margin));
+  const int end = long_axis.cell(from_long + sign * (path_length * progress + radius + rounding_margin));
+  if (std::abs(end - start) >= long_axis.count) {
     // Petit tore dont on ferait le tour : tout à la fois, pour ne visiter aucune cellule deux fois.
-    visiter_tranches(std::min(debut, fin), std::max(debut, fin));
+    visit_slices(std::min(start, end), std::max(start, end));
     return;
   }
-  for (int tranche = debut;; tranche += sens) {
-    visiter_tranches(tranche, tranche);
+  for (int slice = start;; slice += sign) {
+    visit_slices(slice, slice);
     // Les centres à venir sont au-delà du bord de sortie de cette tranche, et tout impact est à
     // `rayon` au plus de son centre (voir marge).
-    const double bord = (sens > 0 ? tranche + 1 : tranche) * axe_long.metres_par_cellule;
-    const double restant = (bord - depart_long) * sens - rayon;
-    if (tranche == fin || fini((restant / avance - arrondi) * norme_u)) {
+    const double edge = (sign > 0 ? slice + 1 : slice) * long_axis.meters_per_cell;
+    const double remaining = (edge - from_long) * sign - radius;
+    if (slice == end || finished((remaining / progress - rounding_margin) * u_norm)) {
       return;
     }
   }
@@ -269,182 +269,182 @@ void Index::visiter_trajet(Vec2<float> depart, Vec2<float> u, float portee, Filt
 
 // --- Construction -------------------------------------------------------------------------------
 
-Index::Index(Espace monde, ReglagesIndex reglages) : espace_{monde}, reglages_{reglages} {
-  if (!fini_et_positif_ou_nul(reglages.portee_max) || !fini_et_positif_ou_nul(reglages.rayon_max)) {
-    refuser("portee_max et rayon_max doivent être finis, positifs ou nuls");
+SpatialIndex::SpatialIndex(Space world, SpatialIndexSettings settings) : space_{world}, settings_{settings} {
+  if (!is_finite_and_nonnegative(settings.max_range) || !is_finite_and_nonnegative(settings.max_radius)) {
+    reject("portee_max et rayon_max doivent être finis, positifs ou nuls");
   }
-  if (!std::isfinite(reglages.taille_cellule) || reglages.taille_cellule <= 0.0F) {
-    refuser("taille_cellule doit être finie et strictement positive");
+  if (!std::isfinite(settings.cell_size) || settings.cell_size <= 0.0F) {
+    reject("taille_cellule doit être finie et strictement positive");
   }
   // ADR-0046. En double : la somme en float pourrait s'arrondir sous la limite.
-  const float cote = std::min(monde.taille().x, monde.taille().y);
+  const float side = std::min(world.size().x, world.size().y);
   const double minimum =
-      2.0 * (static_cast<double>(reglages.portee_max) + static_cast<double>(reglages.rayon_max));
-  if (monde.topologie() == Topologie::Tore && static_cast<double>(cote) <= minimum) {
-    std::ostringstream raison;
-    raison << "monde trop petit pour un tore : son plus petit côté est de " << cote
+      2.0 * (static_cast<double>(settings.max_range) + static_cast<double>(settings.max_radius));
+  if (world.topology() == Topology::Torus && static_cast<double>(side) <= minimum) {
+    std::ostringstream reason;
+    reason << "monde trop petit pour un tore : son plus petit côté est de " << side
            << " m et doit dépasser " << minimum
-           << " m, deux fois la somme de la plus grande portée (" << reglages.portee_max
-           << " m) et du plus grand rayon (" << reglages.rayon_max << " m)";
-    refuser(raison.str());
+           << " m, deux fois la somme de la plus grande portée (" << settings.max_range
+           << " m) et du plus grand rayon (" << settings.max_radius << " m)";
+    reject(reason.str());
   }
-  reconstruire({});
+  rebuild({});
 }
 
-const Espace& Index::espace() const noexcept {
-  return espace_;
+const Space& SpatialIndex::space() const noexcept {
+  return space_;
 }
 
-void Index::reconstruire(std::span<const Element> elements) {
+void SpatialIndex::rebuild(std::span<const Element> elements) {
   if (elements.size() > std::numeric_limits<std::uint32_t>::max()) {
     throw std::length_error("alife::spatial, index : plus de 2^32 - 1 éléments");
   }
   for (std::size_t i = 0; i < elements.size(); ++i) {
-    if (const char* raison = defaut(elements[i], espace_, reglages_.rayon_max)) {
-      refuser("élément " + std::to_string(i) + " : " + raison);
+    if (const char* reason = defect(elements[i], space_, settings_.max_radius)) {
+      reject("élément " + std::to_string(i) + " : " + reason);
     }
   }
 
   // Cellules : pas plus petites que demandé, ni trop nombreuses pour ce nombre d'éléments.
-  const double surface =
-      static_cast<double>(espace_.taille().x) * static_cast<double>(espace_.taille().y);
-  const double cellules_max =
-      cellules_max_par_element * static_cast<double>(std::max<std::size_t>(elements.size(), 1));
-  const double cellule_minimale =
-      std::max(static_cast<double>(reglages_.taille_cellule), std::sqrt(surface / cellules_max));
-  const Axe colonnes = decouper(espace_.taille().x, cellule_minimale);
-  const Axe lignes = decouper(espace_.taille().y, cellule_minimale);
+  const double area =
+      static_cast<double>(space_.size().x) * static_cast<double>(space_.size().y);
+  const double max_cells =
+      max_cells_per_element * static_cast<double>(std::max<std::size_t>(elements.size(), 1));
+  const double min_cell =
+      std::max(static_cast<double>(settings_.cell_size), std::sqrt(area / max_cells));
+  const Axis columns = split(space_.size().x, min_cell);
+  const Axis rows = split(space_.size().y, min_cell);
 
   // Toute la mémoire d'abord : si elle manque, la grille précédente reste cohérente.
   elements_.resize(elements.size());
   indices_.resize(elements.size());
-  debuts_.assign(
-      static_cast<std::size_t>(colonnes.nombre) * static_cast<std::size_t>(lignes.nombre) + 1, 0);
-  colonnes_ = colonnes;
-  lignes_ = lignes;
+  starts_.assign(
+      static_cast<std::size_t>(columns.count) * static_cast<std::size_t>(rows.count) + 1, 0);
+  columns_ = columns;
+  rows_ = rows;
 
   // Tri par comptage (fiche V, section 3) : debuts_[c] vaut d'abord le nombre d'éléments de la
   // cellule c, puis la fin de sa place, enfin son début, une fois tous ses éléments rangés.
-  const auto cellule = [this](const Element& element) {
-    return static_cast<std::size_t>(lignes_.cellule(static_cast<double>(element.position.y))) *
-               static_cast<std::size_t>(colonnes_.nombre) +
-           static_cast<std::size_t>(colonnes_.cellule(static_cast<double>(element.position.x)));
+  const auto cell = [this](const Element& element) {
+    return static_cast<std::size_t>(rows_.cell(static_cast<double>(element.position.y))) *
+               static_cast<std::size_t>(columns_.count) +
+           static_cast<std::size_t>(columns_.cell(static_cast<double>(element.position.x)));
   };
-  rayon_present_ = 0.0F;
+  present_radius_ = 0.0F;
   for (const Element& element : elements) {
-    ++debuts_[cellule(element)];
-    rayon_present_ = std::max(rayon_present_, element.rayon);
+    ++starts_[cell(element)];
+    present_radius_ = std::max(present_radius_, element.radius);
   }
-  std::partial_sum(debuts_.begin(), debuts_.end(), debuts_.begin());
+  std::partial_sum(starts_.begin(), starts_.end(), starts_.begin());
   for (std::size_t i = elements.size(); i > 0; --i) {
     const Element& element = elements[i - 1];
-    const std::size_t rang = --debuts_[cellule(element)];
-    elements_[rang] = element;
-    indices_[rang] = static_cast<std::uint32_t>(i - 1);
+    const std::size_t index = --starts_[cell(element)];
+    elements_[index] = element;
+    indices_[index] = static_cast<std::uint32_t>(i - 1);
   }
 }
 
 // --- Requêtes -----------------------------------------------------------------------------------
 
-void Index::verifier_portee(float portee) const {
-  if (!fini_et_positif_ou_nul(portee) || portee > reglages_.portee_max) {
-    refuser("portée indéfinie, négative ou supérieure à portee_max");
+void SpatialIndex::check_range(float range) const {
+  if (!is_finite_and_nonnegative(range) || range > settings_.max_range) {
+    reject("portée indéfinie, négative ou supérieure à portee_max");
   }
 }
 
-void Index::disque(Vec2<float> centre, float rayon, Filtre filtre,
-                   std::vector<Resultat>& sortie) const {
-  if (!fini_et_positif_ou_nul(rayon)) {
-    refuser("rayon de recherche infini, indéfini ou négatif");
+void SpatialIndex::disk(Vec2<float> center, float radius, Filter filter,
+                   std::vector<Result>& output) const {
+  if (!is_finite_and_nonnegative(radius)) {
+    reject("rayon de recherche infini, indéfini ou négatif");
   }
-  const Vec2<float> depart = espace_.replier(centre);
-  sortie.clear();
-  visiter_autour(depart, rayon, filtre, [&](const Element& element, std::uint32_t indice) {
-    const float distance = core::norme(espace_.ecart(depart, element.position));
-    if (distance <= rayon) {
-      sortie.push_back({element.id, distance, indice});
+  const Vec2<float> from = space_.wrap(center);
+  output.clear();
+  visit_around(from, radius, filter, [&](const Element& element, std::uint32_t index) {
+    const float distance = core::norm(space_.displacement(from, element.position));
+    if (distance <= radius) {
+      output.push_back({element.id, distance, index});
     }
   });
-  std::sort(sortie.begin(), sortie.end(), avant);
+  std::sort(output.begin(), output.end(), before);
 }
 
-void Index::k_plus_proches(Vec2<float> centre, std::size_t k, Filtre filtre,
-                           std::vector<Resultat>& sortie) const {
-  const Vec2<float> depart = espace_.replier(centre);
-  sortie.clear();
+void SpatialIndex::k_nearest(Vec2<float> center, std::size_t k, Filter filter,
+                           std::vector<Result>& output) const {
+  const Vec2<float> from = space_.wrap(center);
+  output.clear();
   if (k == 0) {
     return;
   }
   // `sortie` est un tas des k meilleurs candidats, le dernier dans l'ordre des résultats en tête.
-  const auto examiner = [&](const Element& element, std::uint32_t indice) {
-    const float distance = core::norme(espace_.ecart(depart, element.position));
-    const Resultat candidat{element.id, distance, indice};
-    if (sortie.size() == k) {
-      if (!avant(candidat, sortie.front())) {
+  const auto examine = [&](const Element& element, std::uint32_t index) {
+    const float distance = core::norm(space_.displacement(from, element.position));
+    const Result candidate{element.id, distance, index};
+    if (output.size() == k) {
+      if (!before(candidate, output.front())) {
         return;
       }
-      std::pop_heap(sortie.begin(), sortie.end(), avant);
-      sortie.pop_back();
+      std::pop_heap(output.begin(), output.end(), before);
+      output.pop_back();
     }
-    sortie.push_back(candidat);
-    std::push_heap(sortie.begin(), sortie.end(), avant);
+    output.push_back(candidate);
+    std::push_heap(output.begin(), output.end(), before);
   };
   // Inégalité stricte : à distance égale, un identifiant plus petit passerait devant.
-  visiter_par_anneaux(depart, filtre, examiner, [&](double distance_a_venir) {
-    return sortie.size() == k && static_cast<double>(sortie.front().distance) < distance_a_venir;
+  visit_rings(from, filter, examine, [&](double upcoming_distance) {
+    return output.size() == k && static_cast<double>(output.front().distance) < upcoming_distance;
   });
-  std::sort_heap(sortie.begin(), sortie.end(), avant);
+  std::sort_heap(output.begin(), output.end(), before);
 }
 
 // Verdict : fiche V, section 7.
-void Index::cone(Vec2<float> origine, Vec2<float> direction, float demi_angle, float portee,
-                 Filtre filtre, std::vector<Resultat>& sortie) const {
-  verifier_portee(portee);
-  if (!(demi_angle >= 0.0F && demi_angle <= std::numbers::pi_v<float>)) {
-    refuser("demi-angle indéfini, négatif ou supérieur à pi");
+void SpatialIndex::cone(Vec2<float> origin, Vec2<float> direction, float half_angle, float range,
+                 Filter filter, std::vector<Result>& output) const {
+  check_range(range);
+  if (!(half_angle >= 0.0F && half_angle <= std::numbers::pi_v<float>)) {
+    reject("demi-angle indéfini, négatif ou supérieur à pi");
   }
-  const Vec2<float> u = normaliser_direction(direction);
-  const Vec2<float> depart = espace_.replier(origine);
-  const bool tout_autour = demi_angle >= std::numbers::pi_v<float>;
-  const float cosinus = std::cos(demi_angle);
-  sortie.clear();
-  visiter_autour(depart, portee, filtre, [&](const Element& element, std::uint32_t indice) {
-    const Vec2<float> e = espace_.ecart(depart, element.position);
-    const float distance = core::norme(e);
-    if (distance <= portee && (tout_autour || core::produit_scalaire(e, u) >= cosinus * distance)) {
-      sortie.push_back({element.id, distance, indice});
+  const Vec2<float> u = normalize_direction(direction);
+  const Vec2<float> from = space_.wrap(origin);
+  const bool all_around = half_angle >= std::numbers::pi_v<float>;
+  const float cosine = std::cos(half_angle);
+  output.clear();
+  visit_around(from, range, filter, [&](const Element& element, std::uint32_t index) {
+    const Vec2<float> e = space_.displacement(from, element.position);
+    const float distance = core::norm(e);
+    if (distance <= range && (all_around || core::dot(e, u) >= cosine * distance)) {
+      output.push_back({element.id, distance, index});
     }
   });
-  std::sort(sortie.begin(), sortie.end(), avant);
+  std::sort(output.begin(), output.end(), before);
 }
 
 // Verdict : distance du centre à la droite, comme la forme stable de la fiche V, section 5 (Haines,
 // Günther et Akenine-Möller 2019).
-std::optional<Resultat> Index::premier_impact(Vec2<float> origine, Vec2<float> direction,
-                                              float portee, Filtre filtre) const {
-  verifier_portee(portee);
-  const Vec2<float> u = normaliser_direction(direction);
-  const Vec2<float> depart = espace_.replier(origine);
-  std::optional<Resultat> premier;
-  const auto examiner = [&](const Element& element, std::uint32_t indice) {
-    const Vec2<float> e = espace_.ecart(depart, element.position);
-    const float r = element.rayon;
-    const float b = core::produit_scalaire(e, u);
-    const float h = core::produit_vectoriel(u, e);
-    if (!(b > 0.0F && std::abs(h) <= r && core::norme(e) > r)) {
+std::optional<Result> SpatialIndex::first_hit(Vec2<float> origin, Vec2<float> direction,
+                                              float range, Filter filter) const {
+  check_range(range);
+  const Vec2<float> u = normalize_direction(direction);
+  const Vec2<float> from = space_.wrap(origin);
+  std::optional<Result> first;
+  const auto examine = [&](const Element& element, std::uint32_t index) {
+    const Vec2<float> e = space_.displacement(from, element.position);
+    const float r = element.radius;
+    const float b = core::dot(e, u);
+    const float h = core::cross(u, e);
+    if (!(b > 0.0F && std::abs(h) <= r && core::norm(e) > r)) {
       return;
     }
     const float t = std::max(0.0F, b - std::sqrt(r * r - h * h));
-    const Resultat candidat{element.id, t, indice};
-    if (t <= portee && (!premier || avant(candidat, *premier))) {
-      premier = candidat;
+    const Result candidate{element.id, t, index};
+    if (t <= range && (!first || before(candidate, *first))) {
+      first = candidate;
     }
   };
   // Inégalité stricte : à distance égale, un identifiant plus petit passerait devant.
-  visiter_trajet(depart, u, portee, filtre, examiner, [&](double distance_a_venir) {
-    return premier && static_cast<double>(premier->distance) < distance_a_venir;
+  visit_path(from, u, range, filter, examine, [&](double upcoming_distance) {
+    return first && static_cast<double>(first->distance) < upcoming_distance;
   });
-  return premier;
+  return first;
 }
 
 }  // namespace alife::spatial

@@ -19,61 +19,61 @@
 namespace {
 
 using namespace alife::spatial::tests;
-using alife::spatial::Index;
-using alife::spatial::Resultat;
-using alife::spatial::Topologie;
+using alife::spatial::SpatialIndex;
+using alife::spatial::Result;
+using alife::spatial::Topology;
 
-constexpr std::uint64_t graine = 1608;
-constexpr std::size_t nombre_de_threads = 4;
+constexpr std::uint64_t seed = 1608;
+constexpr std::size_t thread_count = 4;
 
 }  // namespace
 
 TEST_CASE("C16 T08 - quatre threads interrogent le meme index", "[spatial][index][C16]") {
-  MondeTire tire;
-  tire.monde.cotes = {100.0F, 80.0F};
-  tire.monde.forme = Topologie::Tore;
-  tire.monde.reglages = {20.0F, 2.0F, 2.5F};
-  for (std::uint32_t rang = 0; rang < 1000; ++rang) {
-    tire.monde.elements.push_back(tirer_element(graine, rang, tire));
+  DrawnWorld drawn;
+  drawn.world.sides = {100.0F, 80.0F};
+  drawn.world.shape = Topology::Torus;
+  drawn.world.settings = {20.0F, 2.0F, 2.5F};
+  for (std::uint32_t index = 0; index < 1000; ++index) {
+    drawn.world.elements.push_back(draw_element(seed, index, drawn));
   }
-  const Index index = construire(tire.monde);
+  const SpatialIndex spatial_index = build(drawn.world);
 
   // Réponses attendues, vérifiées d'abord avec un seul thread.
-  std::vector<Requete> requetes;
-  std::vector<std::vector<Resultat>> attendus;
-  for (std::uint64_t rang = 0; rang < 100; ++rang) {
-    requetes.push_back(tirer_requete(graine, rang, tire));
-    for (const Sorte sorte : toutes_les_sortes) {
-      attendus.push_back(exhaustif(sorte, tire.monde, requetes.back()));
-      REQUIRE(demander(sorte, index, requetes.back()) == attendus.back());
+  std::vector<Query> queries;
+  std::vector<std::vector<Result>> expected_values;
+  for (std::uint64_t index = 0; index < 100; ++index) {
+    queries.push_back(draw_query(seed, index, drawn));
+    for (const Kind kind : all_kinds) {
+      expected_values.push_back(exhaustive(kind, drawn.world, queries.back()));
+      REQUIRE(run_query(kind, spatial_index, queries.back()) == expected_values.back());
     }
   }
 
   // Aucune assertion Catch2 dans un thread : chacun compte ses différences.
-  std::array<int, nombre_de_threads> differences{};
-  std::atomic<std::size_t> prets{0};
+  std::array<int, thread_count> differences{};
+  std::atomic<std::size_t> ready{0};
   std::vector<std::thread> threads;
-  for (std::size_t numero = 0; numero < nombre_de_threads; ++numero) {
-    threads.emplace_back([&, numero] {
-      ++prets;
-      while (prets.load() < nombre_de_threads) {
+  for (std::size_t number = 0; number < thread_count; ++number) {
+    threads.emplace_back([&, number] {
+      ++ready;
+      while (ready.load() < thread_count) {
         std::this_thread::yield();
       }
-      int faux = 0;
-      for (int tour = 0; tour < 3; ++tour) {
-        std::size_t rang = 0;
-        for (const Requete& requete : requetes) {
-          for (const Sorte sorte : toutes_les_sortes) {
-            faux += demander(sorte, index, requete) == attendus[rang] ? 0 : 1;
-            ++rang;
+      int wrong_count = 0;
+      for (int round = 0; round < 3; ++round) {
+        std::size_t index = 0;
+        for (const Query& query : queries) {
+          for (const Kind kind : all_kinds) {
+            wrong_count += run_query(kind, spatial_index, query) == expected_values[index] ? 0 : 1;
+            ++index;
           }
         }
       }
-      differences[numero] = faux;
+      differences[number] = wrong_count;
     });
   }
   for (std::thread& thread : threads) {
     thread.join();
   }
-  CHECK(differences == std::array<int, nombre_de_threads>{});
+  CHECK(differences == std::array<int, thread_count>{});
 }

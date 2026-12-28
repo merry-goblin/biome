@@ -15,27 +15,27 @@
 namespace alife::core {
 
 // --- Quantite<unite::Metre, float> -----------------------------------------------------------
-template class Quantite<unite::Metre, float>;
-template Quantite<unite::Metre, float> operator+(Quantite<unite::Metre, float>,
-                                                 Quantite<unite::Metre, float>) noexcept;
-template Quantite<unite::Metre, float> operator-(Quantite<unite::Metre, float>,
-                                                 Quantite<unite::Metre, float>) noexcept;
-template Quantite<unite::Metre, float> operator-(Quantite<unite::Metre, float>) noexcept;
-template Quantite<unite::Metre, float> operator*(Quantite<unite::Metre, float>, float) noexcept;
-template Quantite<unite::Metre, float> operator*(float, Quantite<unite::Metre, float>) noexcept;
-template Quantite<unite::Metre, float> operator/(Quantite<unite::Metre, float>, float) noexcept;
-template float operator/(Quantite<unite::Metre, float>, Quantite<unite::Metre, float>) noexcept;
+template class Quantity<unit::Meter, float>;
+template Quantity<unit::Meter, float> operator+(Quantity<unit::Meter, float>,
+                                                 Quantity<unit::Meter, float>) noexcept;
+template Quantity<unit::Meter, float> operator-(Quantity<unit::Meter, float>,
+                                                 Quantity<unit::Meter, float>) noexcept;
+template Quantity<unit::Meter, float> operator-(Quantity<unit::Meter, float>) noexcept;
+template Quantity<unit::Meter, float> operator*(Quantity<unit::Meter, float>, float) noexcept;
+template Quantity<unit::Meter, float> operator*(float, Quantity<unit::Meter, float>) noexcept;
+template Quantity<unit::Meter, float> operator/(Quantity<unit::Meter, float>, float) noexcept;
+template float operator/(Quantity<unit::Meter, float>, Quantity<unit::Meter, float>) noexcept;
 
 // --- Quantite<unite::Metre, double> ----------------------------------------------------------
-template class Quantite<unite::Metre, double>;
-template Quantite<unite::Metre, double> operator+(Quantite<unite::Metre, double>,
-                                                  Quantite<unite::Metre, double>) noexcept;
-template Quantite<unite::Metre, double> operator-(Quantite<unite::Metre, double>,
-                                                  Quantite<unite::Metre, double>) noexcept;
-template Quantite<unite::Metre, double> operator-(Quantite<unite::Metre, double>) noexcept;
-template Quantite<unite::Metre, double> operator*(Quantite<unite::Metre, double>, double) noexcept;
-template Quantite<unite::Metre, double> operator*(double, Quantite<unite::Metre, double>) noexcept;
-template Quantite<unite::Metre, double> operator/(Quantite<unite::Metre, double>, double) noexcept;
-template double operator/(Quantite<unite::Metre, double>, Quantite<unite::Metre, double>) noexcept;
+template class Quantity<unit::Meter, double>;
+template Quantity<unit::Meter, double> operator+(Quantity<unit::Meter, double>,
+                                                  Quantity<unit::Meter, double>) noexcept;
+template Quantity<unit::Meter, double> operator-(Quantity<unit::Meter, double>,
+                                                  Quantity<unit::Meter, double>) noexcept;
+template Quantity<unit::Meter, double> operator-(Quantity<unit::Meter, double>) noexcept;
+template Quantity<unit::Meter, double> operator*(Quantity<unit::Meter, double>, double) noexcept;
+template Quantity<unit::Meter, double> operator*(double, Quantity<unit::Meter, double>) noexcept;
+template Quantity<unit::Meter, double> operator/(Quantity<unit::Meter, double>, double) noexcept;
+template double operator/(Quantity<unit::Meter, double>, Quantity<unit::Meter, double>) noexcept;
 
 }  // namespace alife::core

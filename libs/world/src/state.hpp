@@ -14,39 +14,39 @@ namespace alife::world {
 
 /// Tout ce qui change au cours du temps, l'instant excepté (il est dans l'ordonnanceur), et le
 /// départ, qui ne change jamais. Ni copiable ni déplaçable : les systèmes gardent son adresse.
-struct Etat {
+struct State {
   /// L'état à l'instant 0. Lève std::invalid_argument si le départ est refusé
   /// (MondeParticules::MondeParticules).
-  explicit Etat(const Depart& depart_du_monde);
+  explicit State(const Setup& world_setup);
 
-  Etat(const Etat&) = delete;
-  Etat& operator=(const Etat&) = delete;
-  Etat(Etat&&) = delete;
-  Etat& operator=(Etat&&) = delete;
-  ~Etat() = default;
+  State(const State&) = delete;
+  State& operator=(const State&) = delete;
+  State(State&&) = delete;
+  State& operator=(State&&) = delete;
+  ~State() = default;
 
-  Depart depart;
-  Parametres parametres;  ///< les paramètres courants
-  core::Energie reservoir;
-  std::vector<Particule> particules{};  ///< par identifiant croissant, toujours
-  core::GenerateurIds identifiants{};
+  Setup setup;
+  Parameters parameters;  ///< les paramètres courants
+  core::Energy reservoir;
+  std::vector<Particle> particles{};  ///< par identifiant croissant, toujours
+  core::IdGenerator ids{};
 };
 
 /// Domaine d'un paramètre, écrit dans Parametres, et le champ qui le porte. Le départ et les
 /// réglages se jugent d'après la même liste.
-struct Domaine {
-  const char* nom{};
-  double Parametres::*champ{};
+struct Domain {
+  const char* name{};
+  double Parameters::*field{};
   double maximum{};  ///< compris ; le minimum est toujours 0
 
   /// Faux pour un NaN : toute comparaison avec lui est fausse.
-  [[nodiscard]] bool contient(double valeur) const noexcept {
-    return valeur >= 0.0 && valeur <= maximum;
+  [[nodiscard]] bool contains(double value) const noexcept {
+    return value >= 0.0 && value <= maximum;
   }
 };
 
 /// Domaine de ce paramètre ; nullptr si la valeur n'est pas dans l'énumération (un entier converti
 /// de force).
-[[nodiscard]] const Domaine* domaine_de(Parametre parametre) noexcept;
+[[nodiscard]] const Domain* domain_of(Parameter parameter) noexcept;
 
 }  // namespace alife::world

@@ -16,29 +16,29 @@
 
 namespace {
 
-using alife::core::DureeEcologique;
-using alife::core::DureeNeuronale;
-using alife::core::Energie;
-using alife::core::FacteurK;
-using alife::core::Puissance;
-using alife::core::Quantite;
-using alife::core::vers_ecologique;
-using alife::core::vers_neuronale;
+using alife::core::EcologicalDuration;
+using alife::core::NeuralDuration;
+using alife::core::Energy;
+using alife::core::KFactor;
+using alife::core::Power;
+using alife::core::Quantity;
+using alife::core::to_ecological;
+using alife::core::to_neural;
 using alife::core::tests::epsilon;
-using alife::core::tests::gen_duree;
-using alife::core::tests::gen_duree_non_nulle;
+using alife::core::tests::gen_duration;
+using alife::core::tests::gen_nonzero_duration;
 using alife::core::tests::gen_k;
-using alife::core::tests::gen_valeur;
-using alife::core::tests::gen_valeur_non_nulle;
-using alife::core::tests::texte;
-namespace unite = alife::core::unite;
+using alife::core::tests::gen_value;
+using alife::core::tests::gen_nonzero_value;
+using alife::core::tests::to_text;
+namespace unit = alife::core::unit;
 
 /// Égalité exacte des valeurs, avec les deux nombres dans le journal de RapidCheck en cas
 /// d'échec.
 template <class T>
-void exiger_egal(T obtenu, T attendu) {
-  RC_LOG() << "obtenu " << texte(obtenu) << ", attendu " << texte(attendu) << '\n';
-  RC_ASSERT(obtenu == attendu);
+void require_equal(T actual, T expected) {
+  RC_LOG() << "obtenu " << to_text(actual) << ", attendu " << to_text(expected) << '\n';
+  RC_ASSERT(actual == expected);
 }
 
 }  // namespace
@@ -49,46 +49,46 @@ void exiger_egal(T obtenu, T attendu) {
 TEMPLATE_TEST_CASE("C10 grandeurs - valeur par defaut valeur et comparaisons",
                    "[core][quantite][C10]", float, double) {
   using T = TestType;
-  using Q = Quantite<unite::Joule, T>;
+  using Q = Quantity<unit::Joule, T>;
 
   SECTION("C10 grandeur par défaut nulle") {
     const Q q;
-    CHECK(q.valeur() == T{0});
-    CHECK(Q{}.valeur() == T{0});
+    CHECK(q.value() == T{0});
+    CHECK(Q{}.value() == T{0});
   }
 
   SECTION("C10 valeur() rend le nombre donné") {
-    CHECK(Q{static_cast<T>(2.5)}.valeur() == static_cast<T>(2.5));
-    CHECK(Q{-T{3}}.valeur() == -T{3});
-    CHECK(Energie{2.5}.valeur() == 2.5);
+    CHECK(Q{static_cast<T>(2.5)}.value() == static_cast<T>(2.5));
+    CHECK(Q{-T{3}}.value() == -T{3});
+    CHECK(Energy{2.5}.value() == 2.5);
   }
 
   SECTION("C10 comparaisons") {
-    const Q un{T{1}};
-    const Q deux{T{2}};
-    const Q moins_un{-T{1}};
-    CHECK(un == Q{T{1}});
-    CHECK_FALSE(un == deux);
-    CHECK(un != deux);
-    CHECK_FALSE(un != Q{T{1}});
-    CHECK(un < deux);
-    CHECK_FALSE(deux < un);
-    CHECK(moins_un < un);
-    CHECK(un <= deux);
-    CHECK(un <= Q{T{1}});
-    CHECK_FALSE(deux <= un);
-    CHECK(deux > un);
-    CHECK_FALSE(un > deux);
-    CHECK(deux >= un);
-    CHECK(deux >= Q{T{2}});
-    CHECK_FALSE(un >= deux);
+    const Q one{T{1}};
+    const Q two{T{2}};
+    const Q minus_one{-T{1}};
+    CHECK(one == Q{T{1}});
+    CHECK_FALSE(one == two);
+    CHECK(one != two);
+    CHECK_FALSE(one != Q{T{1}});
+    CHECK(one < two);
+    CHECK_FALSE(two < one);
+    CHECK(minus_one < one);
+    CHECK(one <= two);
+    CHECK(one <= Q{T{1}});
+    CHECK_FALSE(two <= one);
+    CHECK(two > one);
+    CHECK_FALSE(one > two);
+    CHECK(two >= one);
+    CHECK(two >= Q{T{2}});
+    CHECK_FALSE(one >= two);
   }
 }
 
 TEMPLATE_TEST_CASE("C10 grandeurs - operations sur des valeurs exactes", "[core][quantite][C10]",
                    float, double) {
   using T = TestType;
-  using Q = Quantite<unite::Joule, T>;
+  using Q = Quantity<unit::Joule, T>;
 
   SECTION("C10 somme, différence, opposé") {
     CHECK(Q{static_cast<T>(1.5)} + Q{static_cast<T>(2.25)} == Q{static_cast<T>(3.75)});
@@ -101,7 +101,7 @@ TEMPLATE_TEST_CASE("C10 grandeurs - operations sur des valeurs exactes", "[core]
     CHECK(T{2} * Q{static_cast<T>(1.5)} == Q{T{3}});
     CHECK(Q{T{3}} / T{2} == Q{static_cast<T>(1.5)});
     CHECK(Q{T{6}} / Q{T{3}} == T{2});
-    CHECK(Energie{6} / Energie{3} == 2.0);
+    CHECK(Energy{6} / Energy{3} == 2.0);
   }
 
   SECTION("C10 opérations composées") {
@@ -122,47 +122,47 @@ TEMPLATE_TEST_CASE("C10 grandeurs - operations sur des valeurs exactes", "[core]
 }
 
 TEST_CASE("C10 grandeurs - operations entre unites", "[core][quantite][C10]") {
-  CHECK(Energie{6} / DureeEcologique{2} == Puissance{3});
-  CHECK(Puissance{3} * DureeEcologique{2} == Energie{6});
-  CHECK(DureeEcologique{2} * Puissance{3} == Energie{6});
-  CHECK(Energie{6} / Puissance{3} == DureeEcologique{2});
+  CHECK(Energy{6} / EcologicalDuration{2} == Power{3});
+  CHECK(Power{3} * EcologicalDuration{2} == Energy{6});
+  CHECK(EcologicalDuration{2} * Power{3} == Energy{6});
+  CHECK(Energy{6} / Power{3} == EcologicalDuration{2});
 }
 
 // --- C13 : temps neuronal et écologique, facteur K ----------------------------------------------
 
 // Passe dès la porte : le constructeur des squelettes conserve la valeur sans la vérifier.
 TEST_CASE("C13 FacteurK - valeurs acceptees", "[core][quantite][C13]") {
-  CHECK(FacteurK{360}.valeur() == 360.0);
+  CHECK(KFactor{360}.value() == 360.0);
 
-  const double plus_petit = std::numeric_limits<double>::denorm_min();
-  const double plus_grand = std::numeric_limits<double>::max();
-  CHECK_NOTHROW(FacteurK{plus_petit});
-  CHECK_NOTHROW(FacteurK{plus_grand});
-  CHECK(FacteurK{plus_petit}.valeur() == plus_petit);
-  CHECK(FacteurK{plus_grand}.valeur() == plus_grand);
+  const double smallest = std::numeric_limits<double>::denorm_min();
+  const double largest = std::numeric_limits<double>::max();
+  CHECK_NOTHROW(KFactor{smallest});
+  CHECK_NOTHROW(KFactor{largest});
+  CHECK(KFactor{smallest}.value() == smallest);
+  CHECK(KFactor{largest}.value() == largest);
 }
 
 TEST_CASE("C13 FacteurK - valeurs refusees", "[core][quantite][C13]") {
-  const double infini = std::numeric_limits<double>::infinity();
-  const double valeurs[] = {0.0,
+  const double infinity = std::numeric_limits<double>::infinity();
+  const double values[] = {0.0,
                             -0.0,
                             -1.0,
-                            infini,
-                            -infini,
+                            infinity,
+                            -infinity,
                             std::numeric_limits<double>::quiet_NaN(),
                             -std::numeric_limits<double>::denorm_min()};
-  for (const double valeur : valeurs) {
-    INFO("K = " << texte(valeur));
-    CHECK_THROWS_AS(FacteurK{valeur}, std::invalid_argument);
+  for (const double value : values) {
+    INFO("K = " << to_text(value));
+    CHECK_THROWS_AS(KFactor{value}, std::invalid_argument);
   }
 }
 
 TEST_CASE("C13 temps neuronal et ecologique - conversions exactes avec K = 360",
           "[core][quantite][C13]") {
-  const FacteurK k{360};
-  CHECK(vers_ecologique(DureeNeuronale{240}, k) == DureeEcologique{86400});
-  CHECK(vers_ecologique(DureeNeuronale{1}, k) == DureeEcologique{360});
-  CHECK(vers_neuronale(DureeEcologique{86400}, k) == DureeNeuronale{240});
+  const KFactor k{360};
+  CHECK(to_ecological(NeuralDuration{240}, k) == EcologicalDuration{86400});
+  CHECK(to_ecological(NeuralDuration{1}, k) == EcologicalDuration{360});
+  CHECK(to_neural(EcologicalDuration{86400}, k) == NeuralDuration{240});
 }
 
 // --- C14 : transparence, conversions de durées --------------------------------------------------
@@ -170,112 +170,112 @@ TEST_CASE("C13 temps neuronal et ecologique - conversions exactes avec K = 360",
 TEMPLATE_TEST_CASE("C14 grandeurs - transparence des operations de meme unite",
                    "[core][quantite][C14]", float, double) {
   using T = TestType;
-  using Q = Quantite<unite::Metre, T>;
+  using Q = Quantity<unit::Meter, T>;
 
   rc::prop("C14 a + b", [] {
-    const T a = *gen_valeur<T>();
-    const T b = *gen_valeur<T>();
-    exiger_egal((Q{a} + Q{b}).valeur(), a + b);
+    const T a = *gen_value<T>();
+    const T b = *gen_value<T>();
+    require_equal((Q{a} + Q{b}).value(), a + b);
   });
   rc::prop("C14 a - b", [] {
-    const T a = *gen_valeur<T>();
-    const T b = *gen_valeur<T>();
-    exiger_egal((Q{a} - Q{b}).valeur(), a - b);
+    const T a = *gen_value<T>();
+    const T b = *gen_value<T>();
+    require_equal((Q{a} - Q{b}).value(), a - b);
   });
   rc::prop("C14 -q", [] {
-    const T a = *gen_valeur<T>();
-    exiger_egal((-Q{a}).valeur(), -a);
+    const T a = *gen_value<T>();
+    require_equal((-Q{a}).value(), -a);
   });
   rc::prop("C14 q * k et k * q", [] {
-    const T a = *gen_valeur<T>();
-    const T k = *gen_valeur<T>();
-    exiger_egal((Q{a} * k).valeur(), a * k);
-    exiger_egal((k * Q{a}).valeur(), k * a);
+    const T a = *gen_value<T>();
+    const T k = *gen_value<T>();
+    require_equal((Q{a} * k).value(), a * k);
+    require_equal((k * Q{a}).value(), k * a);
   });
   rc::prop("C14 q / k", [] {
-    const T a = *gen_valeur<T>();
-    const T k = *gen_valeur_non_nulle<T>();
-    exiger_egal((Q{a} / k).valeur(), a / k);
+    const T a = *gen_value<T>();
+    const T k = *gen_nonzero_value<T>();
+    require_equal((Q{a} / k).value(), a / k);
   });
   rc::prop("C14 rapport a / b", [] {
-    const T a = *gen_valeur<T>();
-    const T b = *gen_valeur_non_nulle<T>();
-    exiger_egal(Q{a} / Q{b}, a / b);
+    const T a = *gen_value<T>();
+    const T b = *gen_nonzero_value<T>();
+    require_equal(Q{a} / Q{b}, a / b);
   });
   rc::prop("C14 opérations composées", [] {
-    const T a = *gen_valeur<T>();
-    const T b = *gen_valeur<T>();
-    const T k = *gen_valeur_non_nulle<T>();
+    const T a = *gen_value<T>();
+    const T b = *gen_value<T>();
+    const T k = *gen_nonzero_value<T>();
     Q q{a};
     q += Q{b};
-    exiger_egal(q.valeur(), a + b);
+    require_equal(q.value(), a + b);
     q = Q{a};
     q -= Q{b};
-    exiger_egal(q.valeur(), a - b);
+    require_equal(q.value(), a - b);
     q = Q{a};
     q *= k;
-    exiger_egal(q.valeur(), a * k);
+    require_equal(q.value(), a * k);
     q = Q{a};
     q /= k;
-    exiger_egal(q.valeur(), a / k);
+    require_equal(q.value(), a / k);
   });
 }
 
 TEST_CASE("C14 grandeurs - transparence entre unites et des conversions de durees",
           "[core][quantite][C14]") {
   rc::prop("C14 énergie / durée écologique", [] {
-    const double e = *gen_valeur<double>();
-    const double t = *gen_duree_non_nulle<double>();
-    exiger_egal((Energie{e} / DureeEcologique{t}).valeur(), e / t);
+    const double e = *gen_value<double>();
+    const double t = *gen_nonzero_duration<double>();
+    require_equal((Energy{e} / EcologicalDuration{t}).value(), e / t);
   });
   rc::prop("C14 puissance × durée écologique, dans les deux ordres", [] {
-    const double p = *gen_valeur<double>();
-    const double t = *gen_duree<double>();
-    exiger_egal((Puissance{p} * DureeEcologique{t}).valeur(), p * t);
-    exiger_egal((DureeEcologique{t} * Puissance{p}).valeur(), t * p);
+    const double p = *gen_value<double>();
+    const double t = *gen_duration<double>();
+    require_equal((Power{p} * EcologicalDuration{t}).value(), p * t);
+    require_equal((EcologicalDuration{t} * Power{p}).value(), t * p);
   });
   rc::prop("C14 énergie / puissance", [] {
-    const double e = *gen_valeur<double>();
-    const double p = *gen_valeur_non_nulle<double>();
-    exiger_egal((Energie{e} / Puissance{p}).valeur(), e / p);
+    const double e = *gen_value<double>();
+    const double p = *gen_nonzero_value<double>();
+    require_equal((Energy{e} / Power{p}).value(), e / p);
   });
   rc::prop("C14 vers_ecologique : d × K", [] {
-    const double d = *gen_duree<double>();
+    const double d = *gen_duration<double>();
     const double k = *gen_k();
-    exiger_egal(vers_ecologique(DureeNeuronale{d}, FacteurK{k}).valeur(), d * k);
+    require_equal(to_ecological(NeuralDuration{d}, KFactor{k}).value(), d * k);
   });
   rc::prop("C14 vers_neuronale : d ÷ K", [] {
-    const double d = *gen_duree<double>();
+    const double d = *gen_duration<double>();
     const double k = *gen_k();
-    exiger_egal(vers_neuronale(DureeEcologique{d}, FacteurK{k}).valeur(), d / k);
+    require_equal(to_neural(EcologicalDuration{d}, KFactor{k}).value(), d / k);
   });
 }
 
 TEST_CASE("C14 conversions de durees - croissance et aller-retour", "[core][quantite][C14]") {
   rc::prop("C14 vers_ecologique est croissante", [] {
-    const double d1 = *gen_duree<double>();
-    const double d2 = *gen_duree<double>();
-    const FacteurK k{*gen_k()};
-    const double petite = d1 < d2 ? d1 : d2;
-    const double grande = d1 < d2 ? d2 : d1;
-    RC_ASSERT(vers_ecologique(DureeNeuronale{petite}, k) <=
-              vers_ecologique(DureeNeuronale{grande}, k));
+    const double d1 = *gen_duration<double>();
+    const double d2 = *gen_duration<double>();
+    const KFactor k{*gen_k()};
+    const double smaller = d1 < d2 ? d1 : d2;
+    const double larger = d1 < d2 ? d2 : d1;
+    RC_ASSERT(to_ecological(NeuralDuration{smaller}, k) <=
+              to_ecological(NeuralDuration{larger}, k));
   });
   rc::prop("C14 vers_neuronale est croissante", [] {
-    const double d1 = *gen_duree<double>();
-    const double d2 = *gen_duree<double>();
-    const FacteurK k{*gen_k()};
-    const double petite = d1 < d2 ? d1 : d2;
-    const double grande = d1 < d2 ? d2 : d1;
-    RC_ASSERT(vers_neuronale(DureeEcologique{petite}, k) <=
-              vers_neuronale(DureeEcologique{grande}, k));
+    const double d1 = *gen_duration<double>();
+    const double d2 = *gen_duration<double>();
+    const KFactor k{*gen_k()};
+    const double smaller = d1 < d2 ? d1 : d2;
+    const double larger = d1 < d2 ? d2 : d1;
+    RC_ASSERT(to_neural(EcologicalDuration{smaller}, k) <=
+              to_neural(EcologicalDuration{larger}, k));
   });
   rc::prop("C14 aller-retour par K, à 2ε × d près", [] {
-    const double d = *gen_duree<double>();
-    const FacteurK k{*gen_k()};
-    const double retour = vers_neuronale(vers_ecologique(DureeNeuronale{d}, k), k).valeur();
-    RC_LOG() << "d = " << texte(d) << ", retour = " << texte(retour) << '\n';
-    RC_ASSERT(std::abs(retour - d) <= 2.0 * epsilon<double> * d);
+    const double d = *gen_duration<double>();
+    const KFactor k{*gen_k()};
+    const double round_trip = to_neural(to_ecological(NeuralDuration{d}, k), k).value();
+    RC_LOG() << "d = " << to_text(d) << ", retour = " << to_text(round_trip) << '\n';
+    RC_ASSERT(std::abs(round_trip - d) <= 2.0 * epsilon<double> * d);
   });
 }
 
@@ -284,25 +284,25 @@ TEST_CASE("C14 conversions de durees - croissance et aller-retour", "[core][quan
 TEMPLATE_TEST_CASE("C15 grandeurs - constantes de compilation", "[core][quantite][C15]", float,
                    double) {
   using T = TestType;
-  using Q = Quantite<unite::Joule, T>;
+  using Q = Quantity<unit::Joule, T>;
 
   constexpr Q a{static_cast<T>(1.5)};
   constexpr Q b{static_cast<T>(2.25)};
-  constexpr T valeur = a.valeur();
-  constexpr Q nulle{};
-  constexpr Q somme = a + b;
+  constexpr T value = a.value();
+  constexpr Q zero{};
+  constexpr Q sum = a + b;
   constexpr Q difference = b - a;
-  constexpr Q oppose = -a;
-  constexpr Q produit_droite = a * T{2};
-  constexpr Q produit_gauche = T{2} * a;
+  constexpr Q opposite = -a;
+  constexpr Q product_right = a * T{2};
+  constexpr Q product_left = T{2} * a;
   constexpr Q quotient = b / T{3};
-  constexpr T rapport = Q{T{6}} / Q{T{3}};
-  constexpr Q ajout = [] {
+  constexpr T ratio = Q{T{6}} / Q{T{3}};
+  constexpr Q add_assign = [] {
     Q q{static_cast<T>(1.5)};
     q += Q{static_cast<T>(2.25)};
     return q;
   }();
-  constexpr Q retrait = [] {
+  constexpr Q subtract_assign = [] {
     Q q{static_cast<T>(3.75)};
     q -= Q{static_cast<T>(0.75)};
     return q;
@@ -318,42 +318,42 @@ TEMPLATE_TEST_CASE("C15 grandeurs - constantes de compilation", "[core][quantite
     return q;
   }();
 
-  CHECK(valeur == static_cast<T>(1.5));
-  CHECK(nulle.valeur() == T{0});
-  CHECK(somme == Q{static_cast<T>(3.75)});
+  CHECK(value == static_cast<T>(1.5));
+  CHECK(zero.value() == T{0});
+  CHECK(sum == Q{static_cast<T>(3.75)});
   CHECK(difference == Q{static_cast<T>(0.75)});
-  CHECK(oppose == Q{-static_cast<T>(1.5)});
-  CHECK(produit_droite == Q{T{3}});
-  CHECK(produit_gauche == Q{T{3}});
+  CHECK(opposite == Q{-static_cast<T>(1.5)});
+  CHECK(product_right == Q{T{3}});
+  CHECK(product_left == Q{T{3}});
   CHECK(quotient == Q{static_cast<T>(0.75)});
-  CHECK(rapport == T{2});
-  CHECK(ajout == Q{static_cast<T>(3.75)});
-  CHECK(retrait == Q{T{3}});
+  CHECK(ratio == T{2});
+  CHECK(add_assign == Q{static_cast<T>(3.75)});
+  CHECK(subtract_assign == Q{T{3}});
   CHECK(multiplication == Q{T{6}});
   CHECK(division == Q{static_cast<T>(1.5)});
 }
 
 TEST_CASE("C15 grandeurs entre unites et conversions de durees - constantes de compilation",
           "[core][quantite][C15]") {
-  constexpr Puissance puissance = Energie{6} / DureeEcologique{2};
-  constexpr Energie energie_pt = Puissance{3} * DureeEcologique{2};
-  constexpr Energie energie_tp = DureeEcologique{2} * Puissance{3};
-  constexpr DureeEcologique duree = Energie{6} / Puissance{3};
-  constexpr FacteurK k{360};
-  constexpr DureeEcologique ecologique = vers_ecologique(DureeNeuronale{240}, k);
-  constexpr DureeNeuronale neuronale = vers_neuronale(DureeEcologique{86400}, k);
+  constexpr Power power = Energy{6} / EcologicalDuration{2};
+  constexpr Energy energy_pt = Power{3} * EcologicalDuration{2};
+  constexpr Energy energy_tp = EcologicalDuration{2} * Power{3};
+  constexpr EcologicalDuration duration = Energy{6} / Power{3};
+  constexpr KFactor k{360};
+  constexpr EcologicalDuration ecological = to_ecological(NeuralDuration{240}, k);
+  constexpr NeuralDuration neural = to_neural(EcologicalDuration{86400}, k);
 
-  CHECK(puissance == Puissance{3});
-  CHECK(energie_pt == Energie{6});
-  CHECK(energie_tp == Energie{6});
-  CHECK(duree == DureeEcologique{2});
-  CHECK(ecologique == DureeEcologique{86400});
-  CHECK(neuronale == DureeNeuronale{240});
+  CHECK(power == Power{3});
+  CHECK(energy_pt == Energy{6});
+  CHECK(energy_tp == Energy{6});
+  CHECK(duration == EcologicalDuration{2});
+  CHECK(ecological == EcologicalDuration{86400});
+  CHECK(neural == NeuralDuration{240});
 }
 
 // Passe dès la porte : le constructeur des squelettes conserve la valeur.
 TEST_CASE("C15 FacteurK - constante de compilation", "[core][quantite][C15]") {
-  constexpr FacteurK k{360};
-  constexpr double valeur = k.valeur();
-  CHECK(valeur == 360.0);
+  constexpr KFactor k{360};
+  constexpr double value = k.value();
+  CHECK(value == 360.0);
 }

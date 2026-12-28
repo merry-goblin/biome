@@ -10,12 +10,12 @@
 
 namespace alife::core::tests::non_compilation {
 
-Energie nc3_puissance_fois_duree_neuronale(Puissance p, DureeNeuronale n,
-                                           [[maybe_unused]] FacteurK k) {
+Energy nc3_power_times_neural_duration(Power p, NeuralDuration n,
+                                           [[maybe_unused]] KFactor k) {
 #ifdef ALIFE_NON_COMPILATION
   return p * n;
 #else
-  return p * vers_ecologique(n, k);
+  return p * to_ecological(n, k);
 #endif
 }
 

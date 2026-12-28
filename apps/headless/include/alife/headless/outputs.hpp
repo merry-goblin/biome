@@ -30,8 +30,8 @@ namespace alife::headless {
 /// 16 chiffres hexadécimaux minuscules après « 0x » : un entier TOML est signé.
 ///
 /// Lève ce que lève scenario::dresser_bilan.
-[[nodiscard]] std::string texte_verdict(const scenario::Scenario& scenario,
-                                        std::span<const scenario::ResultatGraine> resultats);
+[[nodiscard]] std::string verdict_text(const scenario::Scenario& scenario,
+                                        std::span<const scenario::SeedResult> results);
 
 /// Contenu de rapport.md, pour un humain : du Markdown en français, en UTF-8. Le verdict, un
 /// tableau des critères, un tableau des graines (hash, valeur la plus défavorable de chaque
@@ -50,8 +50,8 @@ namespace alife::headless {
 /// « conception/07 Tranches/ ». Le reste (titres, phrases, ordre) est libre.
 ///
 /// Lève ce que lève scenario::dresser_bilan.
-[[nodiscard]] std::string texte_rapport(const scenario::Scenario& scenario,
-                                        std::span<const scenario::ResultatGraine> resultats,
+[[nodiscard]] std::string report_text(const scenario::Scenario& scenario,
+                                        std::span<const scenario::SeedResult> results,
                                         std::string_view date);
 
 }  // namespace alife::headless

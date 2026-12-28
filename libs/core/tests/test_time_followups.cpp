@@ -18,54 +18,54 @@
 
 namespace {
 
-using alife::core::Calendrier;
+using alife::core::Calendar;
 using alife::core::Date;
-using alife::core::DureeNeuronale;
-using alife::core::HacheurEtat;
+using alife::core::NeuralDuration;
+using alife::core::StateHasher;
 using alife::core::Instant;
-using alife::core::Pas;
-using alife::core::Saison;
-using alife::core::vers_pas;
-using alife::core::tests::entier_max;
-using alife::core::tests::inconnu_du_compilateur;
+using alife::core::Step;
+using alife::core::Season;
+using alife::core::to_step;
+using alife::core::tests::max_int;
+using alife::core::tests::hide_from_compiler;
 
 }  // namespace
 
 // --- C18 : hash de plus de cinquante valeurs ----------------------------------------------------
 
 TEST_CASE("C18 T09 - hash de longues suites", "[core][hachage][C18]") {
-  HacheurEtat zeros;
-  for (int rang = 0; rang < 1000; ++rang) {
-    zeros.ajouter(0);
+  StateHasher zeros;
+  for (int index = 0; index < 1000; ++index) {
+    zeros.add(0);
   }
-  CHECK(zeros.valeur() == 0xAD16'AEEC'D1F9'9A3FU);
+  CHECK(zeros.value() == 0xAD16'AEEC'D1F9'9A3FU);
 
-  HacheurEtat entiers;
-  for (int nombre = 0; nombre < 100'000; ++nombre) {
-    entiers.ajouter(nombre);
+  StateHasher integers;
+  for (int count = 0; count < 100'000; ++count) {
+    integers.add(count);
   }
-  CHECK(entiers.valeur() == 0x7907'E351'9F69'59F6U);
+  CHECK(integers.value() == 0x7907'E351'9F69'59F6U);
 }
 
 // --- C19 : trois petits trous -------------------------------------------------------------------
 
 TEST_CASE("C19 T09 - hash d un NaN en simple precision", "[core][hachage][C19]") {
-  HacheurEtat hacheur;
-  hacheur.ajouter(std::bit_cast<float>(std::uint32_t{0x7FC0'0000U}));
-  CHECK(hacheur.valeur() == 0x736B'FDD1'84DE'E596U);
+  StateHasher hasher;
+  hasher.add(std::bit_cast<float>(std::uint32_t{0x7FC0'0000U}));
+  CHECK(hasher.value() == 0x736B'FDD1'84DE'E596U);
 }
 
 TEST_CASE("C19 T09 - secondes vers pas juste sous une demie", "[core][temps][C19]") {
   // 0,0001245 * 1 000 000 est un peu inférieur à 124,5 en double.
-  CHECK(vers_pas(DureeNeuronale{inconnu_du_compilateur(0.0001245)}) == Pas{124});
+  CHECK(to_step(NeuralDuration{hide_from_compiler(0.0001245)}) == Step{124});
 }
 
 TEST_CASE("C19 T09 - annee gigantesque au dernier instant", "[core][calendrier][C19]") {
-  const Calendrier calendrier{Pas{240'000'000}, std::int64_t{1} << 40};
-  const Date date = calendrier.date(Instant{entier_max});
-  CHECK(date.jour == 38'430'716'820);
-  CHECK(date.annee == 0);
-  CHECK(date.jour_de_l_annee == 38'430'716'820);
-  CHECK(date.saison == Saison::Printemps);
-  CHECK(date.fraction_du_jour == 54'775'807.0 / 240'000'000.0);
+  const Calendar calendar{Step{240'000'000}, std::int64_t{1} << 40};
+  const Date date = calendar.date(Instant{max_int});
+  CHECK(date.day == 38'430'716'820);
+  CHECK(date.year == 0);
+  CHECK(date.day_of_year == 38'430'716'820);
+  CHECK(date.season == Season::Spring);
+  CHECK(date.day_fraction == 54'775'807.0 / 240'000'000.0);
 }

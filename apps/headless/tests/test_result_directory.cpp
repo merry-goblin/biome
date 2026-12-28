@@ -34,111 +34,111 @@ namespace {
 
 namespace fs = std::filesystem;
 using namespace alife::headless::tests;
-using alife::headless::code_demande;
-using alife::headless::code_erreur;
-using alife::headless::code_reussi;
+using alife::headless::code_request;
+using alife::headless::code_error;
+using alife::headless::code_passed;
 
 /// Un dossier de sortie, et de quoi y lancer un scénario nommé « essai ».
-class Banc {
+class TestBench {
  public:
-  Banc() {
-    ecrire_fichier(fichier("premier"), scenario_d_essai());
+  TestBench() {
+    write_file(file("premier"), test_scenario());
     // Même nom, une seule graine commune, une autre durée : aucun fichier de même contenu.
-    ecrire_fichier(
-        fichier("second"),
-        scenario_d_essai({.graines = "[2, 9]", .critere = "valeur = 201", .duree = "0.2"}));
+    write_file(
+        file("second"),
+        test_scenario({.seeds = "[2, 9]", .criterion = "valeur = 201", .duration = "0.2"}));
   }
 
-  [[nodiscard]] fs::path sortie() const { return temporaire_.chemin() / "sortie"; }
-  [[nodiscard]] fs::path resultat() const { return sortie() / "essai"; }
+  [[nodiscard]] fs::path output() const { return temporary_.path() / "sortie"; }
+  [[nodiscard]] fs::path result() const { return output() / "essai"; }
 
   /// Lance l'un des deux scénarios vers ce dossier.
-  [[nodiscard]] Issue lancer_vers(const fs::path& ou, const std::string& scenario,
-                                  bool remplacer) const {
-    std::vector<std::string> mots{
-        "run", fichier(scenario).string(), "--sortie", ou.string(), "--threads", "2"};
-    if (remplacer) {
-      mots.emplace_back("--remplacer");
+  [[nodiscard]] Outcome run_into(const fs::path& where, const std::string& scenario,
+                                  bool replace) const {
+    std::vector<std::string> words{
+        "run", file(scenario).string(), "--sortie", where.string(), "--threads", "2"};
+    if (replace) {
+      words.emplace_back("--remplacer");
     }
-    return lancer(mots);
+    return run(words);
   }
-  [[nodiscard]] Issue executer(const std::string& scenario, bool remplacer) const {
-    return lancer_vers(sortie(), scenario, remplacer);
+  [[nodiscard]] Outcome execute(const std::string& scenario, bool replace) const {
+    return run_into(output(), scenario, replace);
   }
 
   /// Le résultat complet d'un des deux scénarios, sans la date de son rapport.
-  [[nodiscard]] Contenu resultat_neuf(const std::string& scenario) const {
-    const fs::path ou = temporaire_.chemin() / ("neuf-" + scenario);
-    CHECK(lancer_vers(ou, scenario, false).code == code_reussi);
-    return resultat_de(ou / "essai");
+  [[nodiscard]] Contents fresh_result(const std::string& scenario) const {
+    const fs::path where = temporary_.path() / ("neuf-" + scenario);
+    CHECK(run_into(where, scenario, false).code == code_passed);
+    return result_in(where / "essai");
   }
 
  private:
-  [[nodiscard]] fs::path fichier(const std::string& scenario) const {
-    return temporaire_.chemin() / (scenario + ".toml");
+  [[nodiscard]] fs::path file(const std::string& scenario) const {
+    return temporary_.path() / (scenario + ".toml");
   }
 
-  DossierTemporaire temporaire_;
+  TemporaryDirectory temporary_;
 };
 
 }  // namespace
 
 TEST_CASE("C14 T12 - remplacer seulement sur demande", "[headless][dossier][C14]") {
-  const Banc banc;
-  const Contenu premier = banc.resultat_neuf("premier");
-  const Contenu second = banc.resultat_neuf("second");
-  REQUIRE(premier.contains("1/schema.csv"));
-  REQUIRE(difference(second, premier) != "");
+  const TestBench bench;
+  const Contents first = bench.fresh_result("premier");
+  const Contents second = bench.fresh_result("second");
+  REQUIRE(first.contains("1/schema.csv"));
+  REQUIRE(difference(second, first) != "");
 
   // Rien à remplacer : permis. À côté, le dossier d'un autre, que personne ne touchera.
-  ecrire_fichier(banc.sortie() / "autre" / "notes.txt", "a garder");
-  CHECK(banc.executer("premier", true).code == code_reussi);
-  CHECK(difference(resultat_de(banc.resultat()), premier) == "");
+  write_file(bench.output() / "autre" / "notes.txt", "a garder");
+  CHECK(bench.execute("premier", true).code == code_passed);
+  CHECK(difference(result_in(bench.result()), first) == "");
   // Sans le demander : refusé, rapport et sa date compris.
-  const Contenu avant = contenu_de(banc.sortie());
-  const Issue refus = banc.executer("second", false);
-  CHECK(refus.code == code_demande);
-  CHECK(refus.sortie == "");
-  CHECK(refus.erreurs.find("essai") != std::string::npos);
-  CHECK(difference(contenu_de(banc.sortie()), avant) == "");
+  const Contents before = contents_of(bench.output());
+  const Outcome rejection = bench.execute("second", false);
+  CHECK(rejection.code == code_request);
+  CHECK(rejection.output == "");
+  CHECK(rejection.errors.find("essai") != std::string::npos);
+  CHECK(difference(contents_of(bench.output()), before) == "");
   // En le demandant : remplacé en entier. Il ne reste ni les graines 1 et 3, ni dossier provisoire.
-  const Issue remplacement = banc.executer("second", true);
-  CHECK(remplacement.erreurs == "");
-  CHECK(remplacement.code == code_reussi);
-  CHECK(difference(resultat_de(banc.resultat()), second) == "");
-  CHECK(lire(banc.sortie() / "autre" / "notes.txt") == "a garder");
-  CHECK(std::distance(fs::directory_iterator{banc.sortie()}, fs::directory_iterator{}) == 2);
+  const Outcome replacement = bench.execute("second", true);
+  CHECK(replacement.errors == "");
+  CHECK(replacement.code == code_passed);
+  CHECK(difference(result_in(bench.result()), second) == "");
+  CHECK(read(bench.output() / "autre" / "notes.txt") == "a garder");
+  CHECK(std::distance(fs::directory_iterator{bench.output()}, fs::directory_iterator{}) == 2);
 }
 
 TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") {
-  const Banc banc;
-  REQUIRE(banc.executer("premier", false).code == code_reussi);
+  const TestBench bench;
+  REQUIRE(bench.execute("premier", false).code == code_passed);
 
   /// Ce qu'on trouve dans l'ancien résultat, ou à côté de lui, et le nom que le refus doit citer.
   struct Obstacle {
-    std::string raison;
-    std::function<void(const fs::path& resultat)> poser;
-    std::string intrus;
+    std::string reason;
+    std::function<void(const fs::path& result)> put;
+    std::string intruder;
   };
-  const auto fichier = [](const std::string& nom) {
-    return [nom](const fs::path& resultat) { ecrire_fichier(resultat / nom, "a garder"); };
+  const auto file = [](const std::string& name) {
+    return [name](const fs::path& result) { write_file(result / name, "a garder"); };
   };
   std::vector<Obstacle> obstacles{
-      {"un fichier dans le dossier", fichier("notes.txt"), "notes.txt"},
-      {"un fichier chez une graine", fichier("2/notes.txt"), "notes.txt"},
-      {"un fichier dans un sous-dossier", fichier("2/images/courbe.csv"), "images"},
-      {"presque un fichier de mesures", fichier("2/serie_particules.csv.bak"),
+      {"un fichier dans le dossier", file("notes.txt"), "notes.txt"},
+      {"un fichier chez une graine", file("2/notes.txt"), "notes.txt"},
+      {"un fichier dans un sous-dossier", file("2/images/courbe.csv"), "images"},
+      {"presque un fichier de mesures", file("2/serie_particules.csv.bak"),
        "serie_particules.csv.bak"},
-      {"un csv d un autre nom", fichier("2/mes_series.csv"), "mes_series.csv"},
-      {"un verdict chez une graine", fichier("2/verdict.toml"), "verdict.toml"},
-      {"un dossier qui n est pas une graine", fichier("abc/schema.csv"), "abc"},
-      {"une graine mal ecrite", fichier("05/schema.csv"), "05"},
+      {"un csv d un autre nom", file("2/mes_series.csv"), "mes_series.csv"},
+      {"un verdict chez une graine", file("2/verdict.toml"), "verdict.toml"},
+      {"un dossier qui n est pas une graine", file("abc/schema.csv"), "abc"},
+      {"une graine mal ecrite", file("05/schema.csv"), "05"},
       {"un dossier vide de trop", [](const fs::path& r) { fs::create_directory(r / "images"); },
        "images"},
       {"un dossier a la place du rapport",
        [](const fs::path& r) {
          fs::remove(r / "rapport.md");
-         ecrire_fichier(r / "rapport.md" / "notes.txt", "a garder");
+         write_file(r / "rapport.md" / "notes.txt", "a garder");
        },
        "rapport.md"},
       {"pas de verdict", [](const fs::path& r) { fs::remove(r / "verdict.toml"); }, "essai"},
@@ -151,29 +151,29 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
       {"un fichier a la place du dossier",
        [](const fs::path& r) {
          fs::remove_all(r);
-         ecrire_fichier(r, "a garder");
+         write_file(r, "a garder");
        },
        "essai"},
       {"une execution en cours ou interrompue",
-       [](const fs::path& r) { ecrire_fichier(r.parent_path() / "essai.tmp" / "1" / "x", "x"); },
+       [](const fs::path& r) { write_file(r.parent_path() / "essai.tmp" / "1" / "x", "x"); },
        "essai.tmp"},
       {"un remplacement interrompu",
        [](const fs::path& r) { fs::rename(r, r.parent_path() / "essai.ancien"); }, "essai.ancien"},
   };
 #if defined(__linux__)
   // Un lien dont le nom est permis reste un lien : ce qu'il désigne est ailleurs.
-  const auto lien = [](const std::string& nom, const std::string& cible) {
-    return [nom, cible](const fs::path& resultat) {
-      ecrire_fichier(resultat.parent_path() / "ailleurs" / "schema.csv", "a garder");
-      fs::remove(resultat / nom);
-      fs::create_symlink(resultat.parent_path() / "ailleurs" / cible, resultat / nom);
+  const auto link = [](const std::string& name, const std::string& target) {
+    return [name, target](const fs::path& result) {
+      write_file(result.parent_path() / "ailleurs" / "schema.csv", "a garder");
+      fs::remove(result / name);
+      fs::create_symlink(result.parent_path() / "ailleurs" / target, result / name);
     };
   };
   obstacles.push_back(
-      {"un lien vers un fichier", lien("2/schema.csv", "schema.csv"), "schema.csv"});
-  obstacles.push_back({"un lien vers un dossier", lien("77", "."), "77"});
+      {"un lien vers un fichier", link("2/schema.csv", "schema.csv"), "schema.csv"});
+  obstacles.push_back({"un lien vers un dossier", link("77", "."), "77"});
   obstacles.push_back(
-      {"un lien a la place du verdict", lien("verdict.toml", "schema.csv"), "verdict.toml"});
+      {"un lien a la place du verdict", link("verdict.toml", "schema.csv"), "verdict.toml"});
   obstacles.push_back({"un lien vers un vrai resultat",
                        [](const fs::path& r) {
                          fs::rename(r, r.parent_path() / "ailleurs");
@@ -181,97 +181,97 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
                        },
                        "essai"});
 #endif
-  for (std::size_t rang = 0; rang < obstacles.size(); ++rang) {
-    const Obstacle& obstacle = obstacles[rang];
-    INFO(obstacle.raison);
+  for (std::size_t index = 0; index < obstacles.size(); ++index) {
+    const Obstacle& obstacle = obstacles[index];
+    INFO(obstacle.reason);
     // Une copie du résultat, avec cet obstacle.
-    const fs::path ou = banc.sortie().parent_path() / ("cas-" + std::to_string(rang));
-    fs::create_directory(ou);
-    fs::copy(banc.resultat(), ou / "essai", fs::copy_options::recursive);
-    obstacle.poser(ou / "essai");
-    const Contenu avant = contenu_de(ou);
-    const Issue issue = banc.lancer_vers(ou, "second", true);
-    CHECK(issue.code == code_demande);
-    CHECK(issue.sortie == "");
-    CHECK(issue.erreurs.find(obstacle.intrus) != std::string::npos);
-    CHECK(difference(contenu_de(ou), avant) == "");
+    const fs::path where = bench.output().parent_path() / ("cas-" + std::to_string(index));
+    fs::create_directory(where);
+    fs::copy(bench.result(), where / "essai", fs::copy_options::recursive);
+    obstacle.put(where / "essai");
+    const Contents before = contents_of(where);
+    const Outcome outcome = bench.run_into(where, "second", true);
+    CHECK(outcome.code == code_request);
+    CHECK(outcome.output == "");
+    CHECK(outcome.errors.find(obstacle.intruder) != std::string::npos);
+    CHECK(difference(contents_of(where), before) == "");
   }
   // Témoin : la même copie, sans obstacle, se remplace.
-  CHECK(banc.executer("second", true).code == code_reussi);
+  CHECK(bench.execute("second", true).code == code_passed);
 #if defined(__linux__)
   // Le dossier de sortie, lui, peut être un lien vers un dossier.
-  const fs::path raccourci = banc.sortie().parent_path() / "raccourci";
-  fs::create_directory_symlink(banc.sortie(), raccourci);
-  CHECK(banc.lancer_vers(raccourci, "premier", true).code == code_reussi);
-  CHECK(contenu_de(banc.resultat()).contains("1/schema.csv"));
+  const fs::path shortcut = bench.output().parent_path() / "raccourci";
+  fs::create_directory_symlink(bench.output(), shortcut);
+  CHECK(bench.run_into(shortcut, "premier", true).code == code_passed);
+  CHECK(contents_of(bench.result()).contains("1/schema.csv"));
 #endif
 }
 
 TEST_CASE("C14 T12 - six executions en meme temps", "[headless][dossier][C14]") {
-  constexpr std::size_t nb_executions = 6;
-  constexpr int tours = 15;
-  const Banc banc;
-  const Contenu premier = banc.resultat_neuf("premier");
+  constexpr std::size_t execution_count = 6;
+  constexpr int rounds = 15;
+  const TestBench bench;
+  const Contents first = bench.fresh_result("premier");
 
   /// Combien de commandes ont rendu chaque code.
-  struct Compte {
-    std::size_t reussies{};
-    std::size_t refusees{};
-    std::size_t autres{};
+  struct Tally {
+    std::size_t passed_counts{};
+    std::size_t rejected{};
+    std::size_t others{};
   };
   // Six threads lancent le même scénario vers le même dossier, au même instant, puis recommencent
   // jusqu'à ce qu'un résultat existe, et une fois encore : il en arrive ainsi à tout moment du
   // calcul des autres, et juste quand il se termine.
-  const auto lancer_ensemble = [&](const fs::path& ou, bool remplacer) {
-    std::array<Compte, nb_executions> comptes{};
-    std::latch depart{static_cast<std::ptrdiff_t>(nb_executions)};
+  const auto run_together = [&](const fs::path& where, bool replace) {
+    std::array<Tally, execution_count> tallies{};
+    std::latch start{static_cast<std::ptrdiff_t>(execution_count)};
     {
       std::vector<std::jthread> threads;
-      for (std::size_t numero = 0; numero < nb_executions; ++numero) {
-        threads.emplace_back([&, numero] {
-          Compte& compte = comptes[numero];
-          depart.arrive_and_wait();
+      for (std::size_t number = 0; number < execution_count; ++number) {
+        threads.emplace_back([&, number] {
+          Tally& tally = tallies[number];
+          start.arrive_and_wait();
           // Une erreur qui sortirait d'ici arrêterait tout le programme.
           try {
-            for (bool derniere = false;;) {
-              const int code = banc.lancer_vers(ou, "premier", remplacer).code;
-              compte.reussies += code == code_reussi ? 1U : 0U;
-              compte.refusees += code == code_demande ? 1U : 0U;
-              compte.autres += code != code_reussi && code != code_demande ? 1U : 0U;
-              if (derniere) {
+            for (bool last = false;;) {
+              const int code = bench.run_into(where, "premier", replace).code;
+              tally.passed_counts += code == code_passed ? 1U : 0U;
+              tally.rejected += code == code_request ? 1U : 0U;
+              tally.others += code != code_passed && code != code_request ? 1U : 0U;
+              if (last) {
                 break;
               }
-              derniere = fs::exists(ou / "essai");
+              last = fs::exists(where / "essai");
             }
           } catch (const std::exception&) {
-            ++compte.autres;
+            ++tally.others;
           }
         });
       }
     }
-    Compte total;
-    for (const Compte& compte : comptes) {
-      total.reussies += compte.reussies;
-      total.refusees += compte.refusees;
-      total.autres += compte.autres;
+    Tally total;
+    for (const Tally& tally : tallies) {
+      total.passed_counts += tally.passed_counts;
+      total.rejected += tally.rejected;
+      total.others += tally.others;
     }
     return total;
   };
-  for (int tour = 0; tour < tours; ++tour) {
-    INFO("tour " << tour);
-    const fs::path ou = banc.sortie() / std::to_string(tour);
+  for (int round = 0; round < rounds; ++round) {
+    INFO("tour " << round);
+    const fs::path where = bench.output() / std::to_string(round);
     // Vers un dossier neuf : une seule écrit, toutes les autres sont refusées.
-    const Compte neuves = lancer_ensemble(ou, false);
-    CHECK(neuves.reussies == 1);
-    CHECK(neuves.refusees >= nb_executions);
-    CHECK(neuves.autres == 0);
-    CHECK(difference(resultat_de(ou / "essai"), premier) == "");
+    const Tally fresh_runs = run_together(where, false);
+    CHECK(fresh_runs.passed_counts == 1);
+    CHECK(fresh_runs.rejected >= execution_count);
+    CHECK(fresh_runs.others == 0);
+    CHECK(difference(result_in(where / "essai"), first) == "");
     // En remplaçant, plusieurs peuvent réussir, l'une après l'autre ; jamais mélangées.
-    const Compte suivantes = lancer_ensemble(ou, true);
-    CHECK(suivantes.reussies >= 1);
-    CHECK(suivantes.autres == 0);
-    CHECK(difference(resultat_de(ou / "essai"), premier) == "");
-    CHECK(std::distance(fs::directory_iterator{ou}, fs::directory_iterator{}) == 1);
+    const Tally next_runs = run_together(where, true);
+    CHECK(next_runs.passed_counts >= 1);
+    CHECK(next_runs.others == 0);
+    CHECK(difference(result_in(where / "essai"), first) == "");
+    CHECK(std::distance(fs::directory_iterator{where}, fs::directory_iterator{}) == 1);
   }
 }
 
@@ -280,60 +280,60 @@ TEST_CASE("C14 T12 - renommage impossible sans rien perdre", "[headless][dossier
   // dossier d'un autre prend le nom voulu pendant le calcul, après les contrôles. Rien ne doit se
   // perdre : ni l'ancien résultat, ni le nouveau, ni ce dossier ; et le message dit où est le
   // nouveau.
-  const Banc banc;
-  const fs::path racine = banc.sortie().parent_path();
-  const fs::path provisoire = banc.sortie() / "essai.tmp";
+  const TestBench bench;
+  const fs::path root = bench.output().parent_path();
+  const fs::path staging = bench.output() / "essai.tmp";
   // Un calcul assez long pour que le dossier ait le temps d'apparaître.
-  ecrire_fichier(racine / "long.toml",
-                 scenario_d_essai({.graines = "[2, 9, 4, 6, 8, 10]", .duree = "0.5"}));
-  const Contenu nouveau = banc.resultat_neuf("long");
-  constexpr int essais_max = 100;
-  for (const bool remplacer : {true, false}) {
-    const std::string pris = remplacer ? "essai.ancien" : "essai";
-    INFO("nom pris pendant le calcul : " << pris);
+  write_file(root / "long.toml",
+                 test_scenario({.seeds = "[2, 9, 4, 6, 8, 10]", .duration = "0.5"}));
+  const Contents fresh = bench.fresh_result("long");
+  constexpr int max_attempts = 100;
+  for (const bool replace : {true, false}) {
+    const std::string taken = replace ? "essai.ancien" : "essai";
+    INFO("nom pris pendant le calcul : " << taken);
     // Si le dossier apparaît trop tôt ou trop tard, l'essai ne dit rien : on le refait.
-    bool a_temps = false;
-    for (int essai = 0; essai < essais_max && !a_temps; ++essai) {
-      fs::remove_all(banc.sortie());
-      fs::create_directory(banc.sortie());
-      if (remplacer) {
-        REQUIRE(banc.executer("premier", false).code == code_reussi);
+    bool in_time = false;
+    for (int attempt = 0; attempt < max_attempts && !in_time; ++attempt) {
+      fs::remove_all(bench.output());
+      fs::create_directory(bench.output());
+      if (replace) {
+        REQUIRE(bench.execute("premier", false).code == code_passed);
       }
-      Contenu attendu = contenu_de(banc.sortie());
-      ecrire_fichier(racine / "gene" / "notes.txt", "a garder");
-      std::atomic<bool> fini{false};
-      Issue issue;
+      Contents expected = contents_of(bench.output());
+      write_file(root / "gene" / "notes.txt", "a garder");
+      std::atomic<bool> finished{false};
+      Outcome outcome;
       {
-        const std::jthread gene{[&] {
-          std::error_code ignore;
-          while (!fini && !fs::exists(provisoire, ignore)) {
+        const std::jthread disturbance{[&] {
+          std::error_code ignored;
+          while (!finished && !fs::exists(staging, ignored)) {
             std::this_thread::yield();
           }
-          fs::rename(racine / "gene", banc.sortie() / pris, ignore);  // d'un coup, avec sa note
+          fs::rename(root / "gene", bench.output() / taken, ignored);  // d'un coup, avec sa note
         }};
         try {
-          issue = banc.executer("long", remplacer);
+          outcome = bench.execute("long", replace);
         } catch (const std::exception&) {
-          issue.code = -1;
+          outcome.code = -1;
         }
-        fini = true;
+        finished = true;
       }
-      const bool trop_tot = issue.code == code_demande;
-      const bool trop_tard = resultat_de(banc.resultat()) == nouveau;
-      if (trop_tot || trop_tard) {
+      const bool too_early = outcome.code == code_request;
+      const bool too_late = result_in(bench.result()) == fresh;
+      if (too_early || too_late) {
         continue;
       }
-      a_temps = true;
-      CHECK(issue.code == code_erreur);
-      CHECK(issue.sortie == "");
-      CHECK(issue.erreurs.find("essai.tmp") != std::string::npos);
-      CHECK(difference(resultat_de(provisoire), nouveau) == "");
-      fs::remove_all(provisoire);
-      attendu[pris] = "un dossier";
-      attendu[pris + "/notes.txt"] = "a garder";
-      CHECK(difference(contenu_de(banc.sortie()), attendu) == "");
+      in_time = true;
+      CHECK(outcome.code == code_error);
+      CHECK(outcome.output == "");
+      CHECK(outcome.errors.find("essai.tmp") != std::string::npos);
+      CHECK(difference(result_in(staging), fresh) == "");
+      fs::remove_all(staging);
+      expected[taken] = "un dossier";
+      expected[taken + "/notes.txt"] = "a garder";
+      CHECK(difference(contents_of(bench.output()), expected) == "");
     }
-    CHECK(a_temps);
+    CHECK(in_time);
   }
 }
 
@@ -342,70 +342,70 @@ namespace {
 
 /// Limite la taille des fichiers que ce programme peut écrire, comme un disque plein. Aucune
 /// assertion pendant ce temps : elle pourrait écrire elle aussi.
-class LimiteDeTaille {
+class FileSizeLimit {
  public:
-  explicit LimiteDeTaille(rlim_t octets) : ancien_signal_{std::signal(SIGXFSZ, SIG_IGN)} {
-    getrlimit(RLIMIT_FSIZE, &ancienne_);
-    const rlimit nouvelle{octets, ancienne_.rlim_max};
-    setrlimit(RLIMIT_FSIZE, &nouvelle);
+  explicit FileSizeLimit(rlim_t bytes) : previous_handler_{std::signal(SIGXFSZ, SIG_IGN)} {
+    getrlimit(RLIMIT_FSIZE, &previous_);
+    const rlimit incoming{bytes, previous_.rlim_max};
+    setrlimit(RLIMIT_FSIZE, &incoming);
   }
-  LimiteDeTaille(const LimiteDeTaille&) = delete;
-  LimiteDeTaille& operator=(const LimiteDeTaille&) = delete;
-  LimiteDeTaille(LimiteDeTaille&&) = delete;
-  LimiteDeTaille& operator=(LimiteDeTaille&&) = delete;
-  ~LimiteDeTaille() {
-    setrlimit(RLIMIT_FSIZE, &ancienne_);
-    static_cast<void>(std::signal(SIGXFSZ, ancien_signal_));
+  FileSizeLimit(const FileSizeLimit&) = delete;
+  FileSizeLimit& operator=(const FileSizeLimit&) = delete;
+  FileSizeLimit(FileSizeLimit&&) = delete;
+  FileSizeLimit& operator=(FileSizeLimit&&) = delete;
+  ~FileSizeLimit() {
+    setrlimit(RLIMIT_FSIZE, &previous_);
+    static_cast<void>(std::signal(SIGXFSZ, previous_handler_));
   }
 
  private:
-  void (*ancien_signal_)(int);
-  rlimit ancienne_{};
+  void (*previous_handler_)(int);
+  rlimit previous_{};
 };
 
 }  // namespace
 
 TEST_CASE("C14 T12 - disque plein", "[headless][dossier][C14]") {
-  const Banc banc;
-  const auto verifier_l_echec = [&](const std::string& scenario, rlim_t octets) {
-    const Contenu avant = contenu_de(banc.sortie());
-    Issue issue;
+  const TestBench bench;
+  const auto check_failure = [&](const std::string& scenario, rlim_t bytes) {
+    const Contents before = contents_of(bench.output());
+    Outcome outcome;
     {
-      const LimiteDeTaille limite{octets};
-      issue = banc.executer(scenario, true);
+      const FileSizeLimit limit{bytes};
+      outcome = bench.execute(scenario, true);
     }
-    CHECK(issue.code == code_erreur);
-    CHECK(issue.sortie == "");
-    CHECK(issue.erreurs != "");
-    CHECK(difference(contenu_de(banc.sortie()), avant) == "");
+    CHECK(outcome.code == code_error);
+    CHECK(outcome.output == "");
+    CHECK(outcome.errors != "");
+    CHECK(difference(contents_of(bench.output()), before) == "");
   };
   // Sans ancien résultat, il ne reste rien ; avec lui, il reste lui, et pas de « essai.tmp ».
-  fs::create_directory(banc.sortie());
-  verifier_l_echec("premier", 100);
-  REQUIRE(banc.executer("premier", false).code == code_reussi);
-  verifier_l_echec("second", 100);
+  fs::create_directory(bench.output());
+  check_failure("premier", 100);
+  REQUIRE(bench.execute("premier", false).code == code_passed);
+  check_failure("second", 100);
   // Une seule graine. Les deux textes tiendraient, mais pas tous les fichiers de mesures : un
   // résultat incomplet ne se publie pas.
-  ecrire_fichier(banc.sortie().parent_path() / "seule.toml", scenario_d_essai({.graines = "[2]"}));
-  verifier_l_echec("seule", 2000);
-  REQUIRE(lire(banc.resultat() / "1" / "schema.csv").size() > 2000);
+  write_file(bench.output().parent_path() / "seule.toml", test_scenario({.seeds = "[2]"}));
+  check_failure("seule", 2000);
+  REQUIRE(read(bench.result() / "1" / "schema.csv").size() > 2000);
 
   // Les mesures s'écrivent, trois par série, mais pas les deux textes qui les résument : le
   // scénario a cent critères.
-  std::string criteres = "valeur = 200\n";
-  for (int numero = 0; numero < 100; ++numero) {
-    criteres += "\n[[criteres]]\nmetrique = \"particules\"\ncondition = \"au_plus\"\nvaleur = 99\n";
+  std::string criteria = "valeur = 200\n";
+  for (int number = 0; number < 100; ++number) {
+    criteria += "\n[[criteres]]\nmetrique = \"particules\"\ncondition = \"au_plus\"\nvaleur = 99\n";
   }
-  ecrire_fichier(banc.sortie().parent_path() / "bavard.toml",
-                 scenario_d_essai({.critere = criteres, .duree = "0.02"}));
-  verifier_l_echec("bavard", 4000);
+  write_file(bench.output().parent_path() / "bavard.toml",
+                 test_scenario({.criterion = criteria, .duration = "0.02"}));
+  check_failure("bavard", 4000);
   // Sans limite, il s'exécute ; ses mesures tenaient, pas son verdict.
-  CHECK(banc.executer("bavard", true).code == code_reussi);
-  CHECK(lire(banc.resultat() / "verdict.toml").size() > 4000);
-  CHECK(lire(banc.resultat() / "1" / "schema.csv").size() < 4000);
+  CHECK(bench.execute("bavard", true).code == code_passed);
+  CHECK(read(bench.result() / "verdict.toml").size() > 4000);
+  CHECK(read(bench.result() / "1" / "schema.csv").size() < 4000);
 
   // Le disque libéré, l'exécution refusée plus haut passe.
-  CHECK(banc.executer("second", true).code == code_reussi);
+  CHECK(bench.execute("second", true).code == code_passed);
 }
 
 // --- Renommage ou effacement refusé -------------------------------------------------------------
@@ -415,153 +415,153 @@ namespace {
 /// Un administrateur passe outre les droits d'un dossier. S'il lance ce test, le programme prend
 /// pour un temps l'identité d'un utilisateur ordinaire. À déclarer avant les dossiers temporaires,
 /// qui doivent lui appartenir.
-class UtilisateurOrdinaire {
+class OrdinaryUser {
  public:
-  UtilisateurOrdinaire() : administrateur_{geteuid() == 0 && seteuid(personne) == 0} {}
-  UtilisateurOrdinaire(const UtilisateurOrdinaire&) = delete;
-  UtilisateurOrdinaire& operator=(const UtilisateurOrdinaire&) = delete;
-  UtilisateurOrdinaire(UtilisateurOrdinaire&&) = delete;
-  UtilisateurOrdinaire& operator=(UtilisateurOrdinaire&&) = delete;
-  ~UtilisateurOrdinaire() {
-    if (administrateur_ && seteuid(0) != 0) {
+  OrdinaryUser() : was_root_{geteuid() == 0 && seteuid(nobody) == 0} {}
+  OrdinaryUser(const OrdinaryUser&) = delete;
+  OrdinaryUser& operator=(const OrdinaryUser&) = delete;
+  OrdinaryUser(OrdinaryUser&&) = delete;
+  OrdinaryUser& operator=(OrdinaryUser&&) = delete;
+  ~OrdinaryUser() {
+    if (was_root_ && seteuid(0) != 0) {
       std::abort();
     }
   }
 
  private:
-  static constexpr uid_t personne = 65534;  ///< « nobody », sur toutes les distributions courantes
-  bool administrateur_;
+  static constexpr uid_t nobody = 65534;  ///< « nobody », sur toutes les distributions courantes
+  bool was_root_;
 };
 
 /// Donne ou retire à son propriétaire le droit d'écrire dans ce dossier : d'y créer, d'y renommer,
 /// d'en effacer un élément.
-void permettre_d_ecrire(const fs::path& dossier, bool permis) {
-  std::error_code ignore;
-  fs::permissions(dossier, fs::perms::owner_write,
-                  permis ? fs::perm_options::add : fs::perm_options::remove, ignore);
+void allow_writing(const fs::path& directory, bool is_allowed) {
+  std::error_code ignored;
+  fs::permissions(directory, fs::perms::owner_write,
+                  is_allowed ? fs::perm_options::add : fs::perm_options::remove, ignored);
 }
 
 /// Vrai si retirer ce droit empêche bien d'écrire.
-bool droits_respectes() {
-  const DossierTemporaire temporaire;
-  std::error_code refus;
-  permettre_d_ecrire(temporaire.chemin(), false);
-  fs::create_directory(temporaire.chemin() / "sonde", refus);
-  permettre_d_ecrire(temporaire.chemin(), true);
-  return static_cast<bool>(refus);
+bool permissions_enforced() {
+  const TemporaryDirectory temporary;
+  std::error_code rejection;
+  allow_writing(temporary.path(), false);
+  fs::create_directory(temporary.path() / "sonde", rejection);
+  allow_writing(temporary.path(), true);
+  return static_cast<bool>(rejection);
 }
 
 /// Ce qui est refusé au programme quand il publie un résultat, et pour combien de temps.
-struct Gene {
-  bool remplacer{};   ///< un ancien résultat, « premier », est à remplacer par « second »
-  bool effacement{};  ///< effacer l'ancien résultat ; sinon, renommer
-  bool sans_fin{};    ///< sinon, un instant : 0,3 s
+struct Disturbance {
+  bool replace{};   ///< un ancien résultat, « premier », est à remplacer par « second »
+  bool on_erase{};  ///< effacer l'ancien résultat ; sinon, renommer
+  bool endless{};    ///< sinon, un instant : 0,3 s
 };
 
 /// Ce qu'on trouve après l'exécution.
-struct Suites {
-  bool a_temps{false};  ///< la gêne est venue et partie quand il fallait
-  Issue issue{};
-  Lignes noms{};  ///< du dossier de sortie, dans l'ordre alphabétique
-  Contenu essai{};
-  Contenu provisoire{};
-  Issue suivante{};  ///< d'une seconde exécution, si l'ancien résultat est resté
+struct Aftermath {
+  bool in_time{false};  ///< la gêne est venue et partie quand il fallait
+  Outcome outcome{};
+  Lines names{};  ///< du dossier de sortie, dans l'ordre alphabétique
+  Contents attempt{};
+  Contents staging{};
+  Outcome next{};  ///< d'une seconde exécution, si l'ancien résultat est resté
 };
 
 /// Une exécution sous cette gêne. Aucune assertion ici : elle tourne dans un thread du test.
-Suites publier_malgre(const Gene& gene) {
+Aftermath publish_despite(const Disturbance& disturbance) {
   using std::chrono::steady_clock;
-  const Banc banc;
-  const fs::path provisoire = banc.sortie() / "essai.tmp";
-  const fs::path ancien = banc.sortie() / "essai.ancien";
-  const auto existe = [](const fs::path& chemin) {
-    std::error_code ignore;
-    return fs::exists(chemin, ignore);
+  const TestBench bench;
+  const fs::path staging = bench.output() / "essai.tmp";
+  const fs::path old = bench.output() / "essai.ancien";
+  const auto path_exists = [](const fs::path& path) {
+    std::error_code ignored;
+    return fs::exists(path, ignored);
   };
-  fs::create_directory(banc.sortie());
-  if (gene.remplacer) {
-    static_cast<void>(banc.executer("premier", false));
+  fs::create_directory(bench.output());
+  if (disturbance.replace) {
+    static_cast<void>(bench.execute("premier", false));
   }
-  if (gene.effacement) {
-    permettre_d_ecrire(banc.resultat() / "1", false);
+  if (disturbance.on_erase) {
+    allow_writing(bench.result() / "1", false);
   }
-  Suites suites;
-  std::atomic<bool> fini{false};
-  const auto depart = steady_clock::now();
+  Aftermath aftermath;
+  std::atomic<bool> finished{false};
+  const auto start = steady_clock::now();
   {
-    const std::jthread surveillant{[&] {
-      const auto attendre = [&](const auto& condition) {
-        while (!fini && !condition()) {
+    const std::jthread watcher{[&] {
+      const auto wait_for = [&](const auto& condition) {
+        while (!finished && !condition()) {
           std::this_thread::yield();
         }
       };
-      if (!gene.effacement) {
+      if (!disturbance.on_erase) {
         // Dès que le programme a pris « essai.tmp », et avant qu'il ne le renomme. Il ne peut plus
         // le faire disparaître : s'il est encore là, la gêne est venue à temps.
-        attendre([&] { return existe(provisoire); });
-        permettre_d_ecrire(banc.sortie(), false);
-        suites.a_temps = existe(provisoire);
+        wait_for([&] { return path_exists(staging); });
+        allow_writing(bench.output(), false);
+        aftermath.in_time = path_exists(staging);
       }
-      if (gene.sans_fin) {
+      if (disturbance.endless) {
         return;
       }
       // Du moment où le programme va être refusé. « essai.ancien », lui, ne peut pas s'effacer
       // avant la fin de la gêne : on ne le manque jamais.
-      attendre([&] { return existe(gene.effacement ? ancien : provisoire / "verdict.toml"); });
-      if (!fini) {
+      wait_for([&] { return path_exists(disturbance.on_erase ? old : staging / "verdict.toml"); });
+      if (!finished) {
         std::this_thread::sleep_for(std::chrono::milliseconds{300});
       }
-      permettre_d_ecrire(gene.effacement ? ancien / "1" : banc.sortie(), true);
+      allow_writing(disturbance.on_erase ? old / "1" : bench.output(), true);
       // La gêne a duré moins que cela, donc moins que les trois secondes du programme. Sinon, sur
       // une machine très chargée, l'essai ne dit rien.
-      const bool vite = steady_clock::now() - depart < std::chrono::milliseconds{2500};
-      suites.a_temps = vite && (gene.effacement || suites.a_temps);
+      const bool quickly = steady_clock::now() - start < std::chrono::milliseconds{2500};
+      aftermath.in_time = quickly && (disturbance.on_erase || aftermath.in_time);
     }};
     try {
-      suites.issue = banc.executer("second", gene.remplacer);
+      aftermath.outcome = bench.execute("second", disturbance.replace);
     } catch (const std::exception&) {
-      suites.issue.code = -1;
+      aftermath.outcome.code = -1;
     }
-    fini = true;
+    finished = true;
   }
-  if (gene.effacement && gene.sans_fin) {
-    suites.a_temps = true;
-    suites.suivante = banc.executer("second", true);
+  if (disturbance.on_erase && disturbance.endless) {
+    aftermath.in_time = true;
+    aftermath.next = bench.execute("second", true);
   }
-  permettre_d_ecrire(banc.sortie(), true);
-  permettre_d_ecrire(ancien / "1", true);
-  permettre_d_ecrire(banc.resultat() / "1", true);
-  for (const auto& entree : fs::directory_iterator{banc.sortie()}) {
-    suites.noms.push_back(entree.path().filename().string());
+  allow_writing(bench.output(), true);
+  allow_writing(old / "1", true);
+  allow_writing(bench.result() / "1", true);
+  for (const auto& entry : fs::directory_iterator{bench.output()}) {
+    aftermath.names.push_back(entry.path().filename().string());
   }
-  std::sort(suites.noms.begin(), suites.noms.end());
-  suites.essai = resultat_de(banc.resultat());
-  suites.provisoire = resultat_de(provisoire);
-  return suites;
+  std::sort(aftermath.names.begin(), aftermath.names.end());
+  aftermath.attempt = result_in(bench.result());
+  aftermath.staging = result_in(staging);
+  return aftermath;
 }
 
 /// Toutes ces exécutions à la fois, chacune dans son dossier : elles attendent, sans calculer. Si
 /// la gêne arrive trop tôt ou trop tard, l'essai ne dit rien : il est refait.
-std::vector<Suites> publier_ensemble(const std::vector<Gene>& genes) {
-  constexpr int essais_max = 100;
-  std::vector<Suites> toutes(genes.size());
+std::vector<Aftermath> publish_together(const std::vector<Disturbance>& disturbances) {
+  constexpr int max_attempts = 100;
+  std::vector<Aftermath> all(disturbances.size());
   std::vector<std::jthread> threads;
-  for (std::size_t rang = 0; rang < genes.size(); ++rang) {
-    threads.emplace_back([&, rang] {
+  for (std::size_t index = 0; index < disturbances.size(); ++index) {
+    threads.emplace_back([&, index] {
       try {
-        for (int essai = 0; essai < essais_max && !toutes[rang].a_temps; ++essai) {
-          toutes[rang] = publier_malgre(genes[rang]);
+        for (int attempt = 0; attempt < max_attempts && !all[index].in_time; ++attempt) {
+          all[index] = publish_despite(disturbances[index]);
         }
-      } catch (const std::exception& erreur) {
-        toutes[rang].issue = {-1, "", erreur.what()};
+      } catch (const std::exception& error) {
+        all[index].outcome = {-1, "", error.what()};
       }
     });
   }
   threads.clear();  // les attend tous
-  return toutes;
+  return all;
 }
 
-constexpr const char* sans_droits =
+constexpr const char* without_permissions =
     "les droits d'un dossier n'arretent pas ce compte : rien ne peut etre verifie";
 
 }  // namespace
@@ -569,62 +569,62 @@ constexpr const char* sans_droits =
 TEST_CASE("C14 T12 - refus passager reessaye", "[headless][dossier][C14]") {
   // Ce que fait un antivirus sous Windows : pendant 0,3 s, un dossier ne se renomme pas, ou ne
   // s'efface pas. Le programme insiste, et l'on n'en voit rien.
-  const UtilisateurOrdinaire ordinaire;
-  if (!droits_respectes()) {
-    SKIP(sans_droits);
+  const OrdinaryUser plain;
+  if (!permissions_enforced()) {
+    SKIP(without_permissions);
   }
-  const Contenu second = Banc{}.resultat_neuf("second");
-  const std::vector<Gene> genes{
-      {.remplacer = true}, {.remplacer = false}, {.remplacer = true, .effacement = true}};
-  const std::vector<Suites> toutes = publier_ensemble(genes);
-  for (std::size_t rang = 0; rang < genes.size(); ++rang) {
-    const Suites& suites = toutes[rang];
-    INFO((genes[rang].effacement ? "effacement" : "renommage")
-         << " refuse, " << (genes[rang].remplacer ? "avec" : "sans") << " ancien resultat");
-    CHECK(suites.a_temps);
-    CHECK(suites.issue.erreurs == "");
-    CHECK(suites.issue.code == code_reussi);
-    CHECK(derniere_ligne(suites.issue.sortie) == "VERDICT reussi");
-    CHECK(suites.noms == Lignes{"essai"});
-    CHECK(difference(suites.essai, second) == "");
+  const Contents second = TestBench{}.fresh_result("second");
+  const std::vector<Disturbance> disturbances{
+      {.replace = true}, {.replace = false}, {.replace = true, .on_erase = true}};
+  const std::vector<Aftermath> all = publish_together(disturbances);
+  for (std::size_t index = 0; index < disturbances.size(); ++index) {
+    const Aftermath& aftermath = all[index];
+    INFO((disturbances[index].on_erase ? "effacement" : "renommage")
+         << " refuse, " << (disturbances[index].replace ? "avec" : "sans") << " ancien resultat");
+    CHECK(aftermath.in_time);
+    CHECK(aftermath.outcome.errors == "");
+    CHECK(aftermath.outcome.code == code_passed);
+    CHECK(last_line(aftermath.outcome.output) == "VERDICT reussi");
+    CHECK(aftermath.names == Lines{"essai"});
+    CHECK(difference(aftermath.attempt, second) == "");
   }
 }
 
 TEST_CASE("C14 T12 - refus sans fin", "[headless][dossier][C14]") {
   // Le programme renonce au bout de trois secondes. Les deux cas attendent en même temps.
-  const UtilisateurOrdinaire ordinaire;
-  if (!droits_respectes()) {
-    SKIP(sans_droits);
+  const OrdinaryUser plain;
+  if (!permissions_enforced()) {
+    SKIP(without_permissions);
   }
-  const Banc banc;
-  const Contenu premier = banc.resultat_neuf("premier");
-  const Contenu second = banc.resultat_neuf("second");
-  const std::vector<Suites> toutes =
-      publier_ensemble({{.remplacer = true, .sans_fin = true},
-                        {.remplacer = true, .effacement = true, .sans_fin = true}});
+  const TestBench bench;
+  const Contents first = bench.fresh_result("premier");
+  const Contents second = bench.fresh_result("second");
+  const std::vector<Aftermath> all =
+      publish_together({{.replace = true, .endless = true},
+                        {.replace = true, .on_erase = true, .endless = true}});
   {
     INFO("renommage refuse");
-    const Suites& suites = toutes[0];
-    CHECK(suites.a_temps);
-    CHECK(suites.issue.code == code_erreur);
-    CHECK(suites.issue.sortie == "");
-    CHECK(suites.issue.erreurs.find("essai.tmp") != std::string::npos);
-    CHECK(suites.noms == Lignes{"essai", "essai.tmp"});
-    CHECK(difference(suites.essai, premier) == "");
-    CHECK(difference(suites.provisoire, second) == "");
+    const Aftermath& aftermath = all[0];
+    CHECK(aftermath.in_time);
+    CHECK(aftermath.outcome.code == code_error);
+    CHECK(aftermath.outcome.output == "");
+    CHECK(aftermath.outcome.errors.find("essai.tmp") != std::string::npos);
+    CHECK(aftermath.names == Lines{"essai", "essai.tmp"});
+    CHECK(difference(aftermath.attempt, first) == "");
+    CHECK(difference(aftermath.staging, second) == "");
   }
   {
     // Le nouveau résultat est en place : c'est un succès, avec un avertissement.
     INFO("effacement refuse");
-    const Suites& suites = toutes[1];
-    CHECK(suites.issue.code == code_reussi);
-    CHECK(derniere_ligne(suites.issue.sortie) == "VERDICT reussi");
-    CHECK(suites.issue.erreurs.find("essai.ancien") != std::string::npos);
-    CHECK(suites.noms == Lignes{"essai", "essai.ancien"});
-    CHECK(difference(suites.essai, second) == "");
+    const Aftermath& aftermath = all[1];
+    CHECK(aftermath.outcome.code == code_passed);
+    CHECK(last_line(aftermath.outcome.output) == "VERDICT reussi");
+    CHECK(aftermath.outcome.errors.find("essai.ancien") != std::string::npos);
+    CHECK(aftermath.names == Lines{"essai", "essai.ancien"});
+    CHECK(difference(aftermath.attempt, second) == "");
     // L'exécution suivante le rappelle, au lieu de tout mélanger.
-    CHECK(suites.suivante.code == code_demande);
-    CHECK(suites.suivante.erreurs.find("essai.ancien") != std::string::npos);
+    CHECK(aftermath.next.code == code_request);
+    CHECK(aftermath.next.errors.find("essai.ancien") != std::string::npos);
   }
 }
 #endif

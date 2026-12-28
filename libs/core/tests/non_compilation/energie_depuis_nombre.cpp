@@ -9,11 +9,11 @@
 
 namespace alife::core::tests::non_compilation {
 
-Energie nc5_energie_depuis_nombre() {
+Energy nc5_energy_from_number() {
 #ifdef ALIFE_NON_COMPILATION
-  Energie e = 2.0;
+  Energy e = 2.0;
 #else
-  Energie e{2.0};
+  Energy e{2.0};
 #endif
   return e;
 }

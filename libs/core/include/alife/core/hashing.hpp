@@ -38,7 +38,7 @@ namespace alife::core {
 /// énumérations, et types de core (Instant, IdEntite, Vec3, Quantite…), dont l'appelant passe les
 /// champs un à un.
 template <class T>
-concept Hachable = (std::integral<T> && sizeof(T) <= sizeof(std::uint64_t)) ||
+concept Hashable = (std::integral<T> && sizeof(T) <= sizeof(std::uint64_t)) ||
                    std::same_as<T, float> || std::same_as<T, double>;
 
 /// Hash de 64 bits d'une suite de valeurs. Mêmes valeurs (au bit près pour les flottants), de mêmes
@@ -59,7 +59,7 @@ concept Hachable = (std::integral<T> && sizeof(T) <= sizeof(std::uint64_t)) ||
 ///   départ     : h = 0, n = 0
 ///   ajout de m : h = melange(h + g + m), n = n + 1
 ///   valeur     : melange(h + g + n)
-class HacheurEtat {
+class StateHasher {
  public:
   /// Ajoute une valeur, convertie en un mot m de 64 bits (une valeur, un mot, jamais de tassage) :
   ///   - entier signé : extension du signe (-1 donne FFFFFFFFFFFFFFFF) ;
@@ -74,20 +74,20 @@ class HacheurEtat {
   /// char et wchar_t : au-delà de l'ASCII, la valeur d'un caractère peut dépendre de la plateforme
   /// (signe de char ; taille et signe de wchar_t), donc le hash aussi. Du texte s'ajoute en octets
   /// non signés (unsigned char), après sa taille.
-  template <Hachable T>
-  void ajouter(T donnee) noexcept;
+  template <Hashable T>
+  void add(T datum) noexcept;
 
   /// Hash des valeurs ajoutées jusqu'ici. Lisible à tout moment ; ne change pas l'état : on peut
   /// continuer à ajouter ensuite.
-  [[nodiscard]] std::uint64_t valeur() const noexcept;
+  [[nodiscard]] std::uint64_t value() const noexcept;
 
  private:
   /// Ajoute un mot m de 64 bits, déjà converti. Le mélange reste ainsi dans src/hachage.cpp : il ne
   /// fait pas partie de l'interface.
-  void ajouter_mot(std::uint64_t mot) noexcept;
+  void add_word(std::uint64_t word) noexcept;
 
-  std::uint64_t etat_{};    ///< h
-  std::uint64_t nombre_{};  ///< n : nombre de valeurs ajoutées
+  std::uint64_t state_{};    ///< h
+  std::uint64_t count_{};  ///< n : nombre de valeurs ajoutées
 };
 
 // --- Corps ---------------------------------------------------------------------------------------
@@ -95,17 +95,17 @@ class HacheurEtat {
 // Conversion en mot : fiche « SplitMix64 et hacheur 64 bits », questions 4 (entiers) et 5
 // (flottants). Elle est injective pour chaque type, ce que demande la garantie « un seul bit
 // changé suffit ».
-template <Hachable T>
-void HacheurEtat::ajouter(T donnee) noexcept {
+template <Hashable T>
+void StateHasher::add(T datum) noexcept {
   if constexpr (std::same_as<T, double>) {
-    ajouter_mot(std::bit_cast<std::uint64_t>(donnee));
+    add_word(std::bit_cast<std::uint64_t>(datum));
   } else if constexpr (std::same_as<T, float>) {
-    ajouter_mot(std::uint64_t{std::bit_cast<std::uint32_t>(donnee)});
+    add_word(std::uint64_t{std::bit_cast<std::uint32_t>(datum)});
   } else if constexpr (std::signed_integral<T>) {
     // En deux temps : l'extension du signe est explicite (avertissement C4826 de MSVC).
-    ajouter_mot(static_cast<std::uint64_t>(static_cast<std::int64_t>(donnee)));
+    add_word(static_cast<std::uint64_t>(static_cast<std::int64_t>(datum)));
   } else {
-    ajouter_mot(static_cast<std::uint64_t>(donnee));
+    add_word(static_cast<std::uint64_t>(datum));
   }
 }
 

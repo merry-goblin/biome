@@ -10,67 +10,67 @@ namespace alife::headless {
 /// Un dossier provisoire, qui sert aussi de verrou : une seule exécution peut le créer. Effacé à la
 /// destruction, sauf si on l'a libéré ; ce que ce programme n'y a pas écrit reste toujours en
 /// place.
-class DossierProvisoire {
+class StagingDirectory {
  public:
   /// Lève DemandeRefusee s'il existe déjà, ou s'il ne peut pas être créé.
-  explicit DossierProvisoire(std::filesystem::path emplacement);
+  explicit StagingDirectory(std::filesystem::path location);
 
-  DossierProvisoire(const DossierProvisoire&) = delete;
-  DossierProvisoire& operator=(const DossierProvisoire&) = delete;
-  DossierProvisoire(DossierProvisoire&&) = delete;
-  DossierProvisoire& operator=(DossierProvisoire&&) = delete;
-  ~DossierProvisoire();
+  StagingDirectory(const StagingDirectory&) = delete;
+  StagingDirectory& operator=(const StagingDirectory&) = delete;
+  StagingDirectory(StagingDirectory&&) = delete;
+  StagingDirectory& operator=(StagingDirectory&&) = delete;
+  ~StagingDirectory();
 
-  [[nodiscard]] const std::filesystem::path& chemin() const noexcept { return chemin_; }
+  [[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
 
   /// Il ne sera pas effacé.
-  void liberer() noexcept { a_effacer_ = false; }
+  void release() noexcept { erase_on_exit_ = false; }
 
  private:
-  std::filesystem::path chemin_;
-  bool a_effacer_{true};
+  std::filesystem::path path_;
+  bool erase_on_exit_{true};
 };
 
 /// Le dossier de résultats d'un scénario : réservé avant le calcul, rempli sous un nom provisoire,
 /// publié d'un coup. Contrat, étape par étape : alife/headless/commande.hpp.
-class DossierDeResultats {
+class ResultDirectory {
  public:
   /// Contrôles 3 à 6 du contrat. Lève DemandeRefusee.
-  DossierDeResultats(const std::filesystem::path& sortie, const std::string& nom, bool remplacer);
+  ResultDirectory(const std::filesystem::path& output, const std::string& name, bool replace);
 
   /// Où écrire, jusqu'à la publication.
-  [[nodiscard]] const std::filesystem::path& provisoire() const noexcept;
+  [[nodiscard]] const std::filesystem::path& staging() const noexcept;
 
   /// Où sera le résultat une fois publié.
-  [[nodiscard]] const std::filesystem::path& definitif() const noexcept { return definitif_; }
+  [[nodiscard]] const std::filesystem::path& final_path() const noexcept { return final_path_; }
 
   /// Où attend l'ancien résultat, de la publication à son effacement.
-  [[nodiscard]] const std::filesystem::path& ancien() const noexcept { return ancien_; }
+  [[nodiscard]] const std::filesystem::path& old() const noexcept { return old_; }
 
   /// Écrit ce fichier dans le dossier provisoire. Lève std::filesystem::filesystem_error.
-  void ecrire_fichier(const std::string& nom, std::string_view contenu) const;
+  void write_file(const std::string& name, std::string_view contents) const;
 
   /// Le dossier provisoire n'est peut-être plus à cette exécution : ne plus y toucher.
-  void laisser_en_place() noexcept { provisoire_.liberer(); }
+  void leave_in_place() noexcept { staging_.release(); }
 
   /// Efface le dossier provisoire. Rend une phrase, à la suite de l'erreur, s'il en reste quelque
   /// chose : où, et quoi en faire ; un texte vide sinon.
-  [[nodiscard]] std::string abandonner();
+  [[nodiscard]] std::string discard();
 
   /// Donne au dossier provisoire son nom, celui de l'ancien résultat s'il y en avait un. Lève
   /// std::runtime_error si un renommage échoue : le message dit où est chacun des deux.
-  void publier();
+  void publish();
 
   /// Après `publier` : efface l'ancien résultat, s'il y en avait un. Rend un avertissement s'il en
   /// reste quelque chose, un texte vide sinon.
-  [[nodiscard]] std::string effacer_l_ancien() const;
+  [[nodiscard]] std::string erase_old() const;
 
  private:
   // Dans cet ordre : le verrou est pris avant que quoi que ce soit d'autre ne soit regardé.
-  std::filesystem::path definitif_;
-  std::filesystem::path ancien_;
-  DossierProvisoire provisoire_;
-  bool a_remplacer_{false};  ///< puis, une fois publié : un ancien résultat attend sous `ancien_`
+  std::filesystem::path final_path_;
+  std::filesystem::path old_;
+  StagingDirectory staging_;
+  bool replacing_{false};  ///< puis, une fois publié : un ancien résultat attend sous `ancien_`
 };
 
 }  // namespace alife::headless

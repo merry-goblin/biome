@@ -15,71 +15,71 @@ namespace alife::core {
 namespace {
 
 /// Jour réel, 86 400 s : jour simulé le plus long, et numérateur de K.
-constexpr Pas jour_reel{86'400'000'000};
+constexpr Step real_day{86'400'000'000};
 
-constexpr double jours_reels_par_an = 365.0;
+constexpr double real_days_per_year = 365.0;
 
-constexpr std::int64_t saisons_par_an = 4;
+constexpr std::int64_t seasons_per_year = 4;
 
 }  // namespace
 
-Calendrier::Calendrier() : Calendrier{Pas{240'000'000}, 24} {}
+Calendar::Calendar() : Calendar{Step{240'000'000}, 24} {}
 
-Calendrier::Calendrier(Pas duree, std::int64_t jours) : duree_jour_{duree}, jours_par_an_{jours} {
-  if (duree > jour_reel) {
+Calendar::Calendar(Step duration, std::int64_t days) : day_duration_{duration}, days_per_year_{days} {
+  if (duration > real_day) {
     throw std::invalid_argument("Calendrier : un jour ne peut pas durer plus de 86 400 secondes");
   }
-  if (jours < 1 || jours % saisons_par_an != 0) {
+  if (days < 1 || days % seasons_per_year != 0) {
     throw std::invalid_argument(
         "Calendrier : le nombre de jours par an doit être un multiple de 4 strictement positif");
   }
 }
 
-Pas Calendrier::duree_jour() const noexcept {
-  return duree_jour_;
+Step Calendar::day_duration() const noexcept {
+  return day_duration_;
 }
 
-std::int64_t Calendrier::jours_par_an() const noexcept {
-  return jours_par_an_;
+std::int64_t Calendar::days_per_year() const noexcept {
+  return days_per_year_;
 }
 
-Date Calendrier::date(Instant instant) const noexcept {
-  const std::int64_t microsecondes_par_jour = duree_jour_.microsecondes();
-  const std::int64_t jour = instant.microsecondes() / microsecondes_par_jour;
-  const std::int64_t depuis_minuit = instant.microsecondes() % microsecondes_par_jour;
-  const std::int64_t jour_de_l_annee = jour % jours_par_an_;
+Date Calendar::date(Instant instant) const noexcept {
+  const std::int64_t microseconds_per_day = day_duration_.microseconds();
+  const std::int64_t day = instant.microseconds() / microseconds_per_day;
+  const std::int64_t since_midnight = instant.microseconds() % microseconds_per_day;
+  const std::int64_t day_of_year = day % days_per_year_;
   // Diviser par la longueur d'une saison, et non calculer 4 * jour_de_l_annee / jours_par_an_ : le
   // produit déborderait pour une année démesurée. Les saisons étant égales, le quotient va de 0
   // à 3.
-  const std::int64_t jours_par_saison = jours_par_an_ / saisons_par_an;
-  return {.jour = jour,
-          .annee = jour / jours_par_an_,
-          .jour_de_l_annee = jour_de_l_annee,
-          .saison = static_cast<Saison>(jour_de_l_annee / jours_par_saison),
+  const std::int64_t days_per_season = days_per_year_ / seasons_per_year;
+  return {.day = day,
+          .year = day / days_per_year_,
+          .day_of_year = day_of_year,
+          .season = static_cast<Season>(day_of_year / days_per_season),
           // Jamais 1 : les deux nombres sont exacts en double (un jour fait moins de 2^53 µs).
-          .fraction_du_jour =
-              static_cast<double>(depuis_minuit) / static_cast<double>(microsecondes_par_jour)};
+          .day_fraction =
+              static_cast<double>(since_midnight) / static_cast<double>(microseconds_per_day)};
 }
 
-Instant Calendrier::debut_jour(std::int64_t numero) const {
-  if (numero < 0) {
+Instant Calendar::day_start(std::int64_t number) const {
+  if (number < 0) {
     throw std::invalid_argument("Calendrier::debut_jour : numéro de jour négatif");
   }
-  if (numero > (std::numeric_limits<std::int64_t>::max)() / duree_jour_.microsecondes()) {
+  if (number > (std::numeric_limits<std::int64_t>::max)() / day_duration_.microseconds()) {
     throw std::overflow_error("Calendrier::debut_jour : début supérieur à 2^63 - 1 microsecondes");
   }
-  return Instant{numero * duree_jour_.microsecondes()};
+  return Instant{number * day_duration_.microseconds()};
 }
 
 // K = jour réel / jour simulé (ADR-0019, ADR-0029).
-FacteurK Calendrier::facteur_k() const {
-  return FacteurK{static_cast<double>(jour_reel.microsecondes()) /
-                  static_cast<double>(duree_jour_.microsecondes())};
+KFactor Calendar::k_factor() const {
+  return KFactor{static_cast<double>(real_day.microseconds()) /
+                  static_cast<double>(day_duration_.microseconds())};
 }
 
 // f_an = 365 / jours par an (ADR-0029, point 3).
-FacteurAnnuel Calendrier::facteur_annuel() const {
-  return FacteurAnnuel{jours_reels_par_an / static_cast<double>(jours_par_an_)};
+AnnualFactor Calendar::annual_factor() const {
+  return AnnualFactor{real_days_per_year / static_cast<double>(days_per_year_)};
 }
 
 }  // namespace alife::core

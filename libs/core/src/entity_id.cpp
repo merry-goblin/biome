@@ -15,34 +15,34 @@ namespace {
 
 /// Dernier identifiant attribuable : un générateur dont le dernier identifiant vaut cette valeur
 /// est épuisé, et ne revient jamais à 0.
-constexpr std::uint64_t epuise = std::numeric_limits<std::uint64_t>::max();
+constexpr std::uint64_t exhausted = std::numeric_limits<std::uint64_t>::max();
 
 }  // namespace
 
-GenerateurIds::GenerateurIds(Etat sauvegarde) noexcept : dernier_{sauvegarde.dernier} {}
+IdGenerator::IdGenerator(State saved) noexcept : last_{saved.last} {}
 
 // La source devient épuisée : elle ne peut plus attribuer un identifiant que la destination
 // attribuera aussi.
-GenerateurIds::GenerateurIds(GenerateurIds&& source) noexcept
-    : dernier_{std::exchange(source.dernier_, epuise)} {}
+IdGenerator::IdGenerator(IdGenerator&& source) noexcept
+    : last_{std::exchange(source.last_, exhausted)} {}
 
 // std::exchange lit l'état de la source avant de l'épuiser : en cas d'auto-affectation
 // (g = std::move(g), non spécifiée), l'état est donc conservé.
-GenerateurIds& GenerateurIds::operator=(GenerateurIds&& source) noexcept {
-  dernier_ = std::exchange(source.dernier_, epuise);
+IdGenerator& IdGenerator::operator=(IdGenerator&& source) noexcept {
+  last_ = std::exchange(source.last_, exhausted);
   return *this;
 }
 
-IdEntite GenerateurIds::suivant() {
-  if (dernier_ == epuise) {
+EntityId IdGenerator::next() {
+  if (last_ == exhausted) {
     throw std::overflow_error("GenerateurIds : plus aucun identifiant disponible (épuisé)");
   }
-  ++dernier_;
-  return IdEntite{dernier_};
+  ++last_;
+  return EntityId{last_};
 }
 
-GenerateurIds::Etat GenerateurIds::etat() const noexcept {
-  return Etat{dernier_};
+IdGenerator::State IdGenerator::state() const noexcept {
+  return State{last_};
 }
 
 }  // namespace alife::core

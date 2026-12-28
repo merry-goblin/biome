@@ -16,34 +16,34 @@
 // de l'application (apps/headless), qui lance aussi plusieurs graines à la fois.
 
 namespace alife::metrics {
-class Registre;
+class Registry;
 }  // namespace alife::metrics
 
 namespace alife::scenario {
 
 /// Ce que donne un critère pour une graine.
-struct Constat {
-  bool reussi{false};
+struct Finding {
+  bool passed{false};
 
   /// La valeur mesurée la plus défavorable, datée du début de sa fenêtre ; absente s'il n'y a eu
   /// aucune mesure. La plus défavorable : la plus petite pour AuMoins, la plus grande pour AuPlus,
   /// la plus éloignée de `valeur` pour ConstantA ; un NaN l'est plus que toute autre. À égalité, la
   /// première dans l'ordre des fenêtres, et le minimum d'une fenêtre avant son maximum.
-  std::optional<metrics::Mesure> pire{};
+  std::optional<metrics::Sample> worst{};
 };
 
 /// Juge ces fenêtres d'une série. Réussi s'il y en a au moins une et si le minimum et le maximum de
 /// chacune remplissent la condition : c'est exactement dire que chaque mesure la remplit, même
 /// quand une fenêtre en résume plusieurs. Un NaN ne remplit aucune condition, un critère sans
 /// mesure échoue. Ne regarde ni `metrique`, ni `date`, ni `proportion_graines_min`.
-[[nodiscard]] Constat juger(const Critere& critere, std::span<const metrics::Fenetre> fenetres);
+[[nodiscard]] Finding evaluate(const Criterion& criterion, std::span<const metrics::Window> windows);
 
 /// Ce que donne une graine.
-struct ResultatGraine {
-  std::uint64_t graine{};
+struct SeedResult {
+  std::uint64_t seed{};
   std::uint64_t hash{};                  ///< du monde à l'instant `fin` (world, hash)
-  std::vector<Constat> constats{};       ///< un par critère, dans l'ordre du scénario
-  std::vector<command::Entree> refus{};  ///< événements refusés par le monde, dans leur ordre
+  std::vector<Finding> findings{};       ///< un par critère, dans l'ordre du scénario
+  std::vector<command::JournalEntry> rejections{};  ///< événements refusés par le monde, dans leur ordre
 };
 
 /// Simule ce scénario avec cette graine, et juge ses critères.
@@ -61,26 +61,26 @@ struct ResultatGraine {
 /// indépendants, chacun avec son registre.
 ///
 /// Lève ce que lève command::Simulation ; std::invalid_argument si une métrique n'existe pas.
-[[nodiscard]] ResultatGraine executer_graine(const Scenario& scenario, std::uint64_t graine,
-                                             std::size_t nb_threads, metrics::Registre& registre);
+[[nodiscard]] SeedResult run_seed(const Scenario& scenario, std::uint64_t seed,
+                                             std::size_t thread_count, metrics::Registry& registry);
 
 /// Bilan d'un critère sur toutes les graines.
-struct BilanCritere {
-  std::size_t graines_reussies{0};
-  bool reussi{false};  ///< assez de graines (Critere::proportion_graines_min)
+struct CriterionSummary {
+  std::size_t passed_seeds{0};
+  bool passed{false};  ///< assez de graines (Critere::proportion_graines_min)
 };
 
-struct Bilan {
-  std::vector<BilanCritere> criteres{};  ///< dans l'ordre du scénario
+struct Summary {
+  std::vector<CriterionSummary> criteria{};  ///< dans l'ordre du scénario
 
   /// Verdict du scénario : tous les critères sont remplis, et aucun événement n'a été refusé, pour
   /// aucune graine.
-  bool reussi{false};
+  bool passed{false};
 };
 
 /// `resultats` : un par graine du scénario. Lève std::invalid_argument si la liste est vide, ou si
 /// un résultat n'a pas un constat par critère.
-[[nodiscard]] Bilan dresser_bilan(const Scenario& scenario,
-                                  std::span<const ResultatGraine> resultats);
+[[nodiscard]] Summary summarize(const Scenario& scenario,
+                                  std::span<const SeedResult> results);
 
 }  // namespace alife::scenario

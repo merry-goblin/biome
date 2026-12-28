@@ -21,45 +21,45 @@ namespace alife::metrics {
 
 namespace {
 
-constexpr std::size_t longueur_max_nom = 64;
+constexpr std::size_t max_name_length = 64;
 
-[[noreturn]] void refuser(std::string_view quoi, std::string_view contenu, const char* attendu) {
-  throw std::invalid_argument("alife::metrics, déclaration : " + std::string{quoi} + " « " +
-                              std::string{contenu} + " » ; il faut " + attendu);
+[[noreturn]] void reject(std::string_view what, std::string_view contents, const char* expected) {
+  throw std::invalid_argument("alife::metrics, déclaration : " + std::string{what} + " « " +
+                              std::string{contents} + " » ; il faut " + expected);
 }
 
-bool est_lettre(char caractere) {
-  return caractere >= 'a' && caractere <= 'z';
+bool is_letter(char character) {
+  return character >= 'a' && character <= 'z';
 }
 
-bool permis_dans_un_nom(char caractere) {
-  return est_lettre(caractere) || (caractere >= '0' && caractere <= '9') || caractere == '_';
+bool allowed_in_name(char character) {
+  return is_letter(character) || (character >= '0' && character <= '9') || character == '_';
 }
 
-bool permis_dans_un_texte(char caractere) {
-  return caractere >= ' ' && caractere <= '~' && caractere != ',' && caractere != '"';
+bool allowed_in_text(char character) {
+  return character >= ' ' && character <= '~' && character != ',' && character != '"';
 }
 
 }  // namespace
 
-void verifier_nom(std::string_view quoi, std::string_view nom) {
-  if (nom.empty() || nom.size() > longueur_max_nom || !est_lettre(nom.front()) ||
-      !std::all_of(nom.begin(), nom.end(), permis_dans_un_nom)) {
-    refuser(quoi, nom,
+void check_name(std::string_view what, std::string_view name) {
+  if (name.empty() || name.size() > max_name_length || !is_letter(name.front()) ||
+      !std::all_of(name.begin(), name.end(), allowed_in_name)) {
+    reject(what, name,
             "une lettre minuscule, puis des lettres minuscules, des chiffres ou « _ », sans "
             "accent, 64 caractères au plus");
   }
 }
 
-void verifier_texte(std::string_view quoi, std::string_view contenu) {
-  if (contenu.empty() || !std::all_of(contenu.begin(), contenu.end(), permis_dans_un_texte)) {
-    refuser(quoi, contenu,
+void check_text(std::string_view what, std::string_view contents) {
+  if (contents.empty() || !std::all_of(contents.begin(), contents.end(), allowed_in_text)) {
+    reject(what, contents,
             "au moins un caractère, sans accent, virgule, guillemet ni fin de ligne");
   }
 }
 
-double valeur_recue(double valeur) noexcept {
-  return valeur == 0.0 ? 0.0 : valeur;  // -0 == 0
+double received_value(double value) noexcept {
+  return value == 0.0 ? 0.0 : value;  // -0 == 0
 }
 
 }  // namespace alife::metrics

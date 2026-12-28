@@ -25,160 +25,160 @@
 namespace {
 
 using namespace alife::sched::tests;
-using alife::core::Aleatoire;
-using alife::core::FluxAleatoire;
-using alife::core::GenerateurIds;
-using alife::core::HacheurEtat;
-using alife::core::IdEntite;
-using alife::sched::Contexte;
-using alife::sched::Decoupage;
-using alife::sched::Lot;
-using alife::sched::Ordonnanceur;
-using alife::sched::Systeme;
+using alife::core::Random;
+using alife::core::RandomStream;
+using alife::core::IdGenerator;
+using alife::core::StateHasher;
+using alife::core::EntityId;
+using alife::sched::Context;
+using alife::sched::Partition;
+using alife::sched::Chunk;
+using alife::sched::Scheduler;
+using alife::sched::System;
 
 // --- Petite simulation de C9 --------------------------------------------------------------------
 // Un millier d'êtres rangés par identifiant. Tout ce qui peut dépendre des threads s'y trouve : une
 // somme en flottant qui agit sur chacun, des tirages, des transferts entre voisins, des naissances.
 
-struct Etre {
-  IdEntite id{};
-  double energie{};
+struct Creature {
+  EntityId id{};
+  double energy{};
 };
 
 struct Population {
-  GenerateurIds identifiants{};
-  std::vector<Etre> etres{};
-  double bilan{};
+  IdGenerator ids{};
+  std::vector<Creature> creatures{};
+  double summary{};
 };
 
 /// Horloge de 10 ms : chacun gagne au hasard, et se rapproche de la moyenne de tous.
-class Croissance final : public Systeme {
+class Growth final : public System {
  public:
-  Croissance(Population& population, std::uint64_t graine, std::size_t taille_lot)
-      : population_{&population}, aleatoire_{graine}, taille_lot_{taille_lot} {}
+  Growth(Population& population, std::uint64_t seed, std::size_t chunk_size)
+      : population_{&population}, random_{seed}, chunk_size_{chunk_size} {}
 
-  void preparer(const Contexte& contexte) override {
-    const std::vector<Etre>& etres = population_->etres;
-    const Decoupage lots{etres.size(), taille_lot_};
-    const double total = contexte.sommer(lots, 0.0, [&](const Lot& lot) {
-      double partiel = 0.0;
-      for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-        partiel += etres[rang].energie;
+  void prepare(const Context& context) override {
+    const std::vector<Creature>& creatures = population_->creatures;
+    const Partition chunks{creatures.size(), chunk_size_};
+    const double total = context.sum_chunks(chunks, 0.0, [&](const Chunk& chunk) {
+      double partial = 0.0;
+      for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+        partial += creatures[index].energy;
       }
-      return partiel;
+      return partial;
     });
-    moyenne_ = total / static_cast<double>(etres.size());
-    population_->bilan += total;
+    mean_ = total / static_cast<double>(creatures.size());
+    population_->summary += total;
   }
 
-  void appliquer(const Contexte& contexte) override {
-    std::vector<Etre>& etres = population_->etres;
-    contexte.pour_chaque_lot(Decoupage{etres.size(), taille_lot_}, [&](const Lot& lot) {
-      for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-        Etre& etre = etres[rang];
-        FluxAleatoire flux = aleatoire_.flux(etre.id, Usage{240}, contexte.numero());
-        etre.energie = 0.9 * etre.energie + 0.1 * moyenne_ + flux.uniforme() / 3.0;
+  void apply(const Context& context) override {
+    std::vector<Creature>& creatures = population_->creatures;
+    context.for_each_chunk(Partition{creatures.size(), chunk_size_}, [&](const Chunk& chunk) {
+      for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+        Creature& creature = creatures[index];
+        RandomStream stream = random_.stream(creature.id, Usage{240}, context.number());
+        creature.energy = 0.9 * creature.energy + 0.1 * mean_ + stream.uniform() / 3.0;
       }
     });
   }
 
  private:
   Population* population_;
-  Aleatoire aleatoire_;
-  std::size_t taille_lot_;
-  double moyenne_{};
+  Random random_;
+  std::size_t chunk_size_;
+  double mean_{};
 };
 
 /// Horloge de 15 ms : chacun donne une part de son énergie à un voisin ; quelques naissances.
-class Echange final : public Systeme {
+class Exchange final : public System {
  public:
-  Echange(Population& population, std::uint64_t graine, std::size_t taille_lot)
-      : population_{&population}, aleatoire_{graine}, taille_lot_{taille_lot} {}
+  Exchange(Population& population, std::uint64_t seed, std::size_t chunk_size)
+      : population_{&population}, random_{seed}, chunk_size_{chunk_size} {}
 
-  void preparer(const Contexte& contexte) override {
-    const std::vector<Etre>& etres = population_->etres;
-    const Decoupage lots{etres.size(), taille_lot_};
-    cases_.assign(lots.nombre_lots(), {});
-    contexte.pour_chaque_lot(lots, [&](const Lot& lot) {
-      Intentions& intentions = cases_[lot.numero];
-      for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-        const Etre& etre = etres[rang];
-        FluxAleatoire flux = aleatoire_.flux(etre.id, Usage{241}, contexte.numero());
-        const std::size_t voisin = (rang + 1 + flux.entier(5)) % etres.size();
-        intentions.transferts.push_back({rang, voisin, etre.energie * flux.uniforme() / 7.0});
-        if (flux.bernoulli(0.01)) {
-          intentions.parents.push_back(rang);
+  void prepare(const Context& context) override {
+    const std::vector<Creature>& creatures = population_->creatures;
+    const Partition chunks{creatures.size(), chunk_size_};
+    slots_.assign(chunks.chunk_count(), {});
+    context.for_each_chunk(chunks, [&](const Chunk& chunk) {
+      Intentions& intentions = slots_[chunk.number];
+      for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+        const Creature& creature = creatures[index];
+        RandomStream stream = random_.stream(creature.id, Usage{241}, context.number());
+        const std::size_t neighbor = (index + 1 + stream.uniform_int(5)) % creatures.size();
+        intentions.transfers.push_back({index, neighbor, creature.energy * stream.uniform() / 7.0});
+        if (stream.bernoulli(0.01)) {
+          intentions.parents.push_back(index);
         }
       }
     });
   }
 
-  void resoudre(const Contexte& /*contexte*/) override {
-    std::vector<Etre>& etres = population_->etres;
-    for (const Intentions& intentions : cases_) {
-      for (const Transfert& transfert : intentions.transferts) {
-        etres[transfert.donneur].energie -= transfert.quantite;
-        etres[transfert.receveur].energie += transfert.quantite;
+  void resolve(const Context& /*contexte*/) override {
+    std::vector<Creature>& creatures = population_->creatures;
+    for (const Intentions& intentions : slots_) {
+      for (const Transfer& transfer : intentions.transfers) {
+        creatures[transfer.donor].energy -= transfer.amount;
+        creatures[transfer.recipient].energy += transfer.amount;
       }
     }
-    for (const Intentions& intentions : cases_) {
+    for (const Intentions& intentions : slots_) {
       for (const std::size_t parent : intentions.parents) {
-        const double moitie = etres[parent].energie / 2.0;
-        etres[parent].energie = moitie;
-        etres.push_back({population_->identifiants.suivant(), moitie});
+        const double half = creatures[parent].energy / 2.0;
+        creatures[parent].energy = half;
+        creatures.push_back({population_->ids.next(), half});
       }
     }
   }
 
  private:
-  struct Transfert {
-    std::size_t donneur{};
-    std::size_t receveur{};
-    double quantite{};
+  struct Transfer {
+    std::size_t donor{};
+    std::size_t recipient{};
+    double amount{};
   };
   struct Intentions {
-    std::vector<Transfert> transferts{};
+    std::vector<Transfer> transfers{};
     std::vector<std::size_t> parents{};
   };
 
   Population* population_;
-  Aleatoire aleatoire_;
-  std::size_t taille_lot_;
-  std::vector<Intentions> cases_{};
+  Random random_;
+  std::size_t chunk_size_;
+  std::vector<Intentions> slots_{};
 };
 
-constexpr std::size_t population_initiale = 1000;
-constexpr std::size_t lots_de_reference = 64;
+constexpr std::size_t initial_population = 1000;
+constexpr std::size_t reference_chunk_size = 64;
 
-struct Bilan {
+struct Summary {
   std::uint64_t hash{};
-  std::size_t nombre{};
+  std::size_t count{};
 };
 
 /// Simulation de 0,2 s : 20 pas de croissance, 14 pas d'échange.
-Bilan simuler(std::uint64_t graine, std::size_t nb_threads, std::size_t taille_lot) {
+Summary simulate(std::uint64_t seed, std::size_t thread_count, std::size_t chunk_size) {
   Population population;
-  for (std::size_t rang = 0; rang < population_initiale; ++rang) {
-    population.etres.push_back(
-        {population.identifiants.suivant(), 1.0 / static_cast<double>(rang + 1)});
+  for (std::size_t index = 0; index < initial_population; ++index) {
+    population.creatures.push_back(
+        {population.ids.next(), 1.0 / static_cast<double>(index + 1)});
   }
-  Croissance croissance{population, graine, taille_lot};
-  Echange echange{population, graine, taille_lot};
-  Ordonnanceur ordonnanceur{nb_threads};
-  ordonnanceur.ajouter({.nom = "echange", .periode = Pas{15'000}, .usages = {Usage{241}}}, echange);
-  ordonnanceur.ajouter(
-      {.nom = "croissance", .periode = Pas{10'000}, .priorite = -1, .usages = {Usage{240}}},
-      croissance);
-  ordonnanceur.avancer_jusqua(Instant{200'000});
+  Growth growth{population, seed, chunk_size};
+  Exchange exchange{population, seed, chunk_size};
+  Scheduler scheduler{thread_count};
+  scheduler.add({.name = "echange", .period = Step{15'000}, .usages = {Usage{241}}}, exchange);
+  scheduler.add(
+      {.name = "croissance", .period = Step{10'000}, .priority = -1, .usages = {Usage{240}}},
+      growth);
+  scheduler.advance_to(Instant{200'000});
 
-  HacheurEtat hacheur;
-  hacheur.ajouter(population.bilan);
-  hacheur.ajouter(population.etres.size());
-  for (const Etre& etre : population.etres) {
-    hacheur.ajouter(etre.id.valeur);
-    hacheur.ajouter(etre.energie);
+  StateHasher hasher;
+  hasher.add(population.summary);
+  hasher.add(population.creatures.size());
+  for (const Creature& creature : population.creatures) {
+    hasher.add(creature.id.value);
+    hasher.add(creature.energy);
   }
-  return {hacheur.valeur(), population.etres.size()};
+  return {hasher.value(), population.creatures.size()};
 }
 
 }  // namespace
@@ -186,20 +186,20 @@ Bilan simuler(std::uint64_t graine, std::size_t nb_threads, std::size_t taille_l
 // --- C9 : hash identique ------------------------------------------------------------------------
 
 TEST_CASE("C9 T09 - meme hash avec 1 2 8 et 16 threads", "[sched][determinisme][C9]") {
-  constexpr std::uint64_t graine = 909;
-  const Bilan reference = simuler(graine, 1, lots_de_reference);
-  CHECK(reference.nombre > population_initiale);  // il y a eu des naissances
-  for (const std::size_t nb_threads : nombres_de_threads) {
-    for (int passage = 0; passage < 3; ++passage) {
-      INFO(nb_threads << " threads, passage " << passage);
-      CHECK(simuler(graine, nb_threads, lots_de_reference).hash == reference.hash);
+  constexpr std::uint64_t seed = 909;
+  const Summary reference = simulate(seed, 1, reference_chunk_size);
+  CHECK(reference.count > initial_population);  // il y a eu des naissances
+  for (const std::size_t thread_count : thread_counts) {
+    for (int pass = 0; pass < 3; ++pass) {
+      INFO(thread_count << " threads, passage " << pass);
+      CHECK(simulate(seed, thread_count, reference_chunk_size).hash == reference.hash);
     }
   }
   // Contre-épreuve : le hash voit une différence aussi petite que les derniers chiffres d'une
   // somme, et les naissances sont les mêmes.
-  const Bilan autres_lots = simuler(graine, 1, 50);
-  CHECK(autres_lots.hash != reference.hash);
-  CHECK(autres_lots.nombre == reference.nombre);
+  const Summary other_chunks = simulate(seed, 1, 50);
+  CHECK(other_chunks.hash != reference.hash);
+  CHECK(other_chunks.count == reference.count);
 }
 
 // --- C10 : naissances ---------------------------------------------------------------------------
@@ -207,80 +207,80 @@ TEST_CASE("C9 T09 - meme hash avec 1 2 8 et 16 threads", "[sched][determinisme][
 namespace {
 
 /// Un nouveau-né et son parent.
-using Naissance = std::pair<std::uint64_t, std::uint64_t>;
+using Birth = std::pair<std::uint64_t, std::uint64_t>;
 
-constexpr std::uint64_t graine_naissances = 1009;
+constexpr std::uint64_t birth_seed = 1009;
 constexpr std::uint64_t generations = 4;
 
 /// Nombre d'enfants de cet être à ce pas : aucun quatre fois sur cinq, sinon un ou deux.
-std::uint32_t enfants(IdEntite parent, NumeroPas pas) {
-  FluxAleatoire flux = Aleatoire{graine_naissances}.flux(parent, Usage::Essai, pas);
-  return flux.bernoulli(0.2) ? 1U + flux.entier(2) : 0U;
+std::uint32_t child_count(EntityId parent, StepNumber step) {
+  RandomStream stream = Random{birth_seed}.stream(parent, Usage::Test, step);
+  return stream.bernoulli(0.2) ? 1U + stream.uniform_int(2) : 0U;
 }
 
 /// Naissances attendues, sans ordonnanceur ni lots : les parents un par un, par identifiant.
-std::vector<Naissance> naissances_naives() {
-  std::vector<Naissance> naissances;
-  std::uint64_t dernier = population_initiale;
-  for (std::uint64_t pas = 0; pas < generations; ++pas) {
-    const std::uint64_t dernier_parent = dernier;
-    for (std::uint64_t parent = 1; parent <= dernier_parent; ++parent) {
-      for (std::uint32_t reste = enfants(IdEntite{parent}, NumeroPas{pas}); reste > 0; --reste) {
-        naissances.emplace_back(++dernier, parent);
+std::vector<Birth> naive_births() {
+  std::vector<Birth> births;
+  std::uint64_t last = initial_population;
+  for (std::uint64_t step = 0; step < generations; ++step) {
+    const std::uint64_t last_parent = last;
+    for (std::uint64_t parent = 1; parent <= last_parent; ++parent) {
+      for (std::uint32_t remaining = child_count(EntityId{parent}, StepNumber{step}); remaining > 0; --remaining) {
+        births.emplace_back(++last, parent);
       }
     }
   }
-  return naissances;
+  return births;
 }
 
-std::vector<Naissance> naissances_par_lots(std::size_t nb_threads, std::size_t taille_lot) {
-  GenerateurIds identifiants;
-  std::vector<IdEntite> etres;
-  for (std::size_t rang = 0; rang < population_initiale; ++rang) {
-    etres.push_back(identifiants.suivant());
+std::vector<Birth> births_by_chunks(std::size_t thread_count, std::size_t chunk_size) {
+  IdGenerator ids;
+  std::vector<EntityId> creatures;
+  for (std::size_t index = 0; index < initial_population; ++index) {
+    creatures.push_back(ids.next());
   }
-  std::vector<std::vector<IdEntite>> cases;  // parents des nouveau-nés, une case par lot
-  std::vector<Naissance> naissances;
-  SystemeDEssai reproduction{
-      {.dans_preparer =
-           [&](const Contexte& contexte) {
-             const Decoupage lots{etres.size(), taille_lot};
-             cases.assign(lots.nombre_lots(), {});
-             contexte.pour_chaque_lot(lots, [&](const Lot& lot) {
-               for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-                 const std::uint32_t nombre = enfants(etres[rang], contexte.numero());
-                 cases[lot.numero].insert(cases[lot.numero].end(), nombre, etres[rang]);
+  std::vector<std::vector<EntityId>> slots;  // parents des nouveau-nés, une case par lot
+  std::vector<Birth> births;
+  TestSystem reproduction{
+      {.on_prepare =
+           [&](const Context& context) {
+             const Partition chunks{creatures.size(), chunk_size};
+             slots.assign(chunks.chunk_count(), {});
+             context.for_each_chunk(chunks, [&](const Chunk& chunk) {
+               for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+                 const std::uint32_t count = child_count(creatures[index], context.number());
+                 slots[chunk.number].insert(slots[chunk.number].end(), count, creatures[index]);
                }
              });
            },
-       .dans_resoudre =
-           [&](const Contexte&) {
-             for (const std::vector<IdEntite>& parents : cases) {
-               for (const IdEntite parent : parents) {
-                 etres.push_back(identifiants.suivant());
-                 naissances.emplace_back(etres.back().valeur, parent.valeur);
+       .on_resolve =
+           [&](const Context&) {
+             for (const std::vector<EntityId>& parents : slots) {
+               for (const EntityId parent : parents) {
+                 creatures.push_back(ids.next());
+                 births.emplace_back(creatures.back().value, parent.value);
                }
              }
            }}};
-  Ordonnanceur ordonnanceur{nb_threads};
-  ordonnanceur.ajouter({.nom = "reproduction", .periode = Pas{1000}, .usages = {Usage::Essai}},
+  Scheduler scheduler{thread_count};
+  scheduler.add({.name = "reproduction", .period = Step{1000}, .usages = {Usage::Test}},
                        reproduction);
-  ordonnanceur.avancer_jusqua(Instant{4000});
-  return naissances;
+  scheduler.advance_to(Instant{4000});
+  return births;
 }
 
 }  // namespace
 
 TEST_CASE("C10 T09 - memes nouveau nes pour tous les threads et tous les lots",
           "[sched][determinisme][C10]") {
-  const std::vector<Naissance> attendues = naissances_naives();
-  CHECK(attendues.size() > 1000);
-  for (const std::size_t nb_threads : nombres_de_threads) {
-    for (const std::size_t taille_lot : {1U, 7U, 64U, 1000U, 5000U}) {
-      INFO(nb_threads << " threads, lots de " << taille_lot);
-      const std::vector<Naissance> obtenues = naissances_par_lots(nb_threads, taille_lot);
-      CHECK(obtenues.size() == attendues.size());
-      CHECK((obtenues == attendues));  // sans afficher les deux listes
+  const std::vector<Birth> expected_values = naive_births();
+  CHECK(expected_values.size() > 1000);
+  for (const std::size_t thread_count : thread_counts) {
+    for (const std::size_t chunk_size : {1U, 7U, 64U, 1000U, 5000U}) {
+      INFO(thread_count << " threads, lots de " << chunk_size);
+      const std::vector<Birth> actual_values = births_by_chunks(thread_count, chunk_size);
+      CHECK(actual_values.size() == expected_values.size());
+      CHECK((actual_values == expected_values));  // sans afficher les deux listes
     }
   }
 }
@@ -289,62 +289,62 @@ TEST_CASE("C10 T09 - memes nouveau nes pour tous les threads et tous les lots",
 
 // Passe dès la porte.
 TEST_CASE("C15 T09 - cinquante ordonnanceurs crees sans servir", "[sched][determinisme][C15]") {
-  int crees = 0;
-  for (int tour = 0; tour < 50; ++tour) {
-    const Ordonnanceur ordonnanceur{16};
-    ++crees;
+  int created = 0;
+  for (int round = 0; round < 50; ++round) {
+    const Scheduler scheduler{16};
+    ++created;
   }
-  CHECK(crees == 50);
+  CHECK(created == 50);
 }
 
 TEST_CASE("C15 T09 - trois mille boucles tres courtes", "[sched][determinisme][C15]") {
-  constexpr std::size_t boucles = 3000;
-  constexpr std::size_t lots_max = 9;
-  std::size_t justes = 0;
-  dans_une_phase(8, [&](const Contexte& contexte) {
-    for (std::size_t boucle = 0; boucle < boucles; ++boucle) {
+  constexpr std::size_t loops = 3000;
+  constexpr std::size_t max_chunks = 9;
+  std::size_t correct_count = 0;
+  run_in_phase(8, [&](const Context& context) {
+    for (std::size_t loop = 0; loop < loops; ++loop) {
       // Données locales à ce tour, à la même adresse qu'au tour précédent : un ouvrier en retard
       // d'une boucle y écrirait.
-      std::array<std::size_t, lots_max> cases{};
-      const std::size_t nombre = boucle % (lots_max + 1);
-      contexte.pour_chaque_lot(Decoupage{nombre, 1},
-                               [&](const Lot& lot) { cases[lot.numero] += boucle + lot.numero; });
-      bool juste = true;
-      for (std::size_t numero = 0; numero < lots_max; ++numero) {
-        juste = juste && cases[numero] == (numero < nombre ? boucle + numero : 0U);
+      std::array<std::size_t, max_chunks> slots{};
+      const std::size_t count = loop % (max_chunks + 1);
+      context.for_each_chunk(Partition{count, 1},
+                               [&](const Chunk& chunk) { slots[chunk.number] += loop + chunk.number; });
+      bool is_correct = true;
+      for (std::size_t number = 0; number < max_chunks; ++number) {
+        is_correct = is_correct && slots[number] == (number < count ? loop + number : 0U);
       }
-      justes += juste ? 1U : 0U;
+      correct_count += is_correct ? 1U : 0U;
     }
   });
-  CHECK(justes == boucles);
+  CHECK(correct_count == loops);
 }
 
 TEST_CASE("C15 T09 - quatre ordonnanceurs dans quatre threads", "[sched][determinisme][C15]") {
-  constexpr std::array<std::uint64_t, 4> graines{909, 910, 911, 912};
-  std::array<std::uint64_t, graines.size()> attendus{};
-  for (std::size_t numero = 0; numero < graines.size(); ++numero) {
-    attendus[numero] = simuler(graines[numero], 1, lots_de_reference).hash;
+  constexpr std::array<std::uint64_t, 4> seeds{909, 910, 911, 912};
+  std::array<std::uint64_t, seeds.size()> expected_values{};
+  for (std::size_t number = 0; number < seeds.size(); ++number) {
+    expected_values[number] = simulate(seeds[number], 1, reference_chunk_size).hash;
   }
-  std::array<std::array<std::uint64_t, 3>, graines.size()> obtenus{};
-  std::array<std::string, graines.size()> erreurs{};
+  std::array<std::array<std::uint64_t, 3>, seeds.size()> actual_values{};
+  std::array<std::string, seeds.size()> errors{};
   {
     std::vector<std::jthread> threads;
-    for (std::size_t numero = 0; numero < graines.size(); ++numero) {
-      threads.emplace_back([&, numero] {
+    for (std::size_t number = 0; number < seeds.size(); ++number) {
+      threads.emplace_back([&, number] {
         // Une erreur qui sortirait d'ici arrêterait tout le programme.
-        erreurs[numero] = message_d_essai([&] {
-          for (std::uint64_t& hash : obtenus[numero]) {
-            hash = simuler(graines[numero], 4, lots_de_reference).hash;
+        errors[number] = test_error_message([&] {
+          for (std::uint64_t& hash : actual_values[number]) {
+            hash = simulate(seeds[number], 4, reference_chunk_size).hash;
           }
         });
       });
     }
   }
-  for (std::size_t numero = 0; numero < graines.size(); ++numero) {
-    INFO("ordonnanceur " << numero);
-    CHECK(erreurs[numero] == "aucune erreur");
-    for (const std::uint64_t hash : obtenus[numero]) {
-      CHECK(hash == attendus[numero]);
+  for (std::size_t number = 0; number < seeds.size(); ++number) {
+    INFO("ordonnanceur " << number);
+    CHECK(errors[number] == "aucune erreur");
+    for (const std::uint64_t hash : actual_values[number]) {
+      CHECK(hash == expected_values[number]);
     }
   }
 }

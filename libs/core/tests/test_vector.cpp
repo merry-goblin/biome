@@ -19,24 +19,24 @@ namespace {
 using alife::core::Vec2;
 using alife::core::Vec3;
 using alife::core::tests::epsilon;
-using alife::core::tests::inconnu_du_compilateur;
+using alife::core::tests::hide_from_compiler;
 
 /// Chaque composante de `obtenu` est à `tolerance` près de celle de `attendu`.
 template <class T>
-void verifier_proche(Vec2<T> obtenu, Vec2<T> attendu, T tolerance) {
-  INFO("obtenu " << alife::core::tests::texte(obtenu) << ", attendu "
-                 << alife::core::tests::texte(attendu));
-  CHECK(std::abs(obtenu.x - attendu.x) <= tolerance);
-  CHECK(std::abs(obtenu.y - attendu.y) <= tolerance);
+void check_close(Vec2<T> actual, Vec2<T> expected, T tolerance) {
+  INFO("obtenu " << alife::core::tests::to_text(actual) << ", attendu "
+                 << alife::core::tests::to_text(expected));
+  CHECK(std::abs(actual.x - expected.x) <= tolerance);
+  CHECK(std::abs(actual.y - expected.y) <= tolerance);
 }
 
 template <class T>
-void verifier_proche(Vec3<T> obtenu, Vec3<T> attendu, T tolerance) {
-  INFO("obtenu " << alife::core::tests::texte(obtenu) << ", attendu "
-                 << alife::core::tests::texte(attendu));
-  CHECK(std::abs(obtenu.x - attendu.x) <= tolerance);
-  CHECK(std::abs(obtenu.y - attendu.y) <= tolerance);
-  CHECK(obtenu.z == attendu.z);  // z inchangé exactement
+void check_close(Vec3<T> actual, Vec3<T> expected, T tolerance) {
+  INFO("obtenu " << alife::core::tests::to_text(actual) << ", attendu "
+                 << alife::core::tests::to_text(expected));
+  CHECK(std::abs(actual.x - expected.x) <= tolerance);
+  CHECK(std::abs(actual.y - expected.y) <= tolerance);
+  CHECK(actual.z == expected.z);  // z inchangé exactement
 }
 
 }  // namespace
@@ -119,47 +119,47 @@ TEMPLATE_TEST_CASE("C1 vecteurs - valeurs exactes des operations", "[core][vecte
   }
 
   SECTION("C1 produit scalaire") {
-    CHECK(produit_scalaire(Vec3<T>{1, 2, 3}, Vec3<T>{4, 5, 6}) == T{32});
-    CHECK(produit_scalaire(Vec2<T>{1, 2}, Vec2<T>{3, 4}) == T{11});
+    CHECK(dot(Vec3<T>{1, 2, 3}, Vec3<T>{4, 5, 6}) == T{32});
+    CHECK(dot(Vec2<T>{1, 2}, Vec2<T>{3, 4}) == T{11});
   }
 
   SECTION("C1 produit vectoriel : repère direct") {
     const Vec3<T> x{1, 0, 0};
     const Vec3<T> y{0, 1, 0};
     const Vec3<T> z{0, 0, 1};
-    CHECK(produit_vectoriel(x, y) == z);
-    CHECK(produit_vectoriel(y, z) == x);
-    CHECK(produit_vectoriel(z, x) == y);
-    CHECK(produit_vectoriel(Vec2<T>{1, 0}, Vec2<T>{0, 1}) == T{1});
+    CHECK(cross(x, y) == z);
+    CHECK(cross(y, z) == x);
+    CHECK(cross(z, x) == y);
+    CHECK(cross(Vec2<T>{1, 0}, Vec2<T>{0, 1}) == T{1});
     // Valeurs quelconques, exactes : formule de la table F.
-    CHECK(produit_vectoriel(Vec3<T>{1, 2, 3}, Vec3<T>{4, 5, 6}) == Vec3<T>{-3, 6, -3});
-    CHECK(produit_vectoriel(Vec2<T>{1, 2}, Vec2<T>{3, 4}) == T{-2});
+    CHECK(cross(Vec3<T>{1, 2, 3}, Vec3<T>{4, 5, 6}) == Vec3<T>{-3, 6, -3});
+    CHECK(cross(Vec2<T>{1, 2}, Vec2<T>{3, 4}) == T{-2});
   }
 
   SECTION("C1 norme et norme au carré") {
-    CHECK(norme(Vec3<T>{3, 4, 0}) == T{5});
-    CHECK(norme_carree(Vec3<T>{3, 4, 0}) == T{25});
-    CHECK(norme(Vec2<T>{3, 4}) == T{5});
-    CHECK(norme_carree(Vec2<T>{3, 4}) == T{25});
+    CHECK(norm(Vec3<T>{3, 4, 0}) == T{5});
+    CHECK(squared_norm(Vec3<T>{3, 4, 0}) == T{25});
+    CHECK(norm(Vec2<T>{3, 4}) == T{5});
+    CHECK(squared_norm(Vec2<T>{3, 4}) == T{25});
   }
 
   SECTION("C1 distance et distance au carré") {
     CHECK(distance(Vec3<T>{1, 2, 3}, Vec3<T>{4, 6, 3}) == T{5});
-    CHECK(distance_carree(Vec3<T>{1, 2, 3}, Vec3<T>{4, 6, 3}) == T{25});
+    CHECK(squared_distance(Vec3<T>{1, 2, 3}, Vec3<T>{4, 6, 3}) == T{25});
     CHECK(distance(Vec2<T>{1, 2}, Vec2<T>{4, 6}) == T{5});
-    CHECK(distance_carree(Vec2<T>{1, 2}, Vec2<T>{4, 6}) == T{25});
+    CHECK(squared_distance(Vec2<T>{1, 2}, Vec2<T>{4, 6}) == T{25});
   }
 
   SECTION("C1 normalisation") {
-    CHECK(normalise(Vec3<T>{3, 4, 0}) == Vec3<T>{T{3} / T{5}, T{4} / T{5}, T{0}});
-    CHECK(normalise(Vec3<T>{0, 0, 2}) == Vec3<T>{0, 0, 1});
-    CHECK(normalise(Vec2<T>{3, 4}) == Vec2<T>{T{3} / T{5}, T{4} / T{5}});
-    CHECK(normalise(Vec2<T>{0, -2}) == Vec2<T>{0, -1});
+    CHECK(normalized(Vec3<T>{3, 4, 0}) == Vec3<T>{T{3} / T{5}, T{4} / T{5}, T{0}});
+    CHECK(normalized(Vec3<T>{0, 0, 2}) == Vec3<T>{0, 0, 1});
+    CHECK(normalized(Vec2<T>{3, 4}) == Vec2<T>{T{3} / T{5}, T{4} / T{5}});
+    CHECK(normalized(Vec2<T>{0, -2}) == Vec2<T>{0, -1});
   }
 
   SECTION("C1 passage du plan à l'espace et retour") {
-    CHECK(en_3d(Vec2<T>{1, 2}) == Vec3<T>{1, 2, 0});
-    CHECK(en_3d(Vec2<T>{1, 2}, T{3}) == Vec3<T>{1, 2, 3});
+    CHECK(to_3d(Vec2<T>{1, 2}) == Vec3<T>{1, 2, 0});
+    CHECK(to_3d(Vec2<T>{1, 2}, T{3}) == Vec3<T>{1, 2, 3});
     CHECK(horizontal(Vec3<T>{1, 2, 3}) == Vec2<T>{1, 2});
   }
 }
@@ -170,31 +170,31 @@ TEMPLATE_TEST_CASE("C2 rotation - angle nul : identite exacte", "[core][vecteur]
                    double) {
   using T = TestType;
   // Angle inconnu du compilateur (note sur C2) : sin et cos sont calculés à l'exécution.
-  const T zero = inconnu_du_compilateur(T{0});
+  const T zero = hide_from_compiler(T{0});
 
   SECTION("C2 vecteurs choisis, composantes nulles de signe quelconque") {
-    const Vec2<T> vecteurs2[] = {{1, 2}, {-3, 5}, {0, -7}, {-T{0}, -2}, {5, -T{0}}, {0, 0}};
-    for (const Vec2<T>& v : vecteurs2) {
+    const Vec2<T> vectors2[] = {{1, 2}, {-3, 5}, {0, -7}, {-T{0}, -2}, {5, -T{0}}, {0, 0}};
+    for (const Vec2<T>& v : vectors2) {
       CHECK(rotation_z(v, zero) == v);
     }
-    const Vec3<T> vecteurs3[] = {{1, 2, 3}, {-3, 5, -1}, {0, -7, 2}, {-T{0}, -2, 0}, {5, -T{0}, 4}};
-    for (const Vec3<T>& v : vecteurs3) {
+    const Vec3<T> vectors3[] = {{1, 2, 3}, {-3, 5, -1}, {0, -7, 2}, {-T{0}, -2, 0}, {5, -T{0}, 4}};
+    for (const Vec3<T>& v : vectors3) {
       CHECK(rotation_z(v, zero) == v);
     }
   }
 
   SECTION("C2 vecteurs générés dans le domaine D") {
     rc::prop("C2 Vec2 : rotation d'angle nul = identité", [] {
-      const Vec2<T> v = alife::core::tests::vec2(*alife::core::tests::gen_composantes<T, 2>());
-      const Vec2<T> r = rotation_z(v, inconnu_du_compilateur(T{0}));
-      RC_LOG() << "obtenu " << alife::core::tests::texte(r) << '\n';
+      const Vec2<T> v = alife::core::tests::vec2(*alife::core::tests::gen_components<T, 2>());
+      const Vec2<T> r = rotation_z(v, hide_from_compiler(T{0}));
+      RC_LOG() << "obtenu " << alife::core::tests::to_text(r) << '\n';
       RC_ASSERT(r.x == v.x);
       RC_ASSERT(r.y == v.y);
     });
     rc::prop("C2 Vec3 : rotation d'angle nul = identité", [] {
-      const Vec3<T> v = alife::core::tests::vec3(*alife::core::tests::gen_composantes<T, 3>());
-      const Vec3<T> r = rotation_z(v, inconnu_du_compilateur(T{0}));
-      RC_LOG() << "obtenu " << alife::core::tests::texte(r) << '\n';
+      const Vec3<T> v = alife::core::tests::vec3(*alife::core::tests::gen_components<T, 3>());
+      const Vec3<T> r = rotation_z(v, hide_from_compiler(T{0}));
+      RC_LOG() << "obtenu " << alife::core::tests::to_text(r) << '\n';
       RC_ASSERT(r.x == v.x);
       RC_ASSERT(r.y == v.y);
       RC_ASSERT(r.z == v.z);
@@ -209,21 +209,21 @@ TEMPLATE_TEST_CASE("C2 rotation - quarts de tour et demi-tour", "[core][vecteur]
   const T tolerance = T{4} * epsilon<T>;
 
   SECTION("C2 Vec3 : un angle positif tourne de X vers Y, z inchangé") {
-    verifier_proche(rotation_z(Vec3<T>{1, 0, 0}, pi / T{2}), Vec3<T>{0, 1, 0}, tolerance);
-    verifier_proche(rotation_z(Vec3<T>{0, 1, 0}, pi / T{2}), Vec3<T>{-1, 0, 0}, tolerance);
-    verifier_proche(rotation_z(Vec3<T>{1, 0, 0}, -pi / T{2}), Vec3<T>{0, -1, 0}, tolerance);
-    verifier_proche(rotation_z(Vec3<T>{1, 0, 0}, pi), Vec3<T>{-1, 0, 0}, tolerance);
+    check_close(rotation_z(Vec3<T>{1, 0, 0}, pi / T{2}), Vec3<T>{0, 1, 0}, tolerance);
+    check_close(rotation_z(Vec3<T>{0, 1, 0}, pi / T{2}), Vec3<T>{-1, 0, 0}, tolerance);
+    check_close(rotation_z(Vec3<T>{1, 0, 0}, -pi / T{2}), Vec3<T>{0, -1, 0}, tolerance);
+    check_close(rotation_z(Vec3<T>{1, 0, 0}, pi), Vec3<T>{-1, 0, 0}, tolerance);
     // z non nul : inchangé exactement.
-    verifier_proche(rotation_z(Vec3<T>{1, 0, 7}, pi / T{2}), Vec3<T>{0, 1, 7}, tolerance);
-    verifier_proche(rotation_z(Vec3<T>{0, 1, -T{3} / T{4}}, pi), Vec3<T>{0, -1, -T{3} / T{4}},
+    check_close(rotation_z(Vec3<T>{1, 0, 7}, pi / T{2}), Vec3<T>{0, 1, 7}, tolerance);
+    check_close(rotation_z(Vec3<T>{0, 1, -T{3} / T{4}}, pi), Vec3<T>{0, -1, -T{3} / T{4}},
                     tolerance);
   }
 
   SECTION("C2 Vec2 : un angle positif tourne de X vers Y") {
-    verifier_proche(rotation_z(Vec2<T>{1, 0}, pi / T{2}), Vec2<T>{0, 1}, tolerance);
-    verifier_proche(rotation_z(Vec2<T>{0, 1}, pi / T{2}), Vec2<T>{-1, 0}, tolerance);
-    verifier_proche(rotation_z(Vec2<T>{1, 0}, -pi / T{2}), Vec2<T>{0, -1}, tolerance);
-    verifier_proche(rotation_z(Vec2<T>{1, 0}, pi), Vec2<T>{-1, 0}, tolerance);
+    check_close(rotation_z(Vec2<T>{1, 0}, pi / T{2}), Vec2<T>{0, 1}, tolerance);
+    check_close(rotation_z(Vec2<T>{0, 1}, pi / T{2}), Vec2<T>{-1, 0}, tolerance);
+    check_close(rotation_z(Vec2<T>{1, 0}, -pi / T{2}), Vec2<T>{0, -1}, tolerance);
+    check_close(rotation_z(Vec2<T>{1, 0}, pi), Vec2<T>{-1, 0}, tolerance);
   }
 }
 
@@ -231,15 +231,15 @@ TEMPLATE_TEST_CASE("C2 rotation - le plan et l espace concordent", "[core][vecte
                    double) {
   using T = TestType;
   rc::prop("C2 horizontal(rotation_z(en_3d(v, z), θ)) == rotation_z(v, θ)", [] {
-    const Vec2<T> v = alife::core::tests::vec2(*alife::core::tests::gen_composantes<T, 2>());
-    const T z = *alife::core::tests::gen_coordonnee<T>();
+    const Vec2<T> v = alife::core::tests::vec2(*alife::core::tests::gen_components<T, 2>());
+    const T z = *alife::core::tests::gen_coordinate<T>();
     const T angle = *alife::core::tests::gen_angle<T>();
-    const Vec2<T> par_l_espace = horizontal(rotation_z(en_3d(v, z), angle));
-    const Vec2<T> dans_le_plan = rotation_z(v, angle);
-    RC_LOG() << "par l'espace " << alife::core::tests::texte(par_l_espace) << ", dans le plan "
-             << alife::core::tests::texte(dans_le_plan) << '\n';
-    RC_ASSERT(par_l_espace.x == dans_le_plan.x);
-    RC_ASSERT(par_l_espace.y == dans_le_plan.y);
+    const Vec2<T> through_space = horizontal(rotation_z(to_3d(v, z), angle));
+    const Vec2<T> in_plane = rotation_z(v, angle);
+    RC_LOG() << "par l'espace " << alife::core::tests::to_text(through_space) << ", dans le plan "
+             << alife::core::tests::to_text(in_plane) << '\n';
+    RC_ASSERT(through_space.x == in_plane.x);
+    RC_ASSERT(through_space.y == in_plane.y);
   });
 }
 
@@ -247,21 +247,21 @@ TEMPLATE_TEST_CASE("C2 rotation - le plan et l espace concordent", "[core][vecte
 
 TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vecteur][C3]", float, double) {
   using T = TestType;
-  const Vec2<T> nul2{};
-  const Vec3<T> nul3{};
+  const Vec2<T> zero2{};
+  const Vec3<T> zero3{};
 
   SECTION("C3 normaliser le vecteur nul donne le vecteur nul") {
-    CHECK(normalise(nul2) == nul2);
-    CHECK(normalise(Vec2<T>{-T{0}, -T{0}}) == nul2);
-    CHECK(normalise(nul3) == nul3);
-    CHECK(normalise(Vec3<T>{-T{0}, -T{0}, -T{0}}) == nul3);
+    CHECK(normalized(zero2) == zero2);
+    CHECK(normalized(Vec2<T>{-T{0}, -T{0}}) == zero2);
+    CHECK(normalized(zero3) == zero3);
+    CHECK(normalized(Vec3<T>{-T{0}, -T{0}, -T{0}}) == zero3);
   }
 
   SECTION("C3 norme du vecteur nul") {
-    CHECK(norme(nul2) == T{0});
-    CHECK(norme(nul3) == T{0});
-    CHECK(norme_carree(nul2) == T{0});
-    CHECK(norme_carree(nul3) == T{0});
+    CHECK(norm(zero2) == T{0});
+    CHECK(norm(zero3) == T{0});
+    CHECK(squared_norm(zero2) == T{0});
+    CHECK(squared_norm(zero3) == T{0});
   }
 
   SECTION("C3 distance d'un vecteur à lui-même") {
@@ -269,32 +269,32 @@ TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vecteur][C3]", float, double) {
     const Vec3<T> a3{3, -4, 12};
     CHECK(distance(a2, a2) == T{0});
     CHECK(distance(a3, a3) == T{0});
-    CHECK(distance(nul2, nul2) == T{0});
-    CHECK(distance(nul3, nul3) == T{0});
+    CHECK(distance(zero2, zero2) == T{0});
+    CHECK(distance(zero3, zero3) == T{0});
   }
 
   SECTION("C3 produit vectoriel d'un vecteur par lui-même") {
     const Vec2<T> a2{T{3} / T{2}, -2};
     const Vec3<T> a3{3, -4, 12};
-    CHECK(produit_vectoriel(a2, a2) == T{0});
-    CHECK(produit_vectoriel(a3, a3) == nul3);
+    CHECK(cross(a2, a2) == T{0});
+    CHECK(cross(a3, a3) == zero3);
   }
 
   // Contrat de normalise (table F, en-tête) : vecteur nul dès que norme_carree(v) == 0.
   SECTION("C3 vecteur trop petit pour que le carré de sa norme soit représentable") {
-    const T minuscule = std::numeric_limits<T>::denorm_min();
-    const T petit = std::numeric_limits<T>::min();
-    CHECK(normalise(Vec2<T>{minuscule, -minuscule}) == nul2);
-    CHECK(normalise(Vec2<T>{petit, petit}) == nul2);
-    CHECK(normalise(Vec3<T>{minuscule, 0, -minuscule}) == nul3);
-    CHECK(normalise(Vec3<T>{petit, petit, petit}) == nul3);
+    const T tiny = std::numeric_limits<T>::denorm_min();
+    const T smaller = std::numeric_limits<T>::min();
+    CHECK(normalized(Vec2<T>{tiny, -tiny}) == zero2);
+    CHECK(normalized(Vec2<T>{smaller, smaller}) == zero2);
+    CHECK(normalized(Vec3<T>{tiny, 0, -tiny}) == zero3);
+    CHECK(normalized(Vec3<T>{smaller, smaller, smaller}) == zero3);
   }
 
   // Contrat de normalise (en-tête) : jamais de NaN pour une entrée finie.
   SECTION("C3 jamais de NaN pour une entrée finie") {
-    const T grand = std::numeric_limits<T>::max();
-    const Vec2<T> r2 = normalise(Vec2<T>{grand, -grand});
-    const Vec3<T> r3 = normalise(Vec3<T>{grand, grand, -grand});
+    const T large = std::numeric_limits<T>::max();
+    const Vec2<T> r2 = normalized(Vec2<T>{large, -large});
+    const Vec3<T> r3 = normalized(Vec3<T>{large, large, -large});
     CHECK_FALSE(std::isnan(r2.x));
     CHECK_FALSE(std::isnan(r2.y));
     CHECK_FALSE(std::isnan(r3.x));
@@ -312,18 +312,18 @@ TEMPLATE_TEST_CASE("C15 vecteurs - constantes de compilation", "[core][vecteur][
   SECTION("C15 Vec2") {
     constexpr Vec2<T> a{1, 2};
     constexpr Vec2<T> b{3, 5};
-    constexpr Vec2<T> somme = a + b;
+    constexpr Vec2<T> sum = a + b;
     constexpr Vec2<T> difference = b - a;
-    constexpr Vec2<T> oppose = -a;
-    constexpr Vec2<T> produit_droite = a * T{2};
-    constexpr Vec2<T> produit_gauche = T{2} * a;
+    constexpr Vec2<T> opposite = -a;
+    constexpr Vec2<T> product_right = a * T{2};
+    constexpr Vec2<T> product_left = T{2} * a;
     constexpr Vec2<T> quotient = Vec2<T>{2, 4} / T{2};
-    constexpr Vec2<T> ajout = [] {
+    constexpr Vec2<T> add_assign = [] {
       Vec2<T> v{1, 2};
       v += Vec2<T>{3, 5};
       return v;
     }();
-    constexpr Vec2<T> retrait = [] {
+    constexpr Vec2<T> subtract_assign = [] {
       Vec2<T> v{4, 7};
       v -= Vec2<T>{1, 1};
       return v;
@@ -338,48 +338,48 @@ TEMPLATE_TEST_CASE("C15 vecteurs - constantes de compilation", "[core][vecteur][
       v /= T{3};
       return v;
     }();
-    constexpr T scalaire = produit_scalaire(a, b);
-    constexpr T vectoriel = produit_vectoriel(a, b);
-    constexpr T carre = norme_carree(a);
-    constexpr T distance_au_carre = distance_carree(a, b);
-    constexpr Vec3<T> espace = en_3d(a);
-    constexpr Vec3<T> espace_haut = en_3d(a, T{4});
-    constexpr Vec2<T> plan = horizontal(Vec3<T>{1, 2, 3});
+    constexpr T dot_product = dot(a, b);
+    constexpr T cross_product = cross(a, b);
+    constexpr T square = squared_norm(a);
+    constexpr T distance_squared = squared_distance(a, b);
+    constexpr Vec3<T> space = to_3d(a);
+    constexpr Vec3<T> raised = to_3d(a, T{4});
+    constexpr Vec2<T> plane = horizontal(Vec3<T>{1, 2, 3});
 
-    CHECK(somme == Vec2<T>{4, 7});
+    CHECK(sum == Vec2<T>{4, 7});
     CHECK(difference == Vec2<T>{2, 3});
-    CHECK(oppose == Vec2<T>{-1, -2});
-    CHECK(produit_droite == Vec2<T>{2, 4});
-    CHECK(produit_gauche == Vec2<T>{2, 4});
+    CHECK(opposite == Vec2<T>{-1, -2});
+    CHECK(product_right == Vec2<T>{2, 4});
+    CHECK(product_left == Vec2<T>{2, 4});
     CHECK(quotient == Vec2<T>{1, 2});
-    CHECK(ajout == Vec2<T>{4, 7});
-    CHECK(retrait == Vec2<T>{3, 6});
+    CHECK(add_assign == Vec2<T>{4, 7});
+    CHECK(subtract_assign == Vec2<T>{3, 6});
     CHECK(multiplication == Vec2<T>{6, 12});
     CHECK(division == Vec2<T>{2, 4});
-    CHECK(scalaire == T{13});
-    CHECK(vectoriel == T{-1});
-    CHECK(carre == T{5});
-    CHECK(distance_au_carre == T{13});
-    CHECK(espace == Vec3<T>{1, 2, 0});
-    CHECK(espace_haut == Vec3<T>{1, 2, 4});
-    CHECK(plan == Vec2<T>{1, 2});
+    CHECK(dot_product == T{13});
+    CHECK(cross_product == T{-1});
+    CHECK(square == T{5});
+    CHECK(distance_squared == T{13});
+    CHECK(space == Vec3<T>{1, 2, 0});
+    CHECK(raised == Vec3<T>{1, 2, 4});
+    CHECK(plane == Vec2<T>{1, 2});
   }
 
   SECTION("C15 Vec3") {
     constexpr Vec3<T> a{1, 2, 3};
     constexpr Vec3<T> b{4, 6, 3};
-    constexpr Vec3<T> somme = a + b;
+    constexpr Vec3<T> sum = a + b;
     constexpr Vec3<T> difference = b - a;
-    constexpr Vec3<T> oppose = -a;
-    constexpr Vec3<T> produit_droite = a * T{2};
-    constexpr Vec3<T> produit_gauche = T{2} * a;
+    constexpr Vec3<T> opposite = -a;
+    constexpr Vec3<T> product_right = a * T{2};
+    constexpr Vec3<T> product_left = T{2} * a;
     constexpr Vec3<T> quotient = Vec3<T>{2, 4, 6} / T{2};
-    constexpr Vec3<T> ajout = [] {
+    constexpr Vec3<T> add_assign = [] {
       Vec3<T> v{1, 2, 3};
       v += Vec3<T>{3, 5, 7};
       return v;
     }();
-    constexpr Vec3<T> retrait = [] {
+    constexpr Vec3<T> subtract_assign = [] {
       Vec3<T> v{4, 7, 10};
       v -= Vec3<T>{1, 1, 1};
       return v;
@@ -394,24 +394,24 @@ TEMPLATE_TEST_CASE("C15 vecteurs - constantes de compilation", "[core][vecteur][
       v /= T{3};
       return v;
     }();
-    constexpr T scalaire = produit_scalaire(a, Vec3<T>{4, 5, 6});
-    constexpr Vec3<T> vectoriel = produit_vectoriel(a, Vec3<T>{4, 5, 6});
-    constexpr T carre = norme_carree(a);
-    constexpr T distance_au_carre = distance_carree(a, b);
+    constexpr T dot_product = dot(a, Vec3<T>{4, 5, 6});
+    constexpr Vec3<T> cross_product = cross(a, Vec3<T>{4, 5, 6});
+    constexpr T square = squared_norm(a);
+    constexpr T distance_squared = squared_distance(a, b);
 
-    CHECK(somme == Vec3<T>{5, 8, 6});
+    CHECK(sum == Vec3<T>{5, 8, 6});
     CHECK(difference == Vec3<T>{3, 4, 0});
-    CHECK(oppose == Vec3<T>{-1, -2, -3});
-    CHECK(produit_droite == Vec3<T>{2, 4, 6});
-    CHECK(produit_gauche == Vec3<T>{2, 4, 6});
+    CHECK(opposite == Vec3<T>{-1, -2, -3});
+    CHECK(product_right == Vec3<T>{2, 4, 6});
+    CHECK(product_left == Vec3<T>{2, 4, 6});
     CHECK(quotient == Vec3<T>{1, 2, 3});
-    CHECK(ajout == Vec3<T>{4, 7, 10});
-    CHECK(retrait == Vec3<T>{3, 6, 9});
+    CHECK(add_assign == Vec3<T>{4, 7, 10});
+    CHECK(subtract_assign == Vec3<T>{3, 6, 9});
     CHECK(multiplication == Vec3<T>{6, 12, 18});
     CHECK(division == Vec3<T>{2, 4, 6});
-    CHECK(scalaire == T{32});
-    CHECK(vectoriel == Vec3<T>{-3, 6, -3});
-    CHECK(carre == T{14});
-    CHECK(distance_au_carre == T{25});
+    CHECK(dot_product == T{32});
+    CHECK(cross_product == Vec3<T>{-3, 6, -3});
+    CHECK(square == T{14});
+    CHECK(distance_squared == T{25});
   }
 }

@@ -13,7 +13,7 @@ namespace alife::headless {
 
 /// Quelqu'un a touché au dossier provisoire pendant le calcul : rien n'est à publier, et rien n'est
 /// à effacer, car ce dossier est peut-être maintenant celui d'une autre exécution.
-class DossierModifie : public std::runtime_error {
+class DirectoryChanged : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
 };
@@ -29,8 +29,8 @@ class DossierModifie : public std::runtime_error {
 /// erreur ou non, chaque fichier écrit doit être encore là, avec sa taille, et `dossier`
 /// ne contenir ni une autre graine, ni un verdict, ni un rapport ; sinon, de même. Ne
 /// se voient pas : un fichier modifié sans changer de taille, et ce qui arrive ensuite.
-[[nodiscard]] std::vector<scenario::ResultatGraine> simuler_les_graines(
-    const scenario::Scenario& scenario, const std::filesystem::path& dossier,
-    std::size_t graines_a_la_fois, std::size_t threads_par_graine);
+[[nodiscard]] std::vector<scenario::SeedResult> run_all_seeds(
+    const scenario::Scenario& scenario, const std::filesystem::path& directory,
+    std::size_t parallel_seeds, std::size_t threads_per_seed);
 
 }  // namespace alife::headless

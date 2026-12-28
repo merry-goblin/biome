@@ -114,37 +114,37 @@ constexpr Vec3<T>& operator/=(Vec3<T>& v, std::type_identity_t<T> s) noexcept;
 
 /// a.x * b.x + a.y * b.y.
 template <class T>
-constexpr T produit_scalaire(Vec2<T> a, Vec2<T> b) noexcept;
+constexpr T dot(Vec2<T> a, Vec2<T> b) noexcept;
 
 /// (a.x * b.x + a.y * b.y) + a.z * b.z.
 template <class T>
-constexpr T produit_scalaire(Vec3<T> a, Vec3<T> b) noexcept;
+constexpr T dot(Vec3<T> a, Vec3<T> b) noexcept;
 
 /// Composante z du produit vectoriel des deux vecteurs placés à z = 0 : a.x * b.y - a.y * b.x.
 template <class T>
-constexpr T produit_vectoriel(Vec2<T> a, Vec2<T> b) noexcept;
+constexpr T cross(Vec2<T> a, Vec2<T> b) noexcept;
 
 /// {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x} (repère direct).
 template <class T>
-constexpr Vec3<T> produit_vectoriel(Vec3<T> a, Vec3<T> b) noexcept;
+constexpr Vec3<T> cross(Vec3<T> a, Vec3<T> b) noexcept;
 
 /// produit_scalaire(v, v).
 template <class T>
-constexpr T norme_carree(Vec2<T> v) noexcept;
+constexpr T squared_norm(Vec2<T> v) noexcept;
 template <class T>
-constexpr T norme_carree(Vec3<T> v) noexcept;
+constexpr T squared_norm(Vec3<T> v) noexcept;
 
 /// std::sqrt(norme_carree(v)).
 template <class T>
-T norme(Vec2<T> v) noexcept;
+T norm(Vec2<T> v) noexcept;
 template <class T>
-T norme(Vec3<T> v) noexcept;
+T norm(Vec3<T> v) noexcept;
 
 /// norme_carree(a - b).
 template <class T>
-constexpr T distance_carree(Vec2<T> a, Vec2<T> b) noexcept;
+constexpr T squared_distance(Vec2<T> a, Vec2<T> b) noexcept;
 template <class T>
-constexpr T distance_carree(Vec3<T> a, Vec3<T> b) noexcept;
+constexpr T squared_distance(Vec3<T> a, Vec3<T> b) noexcept;
 
 /// norme(a - b). Symétrique au bit près : distance(a, b) == distance(b, a).
 template <class T>
@@ -158,9 +158,9 @@ T distance(Vec3<T> a, Vec3<T> b) noexcept;
 /// vers l'infini (norme au-delà de 1,8e19 en float, de 1,3e154 en double) donne lui aussi le
 /// vecteur nul, au signe des zéros près (précisé par T0.6) : jamais de NaN pour une entrée finie.
 template <class T>
-Vec2<T> normalise(Vec2<T> v) noexcept;
+Vec2<T> normalized(Vec2<T> v) noexcept;
 template <class T>
-Vec3<T> normalise(Vec3<T> v) noexcept;
+Vec3<T> normalized(Vec3<T> v) noexcept;
 
 // --- Rotation autour de Z, passage du plan à l'espace -------------------------------------------
 
@@ -175,7 +175,7 @@ Vec3<T> rotation_z(Vec3<T> v, std::type_identity_t<T> angle) noexcept;
 
 /// {v.x, v.y, z} : vecteur du plan placé à l'altitude z (0 par défaut).
 template <class T>
-constexpr Vec3<T> en_3d(Vec2<T> v, std::type_identity_t<T> z = T{}) noexcept;
+constexpr Vec3<T> to_3d(Vec2<T> v, std::type_identity_t<T> z = T{}) noexcept;
 
 /// {v.x, v.y} : projection sur le plan horizontal.
 template <class T>
@@ -297,90 +297,90 @@ constexpr Vec3<T>& operator/=(Vec3<T>& v, std::type_identity_t<T> s) noexcept {
 }
 
 template <class T>
-constexpr T produit_scalaire(Vec2<T> a, Vec2<T> b) noexcept {
+constexpr T dot(Vec2<T> a, Vec2<T> b) noexcept {
   return a.x * b.x + a.y * b.y;
 }
 
 // Parenthèses écrites pour fixer l'ordre de la table F : (x + y) + z.
 template <class T>
-constexpr T produit_scalaire(Vec3<T> a, Vec3<T> b) noexcept {
+constexpr T dot(Vec3<T> a, Vec3<T> b) noexcept {
   return (a.x * b.x + a.y * b.y) + a.z * b.z;
 }
 
 template <class T>
-constexpr T produit_vectoriel(Vec2<T> a, Vec2<T> b) noexcept {
+constexpr T cross(Vec2<T> a, Vec2<T> b) noexcept {
   return a.x * b.y - a.y * b.x;
 }
 
 // Repère direct (ADR-0021) : x × y = z, y × z = x, z × x = y.
 template <class T>
-constexpr Vec3<T> produit_vectoriel(Vec3<T> a, Vec3<T> b) noexcept {
+constexpr Vec3<T> cross(Vec3<T> a, Vec3<T> b) noexcept {
   return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x};
 }
 
 template <class T>
-constexpr T norme_carree(Vec2<T> v) noexcept {
-  return produit_scalaire(v, v);
+constexpr T squared_norm(Vec2<T> v) noexcept {
+  return dot(v, v);
 }
 
 template <class T>
-constexpr T norme_carree(Vec3<T> v) noexcept {
-  return produit_scalaire(v, v);
+constexpr T squared_norm(Vec3<T> v) noexcept {
+  return dot(v, v);
 }
 
 template <class T>
-T norme(Vec2<T> v) noexcept {
-  return std::sqrt(norme_carree(v));
+T norm(Vec2<T> v) noexcept {
+  return std::sqrt(squared_norm(v));
 }
 
 template <class T>
-T norme(Vec3<T> v) noexcept {
-  return std::sqrt(norme_carree(v));
+T norm(Vec3<T> v) noexcept {
+  return std::sqrt(squared_norm(v));
 }
 
 template <class T>
-constexpr T distance_carree(Vec2<T> a, Vec2<T> b) noexcept {
-  return norme_carree(a - b);
+constexpr T squared_distance(Vec2<T> a, Vec2<T> b) noexcept {
+  return squared_norm(a - b);
 }
 
 template <class T>
-constexpr T distance_carree(Vec3<T> a, Vec3<T> b) noexcept {
-  return norme_carree(a - b);
+constexpr T squared_distance(Vec3<T> a, Vec3<T> b) noexcept {
+  return squared_norm(a - b);
 }
 
 // Symétrique au bit près : b - a est l'opposé exact de a - b (arrondi IEEE 754 symétrique), et
 // le carré efface le signe.
 template <class T>
 T distance(Vec2<T> a, Vec2<T> b) noexcept {
-  return norme(a - b);
+  return norm(a - b);
 }
 
 template <class T>
 T distance(Vec3<T> a, Vec3<T> b) noexcept {
-  return norme(a - b);
+  return norm(a - b);
 }
 
 // Le carré de la norme n'est calculé qu'une fois : std::sqrt(carre) est, bit à bit, norme(v).
 // Le test porte sur le carré, comme le dit le contrat : un vecteur dont le carré de la norme
 // s'arrondit à zéro donne le vecteur nul, et jamais une division 0 / 0 (NaN).
 template <class T>
-Vec2<T> normalise(Vec2<T> v) noexcept {
-  const T carre = norme_carree(v);
-  if (carre == T{0}) {
+Vec2<T> normalized(Vec2<T> v) noexcept {
+  const T square = squared_norm(v);
+  if (square == T{0}) {
     return {};
   }
-  const T longueur = std::sqrt(carre);
-  return {v.x / longueur, v.y / longueur};
+  const T length = std::sqrt(square);
+  return {v.x / length, v.y / length};
 }
 
 template <class T>
-Vec3<T> normalise(Vec3<T> v) noexcept {
-  const T carre = norme_carree(v);
-  if (carre == T{0}) {
+Vec3<T> normalized(Vec3<T> v) noexcept {
+  const T square = squared_norm(v);
+  if (square == T{0}) {
     return {};
   }
-  const T longueur = std::sqrt(carre);
-  return {v.x / longueur, v.y / longueur, v.z / longueur};
+  const T length = std::sqrt(square);
+  return {v.x / length, v.y / length, v.z / length};
 }
 
 // Matrice de rotation d'angle θ autour de Z, sens trigonométrique vu d'au-dessus (ADR-0021).
@@ -401,7 +401,7 @@ Vec3<T> rotation_z(Vec3<T> v, std::type_identity_t<T> angle) noexcept {
 }
 
 template <class T>
-constexpr Vec3<T> en_3d(Vec2<T> v, std::type_identity_t<T> z) noexcept {
+constexpr Vec3<T> to_3d(Vec2<T> v, std::type_identity_t<T> z) noexcept {
   return {v.x, v.y, z};
 }
 

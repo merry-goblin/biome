@@ -39,25 +39,25 @@
 // aucune valeur n'est refusée pour cette raison, mais rien n'est promis.
 
 namespace alife::metrics {
-class Registre;
+class Registry;
 }  // namespace alife::metrics
 
 namespace alife::world {
 
 /// Une particule. Position et vitesse ont leur z à 0 (ADR-0021).
-struct Particule {
-  core::IdEntite id{};
+struct Particle {
+  core::EntityId id{};
   core::Vec3<float> position{};  ///< en mètres, dans l'espace du monde (spatial::Espace::contient)
-  core::Vec3<float> vitesse{};   ///< en mètres par seconde neuronale
-  core::Energie energie{};       ///< jamais négative
+  core::Vec3<float> velocity{};   ///< en mètres par seconde neuronale
+  core::Energy energy{};       ///< jamais négative
 
-  friend bool operator==(const Particule&, const Particule&) = default;
+  friend bool operator==(const Particle&, const Particle&) = default;
 };
 
 /// Paramètres du monde, modifiables en cours de simulation (MondeParticules::regler).
-struct Parametres {
+struct Parameters {
   /// Plus grande vitesse sur chaque axe, en m/s. De 0 à 1 000 000.
-  double vitesse_max{1.0};
+  double max_speed{1.0};
 
   /// Part de hasard dans la vitesse, à chaque pas de mouvement. De 0 (ligne droite) à 1 (vitesse
   /// entièrement tirée au sort à chaque pas).
@@ -65,17 +65,17 @@ struct Parametres {
 
   /// Distance jusqu'à laquelle deux particules s'échangent de l'énergie, en m, bord compris. De 0
   /// (seulement des particules confondues) à 1 000 000.
-  double portee_echange{1.0};
+  double exchange_range{1.0};
 
   /// Force de l'échange, de 0 (aucun) à 1 (deux particules seules ensemble égalisent leurs énergies
   /// en un pas).
-  double part_echangee{0.5};
+  double exchange_fraction{0.5};
 
-  friend bool operator==(const Parametres&, const Parametres&) = default;
+  friend bool operator==(const Parameters&, const Parameters&) = default;
 };
 
 /// Nom d'un paramètre, dans l'ordre des champs de Parametres.
-enum class Parametre : std::uint8_t { VitesseMax, Agitation, PorteeEchange, PartEchangee };
+enum class Parameter : std::uint8_t { MaxSpeed, Agitation, ExchangeRange, ExchangeFraction };
 
 /// Point de départ d'une simulation : tout ce qu'il faut pour refaire l'état à l'instant 0. Avec le
 /// journal des commandes, il suffit à rejouer la simulation.
@@ -85,10 +85,10 @@ enum class Parametre : std::uint8_t { VitesseMax, Agitation, PorteeEchange, Part
 ///                       .nombre_particules = 200,
 ///                       .energie_totale = core::Energie{1000.0},
 ///                       .energie_max_initiale = core::Energie{4.0}};
-struct Depart {
-  std::uint64_t graine{};
-  spatial::Espace espace;
-  Parametres parametres{};
+struct Setup {
+  std::uint64_t seed{};
+  spatial::Space space;
+  Parameters parameters{};
 
   /// Particules présentes à l'instant 0, d'identifiants 1, 2, 3… Peut être 0 : une particule placée
   /// à la main s'ajoute par une commande datée de 0.
@@ -97,37 +97,37 @@ struct Depart {
   /// float, avec u un nouvel uniformef() à chaque fois et V = (float) vitesse_max, dans cet ordre :
   ///   x = u * côté x ; y = u * côté y ; vitesse x = V * (2 * u - 1) ; vitesse y, de même ;
   /// puis, en double, énergie = energie_max_initiale * uniforme().
-  std::size_t nombre_particules{0};
+  std::size_t particle_count{0};
 
   /// Énergie du monde entier : le réservoir avant que les particules du départ soient payées, par
   /// une soustraction pour chacune, dans l'ordre des identifiants. C'est la valeur dont l'énergie
   /// totale ne s'écarte jamais.
-  core::Energie energie_totale{};
+  core::Energy total_energy{};
 
   /// Plus grande énergie d'une particule du départ.
-  core::Energie energie_max_initiale{};
+  core::Energy max_initial_energy{};
 
-  core::Pas periode_mouvement{10'000};
-  core::Pas periode_echange{20'000};
+  core::Step movement_period{10'000};
+  core::Step exchange_period{20'000};
 };
 
 /// Pourquoi une modification est refusée. S'il y a plusieurs raisons, la première dans cet ordre.
-enum class Refus : std::uint8_t {
-  Aucun,                 ///< modification faite
-  PositionHorsDuMonde,   ///< Espace::contient est faux ; NaN et infinis compris
-  VitesseInvalide,       ///< NaN ou infinie
-  EnergieInvalide,       ///< négative, NaN ou infinie
-  ReservoirInsuffisant,  ///< le réservoir contient moins que l'énergie demandée
-  ParticuleInconnue,     ///< identifiant jamais attribué, ou particule déjà retirée
-  ValeurInvalide,        ///< hors du domaine écrit dans Parametres ; NaN compris
+enum class Rejection : std::uint8_t {
+  None,                 ///< modification faite
+  PositionOutsideWorld,   ///< Espace::contient est faux ; NaN et infinis compris
+  InvalidVelocity,       ///< NaN ou infinie
+  InvalidEnergy,       ///< négative, NaN ou infinie
+  InsufficientReservoir,  ///< le réservoir contient moins que l'énergie demandée
+  UnknownParticle,     ///< identifiant jamais attribué, ou particule déjà retirée
+  InvalidValue,        ///< hors du domaine écrit dans Parametres ; NaN compris
 };
 
 /// Ce que donne une modification.
-struct Reponse {
-  Refus refus{Refus::Aucun};
-  core::IdEntite entite{};  ///< particule ajoutée ou retirée ; 0 pour un réglage ou un refus
+struct Response {
+  Rejection rejection{Rejection::None};
+  core::EntityId entity{};  ///< particule ajoutée ou retirée ; 0 pour un réglage ou un refus
 
-  friend bool operator==(const Reponse&, const Reponse&) = default;
+  friend bool operator==(const Response&, const Response&) = default;
 };
 
 /// Le monde de particules, avec son horloge et ses threads. Employé par un seul thread à la fois ;
@@ -147,7 +147,7 @@ struct Reponse {
 /// Après une erreur autre que std::invalid_argument, à la construction comme ensuite (mémoire
 /// épuisée, par exemple), abandonner le monde et son registre : un pas peut être resté à moitié
 /// fait, et le registre à moitié rempli.
-class MondeParticules {
+class ParticleWorld {
  public:
   /// Monde à l'instant 0. `nb_threads` : comme sched::Ordonnanceur ; ne change que la vitesse.
   /// `registre` : nullptr pour ne rien mesurer ; sinon, un registre par monde, qui vit plus
@@ -159,33 +159,33 @@ class MondeParticules {
   /// série ou un type d'événements de même nom. Le registre n'a alors pas changé : on peut
   /// corriger ce qui est refusé et réessayer avec lui. Il peut contenir d'autres séries et d'autres
   /// types d'événements ; le monde n'y touche jamais.
-  MondeParticules(const Depart& depart_du_monde, std::size_t nb_threads,
-                  metrics::Registre* registre = nullptr);
+  ParticleWorld(const Setup& world_setup, std::size_t thread_count,
+                  metrics::Registry* registry = nullptr);
 
   /// Ni copiable ni déplaçable.
-  MondeParticules(const MondeParticules&) = delete;
-  MondeParticules& operator=(const MondeParticules&) = delete;
-  MondeParticules(MondeParticules&&) = delete;
-  MondeParticules& operator=(MondeParticules&&) = delete;
-  ~MondeParticules();
+  ParticleWorld(const ParticleWorld&) = delete;
+  ParticleWorld& operator=(const ParticleWorld&) = delete;
+  ParticleWorld(ParticleWorld&&) = delete;
+  ParticleWorld& operator=(ParticleWorld&&) = delete;
+  ~ParticleWorld();
 
   // --- Lecture ---
 
   /// Le départ donné à la construction, inchangé ; les paramètres courants sont dans parametres().
-  [[nodiscard]] const Depart& depart() const noexcept;
+  [[nodiscard]] const Setup& setup() const noexcept;
 
-  [[nodiscard]] const Parametres& parametres() const noexcept;
+  [[nodiscard]] const Parameters& parameters() const noexcept;
 
   /// Les particules, par identifiant croissant. Vue valable jusqu'au prochain appel qui n'est pas
   /// const.
-  [[nodiscard]] std::span<const Particule> particules() const noexcept;
+  [[nodiscard]] std::span<const Particle> particles() const noexcept;
 
   /// Jamais négatif.
-  [[nodiscard]] core::Energie reservoir() const noexcept;
+  [[nodiscard]] core::Energy reservoir() const noexcept;
 
   /// Comme sched::Ordonnanceur : tous les pas qui commencent avant cet instant sont faits, aucun de
   /// ceux qui commencent à lui ou après.
-  [[nodiscard]] core::Instant maintenant() const noexcept;
+  [[nodiscard]] core::Instant now() const noexcept;
 
   /// Hash de tout ce qui change au cours du temps et décide de la suite. Avec le même départ, deux
   /// mondes de même hash ont le même avenir, à commandes égales. Valeurs ajoutées à un
@@ -225,7 +225,7 @@ class MondeParticules {
   /// Une particule entourée donne donc une part plus petite à chacune : elle ne peut pas donner
   /// plus qu'elle n'a. Son énergie reste, aux arrondis près, entre la plus petite et la plus grande
   /// de celles qu'elle et ses voisines avaient avant l'échange.
-  void avancer_jusqua(core::Instant fin);
+  void advance_to(core::Instant end);
 
   // Les trois fonctions suivantes agissent aussitôt, à l'instant maintenant() : après tous les pas
   // qui commencent avant lui, avant tous ceux qui commencent à lui. Un refus ne change rien, pas
@@ -234,17 +234,17 @@ class MondeParticules {
   /// Ajoute une particule, payée par le réservoir, sous le prochain identifiant. En tore, une
   /// position égale au côté est hors du monde. Une vitesse au-delà de vitesse_max est permise : le
   /// prochain mouvement l'y ramène.
-  Reponse ajouter(core::Vec2<float> position, core::Vec2<float> vitesse, core::Energie energie);
+  Response add(core::Vec2<float> position, core::Vec2<float> velocity, core::Energy energy);
 
   /// Retire une particule ; son énergie va au réservoir. Son identifiant ne sert plus jamais.
-  Reponse retirer(core::IdEntite id);
+  Response remove(core::EntityId id);
 
   /// Change un paramètre.
-  Reponse regler(Parametre parametre, double valeur);
+  Response set_parameter(Parameter parameter, double value);
 
  private:
-  class Interne;
-  std::unique_ptr<Interne> interne_;
+  class Impl;
+  std::unique_ptr<Impl> impl_;
 };
 
 }  // namespace alife::world

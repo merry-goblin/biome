@@ -20,34 +20,34 @@ namespace alife::sched {
 
 /// Éléments consécutifs d'un lot : du rang `debut` (compris) au rang `fin` (non compris). Un lot
 /// contient toujours au moins un élément.
-struct Lot {
-  std::size_t numero{};  ///< 0 pour le premier lot, puis 1, 2…
-  std::size_t debut{};
-  std::size_t fin{};
+struct Chunk {
+  std::size_t number{};  ///< 0 pour le premier lot, puis 1, 2…
+  std::size_t start{};
+  std::size_t end{};
 
-  friend constexpr bool operator==(const Lot&, const Lot&) = default;
+  friend constexpr bool operator==(const Chunk&, const Chunk&) = default;
 };
 
 /// Découpage de `nombre_elements` éléments, de rangs 0, 1, 2…, en lots de `taille_lot` éléments ;
 /// le dernier lot prend ce qui reste. Valeur légère, jamais modifiée après sa construction.
-class Decoupage {
+class Partition {
  public:
   /// Lève std::invalid_argument si taille_lot vaut 0. Toute autre valeur est acceptée : aucun
   /// élément (aucun lot), taille plus grande que le nombre d'éléments (un seul lot).
-  Decoupage(std::size_t nombre_elements, std::size_t taille_lot);
+  Partition(std::size_t element_count, std::size_t chunk_size);
 
   /// Nombre d'éléments divisé par la taille de lot, arrondi à l'entier supérieur. Sert à préparer
   /// un tableau d'une case par lot, à remplir ensuite au rang Lot::numero.
-  [[nodiscard]] std::size_t nombre_lots() const noexcept;
+  [[nodiscard]] std::size_t chunk_count() const noexcept;
 
   /// Le lot de ce numéro : debut = numero * taille_lot, et fin = debut + taille_lot, ou le nombre
   /// d'éléments s'il est plus petit. Lève std::out_of_range si numero >= nombre_lots().
-  [[nodiscard]] Lot lot(std::size_t numero) const;
+  [[nodiscard]] Chunk chunk(std::size_t number) const;
 
  private:
-  std::size_t nombre_elements_;
-  std::size_t taille_lot_;
-  std::size_t nombre_lots_;  // calculé une fois : une division par boucle, et non par lot
+  std::size_t element_count_;
+  std::size_t chunk_size_;
+  std::size_t chunk_count_;  // calculé une fois : une division par boucle, et non par lot
 };
 
 }  // namespace alife::sched

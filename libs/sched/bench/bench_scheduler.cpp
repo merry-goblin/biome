@@ -27,96 +27,96 @@
 namespace {
 
 using alife::core::Instant;
-using alife::core::Pas;
-using alife::sched::Contexte;
-using alife::sched::Decoupage;
-using alife::sched::Lot;
-using alife::sched::Ordonnanceur;
-using alife::sched::Systeme;
+using alife::core::Step;
+using alife::sched::Context;
+using alife::sched::Partition;
+using alife::sched::Chunk;
+using alife::sched::Scheduler;
+using alife::sched::System;
 
 /// Compte ses pas ; ajoute 1 à chacun de ses éléments, en un seul lot.
-class Population final : public Systeme {
+class Population final : public System {
  public:
-  explicit Population(std::size_t nombre) : elements_(nombre) {}
+  explicit Population(std::size_t count) : elements_(count) {}
 
-  void appliquer(const Contexte& contexte) override {
-    ++pas_;
-    contexte.pour_chaque_lot(Decoupage{elements_.size(), 10}, [&](const Lot& lot) {
-      for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-        ++elements_[rang];
+  void apply(const Context& context) override {
+    ++step_count_;
+    context.for_each_chunk(Partition{elements_.size(), 10}, [&](const Chunk& chunk) {
+      for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+        ++elements_[index];
       }
     });
   }
 
-  [[nodiscard]] std::uint64_t pas() const { return pas_; }
+  [[nodiscard]] std::uint64_t step() const { return step_count_; }
 
   /// Vrai si chaque élément a été servi une fois par pas.
-  [[nodiscard]] bool tous_servis() const {
+  [[nodiscard]] bool all_served() const {
     return std::all_of(elements_.begin(), elements_.end(),
-                       [&](std::uint64_t nombre) { return nombre == pas_; });
+                       [&](std::uint64_t count) { return count == step_count_; });
   }
 
  private:
-  std::uint64_t pas_{};
+  std::uint64_t step_count_{};
   std::vector<std::uint64_t> elements_;
 };
 
 /// Une boucle de mille lots ; chacun écrit dans sa case.
-class MilleLots final : public Systeme {
+class ThousandChunks final : public System {
  public:
-  static constexpr std::size_t nombre = 1000;
+  static constexpr std::size_t count = 1000;
 
-  void appliquer(const Contexte& contexte) override {
-    contexte.pour_chaque_lot(Decoupage{nombre, 1}, [&](const Lot& lot) {
-      cases_[lot.numero] += contexte.numero().valeur + lot.debut;
+  void apply(const Context& context) override {
+    context.for_each_chunk(Partition{count, 1}, [&](const Chunk& chunk) {
+      slots_[chunk.number] += context.number().value + chunk.start;
     });
   }
 
-  [[nodiscard]] const std::array<std::uint64_t, nombre>& cases() const { return cases_; }
+  [[nodiscard]] const std::array<std::uint64_t, count>& slots() const { return slots_; }
 
  private:
-  std::array<std::uint64_t, nombre> cases_{};
+  std::array<std::uint64_t, count> slots_{};
 };
 
 }  // namespace
 
 TEST_CASE("100000 instants de quatre systemes", "[sched][ordonnanceur][C17]") {
   // Deux populations vides : le cas d'une simulation sans animaux.
-  Population rapide{0};
-  Population moyenne{10};
-  Population lente{0};
-  Population tres_lente{10};
-  Ordonnanceur ordonnanceur{1};
-  ordonnanceur.ajouter({.nom = "rapide", .periode = Pas{10}, .priorite = 3}, rapide);
-  ordonnanceur.ajouter({.nom = "moyenne", .periode = Pas{20}, .priorite = 2}, moyenne);
-  ordonnanceur.ajouter({.nom = "lente", .periode = Pas{1000}, .priorite = 1}, lente);
-  ordonnanceur.ajouter({.nom = "tres lente", .periode = Pas{5000}}, tres_lente);
+  Population fast{0};
+  Population medium{10};
+  Population slow{0};
+  Population very_slow{10};
+  Scheduler scheduler{1};
+  scheduler.add({.name = "rapide", .period = Step{10}, .priority = 3}, fast);
+  scheduler.add({.name = "moyenne", .period = Step{20}, .priority = 2}, medium);
+  scheduler.add({.name = "lente", .period = Step{1000}, .priority = 1}, slow);
+  scheduler.add({.name = "tres lente", .period = Step{5000}}, very_slow);
 
   CACHEGRIND_START_INSTRUMENTATION;
-  ordonnanceur.avancer_jusqua(Instant{1'000'000});
+  scheduler.advance_to(Instant{1'000'000});
   CACHEGRIND_STOP_INSTRUMENTATION;
 
-  CHECK(rapide.pas() == 100'000);
-  CHECK(moyenne.pas() == 50'000);
-  CHECK(lente.pas() == 1'000);
-  CHECK(tres_lente.pas() == 200);
-  CHECK(moyenne.tous_servis());
-  CHECK(tres_lente.tous_servis());
+  CHECK(fast.step() == 100'000);
+  CHECK(medium.step() == 50'000);
+  CHECK(slow.step() == 1'000);
+  CHECK(very_slow.step() == 200);
+  CHECK(medium.all_served());
+  CHECK(very_slow.all_served());
 }
 
 TEST_CASE("1000 boucles de 1000 lots", "[sched][boucles][C17]") {
-  MilleLots mille_lots;
-  Ordonnanceur ordonnanceur{1};
-  ordonnanceur.ajouter({.nom = "mille lots", .periode = Pas{10}}, mille_lots);
+  ThousandChunks thousand_chunks;
+  Scheduler scheduler{1};
+  scheduler.add({.name = "mille lots", .period = Step{10}}, thousand_chunks);
 
   CACHEGRIND_START_INSTRUMENTATION;
-  ordonnanceur.avancer_jusqua(Instant{10'000});
+  scheduler.advance_to(Instant{10'000});
   CACHEGRIND_STOP_INSTRUMENTATION;
 
-  std::size_t justes = 0;
-  for (std::size_t numero = 0; numero < MilleLots::nombre; ++numero) {
+  std::size_t correct_count = 0;
+  for (std::size_t number = 0; number < ThousandChunks::count; ++number) {
     // Somme des pas 0 à 999, plus mille fois le numéro du lot.
-    justes += mille_lots.cases()[numero] == 499'500U + 1000U * numero ? 1U : 0U;
+    correct_count += thousand_chunks.slots()[number] == 499'500U + 1000U * number ? 1U : 0U;
   }
-  CHECK(justes == MilleLots::nombre);
+  CHECK(correct_count == ThousandChunks::count);
 }

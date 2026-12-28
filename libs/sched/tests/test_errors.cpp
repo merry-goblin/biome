@@ -23,78 +23,78 @@
 namespace {
 
 using namespace alife::sched::tests;
-using alife::sched::Contexte;
-using alife::sched::Decoupage;
-using alife::sched::Lot;
-using alife::sched::Ordonnanceur;
+using alife::sched::Context;
+using alife::sched::Partition;
+using alife::sched::Chunk;
+using alife::sched::Scheduler;
 
-constexpr std::size_t nombre_lots = 64;
+constexpr std::size_t chunk_count = 64;
 
 /// Ce que lèvent les lots 10, 11 et 63 : trois types différents, dont un qui ne dérive pas de
 /// std::exception.
-void echouer_si_fautif(std::size_t numero) {
-  if (numero == 10) {
-    throw ErreurDEssai{"lot 10"};
+void fail_if_faulty(std::size_t number) {
+  if (number == 10) {
+    throw TestError{"lot 10"};
   }
-  if (numero == 11) {
+  if (number == 11) {
     throw std::logic_error{"lot 11"};
   }
-  if (numero == 63) {
+  if (number == 63) {
     throw 63;
   }
 }
 
 /// Trois systèmes : l'un tourne sans erreur, plus souvent ; le deuxième échoue à son pas 2, à
 /// l'instant 20 ; le troisième passe après lui.
-class SimulationFautive {
+class FaultySimulation {
  public:
   /// `phase` : 0 preparer, 1 resoudre, 2 appliquer. `erreur` : ce que cette phase fait au pas 2.
-  SimulationFautive(std::size_t nb_threads, int phase, SystemeDEssai::Phase erreur)
-      : phase_{phase}, erreur_{std::move(erreur)}, ordonnanceur_{nb_threads} {
-    ordonnanceur_.ajouter({.nom = "avant", .periode = Pas{5}, .priorite = -1}, avant_);
-    ordonnanceur_.ajouter({.nom = "apres", .periode = Pas{10}, .priorite = 1}, apres_);
-    ordonnanceur_.ajouter({.nom = "fautif", .periode = Pas{10}}, fautif_);
+  FaultySimulation(std::size_t thread_count, int phase, TestSystem::Phase error)
+      : phase_{phase}, error_{std::move(error)}, scheduler_{thread_count} {
+    scheduler_.add({.name = "avant", .period = Step{5}, .priority = -1}, before_);
+    scheduler_.add({.name = "apres", .period = Step{10}, .priority = 1}, after_);
+    scheduler_.add({.name = "fautif", .period = Step{10}}, faulty_);
   }
 
-  void avancer(std::int64_t fin) { ordonnanceur_.avancer_jusqua(Instant{fin}); }
+  void advance(std::int64_t end) { scheduler_.advance_to(Instant{end}); }
 
   /// Vérifie, dans le thread du test, l'arrêt définitif à l'instant 20.
-  void verifier_arret() {
-    CHECK(pas_avant_ == 5);                            // instants 0, 5, 10, 15 et 20
-    CHECK(pas_apres_ == 2);                            // instants 0 et 10
+  void check_stopped() {
+    CHECK(steps_before_ == 5);                            // instants 0, 5, 10, 15 et 20
+    CHECK(steps_after_ == 2);                            // instants 0 et 10
     CHECK(phases_ == 2 * 3 + 1 + phase_);              // rien après la phase en erreur
-    CHECK(ordonnanceur_.maintenant() == Instant{20});  // et non 1000
-    for (const std::int64_t fin : {0, 20, 1000}) {     // quel que soit T
-      CHECK(erreur_de([&] { avancer(fin); }) == Erreur::Logique);
+    CHECK(scheduler_.now() == Instant{20});  // et non 1000
+    for (const std::int64_t end : {0, 20, 1000}) {     // quel que soit T
+      CHECK(error_from([&] { advance(end); }) == Error::Logic);
     }
-    CHECK(erreur_de([&] { ordonnanceur_.ajouter({.nom = "tard", .periode = Pas{1}}, tard_); }) ==
-          Erreur::Logique);
-    CHECK(ordonnanceur_.maintenant() == Instant{20});
+    CHECK(error_from([&] { scheduler_.add({.name = "tard", .period = Step{1}}, late_); }) ==
+          Error::Logic);
+    CHECK(scheduler_.now() == Instant{20});
     // Aucun de ces appels refusés n'a fait tourner une phase.
-    CHECK(pas_avant_ + pas_apres_ == 7);
+    CHECK(steps_before_ + steps_after_ == 7);
     CHECK(phases_ == 2 * 3 + 1 + phase_);
   }
 
  private:
-  SystemeDEssai::Phase phase_du_fautif(int phase) {
-    return [this, phase](const Contexte& contexte) {
+  TestSystem::Phase faulty_phase(int phase) {
+    return [this, phase](const Context& context) {
       ++phases_;
-      if (contexte.numero().valeur == 2 && phase == phase_) {
-        erreur_(contexte);
+      if (context.number().value == 2 && phase == phase_) {
+        error_(context);
       }
     };
   }
 
   int phase_;
-  SystemeDEssai::Phase erreur_;
-  int pas_avant_{};
-  int pas_apres_{};
+  TestSystem::Phase error_;
+  int steps_before_{};
+  int steps_after_{};
   int phases_{};
-  SystemeDEssai avant_{{.dans_preparer = [this](const Contexte&) { ++pas_avant_; }}};
-  SystemeDEssai apres_{{.dans_preparer = [this](const Contexte&) { ++pas_apres_; }}};
-  SystemeDEssai tard_{SystemeDEssai::Phases{}};
-  SystemeDEssai fautif_{{phase_du_fautif(0), phase_du_fautif(1), phase_du_fautif(2)}};
-  Ordonnanceur ordonnanceur_;
+  TestSystem before_{{.on_prepare = [this](const Context&) { ++steps_before_; }}};
+  TestSystem after_{{.on_prepare = [this](const Context&) { ++steps_after_; }}};
+  TestSystem late_{TestSystem::Phases{}};
+  TestSystem faulty_{{faulty_phase(0), faulty_phase(1), faulty_phase(2)}};
+  Scheduler scheduler_;
 };
 
 }  // namespace
@@ -102,32 +102,32 @@ class SimulationFautive {
 // --- C12 : erreurs ------------------------------------------------------------------------------
 
 TEST_CASE("C12 T09 - trois lots en erreur sur soixante quatre", "[sched][erreurs][C12]") {
-  for (const std::size_t nb_threads : nombres_de_threads) {
-    for (int passage = 0; passage < 50; ++passage) {
-      INFO(nb_threads << " threads, passage " << passage);
-      std::array<std::atomic<int>, nombre_lots> faits{};
-      const auto lot_fautif = [&](const Lot& lot) {
-        ++faits[lot.numero];
-        echouer_si_fautif(lot.numero);
+  for (const std::size_t thread_count : thread_counts) {
+    for (int pass = 0; pass < 50; ++pass) {
+      INFO(thread_count << " threads, passage " << pass);
+      std::array<std::atomic<int>, chunk_count> done{};
+      const auto faulty_chunk = [&](const Chunk& chunk) {
+        ++done[chunk.number];
+        fail_if_faulty(chunk.number);
       };
       // Tour à tour dans preparer et dans appliquer, avec l'une et l'autre des deux boucles.
-      const int phase = passage % 2 == 0 ? 0 : 2;
-      const bool somme = passage % 4 >= 2;
-      SimulationFautive simulation{
-          nb_threads, phase, [&](const Contexte& contexte) {
-            const Decoupage lots{nombre_lots, 1};
-            if (somme) {
-              static_cast<void>(contexte.sommer(lots, 0, [&](const Lot& lot) {
-                lot_fautif(lot);
+      const int phase = pass % 2 == 0 ? 0 : 2;
+      const bool sum = pass % 4 >= 2;
+      FaultySimulation simulation{
+          thread_count, phase, [&](const Context& context) {
+            const Partition chunks{chunk_count, 1};
+            if (sum) {
+              static_cast<void>(context.sum_chunks(chunks, 0, [&](const Chunk& chunk) {
+                faulty_chunk(chunk);
                 return 1;
               }));
             } else {
-              contexte.pour_chaque_lot(lots, lot_fautif);
+              context.for_each_chunk(chunks, faulty_chunk);
             }
           }};
-      REQUIRE(message_d_essai([&] { simulation.avancer(1000); }) == "lot 10");
-      CHECK(std::all_of(faits.begin(), faits.end(), [](const auto& fois) { return fois == 1; }));
-      simulation.verifier_arret();
+      REQUIRE(test_error_message([&] { simulation.advance(1000); }) == "lot 10");
+      CHECK(std::all_of(done.begin(), done.end(), [](const auto& repeat) { return repeat == 1; }));
+      simulation.check_stopped();
     }
   }
 }
@@ -137,150 +137,150 @@ TEST_CASE("C12 T09 - plus petit numero et non premiere erreur", "[sched][erreurs
   // suivant soit sur le point d'échouer.
   for (const std::size_t n : {2U, 8U, 16U}) {
     INFO(n << " threads");
-    Echeance echeance;
-    std::vector<std::atomic<bool>> passes(n + 1);
-    passes[n] = true;
-    const std::string message = message_d_essai([&] {
-      dans_une_phase(n, [&](const Contexte& contexte) {
-        contexte.pour_chaque_lot(Decoupage{n, 1}, [&](const Lot& lot) {
-          echeance.attendre([&] { return passes[lot.numero + 1].load(); });
-          passes[lot.numero] = true;
-          throw ErreurDEssai{"lot " + std::to_string(lot.numero)};
+    Deadline deadline;
+    std::vector<std::atomic<bool>> visited(n + 1);
+    visited[n] = true;
+    const std::string message = test_error_message([&] {
+      run_in_phase(n, [&](const Context& context) {
+        context.for_each_chunk(Partition{n, 1}, [&](const Chunk& chunk) {
+          deadline.wait_for([&] { return visited[chunk.number + 1].load(); });
+          visited[chunk.number] = true;
+          throw TestError{"lot " + std::to_string(chunk.number)};
         });
       });
     });
-    REQUIRE_FALSE(echeance.depassee());
+    REQUIRE_FALSE(deadline.expired());
     CHECK(message == "lot 0");
   }
 }
 
 TEST_CASE("C12 T09 - erreur hors d une boucle", "[sched][erreurs][C12]") {
-  for (const std::size_t nb_threads : {1U, 8U}) {
+  for (const std::size_t thread_count : {1U, 8U}) {
     for (const int phase : {0, 1, 2}) {
-      INFO(nb_threads << " threads, phase " << phase);
-      SimulationFautive simulation{
-          nb_threads, phase, [](const Contexte&) { throw ErreurDEssai{"hors d'une boucle"}; }};
-      REQUIRE(message_d_essai([&] { simulation.avancer(1000); }) == "hors d'une boucle");
-      simulation.verifier_arret();
+      INFO(thread_count << " threads, phase " << phase);
+      FaultySimulation simulation{
+          thread_count, phase, [](const Context&) { throw TestError{"hors d'une boucle"}; }};
+      REQUIRE(test_error_message([&] { simulation.advance(1000); }) == "hors d'une boucle");
+      simulation.check_stopped();
     }
   }
 }
 
 TEST_CASE("C12 T09 - erreur attrapee par le systeme", "[sched][erreurs][C12]") {
-  for (const std::size_t nb_threads : nombres_de_threads) {
-    INFO(nb_threads << " threads");
+  for (const std::size_t thread_count : thread_counts) {
+    INFO(thread_count << " threads");
     std::string messages;
-    int sommes_justes = 0;
-    int resoudre = 0;
-    SystemeDEssai systeme{
-        {.dans_preparer =
-             [&](const Contexte& contexte) {
-               messages += message_d_essai([&] {
-                 contexte.pour_chaque_lot(Decoupage{nombre_lots, 1},
-                                          [](const Lot& lot) { echouer_si_fautif(lot.numero); });
+    int correct_sums = 0;
+    int resolve = 0;
+    TestSystem system{
+        {.on_prepare =
+             [&](const Context& context) {
+               messages += test_error_message([&] {
+                 context.for_each_chunk(Partition{chunk_count, 1},
+                                          [](const Chunk& chunk) { fail_if_faulty(chunk.number); });
                });
                messages += ' ';
              },
-         .dans_resoudre = [&](const Contexte&) { ++resoudre; },
-         .dans_appliquer =
-             [&](const Contexte& contexte) {
-               const auto somme =
-                   contexte.sommer(Decoupage{nombre_lots, 1}, std::uint64_t{0},
-                                   [](const Lot& lot) { return std::uint64_t{lot.numero}; });
-               sommes_justes += somme == 2016U ? 1 : 0;  // 0 + 1 + … + 63
+         .on_resolve = [&](const Context&) { ++resolve; },
+         .on_apply =
+             [&](const Context& context) {
+               const auto sum =
+                   context.sum_chunks(Partition{chunk_count, 1}, std::uint64_t{0},
+                                   [](const Chunk& chunk) { return std::uint64_t{chunk.number}; });
+               correct_sums += sum == 2016U ? 1 : 0;  // 0 + 1 + … + 63
              }}};
-    Ordonnanceur ordonnanceur{nb_threads};
-    ordonnanceur.ajouter({.nom = "prudent", .periode = Pas{10}}, systeme);
-    ordonnanceur.avancer_jusqua(Instant{25});
-    ordonnanceur.avancer_jusqua(Instant{35});
+    Scheduler scheduler{thread_count};
+    scheduler.add({.name = "prudent", .period = Step{10}}, system);
+    scheduler.advance_to(Instant{25});
+    scheduler.advance_to(Instant{35});
     CHECK(messages == "lot 10 lot 10 lot 10 lot 10 ");
-    CHECK(resoudre == 4);
-    CHECK(sommes_justes == 4);
-    CHECK(ordonnanceur.maintenant() == Instant{35});
+    CHECK(resolve == 4);
+    CHECK(correct_sums == 4);
+    CHECK(scheduler.now() == Instant{35});
   }
 }
 
 // --- C14 : appels interdits ---------------------------------------------------------------------
 
 TEST_CASE("C14 T09 - appels interdits depuis un systeme", "[sched][erreurs][C14]") {
-  constexpr std::size_t lots_essayes = 8;
-  for (const std::size_t nb_threads : {1U, 8U}) {
-    INFO(nb_threads << " threads");
-    std::vector<Erreur> depuis_les_phases;
-    std::vector<Erreur> boucles_dans_resoudre;
-    std::array<Erreur, lots_essayes> ajouter_dans_un_lot{};
-    std::array<Erreur, lots_essayes> avancer_dans_un_lot{};
-    std::atomic<int> lots_de_resoudre{0};
+  constexpr std::size_t tried_chunks = 8;
+  for (const std::size_t thread_count : {1U, 8U}) {
+    INFO(thread_count << " threads");
+    std::vector<Error> from_phases;
+    std::vector<Error> loops_in_resolve;
+    std::array<Error, tried_chunks> add_in_chunk{};
+    std::array<Error, tried_chunks> advance_in_chunk{};
+    std::atomic<int> resolve_chunks{0};
     int phases = 0;
-    std::vector<std::uint64_t> pas;
+    std::vector<std::uint64_t> step;
 
-    SystemeDEssai jamais_inscrit{{.dans_preparer = [&](const Contexte&) { phases += 1000; }}};
-    Ordonnanceur* courant = nullptr;
-    const auto ajouter = [&] {
-      return erreur_de(
-          [&] { courant->ajouter({.nom = "jamais", .periode = Pas{1}}, jamais_inscrit); });
+    TestSystem never_registered{{.on_prepare = [&](const Context&) { phases += 1000; }}};
+    Scheduler* current = nullptr;
+    const auto add = [&] {
+      return error_from(
+          [&] { current->add({.name = "jamais", .period = Step{1}}, never_registered); });
     };
-    const auto avancer = [&] { return erreur_de([&] { courant->avancer_jusqua(Instant{1000}); }); };
+    const auto advance = [&] { return error_from([&] { current->advance_to(Instant{1000}); }); };
     // Au pas 0, maintenant() vaut 0 : le refus d'ajouter vient donc bien de l'avancement. Le nombre
     // de phases arrête la récursion d'un ordonnanceur qui accepterait d'avancer. Au pas 1,
     // l'instant visé est passé.
-    const auto essayer = [&](const Contexte& contexte) {
-      if (contexte.numero().valeur == 0 && ++phases <= 3) {
-        depuis_les_phases.push_back(ajouter());
-        depuis_les_phases.push_back(avancer());
+    const auto try_calls = [&](const Context& context) {
+      if (context.number().value == 0 && ++phases <= 3) {
+        from_phases.push_back(add());
+        from_phases.push_back(advance());
         // Inscription fautive en plus : le moment l'emporte sur les arguments.
-        depuis_les_phases.push_back(
-            erreur_de([&] { courant->ajouter({.nom = "", .periode = Pas{1}}, jamais_inscrit); }));
+        from_phases.push_back(
+            error_from([&] { current->add({.name = "", .period = Step{1}}, never_registered); }));
       }
-      if (contexte.numero().valeur == 1) {
-        depuis_les_phases.push_back(erreur_de([&] { courant->avancer_jusqua(Instant{5}); }));
+      if (context.number().value == 1) {
+        from_phases.push_back(error_from([&] { current->advance_to(Instant{5}); }));
       }
     };
-    SystemeDEssai systeme{
-        {.dans_preparer = essayer,
-         .dans_resoudre =
-             [&](const Contexte& contexte) {
-               essayer(contexte);
+    TestSystem system{
+        {.on_prepare = try_calls,
+         .on_resolve =
+             [&](const Context& context) {
+               try_calls(context);
                for (const std::size_t elements : {0U, 8U}) {
-                 const Decoupage lots{elements, 1};
-                 boucles_dans_resoudre.push_back(erreur_de([&] {
-                   contexte.pour_chaque_lot(lots, [&](const Lot&) { ++lots_de_resoudre; });
+                 const Partition chunks{elements, 1};
+                 loops_in_resolve.push_back(error_from([&] {
+                   context.for_each_chunk(chunks, [&](const Chunk&) { ++resolve_chunks; });
                  }));
-                 boucles_dans_resoudre.push_back(erreur_de([&] {
-                   static_cast<void>(contexte.sommer(lots, 0, [&](const Lot&) {
-                     ++lots_de_resoudre;
+                 loops_in_resolve.push_back(error_from([&] {
+                   static_cast<void>(context.sum_chunks(chunks, 0, [&](const Chunk&) {
+                     ++resolve_chunks;
                      return 1;
                    }));
                  }));
                }
              },
-         .dans_appliquer =
-             [&](const Contexte& contexte) {
-               essayer(contexte);
-               pas.push_back(contexte.numero().valeur);
-               if (contexte.numero().valeur == 0 && pas.size() == 1) {
-                 contexte.pour_chaque_lot(Decoupage{lots_essayes, 1}, [&](const Lot& lot) {
-                   ajouter_dans_un_lot[lot.numero] = ajouter();
-                   avancer_dans_un_lot[lot.numero] = avancer();
+         .on_apply =
+             [&](const Context& context) {
+               try_calls(context);
+               step.push_back(context.number().value);
+               if (context.number().value == 0 && step.size() == 1) {
+                 context.for_each_chunk(Partition{tried_chunks, 1}, [&](const Chunk& chunk) {
+                   add_in_chunk[chunk.number] = add();
+                   advance_in_chunk[chunk.number] = advance();
                  });
                }
              }}};
-    Ordonnanceur ordonnanceur{nb_threads};
-    courant = &ordonnanceur;
-    ordonnanceur.ajouter({.nom = "curieux", .periode = Pas{10}}, systeme);
-    ordonnanceur.avancer_jusqua(Instant{11});
+    Scheduler scheduler{thread_count};
+    current = &scheduler;
+    scheduler.add({.name = "curieux", .period = Step{10}}, system);
+    scheduler.advance_to(Instant{11});
 
     // Le système a attrapé tous ces refus : la simulation continue, sans pas refait ni perdu.
-    CHECK(depuis_les_phases == std::vector<Erreur>(12, Erreur::Logique));
-    CHECK(boucles_dans_resoudre == std::vector<Erreur>(8, Erreur::Logique));
-    CHECK(lots_de_resoudre == 0);
-    const auto refuse = [](Erreur erreur) { return erreur == Erreur::Logique; };
-    CHECK(std::all_of(ajouter_dans_un_lot.begin(), ajouter_dans_un_lot.end(), refuse));
-    CHECK(std::all_of(avancer_dans_un_lot.begin(), avancer_dans_un_lot.end(), refuse));
-    CHECK(pas == std::vector<std::uint64_t>{0, 1});
+    CHECK(from_phases == std::vector<Error>(12, Error::Logic));
+    CHECK(loops_in_resolve == std::vector<Error>(8, Error::Logic));
+    CHECK(resolve_chunks == 0);
+    const auto is_rejected = [](Error error) { return error == Error::Logic; };
+    CHECK(std::all_of(add_in_chunk.begin(), add_in_chunk.end(), is_rejected));
+    CHECK(std::all_of(advance_in_chunk.begin(), advance_in_chunk.end(), is_rejected));
+    CHECK(step == std::vector<std::uint64_t>{0, 1});
     CHECK(phases == 3);
-    CHECK(ordonnanceur.maintenant() == Instant{11});
-    ordonnanceur.avancer_jusqua(Instant{21});
-    CHECK(pas == std::vector<std::uint64_t>{0, 1, 2});
+    CHECK(scheduler.now() == Instant{11});
+    scheduler.advance_to(Instant{21});
+    CHECK(step == std::vector<std::uint64_t>{0, 1, 2});
   }
 }

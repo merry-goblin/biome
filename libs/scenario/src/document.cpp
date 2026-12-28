@@ -20,103 +20,103 @@
 
 namespace alife::scenario {
 
-std::string en_utf8(const std::filesystem::path& chemin) {
-  std::string octets;
-  for (const char8_t octet : chemin.generic_u8string()) {
-    octets += static_cast<char>(octet);
+std::string to_utf8(const std::filesystem::path& path) {
+  std::string bytes;
+  for (const char8_t byte : path.generic_u8string()) {
+    bytes += static_cast<char>(byte);
   }
-  return octets;
+  return bytes;
 }
 
-std::string entre_guillemets(std::string_view contenu) {
-  constexpr std::size_t longueur_max = 80;
-  constexpr std::string_view chiffres = "0123456789abcdef";
-  const bool coupe = contenu.size() > longueur_max;
-  if (coupe) {
-    std::size_t fin = longueur_max;
-    while (fin > 0 && (static_cast<unsigned char>(contenu[fin]) & 0xC0U) == 0x80U) {
-      --fin;  // au milieu d'un caractère UTF-8 : le laisser en entier de l'autre côté
+std::string in_quotes(std::string_view contents) {
+  constexpr std::size_t max_length = 80;
+  constexpr std::string_view digits = "0123456789abcdef";
+  const bool truncated = contents.size() > max_length;
+  if (truncated) {
+    std::size_t end = max_length;
+    while (end > 0 && (static_cast<unsigned char>(contents[end]) & 0xC0U) == 0x80U) {
+      --end;  // au milieu d'un caractère UTF-8 : le laisser en entier de l'autre côté
     }
-    contenu = contenu.substr(0, fin);
+    contents = contents.substr(0, end);
   }
-  std::string cite = "\"";
-  for (const char caractere : contenu) {
-    const auto code = static_cast<unsigned char>(caractere);
+  std::string quoted_text = "\"";
+  for (const char character : contents) {
+    const auto code = static_cast<unsigned char>(character);
     if (code < 0x20U || code == 0x7FU) {
-      cite += "\\u00";
-      cite += chiffres[code >> 4U];
-      cite += chiffres[code & 0xFU];
+      quoted_text += "\\u00";
+      quoted_text += digits[code >> 4U];
+      quoted_text += digits[code & 0xFU];
     } else {
-      cite += caractere;
+      quoted_text += character;
     }
   }
-  return cite + (coupe ? "…\"" : "\"");
+  return quoted_text + (truncated ? "…\"" : "\"");
 }
 
-std::string refus_du_systeme(const std::error_code& erreur) {
-  return erreur == std::errc::permission_denied
+std::string os_error_text(const std::error_code& error) {
+  return error == std::errc::permission_denied
              ? "accès refusé"
-             : "erreur " + std::to_string(erreur.value()) + " du système";
+             : "erreur " + std::to_string(error.value()) + " du système";
 }
 
 // --- Fautes -------------------------------------------------------------------------------------
 
-Fautes::Fautes(std::filesystem::path chemin) : fichier_{std::move(chemin)} {}
+ErrorList::ErrorList(std::filesystem::path path) : file_{std::move(path)} {}
 
-void Fautes::noter(std::size_t ligne, std::string_view cle, std::string_view raison) {
-  std::string message{cle};
+void ErrorList::add_error(std::size_t line, std::string_view key, std::string_view reason) {
+  std::string message{key};
   message += " : ";
-  message += raison;
-  liste_.push_back({fichier_, ligne, std::move(message)});
+  message += reason;
+  list_.push_back({file_, line, std::move(message)});
 }
 
-void Fautes::verser_dans(std::vector<Erreur>& liste) const {
-  std::vector<Erreur> triees = liste_;
-  std::ranges::stable_sort(triees, {}, &Erreur::ligne);
-  liste.insert(liste.end(), triees.begin(), triees.end());
+void ErrorList::append_to(std::vector<Error>& list) const {
+  std::vector<Error> sorted = list_;
+  std::ranges::stable_sort(sorted, {}, &Error::line);
+  list.insert(list.end(), sorted.begin(), sorted.end());
 }
 
 // --- Lecture ------------------------------------------------------------------------------------
 
-std::optional<std::string> lire_octets(const std::filesystem::path& fichier, Fautes& fautes) {
+std::optional<std::string> read_bytes(const std::filesystem::path& file, ErrorList& error_list) {
   // Regarder d'abord : sous Linux, un dossier s'ouvre comme un fichier (fiche T, section 7).
-  std::error_code erreur;
-  const std::filesystem::file_status etat = std::filesystem::status(fichier, erreur);
-  if (etat.type() == std::filesystem::file_type::not_found) {
-    fautes.noter(0, "fichier", "introuvable");
+  std::error_code error;
+  const std::filesystem::file_status status = std::filesystem::status(file, error);
+  if (status.type() == std::filesystem::file_type::not_found) {
+    error_list.add_error(0, "fichier", "introuvable");
     return std::nullopt;
   }
-  if (std::filesystem::is_directory(etat)) {
-    fautes.noter(0, "fichier", "c'est un dossier ; il faut le chemin d'un fichier .toml");
+  if (std::filesystem::is_directory(status)) {
+    error_list.add_error(0, "fichier", "c'est un dossier ; il faut le chemin d'un fichier .toml");
     return std::nullopt;
   }
-  std::ifstream flux{fichier, std::ios::binary};
-  std::string contenu;
-  std::array<char, 4096> bloc{};
-  while (flux.good()) {
-    flux.read(bloc.data(), static_cast<std::streamsize>(bloc.size()));
-    contenu.append(bloc.data(), static_cast<std::size_t>(flux.gcount()));
+  std::ifstream stream{file, std::ios::binary};
+  std::string contents;
+  std::array<char, 4096> block{};
+  while (stream.good()) {
+    stream.read(block.data(), static_cast<std::streamsize>(block.size()));
+    contents.append(block.data(), static_cast<std::size_t>(stream.gcount()));
   }
   // Lu jusqu'au bout : la fin du fichier, et rien d'autre, a arrêté la lecture.
-  if (!flux.eof() || flux.bad()) {
-    fautes.noter(0, "fichier",
+  if (!stream.eof() || stream.bad()) {
+    error_list.add_error(0, "fichier",
                  "illisible ; le système refuse de l'ouvrir, ou de le lire en entier");
     return std::nullopt;
   }
-  return contenu;
+  return contents;
 }
 
-std::optional<toml::table> analyser_toml(std::string_view contenu, Fautes& fautes) {
+std::optional<toml::table> parse_toml(std::string_view contents, ErrorList& error_list) {
   try {
-    return toml::parse(contenu);
-  } catch (const toml::parse_error& erreur) {
-    const toml::source_position position = erreur.source().begin;
-    fautes.noter(position.line, "TOML mal formé",
+    return toml::parse(contents);
+  } catch (const toml::parse_error& error) {
+    const toml::source_position position = error.source().begin;
+    error_list.add_error(position.line, "TOML mal formé",
                  "l'analyse s'arrête à la colonne " + std::to_string(position.column) +
                      " ; vérifier les nombres (un point, pas une virgule), les guillemets, les "
                      "crochets, une clé écrite deux fois, l'encodage du fichier, qui doit être "
                      "UTF-8 (toml++ : " +
-                     std::string{erreur.description()} + ")");
+                     std::string{error.description()} + ")");
   }
   return std::nullopt;
 }

@@ -23,7 +23,7 @@
 
 namespace alife::metrics {
 
-class Registre;
+class Registry;
 
 /// Écrit les fichiers du registre dans ce dossier, créé au besoin avec ses parents. Rien d'autre
 /// que le registre n'y entre : ni date réelle, ni nom de machine, ni chemin. Deux registres qui ont
@@ -43,6 +43,6 @@ class Registre;
 ///
 /// Le registre n'est jamais modifié, même par une erreur : on peut recommencer ailleurs, ou
 /// continuer à mesurer et exporter de nouveau dans un autre dossier.
-void exporter(const Registre& registre, const std::filesystem::path& dossier);
+void export_csv(const Registry& registry, const std::filesystem::path& directory);
 
 }  // namespace alife::metrics

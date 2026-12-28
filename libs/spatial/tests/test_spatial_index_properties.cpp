@@ -22,99 +22,99 @@
 namespace {
 
 using namespace alife::spatial::tests;
-using alife::core::IdEntite;
+using alife::core::EntityId;
 using alife::core::Vec2;
 using alife::spatial::Element;
-using alife::spatial::Espace;
-using alife::spatial::Filtre;
-using alife::spatial::Index;
-using alife::spatial::Resultat;
-using alife::spatial::Topologie;
+using alife::spatial::Space;
+using alife::spatial::Filter;
+using alife::spatial::SpatialIndex;
+using alife::spatial::Result;
+using alife::spatial::Topology;
 
-constexpr std::uint32_t elements_max = 300;
-constexpr std::uint64_t requetes_par_monde = 50;
+constexpr std::uint32_t max_elements = 300;
+constexpr std::uint64_t queries_per_world = 50;
 
 /// C7 à C10 : cent mondes, cinquante requêtes de cette sorte dans chacun.
-void propriete_exhaustif(Sorte sorte) {
-  const std::uint64_t graine = tirer_graine();
-  const MondeTire tire = tirer_monde(graine, tirer_nombre(elements_max));
-  const Index index = construire(tire.monde);
-  for (std::uint64_t rang = 0; rang < requetes_par_monde; ++rang) {
-    const Requete requete = tirer_requete(graine, rang, tire);
-    exiger_egal(demander(sorte, index, requete), exhaustif(sorte, tire.monde, requete), tire.monde,
-                requete);
+void check_against_exhaustive(Kind kind) {
+  const std::uint64_t seed = draw_seed();
+  const DrawnWorld drawn = draw_world(seed, draw_count(max_elements));
+  const SpatialIndex spatial_index = build(drawn.world);
+  for (std::uint64_t index = 0; index < queries_per_world; ++index) {
+    const Query query = draw_query(seed, index, drawn);
+    require_equal(run_query(kind, spatial_index, query), exhaustive(kind, drawn.world, query), drawn.world,
+                query);
   }
 }
 
 /// Mélange de Fisher-Yates.
 template <class T>
-void melanger(std::vector<T>& liste, Des& hasard) {
-  for (std::size_t i = liste.size(); i > 1; --i) {
-    std::swap(liste[i - 1], liste[hasard.entier(static_cast<std::uint32_t>(i))]);
+void shuffle(std::vector<T>& list, Dice& dice) {
+  for (std::size_t i = list.size(); i > 1; --i) {
+    std::swap(list[i - 1], list[dice.uniform_int(static_cast<std::uint32_t>(i))]);
   }
 }
 
 // --- Mondes de C12 : tout est multiple d'un pas 2^-e --------------------------------------------
 
 /// Tore dont les côtés comptent un nombre entier de pas, au plus 2^23.
-struct MondeEnPas {
-  float pas{};
+struct GridWorld {
+  float step{};
   std::uint32_t nx{};
   std::uint32_t ny{};
-  MondeTire tire{};
+  DrawnWorld drawn{};
 };
 
-Vec2<float> en_metres(const MondeEnPas& m, std::uint32_t ix, std::uint32_t iy) {
-  return {static_cast<float>(ix) * m.pas, static_cast<float>(iy) * m.pas};
+Vec2<float> to_meters(const GridWorld& m, std::uint32_t ix, std::uint32_t iy) {
+  return {static_cast<float>(ix) * m.step, static_cast<float>(iy) * m.step};
 }
 
 /// Point du monde ; une fois sur trois, à exactement un demi-côté de `repere`, en x, en y ou les
 /// deux (côtés pairs).
-Vec2<float> tirer_point_en_pas(Des& hasard, const MondeEnPas& m, Vec2<float> repere) {
-  std::uint32_t ix = hasard.entier(m.nx);
-  std::uint32_t iy = hasard.entier(m.ny);
-  if (hasard.une_fois_sur(3)) {
-    const std::uint32_t axes = 1U + hasard.entier(3);
+Vec2<float> draw_grid_point(Dice& dice, const GridWorld& m, Vec2<float> landmark) {
+  std::uint32_t ix = dice.uniform_int(m.nx);
+  std::uint32_t iy = dice.uniform_int(m.ny);
+  if (dice.one_in(3)) {
+    const std::uint32_t axes = 1U + dice.uniform_int(3);
     if ((axes & 1U) != 0U) {
-      ix = (static_cast<std::uint32_t>(repere.x / m.pas) + m.nx / 2U) % m.nx;
+      ix = (static_cast<std::uint32_t>(landmark.x / m.step) + m.nx / 2U) % m.nx;
     }
     if ((axes & 2U) != 0U) {
-      iy = (static_cast<std::uint32_t>(repere.y / m.pas) + m.ny / 2U) % m.ny;
+      iy = (static_cast<std::uint32_t>(landmark.y / m.step) + m.ny / 2U) % m.ny;
     }
   }
-  return en_metres(m, ix, iy);
+  return to_meters(m, ix, iy);
 }
 
-MondeEnPas tirer_monde_en_pas(std::uint64_t graine, std::uint32_t nombre) {
-  Des hasard = des(graine, famille_monde, 0);
-  MondeEnPas m;
-  const std::uint32_t exposant = 2U + hasard.entier(20);  // pas de 1/4 m à 2^-21 m
-  m.pas = 1.0F / static_cast<float>(1U << exposant);
-  const std::uint32_t n_min = 4U << exposant;  // côté de 4 m
-  const std::uint32_t n_max = std::min(260U << std::min(exposant, 20U), 1U << 23U);
-  const auto tirer_cote = [&] {
+GridWorld draw_grid_world(std::uint64_t seed, std::uint32_t count) {
+  Dice dice = make_dice(seed, world_family, 0);
+  GridWorld m;
+  const std::uint32_t exponent = 2U + dice.uniform_int(20);  // pas de 1/4 m à 2^-21 m
+  m.step = 1.0F / static_cast<float>(1U << exponent);
+  const std::uint32_t min_n = 4U << exponent;  // côté de 4 m
+  const std::uint32_t max_n = std::min(260U << std::min(exponent, 20U), 1U << 23U);
+  const auto draw_side = [&] {
     const std::uint32_t n =
-        hasard.une_fois_sur(4) ? n_max : n_min + hasard.entier(n_max - n_min + 1U);
+        dice.one_in(4) ? max_n : min_n + dice.uniform_int(max_n - min_n + 1U);
     return n - n % 2U;
   };
-  m.nx = tirer_cote();
-  m.ny = hasard.une_fois_sur(2) ? m.nx : tirer_cote();
+  m.nx = draw_side();
+  m.ny = dice.one_in(2) ? m.nx : draw_side();
 
-  auto& monde = m.tire.monde;
-  monde.cotes = en_metres(m, m.nx, m.ny);
-  monde.forme = Topologie::Tore;
-  const float petit = std::min(monde.cotes.x, monde.cotes.y);
-  monde.reglages.rayon_max = hasard.entre(0.0F, petit / 5.0F);
-  monde.reglages.portee_max =
-      (petit / 2.0F - monde.reglages.rayon_max) * hasard.entre(0.0F, 0.9999F);
-  monde.reglages.taille_cellule = hasard.entre(petit / 40.0F, 2.0F * petit);
-  Vec2<float> precedent{};
-  for (std::uint32_t rang = 0; rang < nombre; ++rang) {
-    Des du_rang = des(graine, famille_test, rang);
-    Element element = tirer_element(graine, rang, m.tire);
-    element.position = tirer_point_en_pas(du_rang, m, precedent);
-    precedent = element.position;
-    monde.elements.push_back(element);
+  auto& world = m.drawn.world;
+  world.sides = to_meters(m, m.nx, m.ny);
+  world.shape = Topology::Torus;
+  const float smaller = std::min(world.sides.x, world.sides.y);
+  world.settings.max_radius = dice.between(0.0F, smaller / 5.0F);
+  world.settings.max_range =
+      (smaller / 2.0F - world.settings.max_radius) * dice.between(0.0F, 0.9999F);
+  world.settings.cell_size = dice.between(smaller / 40.0F, 2.0F * smaller);
+  Vec2<float> previous{};
+  for (std::uint32_t index = 0; index < count; ++index) {
+    Dice dice_for_index = make_dice(seed, test_family, index);
+    Element element = draw_element(seed, index, m.drawn);
+    element.position = draw_grid_point(dice_for_index, m, previous);
+    previous = element.position;
+    world.elements.push_back(element);
   }
   return m;
 }
@@ -124,55 +124,55 @@ MondeEnPas tirer_monde_en_pas(std::uint64_t graine, std::uint32_t nombre) {
 // --- C7 à C10 : égal à l'exhaustif --------------------------------------------------------------
 
 TEST_CASE("C7 T08 - disque egale la recherche exhaustive", "[spatial][index][C7]") {
-  rc::prop("C7 disque", [] { propriete_exhaustif(Sorte::Disque); });
+  rc::prop("C7 disque", [] { check_against_exhaustive(Kind::Disk); });
 }
 
 TEST_CASE("C8 T08 - k plus proches egale la recherche exhaustive", "[spatial][index][C8]") {
-  rc::prop("C8 k_plus_proches", [] { propriete_exhaustif(Sorte::KPlusProches); });
+  rc::prop("C8 k_plus_proches", [] { check_against_exhaustive(Kind::KNearest); });
 }
 
 TEST_CASE("C9 T08 - cone egale la recherche exhaustive", "[spatial][index][C9]") {
-  rc::prop("C9 cone", [] { propriete_exhaustif(Sorte::Cone); });
+  rc::prop("C9 cone", [] { check_against_exhaustive(Kind::Cone); });
 }
 
 TEST_CASE("C10 T08 - regard egale la recherche exhaustive", "[spatial][index][C10]") {
-  rc::prop("C10 premier_impact", [] { propriete_exhaustif(Sorte::PremierImpact); });
+  rc::prop("C10 premier_impact", [] { check_against_exhaustive(Kind::FirstHit); });
 }
 
 // --- C11 : ordre des éléments -------------------------------------------------------------------
 
 TEST_CASE("C11 T08 - ordre des elements sans effet", "[spatial][index][C11]") {
   rc::prop("C11 autre ordre, memes reponses, indice du bon element", [] {
-    const std::uint64_t graine = tirer_graine();
-    MondeTire tire = tirer_monde(graine, tirer_nombre(elements_max));
-    Des hasard = des(graine, famille_test, 0);
+    const std::uint64_t seed = draw_seed();
+    DrawnWorld drawn = draw_world(seed, draw_count(max_elements));
+    Dice dice = make_dice(seed, test_family, 0);
 
     // Identifiants tous différents, sans lien avec le rang.
-    std::vector<std::uint32_t> rangs(tire.monde.elements.size());
-    for (std::uint32_t i = 0; i < rangs.size(); ++i) {
-      rangs[i] = i;
+    std::vector<std::uint32_t> indices(drawn.world.elements.size());
+    for (std::uint32_t i = 0; i < indices.size(); ++i) {
+      indices[i] = i;
     }
-    melanger(rangs, hasard);
-    for (std::size_t i = 0; i < rangs.size(); ++i) {
-      tire.monde.elements[i].id = IdEntite{rangs[i] + 1U};
+    shuffle(indices, dice);
+    for (std::size_t i = 0; i < indices.size(); ++i) {
+      drawn.world.elements[i].id = EntityId{indices[i] + 1U};
     }
 
     // Même monde, dans un autre ordre : l'élément de rang i y est celui de rang rangs[i].
-    melanger(rangs, hasard);
-    Monde autre = tire.monde;
-    for (std::size_t i = 0; i < rangs.size(); ++i) {
-      autre.elements[i] = tire.monde.elements[rangs[i]];
+    shuffle(indices, dice);
+    World other = drawn.world;
+    for (std::size_t i = 0; i < indices.size(); ++i) {
+      other.elements[i] = drawn.world.elements[indices[i]];
     }
-    const Index index = construire(autre);
-    for (std::uint64_t rang = 0; rang < 8; ++rang) {
-      const Requete requete = tirer_requete(graine, rang, tire);
-      for (const Sorte sorte : toutes_les_sortes) {
-        std::vector<Resultat> obtenu = demander(sorte, index, requete);
-        for (Resultat& resultat : obtenu) {
-          RC_ASSERT(resultat.indice < rangs.size());
-          resultat.indice = rangs[resultat.indice];
+    const SpatialIndex spatial_index = build(other);
+    for (std::uint64_t index = 0; index < 8; ++index) {
+      const Query query = draw_query(seed, index, drawn);
+      for (const Kind kind : all_kinds) {
+        std::vector<Result> actual = run_query(kind, spatial_index, query);
+        for (Result& result : actual) {
+          RC_ASSERT(result.index < indices.size());
+          result.index = indices[result.index];
         }
-        exiger_egal(obtenu, exhaustif(sorte, tire.monde, requete), tire.monde, requete);
+        require_equal(actual, exhaustive(kind, drawn.world, query), drawn.world, query);
       }
     }
   });
@@ -182,46 +182,46 @@ TEST_CASE("C11 T08 - ordre des elements sans effet", "[spatial][index][C11]") {
 
 TEST_CASE("C12 T08 - translation sans effet sur un tore", "[spatial][index][C12]") {
   rc::prop("C12 positions multiples d un pas, tout le monde translate", [] {
-    const std::uint64_t graine = tirer_graine();
-    const MondeEnPas m = tirer_monde_en_pas(graine, tirer_nombre(100));
-    const Monde& monde = m.tire.monde;
-    const Espace espace{monde.cotes, monde.forme};
-    Des hasard = des(graine, famille_test, elements_max);
+    const std::uint64_t seed = draw_seed();
+    const GridWorld m = draw_grid_world(seed, draw_count(100));
+    const World& world = m.drawn.world;
+    const Space space{world.sides, world.shape};
+    Dice dice = make_dice(seed, test_family, max_elements);
 
     // Translation de moins d'un côté, dans un sens ou dans l'autre.
-    Vec2<float> t = en_metres(m, hasard.entier(m.nx), hasard.entier(m.ny));
-    if (hasard.une_fois_sur(2)) {
+    Vec2<float> t = to_meters(m, dice.uniform_int(m.nx), dice.uniform_int(m.ny));
+    if (dice.one_in(2)) {
       t = -t;
     }
-    Monde translate = monde;
-    for (Element& element : translate.elements) {
-      element.position = espace.replier(element.position + t);
+    World translated = world;
+    for (Element& element : translated.elements) {
+      element.position = space.wrap(element.position + t);
     }
-    const Index avant = construire(monde);
-    const Index apres = construire(translate);
+    const SpatialIndex before = build(world);
+    const SpatialIndex after = build(translated);
 
-    for (std::uint64_t rang = 0; rang < 8; ++rang) {
-      Requete requete = tirer_requete(graine, rang, m.tire);
-      const Vec2<float> repere =
-          monde.elements.empty()
+    for (std::uint64_t index = 0; index < 8; ++index) {
+      Query query = draw_query(seed, index, m.drawn);
+      const Vec2<float> landmark =
+          world.elements.empty()
               ? Vec2<float>{}
-              : monde.elements[hasard.entier(static_cast<std::uint32_t>(monde.elements.size()))]
+              : world.elements[dice.uniform_int(static_cast<std::uint32_t>(world.elements.size()))]
                     .position;
-      requete.depart = hasard.une_fois_sur(4) ? repere : tirer_point_en_pas(hasard, m, repere);
-      Requete translatee = requete;
-      translatee.depart = requete.depart + t;  // replié par l'index
+      query.from = dice.one_in(4) ? landmark : draw_grid_point(dice, m, landmark);
+      Query translated_query = query;
+      translated_query.from = query.from + t;  // replié par l'index
 
-      const Vec2<float> ecart = espace.ecart(requete.depart, repere);
-      const Vec2<float> ecart_translate =
-          espace.ecart(espace.replier(translatee.depart), espace.replier(repere + t));
-      RC_LOG() << "translation " << texte(t) << ", ecart " << texte(ecart) << ", translate "
-               << texte(ecart_translate) << '\n';
-      RC_ASSERT(memes_bits(ecart, ecart_formule(requete.depart, repere, monde.cotes, monde.forme)));
-      RC_ASSERT(memes_bits(ecart_translate, ecart));
-      for (const Sorte sorte : toutes_les_sortes) {
-        const std::vector<Resultat> attendu = exhaustif(sorte, monde, requete);
-        exiger_egal(demander(sorte, avant, requete), attendu, monde, requete);
-        exiger_egal(demander(sorte, apres, translatee), attendu, translate, translatee);
+      const Vec2<float> displacement = space.displacement(query.from, landmark);
+      const Vec2<float> translated_displacement =
+          space.displacement(space.wrap(translated_query.from), space.wrap(landmark + t));
+      RC_LOG() << "translation " << to_text(t) << ", ecart " << to_text(displacement) << ", translate "
+               << to_text(translated_displacement) << '\n';
+      RC_ASSERT(same_bits(displacement, displacement_formula(query.from, landmark, world.sides, world.shape)));
+      RC_ASSERT(same_bits(translated_displacement, displacement));
+      for (const Kind kind : all_kinds) {
+        const std::vector<Result> expected = exhaustive(kind, world, query);
+        require_equal(run_query(kind, before, query), expected, world, query);
+        require_equal(run_query(kind, after, translated_query), expected, translated, translated_query);
       }
     }
   });
@@ -231,27 +231,27 @@ TEST_CASE("C12 T08 - translation sans effet sur un tore", "[spatial][index][C12]
 
 TEST_CASE("C13 T08 - disque symetrique entre deux elements", "[spatial][index][C13]") {
   rc::prop("C13 si i trouve j alors j trouve i a la meme distance", [] {
-    const std::uint64_t graine = tirer_graine();
-    MondeTire tire = tirer_monde(graine, tirer_nombre(80));
-    std::vector<Element>& elements = tire.monde.elements;
+    const std::uint64_t seed = draw_seed();
+    DrawnWorld drawn = draw_world(seed, draw_count(80));
+    std::vector<Element>& elements = drawn.world.elements;
     for (Element& element : elements) {
       element.categories = 1U;
     }
-    const Index index = construire(tire.monde);
-    const float rayon = tirer_requete(graine, 0, tire).rayon;
+    const SpatialIndex spatial_index = build(drawn.world);
+    const float radius = draw_query(seed, 0, drawn).radius;
 
     // distances[i * n + j] : distance de j vue de i ; -1 si i ne trouve pas j.
     const std::size_t n = elements.size();
     std::vector<float> distances(n * n, -1.0F);
-    std::vector<Resultat> voisins;
+    std::vector<Result> neighbors;
     for (std::size_t i = 0; i < n; ++i) {
-      index.disque(elements[i].position, rayon, Filtre{}, voisins);
-      for (const Resultat& voisin : voisins) {
-        RC_ASSERT(voisin.indice < n);
-        distances[i * n + voisin.indice] = voisin.distance;
+      spatial_index.disk(elements[i].position, radius, Filter{}, neighbors);
+      for (const Result& neighbor : neighbors) {
+        RC_ASSERT(neighbor.index < n);
+        distances[i * n + neighbor.index] = neighbor.distance;
       }
     }
-    RC_LOG() << texte(tire.monde) << "rayon " << texte(rayon) << '\n';
+    RC_LOG() << to_text(drawn.world) << "rayon " << to_text(radius) << '\n';
     for (std::size_t i = 0; i < n; ++i) {
       // Chacun se trouve lui-même : le contrôle qui suit porte donc sur de vraies réponses.
       RC_ASSERT(distances[i * n + i] == 0.0F);

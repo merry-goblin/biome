@@ -42,207 +42,207 @@
 
 namespace alife::metrics::tests {
 
-using core::IdEntite;
+using core::EntityId;
 using core::Instant;
-using core::Pas;
+using core::Step;
 
-inline constexpr double infini = std::numeric_limits<double>::infinity();
-inline constexpr double nan_positif = std::numeric_limits<double>::quiet_NaN();
+inline constexpr double infinity = std::numeric_limits<double>::infinity();
+inline constexpr double positive_nan = std::numeric_limits<double>::quiet_NaN();
 
 /// NaN dont le bit de signe est mis : celui que donne 0/0 sur un processeur x86.
-inline double nan_negatif() {
-  return std::copysign(nan_positif, -1.0);
+inline double negative_nan() {
+  return std::copysign(positive_nan, -1.0);
 }
 
 // --- Erreurs ------------------------------------------------------------------------------------
 
 /// Type exact d'une erreur : filesystem_error dérive de std::runtime_error, invalid_argument de
 /// std::logic_error, et CHECK_THROWS_AS ne les distinguerait pas.
-enum class Erreur : std::uint8_t { Aucune, ArgumentInvalide, HorsBornes, Fichier, Autre };
+enum class Error : std::uint8_t { None, InvalidArgument, OutOfRange, File, Other };
 
 /// Ce que lève un appel. `code` et `en_cause` (path1) n'ont de sens que pour Erreur::Fichier.
-struct Refus {
-  Erreur type{Erreur::Aucune};
+struct Rejection {
+  Error type{Error::None};
   std::error_code code{};
-  std::filesystem::path en_cause{};
+  std::filesystem::path culprit{};
 };
 
-template <class Appel>
-Refus refus_de(const Appel& appel) {
+template <class Call>
+Rejection rejection_from(const Call& call) {
   try {
-    appel();
-  } catch (const std::filesystem::filesystem_error& erreur) {
-    if (typeid(erreur) == typeid(std::filesystem::filesystem_error)) {
-      return {Erreur::Fichier, erreur.code(), erreur.path1()};
+    call();
+  } catch (const std::filesystem::filesystem_error& error) {
+    if (typeid(error) == typeid(std::filesystem::filesystem_error)) {
+      return {Error::File, error.code(), error.path1()};
     }
-    return {Erreur::Autre};
-  } catch (const std::exception& erreur) {
-    if (typeid(erreur) == typeid(std::invalid_argument)) {
-      return {Erreur::ArgumentInvalide};
+    return {Error::Other};
+  } catch (const std::exception& error) {
+    if (typeid(error) == typeid(std::invalid_argument)) {
+      return {Error::InvalidArgument};
     }
-    if (typeid(erreur) == typeid(std::out_of_range)) {
-      return {Erreur::HorsBornes};
+    if (typeid(error) == typeid(std::out_of_range)) {
+      return {Error::OutOfRange};
     }
-    return {Erreur::Autre};
+    return {Error::Other};
   }
   return {};
 }
 
-template <class Appel>
-Erreur erreur_de(const Appel& appel) {
-  return refus_de(appel).type;
+template <class Call>
+Error error_from(const Call& call) {
+  return rejection_from(call).type;
 }
 
 // --- Textes, comme dans les tables de la fiche --------------------------------------------------
 
 /// Nombre écrit avec assez de chiffres pour que deux valeurs différentes s'écrivent différemment :
 /// « -0 » n'est pas « 0 ». Tous les NaN s'écrivent « nan ».
-inline std::string texte(double nombre) {
-  if (std::isnan(nombre)) {
+inline std::string to_text(double number) {
+  if (std::isnan(number)) {
     return "nan";
   }
-  std::array<char, 32> tampon{};
-  const auto ecrit = std::to_chars(tampon.data(), tampon.data() + tampon.size(), nombre,
+  std::array<char, 32> buffer{};
+  const auto written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), number,
                                    std::chars_format::general);
-  return {tampon.data(), ecrit.ptr};
+  return {buffer.data(), written.ptr};
 }
 
 /// Fenêtre dans la notation de la table F : « [début, fin[ nombre ; somme ; minimum ; maximum ».
-inline std::string texte(const Fenetre& fenetre) {
-  return "[" + std::to_string(fenetre.debut.microsecondes()) + ", " +
-         std::to_string(fenetre.fin.microsecondes()) + "[ " + std::to_string(fenetre.nombre) +
-         " ; " + texte(fenetre.somme) + " ; " + texte(fenetre.minimum) + " ; " +
-         texte(fenetre.maximum);
+inline std::string to_text(const Window& window) {
+  return "[" + std::to_string(window.start.microseconds()) + ", " +
+         std::to_string(window.end.microseconds()) + "[ " + std::to_string(window.count) +
+         " ; " + to_text(window.sum) + " ; " + to_text(window.minimum) + " ; " +
+         to_text(window.maximum);
 }
 
-inline std::vector<std::string> fenetres_de(const Serie& serie) {
-  std::vector<std::string> textes;
-  for (const Fenetre& fenetre : serie.fenetres()) {
-    textes.push_back(texte(fenetre));
+inline std::vector<std::string> windows_of(const Series& series) {
+  std::vector<std::string> texts;
+  for (const Window& window : series.windows()) {
+    texts.push_back(to_text(window));
   }
-  return textes;
+  return texts;
 }
 
 /// « valeur à instant », ou « rien ».
-inline std::string derniere_de(const Serie& serie) {
-  const auto mesure = serie.derniere();
-  return mesure.has_value()
-             ? texte(mesure->valeur) + " a " + std::to_string(mesure->instant.microsecondes())
+inline std::string last_of(const Series& series) {
+  const auto sample = series.last();
+  return sample.has_value()
+             ? to_text(sample->value) + " a " + std::to_string(sample->instant.microseconds())
              : "rien";
 }
 
 /// Chaque événement : « instant ; entité ; valeurs ».
-inline std::vector<std::string> evenements_de(const Evenements& evenements) {
-  std::vector<std::string> textes;
-  for (std::size_t rang = 0; rang < evenements.nombre(); ++rang) {
-    const Evenement evenement = evenements.evenement(rang);
-    std::string ligne = std::to_string(evenement.instant.microsecondes()) + " ; " +
-                        std::to_string(evenement.entite.valeur);
-    for (const double valeur : evenement.valeurs) {
-      ligne += " ; " + texte(valeur);
+inline std::vector<std::string> events_of(const EventLog& events) {
+  std::vector<std::string> texts;
+  for (std::size_t index = 0; index < events.count(); ++index) {
+    const Event event = events.event(index);
+    std::string line = std::to_string(event.instant.microseconds()) + " ; " +
+                        std::to_string(event.entity.value);
+    for (const double value : event.values) {
+      line += " ; " + to_text(value);
     }
-    textes.push_back(ligne);
+    texts.push_back(line);
   }
-  return textes;
+  return texts;
 }
 
 // --- Dossiers -----------------------------------------------------------------------------------
 
 /// Dossier neuf, à ce seul test, effacé avec tout son contenu à la fin, même après un échec. ctest
 /// lance plusieurs tests à la fois : un seul obtient chaque nom.
-class DossierTemporaire {
+class TemporaryDirectory {
  public:
-  DossierTemporaire() : chemin_{creer()} {}
+  TemporaryDirectory() : path_{create()} {}
 
-  DossierTemporaire(const DossierTemporaire&) = delete;
-  DossierTemporaire& operator=(const DossierTemporaire&) = delete;
-  DossierTemporaire(DossierTemporaire&&) = delete;
-  DossierTemporaire& operator=(DossierTemporaire&&) = delete;
+  TemporaryDirectory(const TemporaryDirectory&) = delete;
+  TemporaryDirectory& operator=(const TemporaryDirectory&) = delete;
+  TemporaryDirectory(TemporaryDirectory&&) = delete;
+  TemporaryDirectory& operator=(TemporaryDirectory&&) = delete;
 
-  ~DossierTemporaire() {
-    std::error_code ignore;
-    std::filesystem::remove_all(chemin_, ignore);
+  ~TemporaryDirectory() {
+    std::error_code ignored;
+    std::filesystem::remove_all(path_, ignored);
   }
 
-  [[nodiscard]] const std::filesystem::path& chemin() const { return chemin_; }
+  [[nodiscard]] const std::filesystem::path& path() const { return path_; }
 
  private:
-  static constexpr int essais_max = 1000;
+  static constexpr int max_attempts = 1000;
 
   /// Essaie les noms l'un après l'autre. Une erreur fait passer au suivant, comme un nom pris : si
   /// un autre test efface son dossier au même instant, create_directory peut voir le nom occupé,
   /// puis ne plus trouver de dossier, et signaler une erreur au lieu de rendre « faux ».
-  static std::filesystem::path creer() {
+  static std::filesystem::path create() {
     const std::filesystem::path base = std::filesystem::temp_directory_path();
-    std::error_code erreur;
-    for (int numero = 0; numero < essais_max; ++numero) {
-      std::filesystem::path essai = base / ("biome-metrics-" + std::to_string(numero));
-      if (std::filesystem::create_directory(essai, erreur)) {
-        return essai;
+    std::error_code error;
+    for (int number = 0; number < max_attempts; ++number) {
+      std::filesystem::path trial = base / ("biome-metrics-" + std::to_string(number));
+      if (std::filesystem::create_directory(trial, error)) {
+        return trial;
       }
     }
     throw std::filesystem::filesystem_error{
         "aucun dossier temporaire : tous les noms biome-metrics-<n> sont pris ou refuses", base,
-        erreur};
+        error};
   }
 
-  std::filesystem::path chemin_;
+  std::filesystem::path path_;
 };
 
-inline void ecrire(const std::filesystem::path& fichier, std::string_view octets) {
-  std::ofstream flux{fichier, std::ios::binary};
-  flux << octets;
+inline void write_file(const std::filesystem::path& file, std::string_view bytes) {
+  std::ofstream stream{file, std::ios::binary};
+  stream << bytes;
 }
 
 /// Octets du fichier, sans aucune traduction des fins de ligne.
-inline std::string lire(const std::filesystem::path& fichier) {
-  std::ifstream flux{fichier, std::ios::binary};
-  if (!flux.is_open()) {
+inline std::string read(const std::filesystem::path& file) {
+  std::ifstream stream{file, std::ios::binary};
+  if (!stream.is_open()) {
     return "fichier illisible";
   }
-  return {std::istreambuf_iterator<char>{flux}, std::istreambuf_iterator<char>{}};
+  return {std::istreambuf_iterator<char>{stream}, std::istreambuf_iterator<char>{}};
 }
 
 /// Fichiers d'un dossier : nom, puis octets.
-using Contenu = std::map<std::string, std::string>;
+using Contents = std::map<std::string, std::string>;
 
-inline Contenu contenu_de(const std::filesystem::path& dossier) {
-  Contenu contenu;
-  for (const auto& entree : std::filesystem::directory_iterator{dossier}) {
-    contenu[entree.path().filename().string()] =
-        entree.is_directory() ? "un dossier" : lire(entree.path());
+inline Contents contents_of(const std::filesystem::path& directory) {
+  Contents contents;
+  for (const auto& entry : std::filesystem::directory_iterator{directory}) {
+    contents[entry.path().filename().string()] =
+        entry.is_directory() ? "un dossier" : read(entry.path());
   }
-  return contenu;
+  return contents;
 }
 
 /// Ligne qui contient cet octet, sans sa fin de ligne.
-inline std::string ligne_autour(const std::string& octets, std::size_t rang) {
-  const std::size_t precedente = rang == 0 ? std::string::npos : octets.rfind('\n', rang - 1);
-  const std::size_t debut = precedente == std::string::npos ? 0 : precedente + 1;
-  return octets.substr(debut, octets.find('\n', rang) - debut);
+inline std::string line_around(const std::string& bytes, std::size_t index) {
+  const std::size_t previous = index == 0 ? std::string::npos : bytes.rfind('\n', index - 1);
+  const std::size_t start = previous == std::string::npos ? 0 : previous + 1;
+  return bytes.substr(start, bytes.find('\n', index) - start);
 }
 
 /// Première différence entre deux contenus, en clair ; vide s'ils sont égaux octet pour octet.
-inline std::string difference(const Contenu& obtenu, const Contenu& attendu) {
-  for (const auto& [nom, octets] : attendu) {
-    const auto trouve = obtenu.find(nom);
-    if (trouve == obtenu.end()) {
-      return nom + " manque";
+inline std::string difference(const Contents& actual, const Contents& expected) {
+  for (const auto& [name, bytes] : expected) {
+    const auto found = actual.find(name);
+    if (found == actual.end()) {
+      return name + " manque";
     }
-    const std::string& lus = trouve->second;
-    if (lus != octets) {
-      std::size_t rang = 0;
-      while (rang < lus.size() && rang < octets.size() && lus[rang] == octets[rang]) {
-        ++rang;
+    const std::string& actual_bytes = found->second;
+    if (actual_bytes != bytes) {
+      std::size_t index = 0;
+      while (index < actual_bytes.size() && index < bytes.size() && actual_bytes[index] == bytes[index]) {
+        ++index;
       }
-      return nom + ", octet " + std::to_string(rang) + " sur " + std::to_string(octets.size()) +
-             " : obtenu <" + ligne_autour(lus, rang) + "> ; attendu <" +
-             ligne_autour(octets, rang) + ">";
+      return name + ", octet " + std::to_string(index) + " sur " + std::to_string(bytes.size()) +
+             " : obtenu <" + line_around(actual_bytes, index) + "> ; attendu <" +
+             line_around(bytes, index) + ">";
     }
   }
-  for (const auto& [nom, octets] : obtenu) {
-    if (!attendu.contains(nom)) {
-      return nom + " est en trop (" + std::to_string(octets.size()) + " octets)";
+  for (const auto& [name, bytes] : actual) {
+    if (!expected.contains(name)) {
+      return name + " est en trop (" + std::to_string(bytes.size()) + " octets)";
     }
   }
   return {};
@@ -250,47 +250,47 @@ inline std::string difference(const Contenu& obtenu, const Contenu& attendu) {
 
 // --- Table X ------------------------------------------------------------------------------------
 
-inline constexpr std::size_t fenetres_table_x = 4;
+inline constexpr std::size_t table_x_windows = 4;
 
 /// Les neuf mesures de la table F (1), aux instants 0, 10, 20…
-inline constexpr std::array<double, 9> mesures_table_f{5, 3, 8, 8, 1, 9, 2, 7, 4};
+inline constexpr std::array<double, 9> table_f_samples{5, 3, 8, 8, 1, 9, 2, 7, 4};
 
 /// Remplit ce registre vide, de `fenetres_table_x` fenêtres, comme le dit la table X.
-inline void remplir_table_x(Registre& registre) {
-  Serie& energie = registre.ajouter_serie({.nom = "energie",
-                                           .unite = "J",
+inline void fill_table_x(Registry& registry) {
+  Series& energy = registry.add_series({.name = "energie",
+                                           .unit = "J",
                                            .description = "particules et reservoir",
-                                           .periode = Pas{10}});
+                                           .period = Step{10}});
   std::int64_t instant = 0;
-  for (const double valeur : mesures_table_f) {
-    energie.mesurer(Instant{instant}, valeur);
+  for (const double value : table_f_samples) {
+    energy.record(Instant{instant}, value);
     instant += 10;
   }
-  registre.ajouter_serie(
-      {.nom = "taille", .unite = "1", .description = "jamais mesuree", .periode = Pas{1'000'000}});
-  Evenements& retrait = registre.ajouter_evenements(
-      {.nom = "retrait",
+  registry.add_series(
+      {.name = "taille", .unit = "1", .description = "jamais mesuree", .period = Step{1'000'000}});
+  EventLog& removal = registry.add_event_log(
+      {.name = "retrait",
        .description = "particule retiree",
-       .champs = {{.nom = "energie", .unite = "J", .description = "rendue au reservoir"},
-                  {.nom = "x", .unite = "m", .description = "position"}}});
-  retrait.noter(Instant{0}, IdEntite{7}, {0.1, -0.5});
-  retrait.noter(Instant{25}, IdEntite{3}, {1e23, nan_positif});
-  retrait.noter(Instant{25}, IdEntite{std::uint64_t{1} << 40U}, {-0.0, 2.0});
-  Evenements& averse =
-      registre.ajouter_evenements({.nom = "averse", .description = "pluie sur tout le monde"});
-  averse.noter(Instant{40}, IdEntite{}, {});
+       .fields = {{.name = "energie", .unit = "J", .description = "rendue au reservoir"},
+                  {.name = "x", .unit = "m", .description = "position"}}});
+  removal.append(Instant{0}, EntityId{7}, {0.1, -0.5});
+  removal.append(Instant{25}, EntityId{3}, {1e23, positive_nan});
+  removal.append(Instant{25}, EntityId{std::uint64_t{1} << 40U}, {-0.0, 2.0});
+  EventLog& shower =
+      registry.add_event_log({.name = "averse", .description = "pluie sur tout le monde"});
+  shower.append(Instant{40}, EntityId{}, {});
 }
 
-struct FichierAttendu {
-  std::string_view nom;
-  std::string_view octets;
+struct ExpectedFile {
+  std::string_view name;
+  std::string_view bytes;
 };
 
-inline constexpr std::string_view premiere_ligne_du_schema =
+inline constexpr std::string_view schema_header =
     "fichier,colonne,type,unite,description\n";
 
 /// Les cinq fichiers de la table X, recopiés de la fiche.
-inline constexpr std::array<FichierAttendu, 5> table_x{{
+inline constexpr std::array<ExpectedFile, 5> table_x{{
     {"serie_energie.csv",
      "debut_us,fin_us,nombre,moyenne,minimum,maximum\n"
      "0,40,4,6,3,8\n"
@@ -328,20 +328,20 @@ inline constexpr std::array<FichierAttendu, 5> table_x{{
 }};
 
 // Tailles données par la fiche : une faute de copie ci-dessus ne compile pas.
-static_assert(table_x[0].octets.size() == 92);
-static_assert(table_x[1].octets.size() == 47);
-static_assert(table_x[2].octets.size() == 71);
-static_assert(table_x[3].octets.size() == 17);
-static_assert(table_x[4].octets.size() == 1210);
+static_assert(table_x[0].bytes.size() == 92);
+static_assert(table_x[1].bytes.size() == 47);
+static_assert(table_x[2].bytes.size() == 71);
+static_assert(table_x[3].bytes.size() == 17);
+static_assert(table_x[4].bytes.size() == 1210);
 
 /// Écart entre ce dossier et la table X, en clair ; vide s'il contient ces cinq fichiers, avec ces
 /// octets, et rien d'autre.
-inline std::string ecart_avec_table_x(const std::filesystem::path& dossier) {
-  Contenu attendu;
-  for (const FichierAttendu& fichier : table_x) {
-    attendu.emplace(fichier.nom, fichier.octets);
+inline std::string difference_from_table_x(const std::filesystem::path& directory) {
+  Contents expected;
+  for (const ExpectedFile& file : table_x) {
+    expected.emplace(file.name, file.bytes);
   }
-  return difference(contenu_de(dossier), attendu);
+  return difference(contents_of(directory), expected);
 }
 
 }  // namespace alife::metrics::tests
@@ -351,18 +351,18 @@ inline std::string ecart_avec_table_x(const std::filesystem::path& dossier) {
 namespace Catch {
 
 template <>
-struct StringMaker<alife::metrics::tests::Erreur> {
-  static std::string convert(alife::metrics::tests::Erreur erreur) {
-    switch (erreur) {
-      case alife::metrics::tests::Erreur::Aucune:
+struct StringMaker<alife::metrics::tests::Error> {
+  static std::string convert(alife::metrics::tests::Error error) {
+    switch (error) {
+      case alife::metrics::tests::Error::None:
         return "aucune erreur";
-      case alife::metrics::tests::Erreur::ArgumentInvalide:
+      case alife::metrics::tests::Error::InvalidArgument:
         return "std::invalid_argument";
-      case alife::metrics::tests::Erreur::HorsBornes:
+      case alife::metrics::tests::Error::OutOfRange:
         return "std::out_of_range";
-      case alife::metrics::tests::Erreur::Fichier:
+      case alife::metrics::tests::Error::File:
         return "std::filesystem::filesystem_error";
-      case alife::metrics::tests::Erreur::Autre:
+      case alife::metrics::tests::Error::Other:
         break;
     }
     return "une erreur d'un autre type";

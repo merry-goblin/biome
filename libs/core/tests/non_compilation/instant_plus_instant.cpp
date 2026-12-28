@@ -8,7 +8,7 @@
 
 namespace alife::core::tests::non_compilation {
 
-Instant c17_instant_plus_instant(Instant a, [[maybe_unused]] Instant b, [[maybe_unused]] Pas p) {
+Instant c17_instant_plus_instant(Instant a, [[maybe_unused]] Instant b, [[maybe_unused]] Step p) {
 #ifdef ALIFE_NON_COMPILATION
   return a + b;
 #else

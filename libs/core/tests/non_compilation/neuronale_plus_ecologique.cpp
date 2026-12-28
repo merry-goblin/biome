@@ -10,12 +10,12 @@
 
 namespace alife::core::tests::non_compilation {
 
-DureeEcologique nc2_neuronale_plus_ecologique(DureeNeuronale n, DureeEcologique t,
-                                              [[maybe_unused]] FacteurK k) {
+EcologicalDuration nc2_neural_plus_ecological(NeuralDuration n, EcologicalDuration t,
+                                              [[maybe_unused]] KFactor k) {
 #ifdef ALIFE_NON_COMPILATION
   return n + t;
 #else
-  return vers_ecologique(n, k) + t;
+  return to_ecological(n, k) + t;
 #endif
 }
 

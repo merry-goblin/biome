@@ -31,9 +31,9 @@ namespace alife::metrics {
 
 namespace {
 
-[[noreturn]] void refuser(const std::string& raison, const std::filesystem::path& en_cause,
+[[noreturn]] void reject(const std::string& reason, const std::filesystem::path& culprit,
                           std::error_code code) {
-  throw std::filesystem::filesystem_error("alife::metrics, export : " + raison, en_cause, code);
+  throw std::filesystem::filesystem_error("alife::metrics, export : " + reason, culprit, code);
 }
 
 // --- Nombres ------------------------------------------------------------------------------------
@@ -41,24 +41,24 @@ namespace {
 
 /// Assez pour un entier de 64 bits (20 caractères au plus) comme pour un double (24) : fiche C,
 /// section 4. std::to_chars ne manque donc jamais de place.
-using Chiffres = std::array<char, 32>;
+using Digits = std::array<char, 32>;
 
-void ajouter_entier(std::string& texte, std::uint64_t nombre) {
-  Chiffres chiffres{};
-  const auto ecrit = std::to_chars(chiffres.data(), chiffres.data() + chiffres.size(), nombre);
-  texte.append(chiffres.data(), ecrit.ptr);
+void append_integer(std::string& text, std::uint64_t number) {
+  Digits digits{};
+  const auto written = std::to_chars(digits.data(), digits.data() + digits.size(), number);
+  text.append(digits.data(), written.ptr);
 }
 
-void ajouter_reel(std::string& texte, double nombre) {
-  if (std::isnan(nombre)) {  // chaque bibliothèque a son texte pour NaN, signe compris
-    texte += "nan";
+void append_real(std::string& text, double number) {
+  if (std::isnan(number)) {  // chaque bibliothèque a son texte pour NaN, signe compris
+    text += "nan";
     return;
   }
-  Chiffres chiffres{};
+  Digits digits{};
   // Format explicite : la règle de la forme sans format va changer (fiche C, section 4).
-  const auto ecrit = std::to_chars(chiffres.data(), chiffres.data() + chiffres.size(), nombre,
+  const auto written = std::to_chars(digits.data(), digits.data() + digits.size(), number,
                                    std::chars_format::general);
-  texte.append(chiffres.data(), ecrit.ptr);
+  text.append(digits.data(), written.ptr);
 }
 
 // --- Fichier ------------------------------------------------------------------------------------
@@ -66,159 +66,159 @@ void ajouter_reel(std::string& texte, double nombre) {
 /// Un fichier CSV, écrit champ après champ. Lève filesystem_error, avec le chemin du fichier, dès
 /// qu'une écriture échoue. Complet seulement après `fermer` : le destructeur, lui, ne signale
 /// rien (fiche F, section 1).
-class FichierCsv {
+class CsvFile {
  public:
   /// Ouvre le fichier, en binaire : le mode texte de Windows écrirait CRLF pour LF.
-  explicit FichierCsv(std::filesystem::path chemin)
-      : chemin_{std::move(chemin)}, flux_{chemin_, std::ios::binary} {
-    controler();
+  explicit CsvFile(std::filesystem::path path)
+      : path_{std::move(path)}, stream_{path_, std::ios::binary} {
+    check();
   }
 
-  void champ_texte(std::string_view contenu) {
-    tampon_ += contenu;
-    tampon_ += ',';
+  void write_text(std::string_view contents) {
+    buffer_ += contents;
+    buffer_ += ',';
   }
 
-  void champ_entier(std::uint64_t nombre) {
-    ajouter_entier(tampon_, nombre);
-    tampon_ += ',';
+  void write_integer(std::uint64_t number) {
+    append_integer(buffer_, number);
+    buffer_ += ',';
   }
 
-  void champ_reel(double nombre) {
-    ajouter_reel(tampon_, nombre);
-    tampon_ += ',';
+  void write_real(double number) {
+    append_real(buffer_, number);
+    buffer_ += ',';
   }
 
-  void champ_instant(core::Instant instant) {
-    champ_entier(static_cast<std::uint64_t>(instant.microsecondes()));
+  void write_instant(core::Instant instant) {
+    write_integer(static_cast<std::uint64_t>(instant.microseconds()));
   }
 
   /// Finit une ligne, d'au moins un champ : la virgule du dernier devient la fin de ligne.
-  void finir_la_ligne() {
-    tampon_.back() = '\n';
-    if (tampon_.size() >= taille_bloc) {
-      ecrire_le_tampon();
+  void end_line() {
+    buffer_.back() = '\n';
+    if (buffer_.size() >= block_size) {
+      flush_buffer();
     }
   }
 
-  void fermer() {
-    ecrire_le_tampon();
-    flux_.close();
-    controler();
+  void close() {
+    flush_buffer();
+    stream_.close();
+    check();
   }
 
  private:
-  static constexpr std::size_t taille_bloc = 65'536;
+  static constexpr std::size_t block_size = 65'536;
 
-  void ecrire_le_tampon() {
-    flux_.write(tampon_.data(), static_cast<std::streamsize>(tampon_.size()));
-    controler();
-    tampon_.clear();
+  void flush_buffer() {
+    stream_.write(buffer_.data(), static_cast<std::streamsize>(buffer_.size()));
+    check();
+    buffer_.clear();
   }
 
   /// Un flux ne dit pas la cause de l'erreur : le code est toujours le même.
-  void controler() const {
-    if (!flux_) {
-      refuser("fichier impossible à écrire", chemin_, std::make_error_code(std::errc::io_error));
+  void check() const {
+    if (!stream_) {
+      reject("fichier impossible à écrire", path_, std::make_error_code(std::errc::io_error));
     }
   }
 
-  std::filesystem::path chemin_;
-  std::ofstream flux_;
-  std::string tampon_{};
+  std::filesystem::path path_;
+  std::ofstream stream_;
+  std::string buffer_{};
 };
 
 // --- Contenu des fichiers -----------------------------------------------------------------------
 // Pour une série comme pour un type d'événements : le nom du fichier, ses colonnes, ses lignes.
 
 /// Une colonne : son nom forme la première ligne du fichier, et le tout une ligne du schéma.
-struct Colonne {
-  std::string nom{};
+struct Column {
+  std::string name{};
   std::string_view type{};
-  std::string unite{};
+  std::string unit{};
   std::string description{};
 };
 
-constexpr std::string_view type_entier = "entier";
-constexpr std::string_view type_reel = "reel";
+constexpr std::string_view integer_type = "entier";
+constexpr std::string_view real_type = "reel";
 
-std::string nom_du_fichier(const Serie& serie) {
-  return "serie_" + serie.definition().nom + ".csv";
+std::string file_name(const Series& series) {
+  return "serie_" + series.definition().name + ".csv";
 }
 
-std::vector<Colonne> colonnes_de(const Serie& serie) {
-  const DefinitionSerie& definition = serie.definition();
-  std::string mesures = "nombre de mesures (au plus une toutes les ";
-  ajouter_entier(mesures, static_cast<std::uint64_t>(definition.periode.microsecondes()));
-  mesures += " us)";
-  return {{"debut_us", type_entier, "us", "debut de la fenetre"},
-          {"fin_us", type_entier, "us", "fin de la fenetre (non comprise)"},
-          {"nombre", type_entier, "1", mesures},
-          {"moyenne", type_reel, definition.unite, "moyenne : " + definition.description},
-          {"minimum", type_reel, definition.unite, "minimum : " + definition.description},
-          {"maximum", type_reel, definition.unite, "maximum : " + definition.description}};
+std::vector<Column> columns_of(const Series& series) {
+  const SeriesDefinition& definition = series.definition();
+  std::string records = "nombre de mesures (au plus une toutes les ";
+  append_integer(records, static_cast<std::uint64_t>(definition.period.microseconds()));
+  records += " us)";
+  return {{"debut_us", integer_type, "us", "debut de la fenetre"},
+          {"fin_us", integer_type, "us", "fin de la fenetre (non comprise)"},
+          {"nombre", integer_type, "1", records},
+          {"moyenne", real_type, definition.unit, "moyenne : " + definition.description},
+          {"minimum", real_type, definition.unit, "minimum : " + definition.description},
+          {"maximum", real_type, definition.unit, "maximum : " + definition.description}};
 }
 
-void ecrire_les_lignes(FichierCsv& fichier, const Serie& serie) {
-  for (const Fenetre& fenetre : serie.fenetres()) {
-    fichier.champ_instant(fenetre.debut);
-    fichier.champ_instant(fenetre.fin);
-    fichier.champ_entier(fenetre.nombre);
-    fichier.champ_reel(fenetre.moyenne());
-    fichier.champ_reel(fenetre.minimum);
-    fichier.champ_reel(fenetre.maximum);
-    fichier.finir_la_ligne();
+void write_rows(CsvFile& file, const Series& series) {
+  for (const Window& window : series.windows()) {
+    file.write_instant(window.start);
+    file.write_instant(window.end);
+    file.write_integer(window.count);
+    file.write_real(window.mean());
+    file.write_real(window.minimum);
+    file.write_real(window.maximum);
+    file.end_line();
   }
 }
 
-std::string nom_du_fichier(const Evenements& evenements) {
-  return "evenements_" + evenements.definition().nom + ".csv";
+std::string file_name(const EventLog& events) {
+  return "evenements_" + events.definition().name + ".csv";
 }
 
-std::vector<Colonne> colonnes_de(const Evenements& evenements) {
-  const DefinitionEvenements& definition = evenements.definition();
-  std::vector<Colonne> colonnes{
-      {"t_us", type_entier, "us", "date : " + definition.description},
-      {"entite", type_entier, "1", "identifiant de l'entite (0 : aucune)"}};
-  for (const Champ& champ : definition.champs) {
-    colonnes.push_back({champ.nom, type_reel, champ.unite, champ.description});
+std::vector<Column> columns_of(const EventLog& events) {
+  const EventDefinition& definition = events.definition();
+  std::vector<Column> columns{
+      {"t_us", integer_type, "us", "date : " + definition.description},
+      {"entite", integer_type, "1", "identifiant de l'entite (0 : aucune)"}};
+  for (const EventField& field : definition.fields) {
+    columns.push_back({field.name, real_type, field.unit, field.description});
   }
-  return colonnes;
+  return columns;
 }
 
-void ecrire_les_lignes(FichierCsv& fichier, const Evenements& evenements) {
-  for (std::size_t rang = 0; rang < evenements.nombre(); ++rang) {
-    const Evenement evenement = evenements.evenement(rang);
-    fichier.champ_instant(evenement.instant);
-    fichier.champ_entier(evenement.entite.valeur);
-    for (const double valeur : evenement.valeurs) {
-      fichier.champ_reel(valeur);
+void write_rows(CsvFile& file, const EventLog& events) {
+  for (std::size_t index = 0; index < events.count(); ++index) {
+    const Event event = events.event(index);
+    file.write_instant(event.instant);
+    file.write_integer(event.entity.value);
+    for (const double value : event.values) {
+      file.write_real(value);
     }
-    fichier.finir_la_ligne();
+    file.end_line();
   }
 }
 
 // --- Dossier ------------------------------------------------------------------------------------
 
 /// Crée le dossier au besoin ; le refuse s'il contient quelque chose, ou si ce n'en est pas un.
-void preparer_le_dossier(const std::filesystem::path& dossier) {
-  std::error_code erreur;
+void prepare_directory(const std::filesystem::path& directory) {
+  std::error_code error;
   // La valeur rendue ne dit rien : « faux » pour un dossier déjà là (fiche F, section 2).
-  std::filesystem::create_directories(dossier, erreur);
-  if (erreur) {
-    refuser("dossier impossible à créer", dossier, erreur);
+  std::filesystem::create_directories(directory, error);
+  if (error) {
+    reject("dossier impossible à créer", directory, error);
   }
   // Avant is_empty, qui accepte un fichier vide.
-  if (!std::filesystem::is_directory(dossier, erreur)) {
-    refuser("ce chemin n'est pas celui d'un dossier", dossier,
-            erreur ? erreur : std::make_error_code(std::errc::not_a_directory));
+  if (!std::filesystem::is_directory(directory, error)) {
+    reject("ce chemin n'est pas celui d'un dossier", directory,
+            error ? error : std::make_error_code(std::errc::not_a_directory));
   }
-  const bool vide = std::filesystem::is_empty(dossier, erreur);
-  if (erreur) {
-    refuser("dossier illisible", dossier, erreur);
+  const bool empty = std::filesystem::is_empty(directory, error);
+  if (error) {
+    reject("dossier illisible", directory, error);
   }
-  if (!vide) {
-    refuser("ce dossier contient déjà quelque chose", dossier,
+  if (!empty) {
+    reject("ce dossier contient déjà quelque chose", directory,
             std::make_error_code(std::errc::directory_not_empty));
   }
 }
@@ -226,67 +226,67 @@ void preparer_le_dossier(const std::filesystem::path& dossier) {
 // --- Export -------------------------------------------------------------------------------------
 
 /// Écrit le fichier d'une série ou d'un type d'événements.
-template <class Mesures>
-void ecrire_le_fichier(const Mesures& mesures, const std::filesystem::path& dossier) {
-  FichierCsv fichier{dossier / nom_du_fichier(mesures)};
-  for (const Colonne& colonne : colonnes_de(mesures)) {
-    fichier.champ_texte(colonne.nom);
+template <class Records>
+void write_file(const Records& records, const std::filesystem::path& directory) {
+  CsvFile file{directory / file_name(records)};
+  for (const Column& column : columns_of(records)) {
+    file.write_text(column.name);
   }
-  fichier.finir_la_ligne();
-  ecrire_les_lignes(fichier, mesures);
-  fichier.fermer();
+  file.end_line();
+  write_rows(file, records);
+  file.close();
 }
 
 /// Écrit dans le schéma les colonnes du fichier d'une série ou d'un type d'événements.
-template <class Mesures>
-void decrire(const Mesures& mesures, FichierCsv& schema) {
-  const std::string fichier = nom_du_fichier(mesures);
-  for (const Colonne& colonne : colonnes_de(mesures)) {
-    schema.champ_texte(fichier);
-    schema.champ_texte(colonne.nom);
-    schema.champ_texte(colonne.type);
-    schema.champ_texte(colonne.unite);
-    schema.champ_texte(colonne.description);
-    schema.finir_la_ligne();
+template <class Records>
+void describe(const Records& records, CsvFile& schema) {
+  const std::string file = file_name(records);
+  for (const Column& column : columns_of(records)) {
+    schema.write_text(file);
+    schema.write_text(column.name);
+    schema.write_text(column.type);
+    schema.write_text(column.unit);
+    schema.write_text(column.description);
+    schema.end_line();
   }
 }
 
 /// Écrit le schéma, sous le nom donné.
-void ecrire_le_schema(const Registre& registre, const std::filesystem::path& chemin) {
-  FichierCsv schema{chemin};
-  for (const std::string_view nom : {"fichier", "colonne", "type", "unite", "description"}) {
-    schema.champ_texte(nom);
+void write_schema(const Registry& registry, const std::filesystem::path& path) {
+  CsvFile schema{path};
+  for (const std::string_view name : {"fichier", "colonne", "type", "unite", "description"}) {
+    schema.write_text(name);
   }
-  schema.finir_la_ligne();
-  for (const Serie& serie : registre.series()) {
-    decrire(serie, schema);
+  schema.end_line();
+  for (const Series& series : registry.series_list()) {
+    describe(series, schema);
   }
-  for (const Evenements& evenements : registre.evenements()) {
-    decrire(evenements, schema);
+  for (const EventLog& events : registry.event_logs()) {
+    describe(events, schema);
   }
-  schema.fermer();
+  schema.close();
 }
 
 }  // namespace
 
-void exporter(const Registre& registre, const std::filesystem::path& dossier) {
-  preparer_le_dossier(dossier);
-  for (const Serie& serie : registre.series()) {
-    ecrire_le_fichier(serie, dossier);
+void export_csv(const Registry& registry, const std::filesystem::path& directory) {
+  prepare_directory(directory);
+  for (const Series& series : registry.series_list()) {
+    write_file(series, directory);
   }
-  for (const Evenements& evenements : registre.evenements()) {
-    ecrire_le_fichier(evenements, dossier);
+  for (const EventLog& events : registry.event_logs()) {
+    write_file(events, directory);
   }
 
   // schema.csv dit que l'export est complet : il apparaît donc en dernier, et entier. Son fichier
   // est fermé avant d'être renommé, ce que Windows exige.
-  const std::filesystem::path provisoire = dossier / "schema.csv.tmp";
-  const std::filesystem::path definitif = dossier / "schema.csv";
-  ecrire_le_schema(registre, provisoire);
-  std::error_code erreur;
-  std::filesystem::rename(provisoire, definitif, erreur);
-  if (erreur) {
-    refuser("schéma impossible à renommer", definitif, erreur);
+  const std::filesystem::path staging = directory / "schema.csv.tmp";
+  const std::filesystem::path final_path = directory / "schema.csv";
+  write_schema(registry, staging);
+  std::error_code error;
+  std::filesystem::rename(staging, final_path, error);
+  if (error) {
+    reject("schéma impossible à renommer", final_path, error);
   }
 }
 

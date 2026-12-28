@@ -25,116 +25,116 @@ namespace alife::world {
 namespace {
 
 /// Fixé par le contrat : une autre taille changerait les derniers bits de l'énergie totale.
-constexpr std::size_t particules_par_lot = 256;
+constexpr std::size_t particles_per_chunk = 256;
 
-[[noreturn]] void refuser_nom(const std::string& nom) {
+[[noreturn]] void reject_name(const std::string& name) {
   throw std::invalid_argument("alife::world, monde de particules : le registre contient déjà « " +
-                              nom + " »");
+                              name + " »");
 }
 
-std::vector<metrics::Champ> champs_d_un_evenement(const std::string& sens_de_l_energie) {
-  return {{.nom = "energie", .unite = "J", .description = sens_de_l_energie},
-          {.nom = "x", .unite = "m", .description = "position"},
-          {.nom = "y", .unite = "m", .description = "position"}};
+std::vector<metrics::EventField> event_fields(const std::string& energy_meaning) {
+  return {{.name = "energie", .unit = "J", .description = energy_meaning},
+          {.name = "x", .unit = "m", .description = "position"},
+          {.name = "y", .unit = "m", .description = "position"}};
 }
 
-void noter(metrics::Evenements& evenements, core::Instant instant, const Particule& particule) {
-  evenements.noter(instant, particule.id,
-                   {particule.energie.valeur(), static_cast<double>(particule.position.x),
-                    static_cast<double>(particule.position.y)});
+void append(metrics::EventLog& events, core::Instant instant, const Particle& particle) {
+  events.append(instant, particle.id,
+                   {particle.energy.value(), static_cast<double>(particle.position.x),
+                    static_cast<double>(particle.position.y)});
 }
 
 }  // namespace
 
-SystemeMesure::Definitions SystemeMesure::definitions_libres(const metrics::Registre& registre,
-                                                             core::Pas periode_des_mesures) {
+MeasurementSystem::Definitions MeasurementSystem::checked_definitions(const metrics::Registry& registry,
+                                                             core::Step sampling_period) {
   Definitions definitions{
-      .series = {{{.nom = "energie_totale",
-                   .unite = "J",
+      .series_list = {{{.name = "energie_totale",
+                   .unit = "J",
                    .description = "reservoir et particules",
-                   .periode = periode_des_mesures},
-                  {.nom = "energie_reservoir",
-                   .unite = "J",
+                   .period = sampling_period},
+                  {.name = "energie_reservoir",
+                   .unit = "J",
                    .description = "energie disponible pour les ajouts",
-                   .periode = periode_des_mesures},
-                  {.nom = "particules",
-                   .unite = "1",
+                   .period = sampling_period},
+                  {.name = "particules",
+                   .unit = "1",
                    .description = "nombre de particules",
-                   .periode = periode_des_mesures},
-                  {.nom = "particules_hors_monde",
-                   .unite = "1",
+                   .period = sampling_period},
+                  {.name = "particules_hors_monde",
+                   .unit = "1",
                    .description = "particules hors de l espace ; toujours 0",
-                   .periode = periode_des_mesures}}},
-      .evenements = {{{.nom = "ajout",
+                   .period = sampling_period}}},
+      .events = {{{.name = "ajout",
                        .description = "particule ajoutee par une commande",
-                       .champs = champs_d_un_evenement("payee par le reservoir")},
-                      {.nom = "retrait",
+                       .fields = event_fields("payee par le reservoir")},
+                      {.name = "retrait",
                        .description = "particule retiree par une commande",
-                       .champs = champs_d_un_evenement("rendue au reservoir")}}}};
-  for (const metrics::DefinitionSerie& definition : definitions.series) {
-    if (registre.serie(definition.nom) != nullptr) {
-      refuser_nom(definition.nom);
+                       .fields = event_fields("rendue au reservoir")}}}};
+  for (const metrics::SeriesDefinition& definition : definitions.series_list) {
+    if (registry.series(definition.name) != nullptr) {
+      reject_name(definition.name);
     }
   }
-  for (const metrics::DefinitionEvenements& definition : definitions.evenements) {
-    const auto porte_ce_nom = [&](const metrics::Evenements& type) {
-      return type.definition().nom == definition.nom;
+  for (const metrics::EventDefinition& definition : definitions.events) {
+    const auto has_this_name = [&](const metrics::EventLog& type) {
+      return type.definition().name == definition.name;
     };
-    if (std::ranges::any_of(registre.evenements(), porte_ce_nom)) {
-      refuser_nom(definition.nom);
+    if (std::ranges::any_of(registry.event_logs(), has_this_name)) {
+      reject_name(definition.name);
     }
   }
   return definitions;
 }
 
-SystemeMesure::SystemeMesure(const Etat& etat, metrics::Registre& registre)
-    : SystemeMesure{etat, registre, definitions_libres(registre, etat.depart.periode_mouvement)} {}
+MeasurementSystem::MeasurementSystem(const State& state, metrics::Registry& registry)
+    : MeasurementSystem{state, registry, checked_definitions(registry, state.setup.movement_period)} {}
 
-SystemeMesure::SystemeMesure(const Etat& etat, metrics::Registre& registre,
+MeasurementSystem::MeasurementSystem(const State& state, metrics::Registry& registry,
                              const Definitions& definitions)
-    : etat_{etat},
-      energie_totale_{registre.ajouter_serie(definitions.series[0])},
-      energie_reservoir_{registre.ajouter_serie(definitions.series[1])},
-      nombre_particules_{registre.ajouter_serie(definitions.series[2])},
-      particules_hors_monde_{registre.ajouter_serie(definitions.series[3])},
-      ajouts_{registre.ajouter_evenements(definitions.evenements[0])},
-      retraits_{registre.ajouter_evenements(definitions.evenements[1])} {}
+    : state_{state},
+      total_energy_{registry.add_series(definitions.series_list[0])},
+      reservoir_energy_{registry.add_series(definitions.series_list[1])},
+      particle_count_{registry.add_series(definitions.series_list[2])},
+      particles_outside_world_{registry.add_series(definitions.series_list[3])},
+      additions_{registry.add_event_log(definitions.events[0])},
+      removals_{registry.add_event_log(definitions.events[1])} {}
 
-void SystemeMesure::preparer(const sched::Contexte& contexte) {
-  const std::vector<Particule>& particules = etat_.particules;
-  const sched::Decoupage lots{particules.size(), particules_par_lot};
-  total_ = contexte.sommer(lots, etat_.reservoir, [&](const sched::Lot& lot) {
-    core::Energie du_lot{};
-    for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-      du_lot += particules[rang].energie;
+void MeasurementSystem::prepare(const sched::Context& context) {
+  const std::vector<Particle>& particles = state_.particles;
+  const sched::Partition chunks{particles.size(), particles_per_chunk};
+  total_ = context.sum_chunks(chunks, state_.reservoir, [&](const sched::Chunk& chunk) {
+    core::Energy chunk_total{};
+    for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+      chunk_total += particles[index].energy;
     }
-    return du_lot;
+    return chunk_total;
   });
-  hors_monde_ = contexte.sommer(lots, std::size_t{0}, [&](const sched::Lot& lot) {
-    std::size_t du_lot = 0;
-    for (std::size_t rang = lot.debut; rang < lot.fin; ++rang) {
-      if (!etat_.depart.espace.contient(core::horizontal(particules[rang].position))) {
-        ++du_lot;
+  outside_count_ = context.sum_chunks(chunks, std::size_t{0}, [&](const sched::Chunk& chunk) {
+    std::size_t chunk_total = 0;
+    for (std::size_t index = chunk.start; index < chunk.end; ++index) {
+      if (!state_.setup.space.contains(core::horizontal(particles[index].position))) {
+        ++chunk_total;
       }
     }
-    return du_lot;
+    return chunk_total;
   });
 }
 
-void SystemeMesure::resoudre(const sched::Contexte& contexte) {
-  const core::Instant instant = contexte.maintenant();
-  energie_totale_.mesurer(instant, total_.valeur());
-  energie_reservoir_.mesurer(instant, etat_.reservoir.valeur());
-  nombre_particules_.mesurer(instant, static_cast<double>(etat_.particules.size()));
-  particules_hors_monde_.mesurer(instant, static_cast<double>(hors_monde_));
+void MeasurementSystem::resolve(const sched::Context& context) {
+  const core::Instant instant = context.now();
+  total_energy_.record(instant, total_.value());
+  reservoir_energy_.record(instant, state_.reservoir.value());
+  particle_count_.record(instant, static_cast<double>(state_.particles.size()));
+  particles_outside_world_.record(instant, static_cast<double>(outside_count_));
 }
 
-void SystemeMesure::noter_ajout(core::Instant instant, const Particule& particule) {
-  noter(ajouts_, instant, particule);
+void MeasurementSystem::log_addition(core::Instant instant, const Particle& particle) {
+  append(additions_, instant, particle);
 }
 
-void SystemeMesure::noter_retrait(core::Instant instant, const Particule& particule) {
-  noter(retraits_, instant, particule);
+void MeasurementSystem::log_removal(core::Instant instant, const Particle& particle) {
+  append(removals_, instant, particle);
 }
 
 }  // namespace alife::world

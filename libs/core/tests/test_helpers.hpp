@@ -34,9 +34,9 @@ inline constexpr T epsilon = std::numeric_limits<T>::epsilon();
 /// Copie lue dans une variable volatile : valeur inconnue du compilateur (note sur C2), qui ne
 /// peut donc pas calculer sin ou cos à la compilation.
 template <class T>
-T inconnu_du_compilateur(T valeur) {
-  volatile T copie = valeur;
-  return copie;
+T hide_from_compiler(T value) {
+  volatile T copy = value;
+  return copy;
 }
 
 // --- Affichage ----------------------------------------------------------------------------------
@@ -44,35 +44,35 @@ T inconnu_du_compilateur(T valeur) {
 /// Nombre écrit avec tous ses chiffres significatifs (deux valeurs différentes s'écrivent
 /// différemment).
 template <class T>
-std::string texte(T nombre) {
-  std::ostringstream flux;
-  flux.precision(std::numeric_limits<T>::max_digits10);
-  flux << nombre;
-  return flux.str();
+std::string to_text(T number) {
+  std::ostringstream stream;
+  stream.precision(std::numeric_limits<T>::max_digits10);
+  stream << number;
+  return stream.str();
 }
 
 template <class T>
-std::string texte(Vec2<T> v) {
-  return "{" + texte(v.x) + ", " + texte(v.y) + "}";
+std::string to_text(Vec2<T> v) {
+  return "{" + to_text(v.x) + ", " + to_text(v.y) + "}";
 }
 
 template <class T>
-std::string texte(Vec3<T> v) {
-  return "{" + texte(v.x) + ", " + texte(v.y) + ", " + texte(v.z) + "}";
+std::string to_text(Vec3<T> v) {
+  return "{" + to_text(v.x) + ", " + to_text(v.y) + ", " + to_text(v.z) + "}";
 }
 
 // --- Domaines (fiche, section 1, « Invariants ») ------------------------------------------------
 
 /// mantisse × 10^exposant, calculé en double par une seule multiplication ou division par une
 /// puissance de dix exacte (|exposant| ≤ 22).
-inline double decimal(int mantisse, int exposant) {
-  double puissance = 1.0;
-  const int nombre_de_facteurs = exposant < 0 ? -exposant : exposant;
-  for (int i = 0; i < nombre_de_facteurs; ++i) {
-    puissance *= 10.0;
+inline double decimal(int mantissa, int exponent) {
+  double power = 1.0;
+  const int factor_count = exponent < 0 ? -exponent : exponent;
+  for (int i = 0; i < factor_count; ++i) {
+    power *= 10.0;
   }
-  const auto m = static_cast<double>(mantisse);
-  return exposant < 0 ? m / puissance : m * puissance;
+  const auto m = static_cast<double>(mantissa);
+  return exponent < 0 ? m / power : m * power;
 }
 
 /// Nombre nul (un tirage sur neuf environ, si `avec_zero`), ou de valeur absolue
@@ -80,36 +80,36 @@ inline double decimal(int mantisse, int exposant) {
 /// absolue comprise entre 1,001 × 10^exposant_min et 9,999 × 10^exposant_max. Négatif une fois
 /// sur deux environ si `avec_negatifs`.
 template <class T>
-rc::Gen<T> gen_decimal(int exposant_min, int exposant_max, bool avec_zero, bool avec_negatifs) {
+rc::Gen<T> gen_decimal(int min_exponent, int max_exponent, bool with_zero, bool with_negatives) {
   return rc::gen::resize(100, rc::gen::apply(
-                                  [=](int choix, int mantisse, int exposant) {
-                                    if (avec_zero && choix == 0) {
+                                  [=](int choice, int mantissa, int exponent) {
+                                    if (with_zero && choice == 0) {
                                       return T{0};
                                     }
-                                    const double grandeur = decimal(mantisse, exposant);
-                                    const bool negatif = avec_negatifs && choix % 2 == 1;
-                                    return static_cast<T>(negatif ? -grandeur : grandeur);
+                                    const double magnitude = decimal(mantissa, exponent);
+                                    const bool negative = with_negatives && choice % 2 == 1;
+                                    return static_cast<T>(negative ? -magnitude : magnitude);
                                   },
                                   rc::gen::inRange(0, 9), rc::gen::inRange(1001, 10000),
-                                  rc::gen::inRange(exposant_min, exposant_max + 1)));
+                                  rc::gen::inRange(min_exponent, max_exponent + 1)));
 }
 
 /// Domaine D : coordonnée nulle, ou de valeur absolue comprise entre 1e-3 et 1e3
 /// (1,001e-3 à 999,9).
 template <class T>
-rc::Gen<T> gen_coordonnee() {
+rc::Gen<T> gen_coordinate() {
   return gen_decimal<T>(-6, -1, true, true);
 }
 
 /// Domaine D : nombre (facteur) de même forme qu'une coordonnée.
 template <class T>
-rc::Gen<T> gen_nombre() {
-  return gen_coordonnee<T>();
+rc::Gen<T> gen_number() {
+  return gen_coordinate<T>();
 }
 
 /// Domaine D : nombre non nul (diviseur).
 template <class T>
-rc::Gen<T> gen_nombre_non_nul() {
+rc::Gen<T> gen_nonzero_number() {
   return gen_decimal<T>(-6, -1, false, true);
 }
 
@@ -124,16 +124,16 @@ rc::Gen<T> gen_angle() {
 
 /// Composantes d'un vecteur du domaine D (tableau : RapidCheck sait l'afficher).
 template <class T, std::size_t N>
-rc::Gen<std::array<T, N>> gen_composantes() {
-  return rc::gen::container<std::array<T, N>>(gen_coordonnee<T>());
+rc::Gen<std::array<T, N>> gen_components() {
+  return rc::gen::container<std::array<T, N>>(gen_coordinate<T>());
 }
 
 /// Composantes d'un vecteur non nul du domaine D (propriétés de normalisation).
 template <class T, std::size_t N>
-rc::Gen<std::array<T, N>> gen_composantes_non_nulles() {
-  return rc::gen::suchThat(gen_composantes<T, N>(), [](const std::array<T, N>& c) {
-    for (const T composante : c) {
-      if (composante != T{0}) {
+rc::Gen<std::array<T, N>> gen_nonzero_components() {
+  return rc::gen::suchThat(gen_components<T, N>(), [](const std::array<T, N>& c) {
+    for (const T component : c) {
+      if (component != T{0}) {
         return true;
       }
     }
@@ -153,25 +153,25 @@ Vec3<T> vec3(const std::array<T, 3>& c) {
 
 /// Domaine des grandeurs : valeur nulle, ou de valeur absolue comprise entre 1e-12 et 1e12.
 template <class T>
-rc::Gen<T> gen_valeur() {
+rc::Gen<T> gen_value() {
   return gen_decimal<T>(-15, 8, true, true);
 }
 
 /// Domaine des grandeurs : diviseur non nul, de valeur absolue comprise entre 1e-12 et 1e12.
 template <class T>
-rc::Gen<T> gen_valeur_non_nulle() {
+rc::Gen<T> gen_nonzero_value() {
   return gen_decimal<T>(-15, 8, false, true);
 }
 
 /// Domaine des grandeurs : durée nulle ou comprise entre 1e-6 et 1e9.
 template <class T>
-rc::Gen<T> gen_duree() {
+rc::Gen<T> gen_duration() {
   return gen_decimal<T>(-9, 5, true, false);
 }
 
 /// Domaine des grandeurs : durée non nulle (diviseur), comprise entre 1e-6 et 1e9.
 template <class T>
-rc::Gen<T> gen_duree_non_nulle() {
+rc::Gen<T> gen_nonzero_duration() {
   return gen_decimal<T>(-9, 5, false, false);
 }
 
@@ -188,32 +188,32 @@ namespace Catch {
 
 template <class T>
 struct StringMaker<alife::core::Vec2<T>> {
-  static std::string convert(const alife::core::Vec2<T>& v) { return alife::core::tests::texte(v); }
+  static std::string convert(const alife::core::Vec2<T>& v) { return alife::core::tests::to_text(v); }
 };
 
 template <class T>
 struct StringMaker<alife::core::Vec3<T>> {
-  static std::string convert(const alife::core::Vec3<T>& v) { return alife::core::tests::texte(v); }
+  static std::string convert(const alife::core::Vec3<T>& v) { return alife::core::tests::to_text(v); }
 };
 
 template <class U, class T>
-struct StringMaker<alife::core::Quantite<U, T>> {
-  static std::string convert(const alife::core::Quantite<U, T>& q) {
-    return "Quantite{" + alife::core::tests::texte(q.valeur()) + "}";
+struct StringMaker<alife::core::Quantity<U, T>> {
+  static std::string convert(const alife::core::Quantity<U, T>& q) {
+    return "Quantite{" + alife::core::tests::to_text(q.value()) + "}";
   }
 };
 
 template <>
-struct StringMaker<alife::core::IdEntite> {
-  static std::string convert(const alife::core::IdEntite& id) {
-    return "IdEntite{" + std::to_string(id.valeur) + "}";
+struct StringMaker<alife::core::EntityId> {
+  static std::string convert(const alife::core::EntityId& id) {
+    return "IdEntite{" + std::to_string(id.value) + "}";
   }
 };
 
 template <>
-struct StringMaker<alife::core::GenerateurIds::Etat> {
-  static std::string convert(const alife::core::GenerateurIds::Etat& etat) {
-    return "Etat{" + std::to_string(etat.dernier) + "}";
+struct StringMaker<alife::core::IdGenerator::State> {
+  static std::string convert(const alife::core::IdGenerator::State& state) {
+    return "Etat{" + std::to_string(state.last) + "}";
   }
 };
 

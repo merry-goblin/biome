@@ -21,104 +21,104 @@
 namespace {
 
 using namespace alife::command::tests;
-using alife::command::Entree;
+using alife::command::JournalEntry;
 using alife::command::Simulation;
-using alife::metrics::Evenements;
-using alife::metrics::Registre;
-using alife::metrics::Serie;
+using alife::metrics::EventLog;
+using alife::metrics::Registry;
+using alife::metrics::Series;
 
 /// Cinquante avancements de 5 ms : un après chaque pas du mouvement ou de l'échange.
-constexpr std::int64_t petit_pas = 5'000;
-constexpr std::int64_t nombre_d_avancements = 50;
+constexpr std::int64_t small_step = 5'000;
+constexpr std::int64_t advance_count = 50;
 
 }  // namespace
 
 TEST_CASE("C15 T11 - rejeu d apres le depart et le journal", "[command][rejeu][C15]") {
-  for (const Topologie topologie : deux_topologies) {
-    for (std::uint64_t graine = 1501; graine <= 1505; ++graine) {
-      CAPTURE(nom_de(topologie), graine);
-      const Depart depart = depart_d_essai(graine, topologie);
+  for (const Topology topology : both_topologies) {
+    for (std::uint64_t seed = 1501; seed <= 1505; ++seed) {
+      CAPTURE(name_of(topology), seed);
+      const Setup setup = test_setup(seed, topology);
       // Comme un utilisateur : une commande nouvelle ou deux à chaque avancement, pour tout de
       // suite ou pour plus tard. Une date déjà passée devient maintenant.
-      const std::vector<CommandeDatee> commandes = commandes_au_hasard(graine, 60);
-      Simulation originale{depart, 1};
-      std::vector<std::uint64_t> hash_originaux;
-      std::size_t suivante = 0;
-      for (std::int64_t numero = 0; numero <= nombre_d_avancements; ++numero) {
-        const Instant instant{numero * petit_pas};
-        originale.avancer_jusqua(instant);
-        for (int fois = 0; fois < 2 && suivante < commandes.size(); ++fois) {
-          const CommandeDatee& datee = commandes[suivante];
-          originale.soumettre(std::max(datee.instant, instant), datee.commande);
-          ++suivante;
+      const std::vector<TimedCommand> commands = random_commands(seed, 60);
+      Simulation original{setup, 1};
+      std::vector<std::uint64_t> original_hashes;
+      std::size_t next = 0;
+      for (std::int64_t number = 0; number <= advance_count; ++number) {
+        const Instant instant{number * small_step};
+        original.advance_to(instant);
+        for (int repeat = 0; repeat < 2 && next < commands.size(); ++repeat) {
+          const TimedCommand& timed = commands[next];
+          original.submit(std::max(timed.instant, instant), timed.command);
+          ++next;
         }
-        hash_originaux.push_back(originale.monde().hash());
+        original_hashes.push_back(original.world().hash());
       }
-      const std::vector<Entree>& journal = originale.journal();
-      REQUIRE(journal.size() == commandes.size());
-      CHECK(nombre_de_refus(journal) > 5);
-      CHECK(nombre_de_refus(journal) < 40);
+      const std::vector<JournalEntry>& journal = original.journal();
+      REQUIRE(journal.size() == commands.size());
+      CHECK(rejection_count(journal) > 5);
+      CHECK(rejection_count(journal) < 40);
 
-      Simulation copie{originale.monde().depart(), 3};
-      for (const Entree& entree : journal) {
-        copie.soumettre(entree.instant, entree.commande);
+      Simulation copy{original.world().setup(), 3};
+      for (const JournalEntry& entry : journal) {
+        copy.submit(entry.instant, entry.command);
       }
-      for (std::size_t rang = 0; rang < hash_originaux.size(); ++rang) {
-        const Instant instant{static_cast<std::int64_t>(rang) * petit_pas};
-        copie.avancer_jusqua(instant);
-        CAPTURE(instant.microsecondes());
-        REQUIRE(copie.monde().hash() == hash_originaux[rang]);
+      for (std::size_t index = 0; index < original_hashes.size(); ++index) {
+        const Instant instant{static_cast<std::int64_t>(index) * small_step};
+        copy.advance_to(instant);
+        CAPTURE(instant.microseconds());
+        REQUIRE(copy.world().hash() == original_hashes[index]);
       }
-      CHECK(difference(copie.journal(), journal) == "");
+      CHECK(difference(copy.journal(), journal) == "");
 
       // Contre-épreuve : sans les commandes, ce n'est pas la même simulation.
-      Simulation sans_commande{depart, 1};
-      sans_commande.avancer_jusqua(originale.monde().maintenant());
-      CHECK(sans_commande.monde().hash() != originale.monde().hash());
+      Simulation without_commands{setup, 1};
+      without_commands.advance_to(original.world().now());
+      CHECK(without_commands.world().hash() != original.world().hash());
     }
   }
 }
 
 TEST_CASE("C16 T11 - meme hash avec et sans mesures", "[command][rejeu][C16]") {
-  for (const Topologie topologie : deux_topologies) {
-    constexpr std::uint64_t graine = 1601;
-    const Depart depart = depart_d_essai(graine, topologie);
-    const std::vector<CommandeDatee> commandes = commandes_au_hasard(graine, 60);
-    std::array<Registre, 2> registres;
-    Simulation sans{depart, 1};
-    Simulation avec{depart, 1, &registres[0]};
-    Simulation sans_a_huit{depart, 8};
-    Simulation avec_a_huit{depart, 8, &registres[1]};
-    const std::array<Simulation*, 4> toutes{&sans, &avec, &sans_a_huit, &avec_a_huit};
-    for (Simulation* const une : toutes) {
-      soumettre_tout(*une, commandes);
+  for (const Topology topology : both_topologies) {
+    constexpr std::uint64_t seed = 1601;
+    const Setup setup = test_setup(seed, topology);
+    const std::vector<TimedCommand> commands = random_commands(seed, 60);
+    std::array<Registry, 2> registries;
+    Simulation without{setup, 1};
+    Simulation with{setup, 1, &registries[0]};
+    Simulation without_on_eight{setup, 8};
+    Simulation with_on_eight{setup, 8, &registries[1]};
+    const std::array<Simulation*, 4> all{&without, &with, &without_on_eight, &with_on_eight};
+    for (Simulation* const item : all) {
+      submit_all(*item, commands);
     }
-    for (std::int64_t numero = 0; numero <= nombre_d_avancements; ++numero) {
-      const Instant instant{numero * petit_pas};
-      for (Simulation* const une : toutes) {
-        une->avancer_jusqua(instant);
+    for (std::int64_t number = 0; number <= advance_count; ++number) {
+      const Instant instant{number * small_step};
+      for (Simulation* const item : all) {
+        item->advance_to(instant);
       }
-      CAPTURE(nom_de(topologie), graine, instant.microsecondes());
-      REQUIRE(avec.monde().hash() == sans.monde().hash());
-      REQUIRE(sans_a_huit.monde().hash() == sans.monde().hash());
-      REQUIRE(avec_a_huit.monde().hash() == sans.monde().hash());
+      CAPTURE(name_of(topology), seed, instant.microseconds());
+      REQUIRE(with.world().hash() == without.world().hash());
+      REQUIRE(without_on_eight.world().hash() == without.world().hash());
+      REQUIRE(with_on_eight.world().hash() == without.world().hash());
     }
-    CHECK(difference(avec.journal(), sans.journal()) == "");
+    CHECK(difference(with.journal(), without.journal()) == "");
 
     // Les deux registres ont bien tout reçu : une mesure par pas de mouvement, un événement par
     // ajout ou retrait accepté.
-    std::size_t acceptes = 0;
-    for (const Entree& entree : sans.journal()) {
-      acceptes += entree.reponse.entite != IdEntite{} ? 1U : 0U;
+    std::size_t accepted = 0;
+    for (const JournalEntry& entry : without.journal()) {
+      accepted += entry.response.entity != EntityId{} ? 1U : 0U;
     }
-    for (const Registre& registre : registres) {
-      std::size_t notes = 0;
-      for (const Evenements& type : registre.evenements()) {
-        notes += type.nombre();
+    for (const Registry& registry : registries) {
+      std::size_t logged = 0;
+      for (const EventLog& type : registry.event_logs()) {
+        logged += type.count();
       }
-      CHECK(notes == acceptes);
-      for (const Serie& serie : registre.series()) {
-        CHECK(serie.fenetres().size() == 25);
+      CHECK(logged == accepted);
+      for (const Series& series : registry.series_list()) {
+        CHECK(series.windows().size() == 25);
       }
     }
   }

@@ -26,18 +26,18 @@ namespace alife::sched {
 namespace {
 
 /// Après tous les instants : début du prochain pas quand aucun système n'est inscrit.
-constexpr std::uint64_t jamais = (std::numeric_limits<std::uint64_t>::max)();
+constexpr std::uint64_t never = (std::numeric_limits<std::uint64_t>::max)();
 
-std::uint64_t en_microsecondes(core::Instant instant) {
-  return static_cast<std::uint64_t>(instant.microsecondes());
+std::uint64_t to_microseconds(core::Instant instant) {
+  return static_cast<std::uint64_t>(instant.microseconds());
 }
 
-[[noreturn]] void refuser_argument(const std::string& raison) {
-  throw std::invalid_argument("alife::sched, ordonnanceur : " + raison);
+[[noreturn]] void reject_argument(const std::string& reason) {
+  throw std::invalid_argument("alife::sched, ordonnanceur : " + reason);
 }
 
-[[noreturn]] void refuser_moment(const std::string& raison) {
-  throw std::logic_error("alife::sched, ordonnanceur : " + raison);
+[[noreturn]] void reject_timing(const std::string& reason) {
+  throw std::logic_error("alife::sched, ordonnanceur : " + reason);
 }
 
 }  // namespace
@@ -45,73 +45,73 @@ std::uint64_t en_microsecondes(core::Instant instant) {
 // --- Un système inscrit -------------------------------------------------------------------------
 
 /// Un système, son inscription, et le prochain pas de son horloge.
-class Inscrit {
+class Registered {
  public:
-  Inscrit(Inscription nouvelle, Systeme& nouveau)
-      : inscription_{std::move(nouvelle)}, systeme_{&nouveau} {}
+  Registered(Registration new_registration, System& new_system)
+      : registration_{std::move(new_registration)}, system_{&new_system} {}
 
-  [[nodiscard]] const Inscription& inscription() const { return inscription_; }
-  [[nodiscard]] const Systeme* systeme() const { return systeme_; }
+  [[nodiscard]] const Registration& registration() const { return registration_; }
+  [[nodiscard]] const System* system() const { return system_; }
 
   /// Instant où commence son prochain pas.
-  [[nodiscard]] std::uint64_t debut() const { return debut_; }
+  [[nodiscard]] std::uint64_t start() const { return start_; }
 
   /// Exécute les trois phases de ce pas, puis passe au suivant.
-  void faire_un_pas(Pool& pool) {
-    const core::Pas periode = inscription_.periode;
-    Contexte contexte{pool, core::Instant{static_cast<std::int64_t>(debut_)},
-                      core::NumeroPas{numero_}, periode,
-                      inscription_.periode_fine.value_or(periode)};
-    systeme_->preparer(contexte);
-    contexte.boucles_permises_ = false;
-    systeme_->resoudre(contexte);
-    contexte.boucles_permises_ = true;
-    systeme_->appliquer(contexte);
-    ++numero_;
-    debut_ += static_cast<std::uint64_t>(periode.microsecondes());
+  void run_step(Pool& pool) {
+    const core::Step period = registration_.period;
+    Context context{pool, core::Instant{static_cast<std::int64_t>(start_)},
+                      core::StepNumber{number_}, period,
+                      registration_.fine_period.value_or(period)};
+    system_->prepare(context);
+    context.loops_allowed_ = false;
+    system_->resolve(context);
+    context.loops_allowed_ = true;
+    system_->apply(context);
+    ++number_;
+    start_ += static_cast<std::uint64_t>(period.microseconds());
   }
 
  private:
-  Inscription inscription_;
-  Systeme* systeme_;
-  std::uint64_t numero_{};
-  std::uint64_t debut_{};
+  Registration registration_;
+  System* system_;
+  std::uint64_t number_{};
+  std::uint64_t start_{};
 };
 
 namespace {
 
 /// Refuse une inscription fautive, sans rien changer.
-void verifier(const Inscription& nouvelle, const Systeme& systeme,
-              const std::vector<Inscrit>& inscrits) {
-  if (nouvelle.nom.empty()) {
-    refuser_argument("un système doit avoir un nom");
+void check(const Registration& new_registration, const System& system,
+              const std::vector<Registered>& registered_systems) {
+  if (new_registration.name.empty()) {
+    reject_argument("un système doit avoir un nom");
   }
-  const std::string qui = "système « " + nouvelle.nom + " » : ";
-  if (nouvelle.periode_fine &&
-      nouvelle.periode.microsecondes() % nouvelle.periode_fine->microsecondes() != 0) {
-    refuser_argument(qui + "la période fine (" +
-                     std::to_string(nouvelle.periode_fine->microsecondes()) +
+  const std::string label = "système « " + new_registration.name + " » : ";
+  if (new_registration.fine_period &&
+      new_registration.period.microseconds() % new_registration.fine_period->microseconds() != 0) {
+    reject_argument(label + "la période fine (" +
+                     std::to_string(new_registration.fine_period->microseconds()) +
                      " µs) ne divise pas la période (" +
-                     std::to_string(nouvelle.periode.microsecondes()) + " µs)");
+                     std::to_string(new_registration.period.microseconds()) + " µs)");
   }
-  for (const core::Usage usage : nouvelle.usages) {
-    if (std::count(nouvelle.usages.begin(), nouvelle.usages.end(), usage) > 1) {
-      refuser_argument(qui + "usage aléatoire " + std::to_string(static_cast<int>(usage)) +
+  for (const core::Usage usage : new_registration.usages) {
+    if (std::count(new_registration.usages.begin(), new_registration.usages.end(), usage) > 1) {
+      reject_argument(label + "usage aléatoire " + std::to_string(static_cast<int>(usage)) +
                        " déclaré deux fois");
     }
   }
-  for (const Inscrit& inscrit : inscrits) {
-    const Inscription& autre = inscrit.inscription();
-    if (nouvelle.nom == autre.nom) {
-      refuser_argument(qui + "nom déjà pris");
+  for (const Registered& registered_system : registered_systems) {
+    const Registration& other = registered_system.registration();
+    if (new_registration.name == other.name) {
+      reject_argument(label + "nom déjà pris");
     }
-    if (&systeme == inscrit.systeme()) {
-      refuser_argument(qui + "objet déjà inscrit sous le nom « " + autre.nom + " »");
+    if (&system == registered_system.system()) {
+      reject_argument(label + "objet déjà inscrit sous le nom « " + other.name + " »");
     }
-    for (const core::Usage usage : nouvelle.usages) {
-      if (std::count(autre.usages.begin(), autre.usages.end(), usage) > 0) {
-        refuser_argument(qui + "usage aléatoire " + std::to_string(static_cast<int>(usage)) +
-                         " déjà déclaré par « " + autre.nom + " »");
+    for (const core::Usage usage : new_registration.usages) {
+      if (std::count(other.usages.begin(), other.usages.end(), usage) > 0) {
+        reject_argument(label + "usage aléatoire " + std::to_string(static_cast<int>(usage)) +
+                         " déjà déclaré par « " + other.name + " »");
       }
     }
   }
@@ -123,92 +123,92 @@ void verifier(const Inscription& nouvelle, const Systeme& systeme,
 
 /// État de l'ordonnanceur. Écrit par le seul thread qui l'emploie, quand aucun lot ne tourne : les
 /// lots peuvent donc lire `maintenant` et `etat` sans verrou (raisonnement : pool.hpp).
-class Ordonnanceur::Interne {
+class Scheduler::Impl {
  public:
-  enum class Etat : std::uint8_t { Repos, EnAvancement, ArreteParUneErreur };
+  enum class State : std::uint8_t { Idle, Advancing, StoppedByError };
 
-  explicit Interne(std::size_t nb_threads) : pool{nb_threads} {}
+  explicit Impl(std::size_t thread_count) : pool{thread_count} {}
 
   /// Refuse les appels faits depuis un système, ou après une erreur.
-  void exiger_repos() const {
-    if (etat == Etat::EnAvancement) {
-      refuser_moment("ajouter et avancer_jusqua sont refusés depuis un système");
+  void require_idle() const {
+    if (state == State::Advancing) {
+      reject_timing("ajouter et avancer_jusqua sont refusés depuis un système");
     }
-    if (etat == Etat::ArreteParUneErreur) {
-      refuser_moment("arrêté par l'erreur d'un système, à l'instant " +
-                     std::to_string(maintenant.microsecondes()) + " µs");
+    if (state == State::StoppedByError) {
+      reject_timing("arrêté par l'erreur d'un système, à l'instant " +
+                     std::to_string(now.microseconds()) + " µs");
     }
   }
 
   /// Instant où commence le prochain pas, tous systèmes confondus.
-  [[nodiscard]] std::uint64_t prochain_debut() const {
-    std::uint64_t premier = jamais;
-    for (const Inscrit& inscrit : inscrits) {
-      premier = (std::min)(premier, inscrit.debut());
+  [[nodiscard]] std::uint64_t next_start() const {
+    std::uint64_t first = never;
+    for (const Registered& registered_system : registered_systems) {
+      first = (std::min)(first, registered_system.start());
     }
-    return premier;
+    return first;
   }
 
   Pool pool;
-  std::vector<Inscrit> inscrits{};  ///< par priorité, puis dans l'ordre des inscriptions
-  core::Instant maintenant{};
-  Etat etat{Etat::Repos};
+  std::vector<Registered> registered_systems{};  ///< par priorité, puis dans l'ordre des inscriptions
+  core::Instant now{};
+  State state{State::Idle};
 };
 
-Ordonnanceur::Ordonnanceur(std::size_t nb_threads) {
-  if (nb_threads < 1 || nb_threads > nb_threads_max) {
-    refuser_argument(std::to_string(nb_threads) + " threads demandés ; il en faut de 1 à " +
-                     std::to_string(nb_threads_max));
+Scheduler::Scheduler(std::size_t thread_count) {
+  if (thread_count < 1 || thread_count > max_thread_count) {
+    reject_argument(std::to_string(thread_count) + " threads demandés ; il en faut de 1 à " +
+                     std::to_string(max_thread_count));
   }
-  interne_ = std::make_unique<Interne>(nb_threads);
+  impl_ = std::make_unique<Impl>(thread_count);
 }
 
-Ordonnanceur::~Ordonnanceur() = default;
+Scheduler::~Scheduler() = default;
 
-void Ordonnanceur::ajouter(const Inscription& inscription, Systeme& systeme) {
-  interne_->exiger_repos();
-  if (interne_->maintenant > core::Instant{}) {
-    refuser_moment("les systèmes s'inscrivent avant que le temps n'avance");
+void Scheduler::add(const Registration& registration, System& system) {
+  impl_->require_idle();
+  if (impl_->now > core::Instant{}) {
+    reject_timing("les systèmes s'inscrivent avant que le temps n'avance");
   }
-  std::vector<Inscrit>& inscrits = interne_->inscrits;
-  verifier(inscription, systeme, inscrits);
+  std::vector<Registered>& registered_systems = impl_->registered_systems;
+  check(registration, system, registered_systems);
   // Après tous ceux de même priorité : à égalité, l'ordre des inscriptions est gardé.
-  const auto place = std::upper_bound(inscrits.begin(), inscrits.end(), inscription.priorite,
-                                      [](int priorite, const Inscrit& inscrit) {
-                                        return priorite < inscrit.inscription().priorite;
+  const auto position = std::upper_bound(registered_systems.begin(), registered_systems.end(), registration.priority,
+                                      [](int priority, const Registered& registered_system) {
+                                        return priority < registered_system.registration().priority;
                                       });
-  inscrits.insert(place, Inscrit{inscription, systeme});
+  registered_systems.insert(position, Registered{registration, system});
 }
 
-void Ordonnanceur::avancer_jusqua(core::Instant fin) {
-  Interne& interne = *interne_;
-  interne.exiger_repos();
-  if (fin < interne.maintenant) {
-    refuser_argument("le temps ne recule pas : instant " + std::to_string(fin.microsecondes()) +
-                     " µs demandé, instant " + std::to_string(interne.maintenant.microsecondes()) +
+void Scheduler::advance_to(core::Instant end) {
+  Impl& impl = *impl_;
+  impl.require_idle();
+  if (end < impl.now) {
+    reject_argument("le temps ne recule pas : instant " + std::to_string(end.microseconds()) +
+                     " µs demandé, instant " + std::to_string(impl.now.microseconds()) +
                      " µs déjà atteint");
   }
-  interne.etat = Interne::Etat::EnAvancement;
+  impl.state = Impl::State::Advancing;
   try {
-    for (std::uint64_t instant = interne.prochain_debut(); instant < en_microsecondes(fin);
-         instant = interne.prochain_debut()) {
-      interne.maintenant = core::Instant{static_cast<std::int64_t>(instant)};
-      for (Inscrit& inscrit : interne.inscrits) {
-        if (inscrit.debut() == instant) {
-          inscrit.faire_un_pas(interne.pool);
+    for (std::uint64_t instant = impl.next_start(); instant < to_microseconds(end);
+         instant = impl.next_start()) {
+      impl.now = core::Instant{static_cast<std::int64_t>(instant)};
+      for (Registered& registered_system : impl.registered_systems) {
+        if (registered_system.start() == instant) {
+          registered_system.run_step(impl.pool);
         }
       }
     }
   } catch (...) {
-    interne.etat = Interne::Etat::ArreteParUneErreur;
+    impl.state = Impl::State::StoppedByError;
     throw;
   }
-  interne.maintenant = fin;
-  interne.etat = Interne::Etat::Repos;
+  impl.now = end;
+  impl.state = Impl::State::Idle;
 }
 
-core::Instant Ordonnanceur::maintenant() const noexcept {
-  return interne_->maintenant;
+core::Instant Scheduler::now() const noexcept {
+  return impl_->now;
 }
 
 }  // namespace alife::sched

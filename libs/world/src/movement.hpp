@@ -12,15 +12,15 @@ namespace alife::world {
 
 /// Change un peu la vitesse au hasard, avance, puis raccorde le tore ou rebondit sur les murs. Une
 /// particule ne regarde pas les autres : tout se fait sur place, dans `appliquer`.
-class SystemeMouvement final : public sched::Systeme {
+class MovementSystem final : public sched::System {
  public:
-  explicit SystemeMouvement(Etat& etat);
+  explicit MovementSystem(State& state);
 
-  void appliquer(const sched::Contexte& contexte) override;
+  void apply(const sched::Context& context) override;
 
  private:
-  Etat& etat_;
-  core::Aleatoire aleatoire_;
+  State& state_;
+  core::Random random_;
 };
 
 }  // namespace alife::world

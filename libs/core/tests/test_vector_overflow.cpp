@@ -16,29 +16,29 @@
 
 namespace {
 
-using alife::core::norme_carree;
+using alife::core::squared_norm;
 using alife::core::Vec2;
 using alife::core::Vec3;
-using alife::core::tests::inconnu_du_compilateur;
+using alife::core::tests::hide_from_compiler;
 
 /// Norme juste au-delà du seuil : 2e19 au carré dépasse 3,4e38 (float) ; 1,4e154 au carré dépasse
 /// 1,8e308 (double).
 template <class T>
-T juste_au_dela_du_seuil() {
+T just_past_threshold() {
   if constexpr (std::is_same_v<T, float>) {
-    return inconnu_du_compilateur(2.0e19F);
+    return hide_from_compiler(2.0e19F);
   } else {
-    return inconnu_du_compilateur(1.4e154);
+    return hide_from_compiler(1.4e154);
   }
 }
 
 /// Vérifie d'abord que le cas est bien celui du critère (le carré de la norme déborde), puis le
 /// résultat, au sens de == (0 et -0 égaux, NaN différent de tout).
-template <class Vecteur>
-void verifier_nul(Vecteur v) {
+template <class Vector>
+void check_zero(Vector v) {
   CAPTURE(v);
-  CHECK(norme_carree(v) == std::numeric_limits<decltype(v.x)>::infinity());
-  CHECK(normalise(v) == Vecteur{});
+  CHECK(squared_norm(v) == std::numeric_limits<decltype(v.x)>::infinity());
+  CHECK(normalized(v) == Vector{});
 }
 
 }  // namespace
@@ -47,35 +47,35 @@ void verifier_nul(Vecteur v) {
 TEMPLATE_TEST_CASE("C18 aleatoire - report normalise", "[core][aleatoire][vecteur][C18]", float,
                    double) {
   using T = TestType;
-  const T maximum = inconnu_du_compilateur(std::numeric_limits<T>::max());
-  const T seuil = juste_au_dela_du_seuil<T>();
-  const T un{1};
+  const T maximum = hide_from_compiler(std::numeric_limits<T>::max());
+  const T threshold = just_past_threshold<T>();
+  const T one{1};
   const T zero{0};
 
   SECTION("C18 toutes les composantes égales au plus grand nombre fini") {
-    verifier_nul(Vec2<T>{maximum, maximum});
-    verifier_nul(Vec3<T>{maximum, maximum, maximum});
+    check_zero(Vec2<T>{maximum, maximum});
+    check_zero(Vec3<T>{maximum, maximum, maximum});
   }
 
   SECTION("C18 une seule composante immense") {
-    verifier_nul(Vec2<T>{maximum, zero});
-    verifier_nul(Vec2<T>{un, maximum});
-    verifier_nul(Vec3<T>{maximum, zero, zero});
-    verifier_nul(Vec3<T>{zero, maximum, un});
-    verifier_nul(Vec3<T>{un, un, maximum});
+    check_zero(Vec2<T>{maximum, zero});
+    check_zero(Vec2<T>{one, maximum});
+    check_zero(Vec3<T>{maximum, zero, zero});
+    check_zero(Vec3<T>{zero, maximum, one});
+    check_zero(Vec3<T>{one, one, maximum});
   }
 
   SECTION("C18 signes mêlés") {
-    verifier_nul(Vec2<T>{-maximum, maximum});
-    verifier_nul(Vec2<T>{-maximum, -maximum});
-    verifier_nul(Vec3<T>{maximum, -maximum, maximum});
-    verifier_nul(Vec3<T>{-maximum, -un, zero});
+    check_zero(Vec2<T>{-maximum, maximum});
+    check_zero(Vec2<T>{-maximum, -maximum});
+    check_zero(Vec3<T>{maximum, -maximum, maximum});
+    check_zero(Vec3<T>{-maximum, -one, zero});
   }
 
   SECTION("C18 juste au-delà du seuil de débordement") {
-    verifier_nul(Vec2<T>{seuil, zero});
-    verifier_nul(Vec2<T>{zero, -seuil});
-    verifier_nul(Vec3<T>{zero, zero, seuil});
-    verifier_nul(Vec3<T>{seuil, -seuil, seuil});
+    check_zero(Vec2<T>{threshold, zero});
+    check_zero(Vec2<T>{zero, -threshold});
+    check_zero(Vec3<T>{zero, zero, threshold});
+    check_zero(Vec3<T>{threshold, -threshold, threshold});
   }
 }

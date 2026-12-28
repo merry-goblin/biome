@@ -30,170 +30,170 @@
 
 namespace alife::world::tests {
 
-using core::Energie;
-using core::IdEntite;
+using core::Energy;
+using core::EntityId;
 using core::Instant;
-using core::Pas;
+using core::Step;
 using core::Vec2;
 using core::Vec3;
-using spatial::Espace;
-using spatial::Topologie;
+using spatial::Space;
+using spatial::Topology;
 
-inline constexpr double infini = std::numeric_limits<double>::infinity();
-inline constexpr double pas_un_nombre = std::numeric_limits<double>::quiet_NaN();
-inline constexpr float infini_f = std::numeric_limits<float>::infinity();
-inline constexpr float pas_un_nombre_f = std::numeric_limits<float>::quiet_NaN();
+inline constexpr double infinity = std::numeric_limits<double>::infinity();
+inline constexpr double quiet_nan = std::numeric_limits<double>::quiet_NaN();
+inline constexpr float infinity_f = std::numeric_limits<float>::infinity();
+inline constexpr float quiet_nan_f = std::numeric_limits<float>::quiet_NaN();
 
-inline constexpr std::array<Topologie, 2> deux_topologies{Topologie::Tore, Topologie::Murs};
+inline constexpr std::array<Topology, 2> both_topologies{Topology::Torus, Topology::Walls};
 
-inline std::string nom_de(Topologie topologie) {
-  return topologie == Topologie::Tore ? "tore" : "murs";
+inline std::string name_of(Topology topology) {
+  return topology == Topology::Torus ? "tore" : "murs";
 }
 
 // --- Erreurs ------------------------------------------------------------------------------------
 
 /// Type exact d'une erreur : std::out_of_range et d'autres dérivent de std::logic_error, comme
 /// std::invalid_argument, et CHECK_THROWS_AS accepte aussi les types dérivés.
-enum class Erreur : std::uint8_t { Aucune, ArgumentInvalide, Autre };
+enum class Error : std::uint8_t { None, InvalidArgument, Other };
 
-template <class Appel>
-Erreur erreur_de(const Appel& appel) {
+template <class Call>
+Error error_from(const Call& call) {
   try {
-    appel();
-  } catch (const std::exception& erreur) {
-    return typeid(erreur) == typeid(std::invalid_argument) ? Erreur::ArgumentInvalide
-                                                           : Erreur::Autre;
+    call();
+  } catch (const std::exception& error) {
+    return typeid(error) == typeid(std::invalid_argument) ? Error::InvalidArgument
+                                                           : Error::Other;
   }
-  return Erreur::Aucune;
+  return Error::None;
 }
 
 // --- État d'un monde ----------------------------------------------------------------------------
 
 /// Copie de tout ce qui se lit d'un monde.
-struct Etat {
+struct State {
   Instant instant{};
-  Energie reserve{};  ///< énergie du réservoir
-  Parametres reglages{};
-  std::vector<Particule> presentes{};
+  Energy reserve{};  ///< énergie du réservoir
+  Parameters settings{};
+  std::vector<Particle> present{};
 };
 
-inline Etat etat_de(const MondeParticules& monde) {
-  const auto vues = monde.particules();
-  return {monde.maintenant(), monde.reservoir(), monde.parametres(), {vues.begin(), vues.end()}};
+inline State state_of(const ParticleWorld& world) {
+  const auto views = world.particles();
+  return {world.now(), world.reservoir(), world.parameters(), {views.begin(), views.end()}};
 }
 
 /// Nombre écrit avec assez de chiffres pour que deux valeurs différentes s'écrivent différemment :
 /// « -0 » n'est pas « 0 ».
-template <class Nombre>
-std::string ecrire(Nombre nombre) {
-  if constexpr (std::floating_point<Nombre>) {
-    std::array<char, 40> tampon{};
-    const auto fin = std::to_chars(tampon.data(), tampon.data() + tampon.size(), nombre);
-    return {tampon.data(), fin.ptr};
+template <class Number>
+std::string to_text(Number number) {
+  if constexpr (std::floating_point<Number>) {
+    std::array<char, 40> buffer{};
+    const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), number);
+    return {buffer.data(), end.ptr};
   } else {
-    return std::to_string(nombre);
+    return std::to_string(number);
   }
 }
 
 /// Retient le premier écart entre deux suites de nombres, comparés par leurs bits.
-class PremierEcart {
+class FirstDifference {
  public:
-  template <class Nombre>
-  void comparer(const char* nom, Nombre obtenu, Nombre attendu) {
-    if (texte_.empty() && !memes_bits(obtenu, attendu)) {
-      texte_ = std::string{nom} + " : " + ecrire(obtenu) + " au lieu de " + ecrire(attendu);
+  template <class Number>
+  void compare(const char* name, Number actual, Number expected) {
+    if (text_.empty() && !same_bits(actual, expected)) {
+      text_ = std::string{name} + " : " + to_text(actual) + " au lieu de " + to_text(expected);
     }
   }
 
-  void comparer(const char* nom, Vec3<float> obtenu, Vec3<float> attendu) {
-    const std::string debut{nom};
-    comparer((debut + " x").c_str(), obtenu.x, attendu.x);
-    comparer((debut + " y").c_str(), obtenu.y, attendu.y);
-    comparer((debut + " z").c_str(), obtenu.z, attendu.z);
+  void compare(const char* name, Vec3<float> actual, Vec3<float> expected) {
+    const std::string start{name};
+    compare((start + " x").c_str(), actual.x, expected.x);
+    compare((start + " y").c_str(), actual.y, expected.y);
+    compare((start + " z").c_str(), actual.z, expected.z);
   }
 
-  [[nodiscard]] bool trouve() const { return !texte_.empty(); }
-  [[nodiscard]] const std::string& texte() const { return texte_; }
+  [[nodiscard]] bool found() const { return !text_.empty(); }
+  [[nodiscard]] const std::string& text() const { return text_; }
 
  private:
-  template <class Nombre>
-  static bool memes_bits(Nombre a, Nombre b) {
-    if constexpr (std::same_as<Nombre, double>) {
+  template <class Number>
+  static bool same_bits(Number a, Number b) {
+    if constexpr (std::same_as<Number, double>) {
       return std::bit_cast<std::uint64_t>(a) == std::bit_cast<std::uint64_t>(b);
-    } else if constexpr (std::same_as<Nombre, float>) {
+    } else if constexpr (std::same_as<Number, float>) {
       return std::bit_cast<std::uint32_t>(a) == std::bit_cast<std::uint32_t>(b);
     } else {
       return a == b;
     }
   }
 
-  std::string texte_{};
+  std::string text_{};
 };
 
 /// Premier écart entre deux états, au bit près ; vide s'ils sont identiques.
-inline std::string difference(const Etat& obtenu, const Etat& attendu) {
-  PremierEcart ecart;
-  ecart.comparer("instant", obtenu.instant.microsecondes(), attendu.instant.microsecondes());
-  ecart.comparer("vitesse_max", obtenu.reglages.vitesse_max, attendu.reglages.vitesse_max);
-  ecart.comparer("agitation", obtenu.reglages.agitation, attendu.reglages.agitation);
-  ecart.comparer("portee_echange", obtenu.reglages.portee_echange, attendu.reglages.portee_echange);
-  ecart.comparer("part_echangee", obtenu.reglages.part_echangee, attendu.reglages.part_echangee);
-  ecart.comparer("nombre de particules", obtenu.presentes.size(), attendu.presentes.size());
-  for (std::size_t rang = 0; rang < attendu.presentes.size() && !ecart.trouve(); ++rang) {
-    const Particule& une = obtenu.presentes[rang];
-    const Particule& autre = attendu.presentes[rang];
-    ecart.comparer("identifiant", une.id.valeur, autre.id.valeur);
-    ecart.comparer("position", une.position, autre.position);
-    ecart.comparer("vitesse", une.vitesse, autre.vitesse);
-    ecart.comparer("energie", une.energie.valeur(), autre.energie.valeur());
-    if (ecart.trouve()) {
-      return "particule " + ecrire(autre.id.valeur) + ", " + ecart.texte();
+inline std::string difference(const State& actual, const State& expected) {
+  FirstDifference first_difference;
+  first_difference.compare("instant", actual.instant.microseconds(), expected.instant.microseconds());
+  first_difference.compare("vitesse_max", actual.settings.max_speed, expected.settings.max_speed);
+  first_difference.compare("agitation", actual.settings.agitation, expected.settings.agitation);
+  first_difference.compare("portee_echange", actual.settings.exchange_range, expected.settings.exchange_range);
+  first_difference.compare("part_echangee", actual.settings.exchange_fraction, expected.settings.exchange_fraction);
+  first_difference.compare("nombre de particules", actual.present.size(), expected.present.size());
+  for (std::size_t index = 0; index < expected.present.size() && !first_difference.found(); ++index) {
+    const Particle& item = actual.present[index];
+    const Particle& other = expected.present[index];
+    first_difference.compare("identifiant", item.id.value, other.id.value);
+    first_difference.compare("position", item.position, other.position);
+    first_difference.compare("vitesse", item.velocity, other.velocity);
+    first_difference.compare("energie", item.energy.value(), other.energy.value());
+    if (first_difference.found()) {
+      return "particule " + to_text(other.id.value) + ", " + first_difference.text();
     }
   }
-  ecart.comparer("reservoir", obtenu.reserve.valeur(), attendu.reserve.valeur());
-  return ecart.texte();
+  first_difference.compare("reservoir", actual.reserve.value(), expected.reserve.value());
+  return first_difference.text();
 }
 
 /// Vide si deux mondes ont le même hash ; sinon, ce qui diffère en premier.
-template <class Monde, class AutreMonde>
-std::string ecart_des_hash(const Monde& obtenu, const AutreMonde& attendu) {
-  if (obtenu.hash() == attendu.hash()) {
+template <class World, class OtherWorld>
+std::string hash_difference(const World& actual, const OtherWorld& expected) {
+  if (actual.hash() == expected.hash()) {
     return {};
   }
-  const std::string ecart = difference(etat_de(obtenu), etat_de(attendu));
-  return ecart.empty() ? "etats egaux, hash differents : dernier identifiant ou calcul du hash"
-                       : ecart;
+  const std::string first_difference = difference(state_of(actual), state_of(expected));
+  return first_difference.empty() ? "etats egaux, hash differents : dernier identifiant ou calcul du hash"
+                       : first_difference;
 }
 
 // --- Tirages du test ----------------------------------------------------------------------------
 
 /// Nombres tirés par le test lui-même, dans l'usage Essai : aucun lien avec ceux du monde.
-class Tirages {
+class Draws {
  public:
-  explicit Tirages(std::uint64_t graine)
-      : flux_{core::Aleatoire{graine}.flux_monde(core::Usage::Essai, core::NumeroPas{0})} {}
+  explicit Draws(std::uint64_t seed)
+      : stream_{core::Random{seed}.world_stream(core::Usage::Test, core::StepNumber{0})} {}
 
   /// Point de l'espace, jamais sur le côté.
-  Vec2<float> point(const Espace& espace) {
-    const float x = flux_.uniformef() * espace.taille().x;
-    const float y = flux_.uniformef() * espace.taille().y;
+  Vec2<float> point(const Space& space) {
+    const float x = stream_.uniformf() * space.size().x;
+    const float y = stream_.uniformf() * space.size().y;
     return {x, y};
   }
 
   /// Vitesse dont chaque composante est entre -limite et limite.
-  Vec2<float> vitesse(float limite) {
-    const float x = limite * (2.0F * flux_.uniformef() - 1.0F);
-    const float y = limite * (2.0F * flux_.uniformef() - 1.0F);
+  Vec2<float> velocity(float limit) {
+    const float x = limit * (2.0F * stream_.uniformf() - 1.0F);
+    const float y = limit * (2.0F * stream_.uniformf() - 1.0F);
     return {x, y};
   }
 
-  Energie energie(double maximum) { return Energie{maximum * flux_.uniforme()}; }
+  Energy energy(double maximum) { return Energy{maximum * stream_.uniform()}; }
 
   /// Entier de 0 à borne - 1.
-  std::size_t rang(std::size_t borne) { return flux_.entier(static_cast<std::uint32_t>(borne)); }
+  std::size_t index(std::size_t bound) { return stream_.uniform_int(static_cast<std::uint32_t>(bound)); }
 
  private:
-  core::FluxAleatoire flux_;
+  core::RandomStream stream_;
 };
 
 }  // namespace alife::world::tests
@@ -203,14 +203,14 @@ class Tirages {
 namespace Catch {
 
 template <>
-struct StringMaker<alife::world::tests::Erreur> {
-  static std::string convert(alife::world::tests::Erreur erreur) {
-    switch (erreur) {
-      case alife::world::tests::Erreur::Aucune:
+struct StringMaker<alife::world::tests::Error> {
+  static std::string convert(alife::world::tests::Error error) {
+    switch (error) {
+      case alife::world::tests::Error::None:
         return "aucune erreur";
-      case alife::world::tests::Erreur::ArgumentInvalide:
+      case alife::world::tests::Error::InvalidArgument:
         return "std::invalid_argument";
-      case alife::world::tests::Erreur::Autre:
+      case alife::world::tests::Error::Other:
         break;
     }
     return "une erreur d'un autre type";
@@ -218,22 +218,22 @@ struct StringMaker<alife::world::tests::Erreur> {
 };
 
 template <>
-struct StringMaker<alife::world::Reponse> {
-  static std::string convert(const alife::world::Reponse& reponse) {
-    static constexpr std::array<const char*, 7> noms{
+struct StringMaker<alife::world::Response> {
+  static std::string convert(const alife::world::Response& response) {
+    static constexpr std::array<const char*, 7> names{
         "acceptee",        "PositionHorsDuMonde",  "VitesseInvalide",
         "EnergieInvalide", "ReservoirInsuffisant", "ParticuleInconnue",
         "ValeurInvalide"};
-    const auto rang = static_cast<std::size_t>(reponse.refus);
-    return std::string{rang < noms.size() ? noms[rang] : "refus inconnu"} + ", particule " +
-           std::to_string(reponse.entite.valeur);
+    const auto index = static_cast<std::size_t>(response.rejection);
+    return std::string{index < names.size() ? names[index] : "refus inconnu"} + ", particule " +
+           std::to_string(response.entity.value);
   }
 };
 
 template <>
-struct StringMaker<alife::core::Energie> {
-  static std::string convert(const alife::core::Energie& energie) {
-    return alife::world::tests::ecrire(energie.valeur()) + " J";
+struct StringMaker<alife::core::Energy> {
+  static std::string convert(const alife::core::Energy& energy) {
+    return alife::world::tests::to_text(energy.value()) + " J";
   }
 };
 

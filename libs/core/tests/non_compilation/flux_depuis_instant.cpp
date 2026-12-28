@@ -11,12 +11,12 @@
 
 namespace alife::core::tests::non_compilation {
 
-FluxAleatoire c17_flux_depuis_instant(const Aleatoire& aleatoire, IdEntite id, Usage usage,
-                                      Instant t, [[maybe_unused]] Pas p) {
+RandomStream c17_stream_from_instant(const Random& random, EntityId id, Usage usage,
+                                      Instant t, [[maybe_unused]] Step p) {
 #ifdef ALIFE_NON_COMPILATION
-  return aleatoire.flux(id, usage, t);
+  return random.stream(id, usage, t);
 #else
-  return aleatoire.flux(id, usage, numero_pas(t, p));
+  return random.stream(id, usage, step_number(t, p));
 #endif
 }
 

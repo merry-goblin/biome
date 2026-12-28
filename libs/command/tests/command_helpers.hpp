@@ -31,162 +31,162 @@
 
 namespace alife::command::tests {
 
-using core::Energie;
-using core::IdEntite;
+using core::Energy;
+using core::EntityId;
 using core::Instant;
-using core::Pas;
+using core::Step;
 using core::Vec2;
-using spatial::Espace;
-using spatial::Topologie;
-using world::Depart;
-using world::Parametre;
-using world::Refus;
+using spatial::Space;
+using spatial::Topology;
+using world::Setup;
+using world::Parameter;
+using world::Rejection;
 
-inline constexpr std::array<Topologie, 2> deux_topologies{Topologie::Tore, Topologie::Murs};
+inline constexpr std::array<Topology, 2> both_topologies{Topology::Torus, Topology::Walls};
 
-inline std::string nom_de(Topologie topologie) {
-  return topologie == Topologie::Tore ? "tore" : "murs";
+inline std::string name_of(Topology topology) {
+  return topology == Topology::Torus ? "tore" : "murs";
 }
 
 // --- Erreurs ------------------------------------------------------------------------------------
 
 /// Type exact d'une erreur : std::out_of_range et d'autres dérivent de std::logic_error, comme
 /// std::invalid_argument, et CHECK_THROWS_AS accepte aussi les types dérivés.
-enum class Erreur : std::uint8_t { Aucune, ArgumentInvalide, Autre };
+enum class Error : std::uint8_t { None, InvalidArgument, Other };
 
-template <class Appel>
-Erreur erreur_de(const Appel& appel) {
+template <class Call>
+Error error_from(const Call& call) {
   try {
-    appel();
-  } catch (const std::exception& erreur) {
-    return typeid(erreur) == typeid(std::invalid_argument) ? Erreur::ArgumentInvalide
-                                                           : Erreur::Autre;
+    call();
+  } catch (const std::exception& error) {
+    return typeid(error) == typeid(std::invalid_argument) ? Error::InvalidArgument
+                                                           : Error::Other;
   }
-  return Erreur::Aucune;
+  return Error::None;
 }
 
 // --- Journal en clair ---------------------------------------------------------------------------
 
-template <class Nombre>
-std::string ecrire(Nombre nombre) {
-  std::array<char, 40> tampon{};
-  const auto fin = std::to_chars(tampon.data(), tampon.data() + tampon.size(), nombre);
-  return {tampon.data(), fin.ptr};
+template <class Number>
+std::string to_text(Number count) {
+  std::array<char, 40> buffer{};
+  const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), count);
+  return {buffer.data(), end.ptr};
 }
 
-inline std::string ecrire(const Commande& commande) {
-  if (const auto* const ajout = std::get_if<AjouterParticule>(&commande)) {
-    const std::string texte = "ajouter en (" + ecrire(ajout->position.x) + " ; " +
-                              ecrire(ajout->position.y) + "), " + ecrire(ajout->energie.valeur()) +
+inline std::string to_text(const Command& command) {
+  if (const auto* const addition = std::get_if<AddParticle>(&command)) {
+    const std::string text = "ajouter en (" + to_text(addition->position.x) + " ; " +
+                              to_text(addition->position.y) + "), " + to_text(addition->energy.value()) +
                               " J";
-    return ajout->vitesse == Vec2<float>{} ? texte
-                                           : texte + ", vitesse (" + ecrire(ajout->vitesse.x) +
-                                                 " ; " + ecrire(ajout->vitesse.y) + ")";
+    return addition->velocity == Vec2<float>{} ? text
+                                           : text + ", vitesse (" + to_text(addition->velocity.x) +
+                                                 " ; " + to_text(addition->velocity.y) + ")";
   }
-  if (const auto* const retrait = std::get_if<RetirerParticule>(&commande)) {
-    return "retirer " + ecrire(retrait->id.valeur);
+  if (const auto* const removal = std::get_if<RemoveParticle>(&command)) {
+    return "retirer " + to_text(removal->id.value);
   }
-  const auto& reglage = std::get<ModifierParametre>(commande);
-  constexpr std::array<const char*, 4> noms{"VitesseMax", "Agitation", "PorteeEchange",
+  const auto& change = std::get<SetParameter>(command);
+  constexpr std::array<const char*, 4> names{"VitesseMax", "Agitation", "PorteeEchange",
                                             "PartEchangee"};
-  return std::string{noms.at(static_cast<std::size_t>(reglage.parametre))} + " = " +
-         ecrire(reglage.valeur);
+  return std::string{names.at(static_cast<std::size_t>(change.parameter))} + " = " +
+         to_text(change.value);
 }
 
-inline std::string ecrire(const world::Reponse& reponse) {
-  constexpr std::array<const char*, 7> noms{
+inline std::string to_text(const world::Response& response) {
+  constexpr std::array<const char*, 7> names{
       "acceptee",        "PositionHorsDuMonde",  "VitesseInvalide",
       "EnergieInvalide", "ReservoirInsuffisant", "ParticuleInconnue",
       "ValeurInvalide"};
-  const std::string texte = noms.at(static_cast<std::size_t>(reponse.refus));
-  return reponse.entite == IdEntite{} ? texte
-                                      : texte + ", particule " + ecrire(reponse.entite.valeur);
+  const std::string text = names.at(static_cast<std::size_t>(response.rejection));
+  return response.entity == EntityId{} ? text
+                                      : text + ", particule " + to_text(response.entity.value);
 }
 
 /// Une ligne du journal : « date : commande -> réponse ».
-inline std::string ecrire(const Entree& entree) {
-  return ecrire(entree.instant.microsecondes()) + " : " + ecrire(entree.commande) + " -> " +
-         ecrire(entree.reponse);
+inline std::string to_text(const JournalEntry& entry) {
+  return to_text(entry.instant.microseconds()) + " : " + to_text(entry.command) + " -> " +
+         to_text(entry.response);
 }
 
 /// Première différence entre deux journaux ; vide s'ils sont égaux.
-inline std::string difference(const std::vector<Entree>& obtenu,
-                              const std::vector<Entree>& attendu) {
-  if (obtenu == attendu) {
+inline std::string difference(const std::vector<JournalEntry>& actual,
+                              const std::vector<JournalEntry>& expected) {
+  if (actual == expected) {
     return {};
   }
-  const std::size_t communes = std::min(obtenu.size(), attendu.size());
-  for (std::size_t rang = 0; rang < communes; ++rang) {
-    if (obtenu[rang] != attendu[rang]) {
-      return "ligne " + ecrire(rang) + " : <" + ecrire(obtenu[rang]) + "> au lieu de <" +
-             ecrire(attendu[rang]) + ">";
+  const std::size_t common = std::min(actual.size(), expected.size());
+  for (std::size_t index = 0; index < common; ++index) {
+    if (actual[index] != expected[index]) {
+      return "ligne " + to_text(index) + " : <" + to_text(actual[index]) + "> au lieu de <" +
+             to_text(expected[index]) + ">";
     }
   }
-  return ecrire(obtenu.size()) + " lignes au lieu de " + ecrire(attendu.size());
+  return to_text(actual.size()) + " lignes au lieu de " + to_text(expected.size());
 }
 
-inline std::size_t nombre_de_refus(const std::vector<Entree>& journal) {
+inline std::size_t rejection_count(const std::vector<JournalEntry>& journal) {
   return static_cast<std::size_t>(
       std::count_if(journal.begin(), journal.end(),
-                    [](const Entree& entree) { return entree.reponse.refus != Refus::Aucun; }));
+                    [](const JournalEntry& entry) { return entry.response.rejection != Rejection::None; }));
 }
 
 // --- Commandes au hasard ------------------------------------------------------------------------
 
-struct CommandeDatee {
+struct TimedCommand {
   Instant instant{};
-  Commande commande{};
+  Command command{};
 };
 
-inline void soumettre_tout(Simulation& simulation, const std::vector<CommandeDatee>& commandes) {
-  for (const CommandeDatee& datee : commandes) {
-    simulation.soumettre(datee.instant, datee.commande);
+inline void submit_all(Simulation& simulation, const std::vector<TimedCommand>& commands) {
+  for (const TimedCommand& timed : commands) {
+    simulation.submit(timed.instant, timed.command);
   }
 }
 
 /// Départ des essais au hasard : cent particules qui se touchent souvent, et un réservoir de 120 J
 /// environ, que les ajouts épuisent. Mouvement toutes les 10 ms, échange toutes les 15 ms.
-inline Depart depart_d_essai(std::uint64_t graine, Topologie topologie) {
-  return {.graine = graine,
-          .espace = Espace{{12.0F, 9.0F}, topologie},
-          .nombre_particules = 100,
-          .energie_totale = Energie{240.0},
-          .energie_max_initiale = Energie{2.4},
-          .periode_mouvement = Pas{10'000},
-          .periode_echange = Pas{15'000}};
+inline Setup test_setup(std::uint64_t seed, Topology topology) {
+  return {.seed = seed,
+          .space = Space{{12.0F, 9.0F}, topology},
+          .particle_count = 100,
+          .total_energy = Energy{240.0},
+          .max_initial_energy = Energy{2.4},
+          .movement_period = Step{10'000},
+          .exchange_period = Step{15'000}};
 }
 
 /// Commandes pour ce départ, tirées par le test : moitié d'ajouts, un quart de retraits, un quart
 /// de réglages, dont certains seront refusés. Vingt dates possibles, de 0 à 225 001 us, donc
 /// souvent les mêmes : au début d'un pas du mouvement, de l'échange ou des deux, ou de rien ; et
 /// une microseconde après. Elles ne sont pas dans l'ordre du temps.
-inline std::vector<CommandeDatee> commandes_au_hasard(std::uint64_t graine, std::size_t nombre) {
-  core::FluxAleatoire flux =
-      core::Aleatoire{graine}.flux_monde(core::Usage::Essai, core::NumeroPas{0});
-  const auto entre = [&](double minimum, double maximum) {
-    return minimum + (maximum - minimum) * flux.uniforme();
+inline std::vector<TimedCommand> random_commands(std::uint64_t seed, std::size_t count) {
+  core::RandomStream stream =
+      core::Random{seed}.world_stream(core::Usage::Test, core::StepNumber{0});
+  const auto between = [&](double minimum, double maximum) {
+    return minimum + (maximum - minimum) * stream.uniform();
   };
-  std::vector<CommandeDatee> commandes;
-  while (commandes.size() < nombre) {
-    const std::int64_t date = std::int64_t{flux.entier(10)} * 25'000;
-    const Instant instant{date + std::int64_t{flux.entier(2)}};
-    const std::uint32_t genre = flux.entier(4);
-    if (genre < 2) {
-      const auto x = static_cast<float>(entre(-0.5, 12.5));
-      const auto y = static_cast<float>(entre(-0.5, 9.5));
-      const auto vx = static_cast<float>(entre(-3.0, 3.0));
-      const auto vy = static_cast<float>(entre(-3.0, 3.0));
-      commandes.push_back({instant, AjouterParticule{{x, y}, {vx, vy}, Energie{entre(0.0, 14.0)}}});
-    } else if (genre == 2) {
-      commandes.push_back({instant, RetirerParticule{IdEntite{flux.entier(130)}}});
+  std::vector<TimedCommand> commands;
+  while (commands.size() < count) {
+    const std::int64_t time = std::int64_t{stream.uniform_int(10)} * 25'000;
+    const Instant instant{time + std::int64_t{stream.uniform_int(2)}};
+    const std::uint32_t kind = stream.uniform_int(4);
+    if (kind < 2) {
+      const auto x = static_cast<float>(between(-0.5, 12.5));
+      const auto y = static_cast<float>(between(-0.5, 9.5));
+      const auto vx = static_cast<float>(between(-3.0, 3.0));
+      const auto vy = static_cast<float>(between(-3.0, 3.0));
+      commands.push_back({instant, AddParticle{{x, y}, {vx, vy}, Energy{between(0.0, 14.0)}}});
+    } else if (kind == 2) {
+      commands.push_back({instant, RemoveParticle{EntityId{stream.uniform_int(130)}}});
     } else {
-      constexpr std::array<double, 4> plus_grandes{6.0, 1.1, 3.0, 1.1};
-      const std::uint32_t rang = flux.entier(4);
-      const double valeur = entre(0.0, plus_grandes.at(rang));
-      commandes.push_back({instant, ModifierParametre{static_cast<Parametre>(rang), valeur}});
+      constexpr std::array<double, 4> max_values{6.0, 1.1, 3.0, 1.1};
+      const std::uint32_t index = stream.uniform_int(4);
+      const double value = between(0.0, max_values.at(index));
+      commands.push_back({instant, SetParameter{static_cast<Parameter>(index), value}});
     }
   }
-  return commandes;
+  return commands;
 }
 
 }  // namespace alife::command::tests
@@ -196,14 +196,14 @@ inline std::vector<CommandeDatee> commandes_au_hasard(std::uint64_t graine, std:
 namespace Catch {
 
 template <>
-struct StringMaker<alife::command::tests::Erreur> {
-  static std::string convert(alife::command::tests::Erreur erreur) {
-    switch (erreur) {
-      case alife::command::tests::Erreur::Aucune:
+struct StringMaker<alife::command::tests::Error> {
+  static std::string convert(alife::command::tests::Error error) {
+    switch (error) {
+      case alife::command::tests::Error::None:
         return "aucune erreur";
-      case alife::command::tests::Erreur::ArgumentInvalide:
+      case alife::command::tests::Error::InvalidArgument:
         return "std::invalid_argument";
-      case alife::command::tests::Erreur::Autre:
+      case alife::command::tests::Error::Other:
         break;
     }
     return "une erreur d'un autre type";

@@ -18,202 +18,202 @@
 namespace {
 
 using namespace alife::world::tests;
-using alife::world::Depart;
-using alife::world::MondeParticules;
-using alife::world::Parametre;
-using alife::world::Particule;
-using alife::world::Refus;
-using alife::world::Reponse;
+using alife::world::Setup;
+using alife::world::ParticleWorld;
+using alife::world::Parameter;
+using alife::world::Particle;
+using alife::world::Rejection;
+using alife::world::Response;
 
 /// Deux périodes, et un avancement assez petit pour s'arrêter après chaque pas de l'une ou de
 /// l'autre, et parfois entre deux. En microsecondes.
-struct Rythme {
-  std::int64_t mouvement{};
-  std::int64_t echange{};
-  std::int64_t avancement{};
+struct Pace {
+  std::int64_t movement{};
+  std::int64_t exchange{};
+  std::int64_t stride{};
 };
 
-constexpr Rythme habituel{10'000, 15'000, 5'000};
+constexpr Pace usual{10'000, 15'000, 5'000};
 /// 7 ms : une durée dont la valeur en float dépend de la façon de la calculer.
-constexpr Rythme inhabituel{7'000, 11'000, 1'000};
+constexpr Pace unusual{7'000, 11'000, 1'000};
 
 /// La référence, et deux mondes qui reçoivent les mêmes modifications.
-class Epreuve {
+class Lockstep {
  public:
-  explicit Epreuve(const Depart& depart)
-      : espace_{depart.espace},
-        reference_{depart},
-        un_thread_{depart, 1},
-        huit_threads_{depart, 8} {}
+  explicit Lockstep(const Setup& setup)
+      : space_{setup.space},
+        reference_{setup},
+        one_thread_{setup, 1},
+        eight_threads_{setup, 8} {}
 
   /// Applique la même modification aux trois, et compare les réponses et les hash.
-  template <class Modification>
-  Reponse modifier(const Modification& modification) {
-    const Reponse attendue = modification(reference_);
-    CHECK(modification(un_thread_) == attendue);
-    CHECK(modification(huit_threads_) == attendue);
-    comparer();
-    return attendue;
+  template <class Change>
+  Response modify(const Change& change) {
+    const Response expected = change(reference_);
+    CHECK(change(one_thread_) == expected);
+    CHECK(change(eight_threads_) == expected);
+    compare();
+    return expected;
   }
 
-  void ajouter(Vec2<float> position, Vec2<float> vitesse, Energie energie) {
-    modifier([&](auto& monde) { return monde.ajouter(position, vitesse, energie); });
+  void add(Vec2<float> position, Vec2<float> velocity, Energy energy) {
+    modify([&](auto& world) { return world.add(position, velocity, energy); });
   }
 
-  void ajouter_au_hasard(Tirages& tirages) {
-    const Vec2<float> position = tirages.point(espace_);
-    const Vec2<float> vitesse = tirages.vitesse(8.0F);
-    ajouter(position, vitesse, tirages.energie(4.0));
+  void add_random(Draws& draws) {
+    const Vec2<float> position = draws.point(space_);
+    const Vec2<float> velocity = draws.velocity(8.0F);
+    add(position, velocity, draws.energy(4.0));
   }
 
-  void regler(Parametre parametre, double valeur) {
-    const Reponse reponse = modifier([&](auto& monde) { return monde.regler(parametre, valeur); });
-    CHECK(reponse.refus == Refus::Aucun);
+  void set_parameter(Parameter parameter, double value) {
+    const Response response = modify([&](auto& world) { return world.set_parameter(parameter, value); });
+    CHECK(response.rejection == Rejection::None);
   }
 
   /// Ne garde qu'une particule sur six, sans suite dans les identifiants.
-  void clairsemer() {
-    const std::vector<Particule> avant = reference_.etat().presentes;
-    for (std::size_t rang = 0; rang < avant.size(); ++rang) {
-      if (rang % 6 != 4) {
-        modifier([&](auto& monde) { return monde.retirer(avant[rang].id); });
+  void thin_out() {
+    const std::vector<Particle> before = reference_.state().present;
+    for (std::size_t index = 0; index < before.size(); ++index) {
+      if (index % 6 != 4) {
+        modify([&](auto& world) { return world.remove(before[index].id); });
       }
     }
   }
 
-  void avancer_jusqua(Instant fin) {
-    reference_.avancer_jusqua(fin);
-    un_thread_.avancer_jusqua(fin);
-    huit_threads_.avancer_jusqua(fin);
-    comparer();
+  void advance_to(Instant end) {
+    reference_.advance_to(end);
+    one_thread_.advance_to(end);
+    eight_threads_.advance_to(end);
+    compare();
   }
 
-  [[nodiscard]] std::size_t nombre() const { return reference_.etat().presentes.size(); }
+  [[nodiscard]] std::size_t count() const { return reference_.state().present.size(); }
 
  private:
-  void comparer() const {
+  void compare() const {
     {
-      INFO("1 thread, a l instant " << reference_.etat().instant.microsecondes() << " us");
-      REQUIRE(ecart_des_hash(un_thread_, reference_) == "");
+      INFO("1 thread, a l instant " << reference_.state().instant.microseconds() << " us");
+      REQUIRE(hash_difference(one_thread_, reference_) == "");
     }
-    INFO("8 threads, a l instant " << reference_.etat().instant.microsecondes() << " us");
-    REQUIRE(ecart_des_hash(huit_threads_, reference_) == "");
+    INFO("8 threads, a l instant " << reference_.state().instant.microseconds() << " us");
+    REQUIRE(hash_difference(eight_threads_, reference_) == "");
   }
 
-  Espace espace_;
-  MondeNaif reference_;
-  MondeParticules un_thread_;
-  MondeParticules huit_threads_;
+  Space space_;
+  NaiveWorld reference_;
+  ParticleWorld one_thread_;
+  ParticleWorld eight_threads_;
 };
 
 /// Deux cents avancements : ajouts, changements de chaque réglage, puis des retraits qui ne
 /// laissent qu'une particule sur six, et de nouveaux ajouts.
-void suivre_la_reference(Epreuve& epreuve, Tirages& tirages, std::int64_t avancement) {
-  for (std::int64_t numero = 0; numero < 200; ++numero) {
-    if (numero % (numero < 130 ? 3 : 10) == 0) {
-      epreuve.ajouter_au_hasard(tirages);
+void follow_reference(Lockstep& lockstep, Draws& draws, std::int64_t stride) {
+  for (std::int64_t number = 0; number < 200; ++number) {
+    if (number % (number < 130 ? 3 : 10) == 0) {
+      lockstep.add_random(draws);
     }
-    switch (numero) {
+    switch (number) {
       case 20:
         // Six particules confondues, qui le restent tant qu'il n'y a pas de hasard : à distance
         // égale, l'ordre des échanges décide du dernier chiffre. L'une n'a presque rien.
-        epreuve.regler(Parametre::Agitation, 0.0);
-        epreuve.ajouter({9.3F, 5.1F}, {1.3F, -0.7F}, Energie{1e-12});
-        for (int fois = 0; fois < 5; ++fois) {
-          epreuve.ajouter({9.3F, 5.1F}, {1.3F, -0.7F}, tirages.energie(4.0));
+        lockstep.set_parameter(Parameter::Agitation, 0.0);
+        lockstep.add({9.3F, 5.1F}, {1.3F, -0.7F}, Energy{1e-12});
+        for (int repeat = 0; repeat < 5; ++repeat) {
+          lockstep.add({9.3F, 5.1F}, {1.3F, -0.7F}, draws.energy(4.0));
         }
         break;
       case 50:
-        epreuve.regler(Parametre::Agitation, 0.6);
+        lockstep.set_parameter(Parameter::Agitation, 0.6);
         break;
       case 55:
         // Tout s'arrête quelques pas : la vitesse vaut 0 ou -0, comme le veut std::clamp.
-        epreuve.regler(Parametre::VitesseMax, 0.0);
+        lockstep.set_parameter(Parameter::MaxSpeed, 0.0);
         break;
       case 68:
-        epreuve.regler(Parametre::VitesseMax, 5.3);
+        lockstep.set_parameter(Parameter::MaxSpeed, 5.3);
         break;
       case 70:
-        epreuve.regler(Parametre::PorteeEchange, 2.3);
+        lockstep.set_parameter(Parameter::ExchangeRange, 2.3);
         break;
       case 90:
-        epreuve.regler(Parametre::PartEchangee, 1.0);
+        lockstep.set_parameter(Parameter::ExchangeFraction, 1.0);
         break;
       case 110:
         // Vingt-trois mètres par pas : plusieurs tours, plusieurs rebonds.
-        epreuve.regler(Parametre::VitesseMax, 2300.0);
+        lockstep.set_parameter(Parameter::MaxSpeed, 2300.0);
         break;
       case 120:
-        epreuve.regler(Parametre::VitesseMax, 7.7);
+        lockstep.set_parameter(Parameter::MaxSpeed, 7.7);
         break;
       case 130:
-        epreuve.clairsemer();
-        CHECK(epreuve.nombre() < 64);  // un seul lot d'échange, là où il y en avait cinq ou six
+        lockstep.thin_out();
+        CHECK(lockstep.count() < 64);  // un seul lot d'échange, là où il y en avait cinq ou six
         break;
       case 160:
-        epreuve.regler(Parametre::PorteeEchange, 30.0);
+        lockstep.set_parameter(Parameter::ExchangeRange, 30.0);
         break;
       case 180:
-        epreuve.regler(Parametre::Agitation, 1.0);
-        epreuve.regler(Parametre::PorteeEchange, 0.0);
+        lockstep.set_parameter(Parameter::Agitation, 1.0);
+        lockstep.set_parameter(Parameter::ExchangeRange, 0.0);
         break;
       default:
         break;
     }
-    epreuve.avancer_jusqua(Instant{(numero + 1) * avancement});
+    lockstep.advance_to(Instant{(number + 1) * stride});
   }
 }
 
 }  // namespace
 
 TEST_CASE("C5 T11 - meme hash que la reference naive a chaque pas", "[world][reference][C5]") {
-  std::uint64_t graine = 500;
-  const auto suivre = [&](Topologie topologie, std::size_t nombre, const Rythme& rythme) {
-    ++graine;
-    CAPTURE(nom_de(topologie), nombre, graine, rythme.mouvement, rythme.echange);
-    Epreuve epreuve{{.graine = graine,
-                     .espace = Espace{{20.0F, 11.3F}, topologie},
-                     .parametres = {.vitesse_max = 5.3, .agitation = 0.3, .part_echangee = 0.7},
-                     .nombre_particules = nombre,
-                     .energie_totale = Energie{4.0 * static_cast<double>(nombre + 50)},
-                     .energie_max_initiale = Energie{4.0},
-                     .periode_mouvement = Pas{rythme.mouvement},
-                     .periode_echange = Pas{rythme.echange}}};
-    Tirages tirages{graine};
-    suivre_la_reference(epreuve, tirages, rythme.avancement);
+  std::uint64_t seed = 500;
+  const auto follow = [&](Topology topology, std::size_t count, const Pace& pace) {
+    ++seed;
+    CAPTURE(name_of(topology), count, seed, pace.movement, pace.exchange);
+    Lockstep lockstep{{.seed = seed,
+                     .space = Space{{20.0F, 11.3F}, topology},
+                     .parameters = {.max_speed = 5.3, .agitation = 0.3, .exchange_fraction = 0.7},
+                     .particle_count = count,
+                     .total_energy = Energy{4.0 * static_cast<double>(count + 50)},
+                     .max_initial_energy = Energy{4.0},
+                     .movement_period = Step{pace.movement},
+                     .exchange_period = Step{pace.exchange}}};
+    Draws draws{seed};
+    follow_reference(lockstep, draws, pace.stride);
   };
-  for (const Topologie topologie : deux_topologies) {
-    for (const std::size_t nombre :
+  for (const Topology topology : both_topologies) {
+    for (const std::size_t count :
          {std::size_t{0}, std::size_t{1}, std::size_t{40}, std::size_t{300}}) {
-      suivre(topologie, nombre, habituel);
+      follow(topology, count, usual);
     }
-    suivre(topologie, 40, inhabituel);
+    follow(topology, 40, unusual);
   }
 }
 
 TEST_CASE("C9 T11 - meme hash avec 1 2 8 et 16 threads", "[world][reference][C9]") {
-  for (const Topologie topologie : deux_topologies) {
-    const Depart depart{.graine = 900,
-                        .espace = Espace{{30.0F, 25.0F}, topologie},
-                        .nombre_particules = 1000,
-                        .energie_totale = Energie{4000.0},
-                        .energie_max_initiale = Energie{4.0},
-                        .periode_mouvement = Pas{habituel.mouvement},
-                        .periode_echange = Pas{habituel.echange}};
-    MondeParticules un_seul{depart, 1};
-    MondeParticules deux{depart, 2};
-    MondeParticules huit{depart, 8};
-    MondeParticules seize{depart, 16};
-    for (std::int64_t numero = 0; numero <= 60; ++numero) {
-      const Instant instant{numero * habituel.avancement};
-      un_seul.avancer_jusqua(instant);
-      for (MondeParticules* const autre : {&deux, &huit, &seize}) {
-        autre->avancer_jusqua(instant);
+  for (const Topology topology : both_topologies) {
+    const Setup setup{.seed = 900,
+                        .space = Space{{30.0F, 25.0F}, topology},
+                        .particle_count = 1000,
+                        .total_energy = Energy{4000.0},
+                        .max_initial_energy = Energy{4.0},
+                        .movement_period = Step{usual.movement},
+                        .exchange_period = Step{usual.exchange}};
+    ParticleWorld single{setup, 1};
+    ParticleWorld two{setup, 2};
+    ParticleWorld eight{setup, 8};
+    ParticleWorld sixteen{setup, 16};
+    for (std::int64_t number = 0; number <= 60; ++number) {
+      const Instant instant{number * usual.stride};
+      single.advance_to(instant);
+      for (ParticleWorld* const other : {&two, &eight, &sixteen}) {
+        other->advance_to(instant);
       }
-      CAPTURE(nom_de(topologie), depart.graine, instant.microsecondes());
-      REQUIRE(ecart_des_hash(deux, un_seul) == "");
-      REQUIRE(ecart_des_hash(huit, un_seul) == "");
-      REQUIRE(ecart_des_hash(seize, un_seul) == "");
+      CAPTURE(name_of(topology), setup.seed, instant.microseconds());
+      REQUIRE(hash_difference(two, single) == "");
+      REQUIRE(hash_difference(eight, single) == "");
+      REQUIRE(hash_difference(sixteen, single) == "");
     }
   }
 }

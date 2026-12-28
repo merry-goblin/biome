@@ -9,7 +9,7 @@
 
 namespace alife::core::tests::non_compilation {
 
-Energie nc1_energie_plus_longueur(Energie e, [[maybe_unused]] Longueur l) {
+Energy nc1_energy_plus_length(Energy e, [[maybe_unused]] Length l) {
 #ifdef ALIFE_NON_COMPILATION
   return e + l;
 #else

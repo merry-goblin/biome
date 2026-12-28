@@ -19,37 +19,37 @@
 namespace {
 
 using namespace alife::world::tests;
-using alife::world::MondeParticules;
-using alife::world::Particule;
-using alife::world::Refus;
+using alife::world::ParticleWorld;
+using alife::world::Particle;
+using alife::world::Rejection;
 
 // --- Table Q ------------------------------------------------------------------------------------
 
 /// Une ligne de la table Q. Énergies en joules ; une liste vide : topologie sans objet.
-struct LigneQ {
-  int numero{};
+struct RowQ {
+  int number{};
   std::vector<Vec2<float>> positions{};
-  double part{1.0};
-  double portee{1.0};
-  std::vector<double> avant{};
-  std::vector<double> apres_tore{};
-  std::vector<double> apres_murs{};
+  double fraction{1.0};
+  double range{1.0};
+  std::vector<double> before{};
+  std::vector<double> after_torus{};
+  std::vector<double> after_walls{};
 };
 
-std::vector<LigneQ> table_q() {
-  const std::vector<Vec2<float>> deux{{1.0F, 1.0F}, {1.5F, 1.0F}};
-  const std::vector<Vec2<float>> croix{
+std::vector<RowQ> table_q() {
+  const std::vector<Vec2<float>> two{{1.0F, 1.0F}, {1.5F, 1.0F}};
+  const std::vector<Vec2<float>> cross_shape{
       {4.0F, 4.0F}, {3.0F, 4.0F}, {5.0F, 4.0F}, {4.0F, 3.0F}, {4.0F, 5.0F}};
-  const Vec2<float> centre{4.0F, 4.0F};
+  const Vec2<float> center{4.0F, 4.0F};
   return {
-      {1, deux, 1.0, 1.0, {8, 4}, {6, 6}, {6, 6}},
-      {2, deux, 0.5, 1.0, {8, 4}, {7, 5}, {7, 5}},
-      {3, deux, 0.0, 1.0, {8, 4}, {8, 4}, {8, 4}},
+      {1, two, 1.0, 1.0, {8, 4}, {6, 6}, {6, 6}},
+      {2, two, 0.5, 1.0, {8, 4}, {7, 5}, {7, 5}},
+      {3, two, 0.0, 1.0, {8, 4}, {8, 4}, {8, 4}},
       {4, {{1.0F, 1.0F}, {2.0F, 1.0F}, {3.0F, 1.0F}}, 1.0, 1.0, {9, 3, 0}, {7, 4, 1}, {7, 4, 1}},
-      {5, croix, 1.0, 1.0, {10, 0, 0, 0, 0}, {2, 2, 2, 2, 2}, {2, 2, 2, 2, 2}},
-      {6, croix, 1.0, 1.0, {0, 10, 10, 10, 10}, {8, 8, 8, 8, 8}, {8, 8, 8, 8, 8}},
-      {7, {centre, centre, centre, centre}, 1.0, 1.0, {8, 4, 0, 0}, {3, 3, 3, 3}, {3, 3, 3, 3}},
-      {8, {centre, centre, {4.25F, 4.0F}}, 1.0, 0.0, {8, 4, 1}, {6, 6, 1}, {6, 6, 1}},
+      {5, cross_shape, 1.0, 1.0, {10, 0, 0, 0, 0}, {2, 2, 2, 2, 2}, {2, 2, 2, 2, 2}},
+      {6, cross_shape, 1.0, 1.0, {0, 10, 10, 10, 10}, {8, 8, 8, 8, 8}, {8, 8, 8, 8, 8}},
+      {7, {center, center, center, center}, 1.0, 1.0, {8, 4, 0, 0}, {3, 3, 3, 3}, {3, 3, 3, 3}},
+      {8, {center, center, {4.25F, 4.0F}}, 1.0, 0.0, {8, 4, 1}, {6, 6, 1}, {6, 6, 1}},
       {9, {{1.0F, 1.0F}, {2.25F, 1.0F}}, 1.0, 1.0, {8, 4}, {8, 4}, {8, 4}},
       {10, {{1.0F, 1.0F}, {5.0F, 5.0F}}, 1.0, 1'000'000.0, {8, 2}, {5, 5}, {5, 5}},
       {11, {{0.25F, 4.0F}, {7.75F, 4.0F}}, 1.0, 1.0, {8, 4}, {6, 6}, {8, 4}},
@@ -61,110 +61,110 @@ std::vector<LigneQ> table_q() {
 }
 
 /// Énergies après un pas, puis, en dernier, celle du réservoir, qui part de 100 J.
-std::vector<double> energies_apres(const LigneQ& ligne, Topologie topologie) {
-  MondeParticules monde{{.graine = 5,
-                         .espace = Espace{{8.0F, 8.0F}, topologie},
-                         .parametres = {.vitesse_max = 0.0,
-                                        .portee_echange = ligne.portee,
-                                        .part_echangee = ligne.part},
-                         .energie_totale = Energie{100.0},
-                         .periode_mouvement = Pas{10},
-                         .periode_echange = Pas{10}},
+std::vector<double> energies_after(const RowQ& row, Topology topology) {
+  ParticleWorld world{{.seed = 5,
+                         .space = Space{{8.0F, 8.0F}, topology},
+                         .parameters = {.max_speed = 0.0,
+                                        .exchange_range = row.range,
+                                        .exchange_fraction = row.fraction},
+                         .total_energy = Energy{100.0},
+                         .movement_period = Step{10},
+                         .exchange_period = Step{10}},
                         1};
-  for (std::size_t rang = 0; rang < ligne.positions.size(); ++rang) {
-    REQUIRE(monde.ajouter(ligne.positions[rang], {}, Energie{ligne.avant[rang]}).refus ==
-            Refus::Aucun);
+  for (std::size_t index = 0; index < row.positions.size(); ++index) {
+    REQUIRE(world.add(row.positions[index], {}, Energy{row.before[index]}).rejection ==
+            Rejection::None);
   }
-  monde.avancer_jusqua(Instant{1});
+  world.advance_to(Instant{1});
   std::vector<double> energies;
-  for (const Particule& une : monde.particules()) {
-    energies.push_back(une.energie.valeur());
+  for (const Particle& item : world.particles()) {
+    energies.push_back(item.energy.value());
   }
-  energies.push_back(monde.reservoir().valeur());
+  energies.push_back(world.reservoir().value());
   return energies;
 }
 
 // --- Conservation -------------------------------------------------------------------------------
 
-struct Bilan {
-  double ecart{};    ///< |réservoir + particules - énergie totale|, en relatif
+struct Summary {
+  double relative_error{};    ///< |réservoir + particules - énergie totale|, en relatif
   double minimum{};  ///< plus petite énergie, réservoir compris
   double maximum{};  ///< plus grande énergie d'une particule
 };
 
-Bilan bilan_de(const MondeParticules& monde) {
-  Bilan bilan;
-  double somme = monde.reservoir().valeur();
-  bilan.minimum = somme;
-  for (const Particule& une : monde.particules()) {
-    const double energie = une.energie.valeur();
-    somme += energie;
-    bilan.minimum = std::min(bilan.minimum, energie);
-    bilan.maximum = std::max(bilan.maximum, energie);
+Summary summary_of(const ParticleWorld& world) {
+  Summary summary;
+  double sum = world.reservoir().value();
+  summary.minimum = sum;
+  for (const Particle& item : world.particles()) {
+    const double energy = item.energy.value();
+    sum += energy;
+    summary.minimum = std::min(summary.minimum, energy);
+    summary.maximum = std::max(summary.maximum, energy);
   }
-  const double totale = monde.depart().energie_totale.valeur();
-  bilan.ecart = std::abs(somme - totale) / totale;
-  return bilan;
+  const double total = world.setup().total_energy.value();
+  summary.relative_error = std::abs(sum - total) / total;
+  return summary;
 }
 
 constexpr double tolerance = 1e-12;
-constexpr std::uint64_t nombre_de_graines = 20;
+constexpr std::uint64_t seed_count = 20;
 
 }  // namespace
 
 TEST_CASE("C4 T11 - table Q en tore et entre des murs", "[world][echange][C4]") {
-  for (const LigneQ& ligne : table_q()) {
-    for (const Topologie topologie : deux_topologies) {
-      std::vector<double> attendues =
-          topologie == Topologie::Tore ? ligne.apres_tore : ligne.apres_murs;
-      if (attendues.empty()) {
+  for (const RowQ& row : table_q()) {
+    for (const Topology topology : both_topologies) {
+      std::vector<double> expected_values =
+          topology == Topology::Torus ? row.after_torus : row.after_walls;
+      if (expected_values.empty()) {
         continue;
       }
       double reservoir = 100.0;
-      for (const double energie : ligne.avant) {
-        reservoir -= energie;
+      for (const double energy : row.before) {
+        reservoir -= energy;
       }
-      attendues.push_back(reservoir);
-      CAPTURE(ligne.numero, nom_de(topologie));
-      CHECK(energies_apres(ligne, topologie) == attendues);
+      expected_values.push_back(reservoir);
+      CAPTURE(row.number, name_of(topology));
+      CHECK(energies_after(row, topology) == expected_values);
     }
   }
 }
 
 TEST_CASE("C6 T11 - energie conservee avec une commande a chaque pas", "[world][echange][C6]") {
-  constexpr std::size_t nombre = 60;
-  constexpr std::int64_t nombre_de_pas = 200;
-  for (const Topologie topologie : deux_topologies) {
-    for (std::uint64_t graine = 1; graine <= nombre_de_graines; ++graine) {
-      const Espace espace{{8.0F, 9.0F}, topologie};
-      MondeParticules monde{{.graine = graine,
-                             .espace = espace,
-                             .nombre_particules = nombre,
-                             .energie_totale = Energie{4.0 * static_cast<double>(nombre)},
-                             .energie_max_initiale = Energie{4.0}},
+  constexpr std::size_t count = 60;
+  constexpr std::int64_t step_count = 200;
+  for (const Topology topology : both_topologies) {
+    for (std::uint64_t seed = 1; seed <= seed_count; ++seed) {
+      const Space space{{8.0F, 9.0F}, topology};
+      ParticleWorld world{{.seed = seed,
+                             .space = space,
+                             .particle_count = count,
+                             .total_energy = Energy{4.0 * static_cast<double>(count)},
+                             .max_initial_energy = Energy{4.0}},
                             1};
-      Tirages tirages{graine};
-      std::uint64_t dernier = nombre;
-      const auto controler = [&](std::int64_t numero) {
-        const Bilan bilan = bilan_de(monde);
-        CAPTURE(nom_de(topologie), graine, numero);
-        REQUIRE(bilan.ecart <= tolerance);
-        REQUIRE(bilan.minimum >= 0.0);
+      Draws draws{seed};
+      std::uint64_t last = count;
+      const auto check = [&](std::int64_t number) {
+        const Summary summary = summary_of(world);
+        CAPTURE(name_of(topology), seed, number);
+        REQUIRE(summary.relative_error <= tolerance);
+        REQUIRE(summary.minimum >= 0.0);
       };
-      for (std::int64_t numero = 0; numero < nombre_de_pas; ++numero) {
-        if (tirages.rang(2) == 0) {
-          const Vec2<float> position = tirages.point(espace);
-          const Vec2<float> vitesse = tirages.vitesse(1.0F);
-          const auto reponse = monde.ajouter(position, vitesse, tirages.energie(4.0));
-          dernier += reponse.refus == Refus::Aucun ? 1U : 0U;
+      for (std::int64_t number = 0; number < step_count; ++number) {
+        if (draws.index(2) == 0) {
+          const Vec2<float> position = draws.point(space);
+          const Vec2<float> velocity = draws.velocity(1.0F);
+          const auto response = world.add(position, velocity, draws.energy(4.0));
+          last += response.rejection == Rejection::None ? 1U : 0U;
         } else {
-          monde.retirer(IdEntite{tirages.rang(dernier) + 1});
+          world.remove(EntityId{draws.index(last) + 1});
         }
-        controler(numero);
-        monde.avancer_jusqua(Instant{(numero + 1) * 10'000});
-        controler(numero);
+        check(number);
+        world.advance_to(Instant{(number + 1) * 10'000});
+        check(number);
       }
-      CHECK(dernier > nombre);
+      CHECK(last > count);
     }
   }
 }
@@ -172,24 +172,24 @@ TEST_CASE("C6 T11 - energie conservee avec une commande a chaque pas", "[world][
 TEST_CASE("C6 T11 - energie conservee dans une foule", "[world][echange][C6]") {
   // Chacune a une soixantaine de voisines, et la part échangée est la plus forte. Deux échanges
   // suffisent : ensuite, toutes les énergies se ressemblent.
-  for (const Topologie topologie : deux_topologies) {
-    for (std::uint64_t graine = 1; graine <= nombre_de_graines; ++graine) {
-      MondeParticules monde{{.graine = graine,
-                             .espace = Espace{{30.0F, 30.0F}, topologie},
-                             .parametres = {.portee_echange = 8.0, .part_echangee = 1.0},
-                             .nombre_particules = 300,
-                             .energie_totale = Energie{1200.0},
-                             .energie_max_initiale = Energie{4.0},
-                             .periode_echange = Pas{10'000}},
+  for (const Topology topology : both_topologies) {
+    for (std::uint64_t seed = 1; seed <= seed_count; ++seed) {
+      ParticleWorld world{{.seed = seed,
+                             .space = Space{{30.0F, 30.0F}, topology},
+                             .parameters = {.exchange_range = 8.0, .exchange_fraction = 1.0},
+                             .particle_count = 300,
+                             .total_energy = Energy{1200.0},
+                             .max_initial_energy = Energy{4.0},
+                             .exchange_period = Step{10'000}},
                             1};
-      const double plus_grande = bilan_de(monde).maximum;
-      for (std::int64_t numero = 0; numero < 2; ++numero) {
-        monde.avancer_jusqua(Instant{(numero + 1) * 10'000});
-        const Bilan bilan = bilan_de(monde);
-        CAPTURE(nom_de(topologie), graine, numero);
-        REQUIRE(bilan.ecart <= tolerance);
-        REQUIRE(bilan.minimum >= 0.0);
-        REQUIRE(bilan.maximum <= plus_grande * (1.0 + tolerance));
+      const double largest = summary_of(world).maximum;
+      for (std::int64_t number = 0; number < 2; ++number) {
+        world.advance_to(Instant{(number + 1) * 10'000});
+        const Summary summary = summary_of(world);
+        CAPTURE(name_of(topology), seed, number);
+        REQUIRE(summary.relative_error <= tolerance);
+        REQUIRE(summary.minimum >= 0.0);
+        REQUIRE(summary.maximum <= largest * (1.0 + tolerance));
       }
     }
   }

@@ -15,86 +15,86 @@
 
 namespace {
 
-using alife::core::Aleatoire;
-using alife::core::FluxAleatoire;
-using alife::core::IdEntite;
-using alife::core::NumeroPas;
+using alife::core::Random;
+using alife::core::RandomStream;
+using alife::core::EntityId;
+using alife::core::StepNumber;
 using alife::core::Usage;
 
-constexpr std::uint64_t graine = 20261209;
-constexpr int tirages = 100000;
-constexpr double nombre = tirages;
-constexpr double deux_puissance_32 = 4294967296.0;
+constexpr std::uint64_t seed = 20261209;
+constexpr int draws = 100000;
+constexpr double count = draws;
+constexpr double two_pow_32 = 4294967296.0;
 
-FluxAleatoire un_flux() {
-  return Aleatoire{graine}.flux(IdEntite{1}, Usage::Essai, NumeroPas{0});
+RandomStream make_stream() {
+  return Random{seed}.stream(EntityId{1}, Usage::Test, StepNumber{0});
 }
 
 /// Moyenne d'une somme de mots, ramenée à [0, 1).
-double moyenne_des_mots(std::uint64_t somme) {
-  return static_cast<double>(somme) / nombre / deux_puissance_32;
+double word_mean(std::uint64_t sum) {
+  return static_cast<double>(sum) / count / two_pow_32;
 }
 
 }  // namespace
 
 TEST_CASE("100000 tirages mot", "[core][aleatoire][C17]") {
-  FluxAleatoire flux = un_flux();
-  std::uint64_t somme = 0;
+  RandomStream stream = make_stream();
+  std::uint64_t sum = 0;
   CACHEGRIND_START_INSTRUMENTATION;
-  for (int i = 0; i < tirages; ++i) {
-    somme += flux.mot();
+  for (int i = 0; i < draws; ++i) {
+    sum += stream.word();
   }
   CACHEGRIND_STOP_INSTRUMENTATION;
-  const double moyenne = moyenne_des_mots(somme);
-  CHECK(moyenne > 0.49);
-  CHECK(moyenne < 0.51);
+  const double mean = word_mean(sum);
+  CHECK(mean > 0.49);
+  CHECK(mean < 0.51);
 }
 
 TEST_CASE("100000 tirages uniforme", "[core][aleatoire][C17]") {
-  FluxAleatoire flux = un_flux();
-  double somme = 0.0;
+  RandomStream stream = make_stream();
+  double sum = 0.0;
   CACHEGRIND_START_INSTRUMENTATION;
-  for (int i = 0; i < tirages; ++i) {
-    somme += flux.uniforme();
+  for (int i = 0; i < draws; ++i) {
+    sum += stream.uniform();
   }
   CACHEGRIND_STOP_INSTRUMENTATION;
-  CHECK(somme / nombre > 0.49);
-  CHECK(somme / nombre < 0.51);
+  CHECK(sum / count > 0.49);
+  CHECK(sum / count < 0.51);
 }
 
 TEST_CASE("100000 tirages normale", "[core][aleatoire][C17]") {
-  FluxAleatoire flux = un_flux();
-  double somme = 0.0;
+  RandomStream stream = make_stream();
+  double sum = 0.0;
   CACHEGRIND_START_INSTRUMENTATION;
-  for (int i = 0; i < tirages; ++i) {
-    somme += flux.normale(10.0, 1.0);
+  for (int i = 0; i < draws; ++i) {
+    sum += stream.normal(10.0, 1.0);
   }
   CACHEGRIND_STOP_INSTRUMENTATION;
-  CHECK(somme / nombre > 9.95);
-  CHECK(somme / nombre < 10.05);
+  CHECK(sum / count > 9.95);
+  CHECK(sum / count < 10.05);
 }
 
 TEST_CASE("100000 tirages entier", "[core][aleatoire][C17]") {
-  FluxAleatoire flux = un_flux();
-  std::uint64_t somme = 0;
+  RandomStream stream = make_stream();
+  std::uint64_t sum = 0;
   CACHEGRIND_START_INSTRUMENTATION;
-  for (int i = 0; i < tirages; ++i) {
-    somme += flux.entier(6);
+  for (int i = 0; i < draws; ++i) {
+    sum += stream.uniform_int(6);
   }
   CACHEGRIND_STOP_INSTRUMENTATION;
-  CHECK(static_cast<double>(somme) / nombre > 2.45);
-  CHECK(static_cast<double>(somme) / nombre < 2.55);
+  CHECK(static_cast<double>(sum) / count > 2.45);
+  CHECK(static_cast<double>(sum) / count < 2.55);
 }
 
 TEST_CASE("100000 flux ouverts puis un mot", "[core][aleatoire][C17]") {
-  const Aleatoire aleatoire{graine};
-  std::uint64_t somme = 0;
+  const Random random{seed};
+  std::uint64_t sum = 0;
   CACHEGRIND_START_INSTRUMENTATION;
-  for (std::uint64_t entite = 1; entite <= static_cast<std::uint64_t>(tirages); ++entite) {
-    somme += aleatoire.flux(IdEntite{entite}, Usage::Essai, NumeroPas{0}).mot();
+  for (std::uint64_t entity = 1; entity <= static_cast<std::uint64_t>(draws); ++entity) {
+    sum += random.stream(EntityId{entity}, Usage::Test, StepNumber{0}).word();
   }
   CACHEGRIND_STOP_INSTRUMENTATION;
-  const double moyenne = moyenne_des_mots(somme);
-  CHECK(moyenne > 0.49);
-  CHECK(moyenne < 0.51);
+  const double mean = word_mean(sum);
+  CHECK(mean > 0.49);
+  CHECK(mean < 0.51);
 }

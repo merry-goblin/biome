@@ -31,92 +31,92 @@
 
 namespace alife::world {
 
-class MondeParticules::Interne {
+class ParticleWorld::Impl {
  public:
-  Interne(const Depart& depart_du_monde, std::size_t nb_threads, metrics::Registre* registre);
+  Impl(const Setup& world_setup, std::size_t thread_count, metrics::Registry* registry);
 
   // L'ordonnanceur en dernier, donc détruit le premier : il garde l'adresse des systèmes.
-  Etat etat;
-  SystemeMouvement mouvement;
-  SystemeEchange echange;
-  std::optional<SystemeMesure> mesure{};  ///< vide sans registre
-  sched::Ordonnanceur ordonnanceur;
+  State state;
+  MovementSystem movement;
+  ExchangeSystem exchange;
+  std::optional<MeasurementSystem> measurement{};  ///< vide sans registre
+  sched::Scheduler scheduler;
 };
 
 // L'état refuse un départ faux, l'ordonnanceur un nombre de threads, la mesure un nom déjà pris. La
 // mesure vient donc après tout le reste, threads compris : metrics ne sait pas retirer une série,
 // et un refus doit laisser le registre intact. L'ordre des systèmes, lui, vient des priorités.
-MondeParticules::Interne::Interne(const Depart& depart_du_monde, std::size_t nb_threads,
-                                  metrics::Registre* registre)
-    : etat{depart_du_monde}, mouvement{etat}, echange{etat}, ordonnanceur{nb_threads} {
-  ordonnanceur.ajouter({.nom = "mouvement",
-                        .periode = etat.depart.periode_mouvement,
-                        .priorite = 10,
-                        .usages = {core::Usage::Mouvement}},
-                       mouvement);
-  ordonnanceur.ajouter({.nom = "echange", .periode = etat.depart.periode_echange, .priorite = 20},
-                       echange);
-  if (registre != nullptr) {
-    mesure.emplace(etat, *registre);
-    ordonnanceur.ajouter({.nom = "mesure",
-                          .periode = etat.depart.periode_mouvement,
-                          .priorite = std::numeric_limits<int>::min()},
-                         *mesure);
+ParticleWorld::Impl::Impl(const Setup& world_setup, std::size_t thread_count,
+                                  metrics::Registry* registry)
+    : state{world_setup}, movement{state}, exchange{state}, scheduler{thread_count} {
+  scheduler.add({.name = "mouvement",
+                        .period = state.setup.movement_period,
+                        .priority = 10,
+                        .usages = {core::Usage::Movement}},
+                       movement);
+  scheduler.add({.name = "echange", .period = state.setup.exchange_period, .priority = 20},
+                       exchange);
+  if (registry != nullptr) {
+    measurement.emplace(state, *registry);
+    scheduler.add({.name = "mesure",
+                          .period = state.setup.movement_period,
+                          .priority = std::numeric_limits<int>::min()},
+                         *measurement);
   }
 }
 
-MondeParticules::MondeParticules(const Depart& depart_du_monde, std::size_t nb_threads,
-                                 metrics::Registre* registre)
-    : interne_{std::make_unique<Interne>(depart_du_monde, nb_threads, registre)} {}
+ParticleWorld::ParticleWorld(const Setup& world_setup, std::size_t thread_count,
+                                 metrics::Registry* registry)
+    : impl_{std::make_unique<Impl>(world_setup, thread_count, registry)} {}
 
-MondeParticules::~MondeParticules() = default;
+ParticleWorld::~ParticleWorld() = default;
 
-const Depart& MondeParticules::depart() const noexcept {
-  return interne_->etat.depart;
+const Setup& ParticleWorld::setup() const noexcept {
+  return impl_->state.setup;
 }
 
-const Parametres& MondeParticules::parametres() const noexcept {
-  return interne_->etat.parametres;
+const Parameters& ParticleWorld::parameters() const noexcept {
+  return impl_->state.parameters;
 }
 
-std::span<const Particule> MondeParticules::particules() const noexcept {
-  return interne_->etat.particules;
+std::span<const Particle> ParticleWorld::particles() const noexcept {
+  return impl_->state.particles;
 }
 
-core::Energie MondeParticules::reservoir() const noexcept {
-  return interne_->etat.reservoir;
+core::Energy ParticleWorld::reservoir() const noexcept {
+  return impl_->state.reservoir;
 }
 
-core::Instant MondeParticules::maintenant() const noexcept {
-  return interne_->ordonnanceur.maintenant();
+core::Instant ParticleWorld::now() const noexcept {
+  return impl_->scheduler.now();
 }
 
-std::uint64_t MondeParticules::hash() const noexcept {
-  const Etat& etat = interne_->etat;
-  core::HacheurEtat hacheur;
-  hacheur.ajouter(maintenant().microsecondes());
-  hacheur.ajouter(etat.identifiants.etat().dernier);
-  hacheur.ajouter(etat.reservoir.valeur());
-  hacheur.ajouter(etat.parametres.vitesse_max);
-  hacheur.ajouter(etat.parametres.agitation);
-  hacheur.ajouter(etat.parametres.portee_echange);
-  hacheur.ajouter(etat.parametres.part_echangee);
-  hacheur.ajouter(etat.particules.size());
-  for (const Particule& particule : etat.particules) {
-    hacheur.ajouter(particule.id.valeur);
-    hacheur.ajouter(particule.position.x);
-    hacheur.ajouter(particule.position.y);
-    hacheur.ajouter(particule.position.z);
-    hacheur.ajouter(particule.vitesse.x);
-    hacheur.ajouter(particule.vitesse.y);
-    hacheur.ajouter(particule.vitesse.z);
-    hacheur.ajouter(particule.energie.valeur());
+std::uint64_t ParticleWorld::hash() const noexcept {
+  const State& state = impl_->state;
+  core::StateHasher hasher;
+  hasher.add(now().microseconds());
+  hasher.add(state.ids.state().last);
+  hasher.add(state.reservoir.value());
+  hasher.add(state.parameters.max_speed);
+  hasher.add(state.parameters.agitation);
+  hasher.add(state.parameters.exchange_range);
+  hasher.add(state.parameters.exchange_fraction);
+  hasher.add(state.particles.size());
+  for (const Particle& particle : state.particles) {
+    hasher.add(particle.id.value);
+    hasher.add(particle.position.x);
+    hasher.add(particle.position.y);
+    hasher.add(particle.position.z);
+    hasher.add(particle.velocity.x);
+    hasher.add(particle.velocity.y);
+    hasher.add(particle.velocity.z);
+    hasher.add(particle.energy.value());
   }
-  return hacheur.valeur();
+  return hasher.value();
 }
 
-void MondeParticules::avancer_jusqua(core::Instant fin) {
-  interne_->ordonnanceur.avancer_jusqua(fin);
+void ParticleWorld::advance_to(core::Instant end) {
+  impl_->scheduler.advance_to(end);
 }
 
 // --- Modifications ------------------------------------------------------------------------------
@@ -124,61 +124,61 @@ void MondeParticules::avancer_jusqua(core::Instant fin) {
 // ce qui peut manquer de mémoire, la liste et l'événement ; et enfin ce qui ne peut plus échouer.
 // Une modification est donc faite en entier, ou pas du tout.
 
-Reponse MondeParticules::ajouter(core::Vec2<float> position, core::Vec2<float> vitesse,
-                                 core::Energie energie) {
-  Etat& etat = interne_->etat;
-  if (!etat.depart.espace.contient(position)) {
-    return {.refus = Refus::PositionHorsDuMonde};
+Response ParticleWorld::add(core::Vec2<float> position, core::Vec2<float> velocity,
+                                 core::Energy energy) {
+  State& state = impl_->state;
+  if (!state.setup.space.contains(position)) {
+    return {.rejection = Rejection::PositionOutsideWorld};
   }
-  if (!std::isfinite(vitesse.x) || !std::isfinite(vitesse.y)) {
-    return {.refus = Refus::VitesseInvalide};
+  if (!std::isfinite(velocity.x) || !std::isfinite(velocity.y)) {
+    return {.rejection = Rejection::InvalidVelocity};
   }
-  if (!std::isfinite(energie.valeur()) || energie.valeur() < 0.0) {
-    return {.refus = Refus::EnergieInvalide};
+  if (!std::isfinite(energy.value()) || energy.value() < 0.0) {
+    return {.rejection = Rejection::InvalidEnergy};
   }
-  if (energie > etat.reservoir) {
-    return {.refus = Refus::ReservoirInsuffisant};
+  if (energy > state.reservoir) {
+    return {.rejection = Rejection::InsufficientReservoir};
   }
   // Une copie du générateur, gardée à la fin seulement : un échec ne consomme pas d'identifiant.
-  core::GenerateurIds identifiants{etat.identifiants.etat()};
-  const Particule nouvelle{.id = identifiants.suivant(),
-                           .position = core::en_3d(position),
-                           .vitesse = core::en_3d(vitesse),
-                           .energie = energie};
-  etat.particules.push_back(nouvelle);  // le plus grand identifiant : la liste reste rangée
-  if (auto& mesure = interne_->mesure; mesure.has_value()) {
+  core::IdGenerator ids{state.ids.state()};
+  const Particle incoming{.id = ids.next(),
+                           .position = core::to_3d(position),
+                           .velocity = core::to_3d(velocity),
+                           .energy = energy};
+  state.particles.push_back(incoming);  // le plus grand identifiant : la liste reste rangée
+  if (auto& measurement = impl_->measurement; measurement.has_value()) {
     try {
-      mesure->noter_ajout(maintenant(), nouvelle);
+      measurement->log_addition(now(), incoming);
     } catch (...) {
-      etat.particules.pop_back();
+      state.particles.pop_back();
       throw;
     }
   }
-  etat.identifiants = std::move(identifiants);
-  etat.reservoir -= energie;
-  return {.entite = nouvelle.id};
+  state.ids = std::move(ids);
+  state.reservoir -= energy;
+  return {.entity = incoming.id};
 }
 
-Reponse MondeParticules::retirer(core::IdEntite id) {
-  Etat& etat = interne_->etat;
-  const auto trouvee = std::ranges::lower_bound(etat.particules, id, {}, &Particule::id);
-  if (trouvee == etat.particules.end() || trouvee->id != id) {
-    return {.refus = Refus::ParticuleInconnue};
+Response ParticleWorld::remove(core::EntityId id) {
+  State& state = impl_->state;
+  const auto found = std::ranges::lower_bound(state.particles, id, {}, &Particle::id);
+  if (found == state.particles.end() || found->id != id) {
+    return {.rejection = Rejection::UnknownParticle};
   }
-  if (auto& mesure = interne_->mesure; mesure.has_value()) {
-    mesure->noter_retrait(maintenant(), *trouvee);
+  if (auto& measurement = impl_->measurement; measurement.has_value()) {
+    measurement->log_removal(now(), *found);
   }
-  etat.reservoir += trouvee->energie;
-  etat.particules.erase(trouvee);  // et non un échange avec la dernière : la liste reste rangée
-  return {.entite = id};
+  state.reservoir += found->energy;
+  state.particles.erase(found);  // et non un échange avec la dernière : la liste reste rangée
+  return {.entity = id};
 }
 
-Reponse MondeParticules::regler(Parametre parametre, double valeur) {
-  const Domaine* const domaine = domaine_de(parametre);
-  if (domaine == nullptr || !domaine->contient(valeur)) {
-    return {.refus = Refus::ValeurInvalide};
+Response ParticleWorld::set_parameter(Parameter parameter, double value) {
+  const Domain* const domain = domain_of(parameter);
+  if (domain == nullptr || !domain->contains(value)) {
+    return {.rejection = Rejection::InvalidValue};
   }
-  interne_->etat.parametres.*domaine->champ = valeur;
+  impl_->state.parameters.*domain->field = value;
   return {};
 }
 

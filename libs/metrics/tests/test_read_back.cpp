@@ -29,142 +29,142 @@
 namespace {
 
 using namespace alife::metrics::tests;
-using alife::metrics::Champ;
-using alife::metrics::DefinitionEvenements;
-using alife::metrics::Evenement;
-using alife::metrics::Evenements;
-using alife::metrics::exporter;
-using alife::metrics::Fenetre;
-using alife::metrics::Registre;
-using alife::metrics::Serie;
+using alife::metrics::EventField;
+using alife::metrics::EventDefinition;
+using alife::metrics::Event;
+using alife::metrics::EventLog;
+using alife::metrics::export_csv;
+using alife::metrics::Window;
+using alife::metrics::Registry;
+using alife::metrics::Series;
 
 // --- Lecture ------------------------------------------------------------------------------------
 
-std::vector<std::string_view> couper(std::string_view ligne, char separateur) {
-  std::vector<std::string_view> morceaux;
-  std::size_t debut = 0;
-  for (std::size_t fin = ligne.find(separateur); fin != std::string_view::npos;
-       fin = ligne.find(separateur, debut)) {
-    morceaux.push_back(ligne.substr(debut, fin - debut));
-    debut = fin + 1;
+std::vector<std::string_view> split(std::string_view line, char separator) {
+  std::vector<std::string_view> pieces;
+  std::size_t start = 0;
+  for (std::size_t end = line.find(separator); end != std::string_view::npos;
+       end = line.find(separator, start)) {
+    pieces.push_back(line.substr(start, end - start));
+    start = end + 1;
   }
-  morceaux.push_back(ligne.substr(debut));
-  return morceaux;
+  pieces.push_back(line.substr(start));
+  return pieces;
 }
 
 /// Lignes d'un fichier dont la dernière finit par LF, elle aussi ; sinon, rien.
-std::vector<std::string_view> lignes_de(std::string_view octets) {
-  if (octets.empty() || octets.back() != '\n') {
+std::vector<std::string_view> lines_of(std::string_view bytes) {
+  if (bytes.empty() || bytes.back() != '\n') {
     return {};
   }
-  octets.remove_suffix(1);
-  return couper(octets, '\n');
+  bytes.remove_suffix(1);
+  return split(bytes, '\n');
 }
 
 /// Une valeur d'une colonne « entier » ou « reel », donnée par ses bits ; tous les NaN sont
 /// confondus.
-struct Case {
-  bool entier{};
+struct Cell {
+  bool integer{};
   std::uint64_t bits{};
 
-  friend bool operator==(const Case&, const Case&) = default;
+  friend bool operator==(const Cell&, const Cell&) = default;
 };
 
-Case entier(std::uint64_t nombre) {
-  return {true, nombre};
+Cell integer(std::uint64_t count) {
+  return {true, count};
 }
 
-Case reel(double nombre) {
-  return {false, std::bit_cast<std::uint64_t>(std::isnan(nombre) ? nan_positif : nombre)};
+Cell real(double count) {
+  return {false, std::bit_cast<std::uint64_t>(std::isnan(count) ? positive_nan : count)};
 }
 
 /// Relit tout le champ : « 1,5 » se lirait 1 sans erreur, en s'arrêtant à la virgule.
-template <class Nombre>
-bool relire(std::string_view champ, Nombre& nombre) {
-  const char* const fin = champ.data() + champ.size();
-  const auto lu = std::from_chars(champ.data(), fin, nombre);
-  return lu.ec == std::errc{} && lu.ptr == fin;
+template <class Number>
+bool read_back(std::string_view field, Number& count) {
+  const char* const end = field.data() + field.size();
+  const auto parsed = std::from_chars(field.data(), end, count);
+  return parsed.ec == std::errc{} && parsed.ptr == end;
 }
 
-bool relire(std::string_view champ, std::string_view type, Case& valeur) {
+bool read_back(std::string_view field, std::string_view type, Cell& value) {
   if (type == "entier") {
-    std::uint64_t nombre = 0;
-    const bool lu = relire(champ, nombre);
-    valeur = entier(nombre);
-    return lu;
+    std::uint64_t count = 0;
+    const bool parsed = read_back(field, count);
+    value = integer(count);
+    return parsed;
   }
-  double nombre = 0.0;
-  const bool lu = type == "reel" && relire(champ, nombre);
-  valeur = reel(nombre);
-  return lu;
+  double count = 0.0;
+  const bool parsed = type == "reel" && read_back(field, count);
+  value = real(count);
+  return parsed;
 }
 
 // --- Mémoire ------------------------------------------------------------------------------------
 
-using Tableau = std::vector<std::vector<Case>>;
+using Table = std::vector<std::vector<Cell>>;
 
 /// Ce que doit contenir chaque fichier, sauf schema.csv.
-std::map<std::string, Tableau> tableaux_de(const Registre& registre) {
-  std::map<std::string, Tableau> tableaux;
-  for (const Serie& serie : registre.series()) {
-    Tableau& tableau = tableaux["serie_" + serie.definition().nom + ".csv"];
-    for (const Fenetre& fenetre : serie.fenetres()) {
-      tableau.push_back({entier(static_cast<std::uint64_t>(fenetre.debut.microsecondes())),
-                         entier(static_cast<std::uint64_t>(fenetre.fin.microsecondes())),
-                         entier(fenetre.nombre), reel(fenetre.moyenne()), reel(fenetre.minimum),
-                         reel(fenetre.maximum)});
+std::map<std::string, Table> tables_of(const Registry& registry) {
+  std::map<std::string, Table> tables;
+  for (const Series& series : registry.series_list()) {
+    Table& table = tables["serie_" + series.definition().name + ".csv"];
+    for (const Window& window : series.windows()) {
+      table.push_back({integer(static_cast<std::uint64_t>(window.start.microseconds())),
+                         integer(static_cast<std::uint64_t>(window.end.microseconds())),
+                         integer(window.count), real(window.mean()), real(window.minimum),
+                         real(window.maximum)});
     }
   }
-  for (const Evenements& evenements : registre.evenements()) {
-    Tableau& tableau = tableaux["evenements_" + evenements.definition().nom + ".csv"];
-    for (std::size_t rang = 0; rang < evenements.nombre(); ++rang) {
-      const Evenement evenement = evenements.evenement(rang);
-      tableau.push_back({entier(static_cast<std::uint64_t>(evenement.instant.microsecondes())),
-                         entier(evenement.entite.valeur)});
-      for (const double valeur : evenement.valeurs) {
-        tableau.back().push_back(reel(valeur));
+  for (const EventLog& events : registry.event_logs()) {
+    Table& table = tables["evenements_" + events.definition().name + ".csv"];
+    for (std::size_t index = 0; index < events.count(); ++index) {
+      const Event event = events.event(index);
+      table.push_back({integer(static_cast<std::uint64_t>(event.instant.microseconds())),
+                         integer(event.entity.value)});
+      for (const double value : event.values) {
+        table.back().push_back(real(value));
       }
     }
   }
-  return tableaux;
+  return tables;
 }
 
 // --- Contrôle -----------------------------------------------------------------------------------
 
-struct Colonne {
-  std::string_view nom;
+struct Column {
+  std::string_view name;
   std::string_view type;
 };
 
 /// Contrôle un fichier : ses colonnes d'après le schéma, ses valeurs d'après la mémoire. Rend le
 /// premier défaut, en clair, ou un texte vide.
-std::string defaut_du_fichier(const std::string& octets, const std::vector<Colonne>& colonnes,
-                              const Tableau& tableau) {
-  const std::vector<std::string_view> lignes = lignes_de(octets);
-  if (lignes.size() != tableau.size() + 1) {
-    return std::to_string(lignes.size()) + " lignes, pour " + std::to_string(tableau.size()) +
+std::string file_defect(const std::string& bytes, const std::vector<Column>& columns,
+                              const Table& table) {
+  const std::vector<std::string_view> lines = lines_of(bytes);
+  if (lines.size() != table.size() + 1) {
+    return std::to_string(lines.size()) + " lignes, pour " + std::to_string(table.size()) +
            " attendues sous celle des noms";
   }
-  std::string noms;
-  for (const Colonne& colonne : colonnes) {
-    noms += (noms.empty() ? "" : ",") + std::string{colonne.nom};
+  std::string names;
+  for (const Column& column : columns) {
+    names += (names.empty() ? "" : ",") + std::string{column.name};
   }
-  if (lignes.front() != noms) {
-    return "noms <" + std::string{lignes.front()} + "> au lieu de <" + noms + ">";
+  if (lines.front() != names) {
+    return "noms <" + std::string{lines.front()} + "> au lieu de <" + names + ">";
   }
-  for (std::size_t rang = 0; rang < tableau.size(); ++rang) {
-    const std::string ligne{lignes[rang + 1]};
-    const std::vector<std::string_view> champs = couper(ligne, ',');
-    if (champs.size() != colonnes.size() || champs.size() != tableau[rang].size()) {
-      return "nombre de champs : <" + ligne + ">";
+  for (std::size_t index = 0; index < table.size(); ++index) {
+    const std::string line{lines[index + 1]};
+    const std::vector<std::string_view> fields = split(line, ',');
+    if (fields.size() != columns.size() || fields.size() != table[index].size()) {
+      return "nombre de champs : <" + line + ">";
     }
-    for (std::size_t numero = 0; numero < champs.size(); ++numero) {
-      Case lue;
-      if (!relire(champs[numero], colonnes[numero].type, lue)) {
-        return std::string{colonnes[numero].nom} + " illisible : <" + ligne + ">";
+    for (std::size_t number = 0; number < fields.size(); ++number) {
+      Cell parsed;
+      if (!read_back(fields[number], columns[number].type, parsed)) {
+        return std::string{columns[number].name} + " illisible : <" + line + ">";
       }
-      if (lue != tableau[rang][numero]) {
-        return std::string{colonnes[numero].nom} + " different de la memoire : <" + ligne + ">";
+      if (parsed != table[index][number]) {
+        return std::string{columns[number].name} + " different de la memoire : <" + line + ">";
       }
     }
   }
@@ -172,47 +172,47 @@ std::string defaut_du_fichier(const std::string& octets, const std::vector<Colon
 }
 
 /// Exporte dans ce dossier, puis relit tout. Rend le premier défaut, en clair, ou un texte vide.
-std::string defaut_de_l_export(const Registre& registre, const std::filesystem::path& dossier) {
-  exporter(registre, dossier);
-  Contenu fichiers = contenu_de(dossier);
-  const std::string schema = fichiers["schema.csv"];
-  fichiers.erase("schema.csv");
-  const std::vector<std::string_view> lignes = lignes_de(schema);
-  if (lignes.empty() || std::string{lignes.front()} + "\n" != premiere_ligne_du_schema) {
+std::string export_defect(const Registry& registry, const std::filesystem::path& directory) {
+  export_csv(registry, directory);
+  Contents files = contents_of(directory);
+  const std::string schema = files["schema.csv"];
+  files.erase("schema.csv");
+  const std::vector<std::string_view> lines = lines_of(schema);
+  if (lines.empty() || std::string{lines.front()} + "\n" != schema_header) {
     return "schema.csv : premiere ligne";
   }
-  std::map<std::string, std::vector<Colonne>> colonnes;
-  for (std::size_t rang = 1; rang < lignes.size(); ++rang) {
-    const std::vector<std::string_view> champs = couper(lignes[rang], ',');
-    if (champs.size() != 5) {
-      return "schema.csv : <" + std::string{lignes[rang]} + ">";
+  std::map<std::string, std::vector<Column>> columns;
+  for (std::size_t index = 1; index < lines.size(); ++index) {
+    const std::vector<std::string_view> fields = split(lines[index], ',');
+    if (fields.size() != 5) {
+      return "schema.csv : <" + std::string{lines[index]} + ">";
     }
-    colonnes[std::string{champs[0]}].push_back({champs[1], champs[2]});
+    columns[std::string{fields[0]}].push_back({fields[1], fields[2]});
   }
 
-  const std::map<std::string, Tableau> tableaux = tableaux_de(registre);
-  if (fichiers.size() != tableaux.size() || colonnes.size() != tableaux.size()) {
-    return std::to_string(fichiers.size()) + " fichiers, " + std::to_string(colonnes.size()) +
-           " dans le schema, " + std::to_string(tableaux.size()) + " attendus";
+  const std::map<std::string, Table> tables = tables_of(registry);
+  if (files.size() != tables.size() || columns.size() != tables.size()) {
+    return std::to_string(files.size()) + " fichiers, " + std::to_string(columns.size()) +
+           " dans le schema, " + std::to_string(tables.size()) + " attendus";
   }
-  for (const auto& [nom, tableau] : tableaux) {
-    if (!fichiers.contains(nom) || !colonnes.contains(nom)) {
-      return nom + " manque, ou n'est pas dans le schema";
+  for (const auto& [name, table] : tables) {
+    if (!files.contains(name) || !columns.contains(name)) {
+      return name + " manque, ou n'est pas dans le schema";
     }
-    const std::string defaut = defaut_du_fichier(fichiers[nom], colonnes[nom], tableau);
-    if (!defaut.empty()) {
-      return nom + " : " + defaut;
+    const std::string defect = file_defect(files[name], columns[name], table);
+    if (!defect.empty()) {
+      return name + " : " + defect;
     }
   }
   return {};
 }
 
 /// Pour chaque fenêtre sans NaN : minimum <= moyenne <= maximum.
-bool moyennes_encadrees(const Registre& registre) {
-  for (const Serie& serie : registre.series()) {
-    for (const Fenetre& fenetre : serie.fenetres()) {
-      const double moyenne = fenetre.moyenne();
-      if (moyenne < fenetre.minimum || moyenne > fenetre.maximum) {
+bool means_within_bounds(const Registry& registry) {
+  for (const Series& series : registry.series_list()) {
+    for (const Window& window : series.windows()) {
+      const double mean = window.mean();
+      if (mean < window.minimum || mean > window.maximum) {
         return false;
       }
     }
@@ -225,16 +225,16 @@ bool moyennes_encadrees(const Registre& registre) {
 /// Double donné par 64 bits quelconques ; une fois sur quatre, une valeur particulière.
 rc::Gen<double> gen_double() {
   return rc::gen::resize(100, rc::gen::apply(
-                                  [](int choix, std::uint64_t bits) -> double {
-                                    switch (choix) {
+                                  [](int choice, std::uint64_t bits) -> double {
+                                    switch (choice) {
                                       case 0:
-                                        return nan_positif;
+                                        return positive_nan;
                                       case 1:
-                                        return nan_negatif();
+                                        return negative_nan();
                                       case 2:
-                                        return infini;
+                                        return infinity;
                                       case 3:
-                                        return -infini;
+                                        return -infinity;
                                       case 4:
                                         return -0.0;
                                       default:
@@ -245,30 +245,30 @@ rc::Gen<double> gen_double() {
 }
 
 /// Note un événement de zéro à trois valeurs, toutes tirées de `valeur`.
-void noter(Evenements& evenements, std::int64_t instant, std::uint64_t entite, double valeur) {
-  const Instant date{instant};
-  const IdEntite id{entite};
-  switch (evenements.definition().champs.size()) {
+void append(EventLog& events, std::int64_t instant, std::uint64_t entity, double value) {
+  const Instant time{instant};
+  const EntityId id{entity};
+  switch (events.definition().fields.size()) {
     case 0:
-      evenements.noter(date, id, {});
+      events.append(time, id, {});
       break;
     case 1:
-      evenements.noter(date, id, {valeur});
+      events.append(time, id, {value});
       break;
     case 2:
-      evenements.noter(date, id, {valeur, -valeur});
+      events.append(time, id, {value, -value});
       break;
     default:
-      evenements.noter(date, id, {valeur, -valeur, valeur / 3.0});
+      events.append(time, id, {value, -value, value / 3.0});
       break;
   }
 }
 
-DefinitionEvenements type_a_champs(std::size_t nombre) {
-  DefinitionEvenements definition{.nom = "essai", .description = "essai"};
-  for (std::size_t numero = 0; numero < nombre; ++numero) {
-    definition.champs.push_back(
-        Champ{.nom = "c" + std::to_string(numero), .unite = "1", .description = "champ"});
+EventDefinition definition_with_fields(std::size_t count) {
+  EventDefinition definition{.name = "essai", .description = "essai"};
+  for (std::size_t number = 0; number < count; ++number) {
+    definition.fields.push_back(
+        EventField{.name = "c" + std::to_string(number), .unit = "1", .description = "champ"});
   }
   return definition;
 }
@@ -276,55 +276,55 @@ DefinitionEvenements type_a_champs(std::size_t nombre) {
 }  // namespace
 
 TEST_CASE("C8 T10 - propriete - fichiers relus contre leur schema", "[metrics][export][C8]") {
-  const DossierTemporaire temporaire;
-  int essais = 0;  // un dossier par registre ; tout s'efface à la fin
+  const TemporaryDirectory temporary;
+  int directory_count = 0;  // un dossier par registre ; tout s'efface à la fin
   rc::prop("C8 les fichiers relus d'après le schéma redonnent la mémoire, bits compris", [&] {
-    const auto fenetres_max =
+    const auto max_windows =
         *rc::gen::resize(100, rc::gen::inRange<std::size_t>(1, 20)).as("nombre de fenêtres");
-    const auto nb_series =
+    const auto series_count =
         *rc::gen::resize(100, rc::gen::inRange<std::size_t>(0, 3)).as("nombre de séries");
-    const auto nb_champs =
+    const auto field_count =
         *rc::gen::resize(100, rc::gen::inRange<std::size_t>(0, 4)).as("nombre de champs");
 
-    Registre registre{fenetres_max};
-    for (std::size_t numero = 0; numero < nb_series; ++numero) {
-      Serie& serie = registre.ajouter_serie({.nom = "s" + std::to_string(numero),
-                                             .unite = "1",
+    Registry registry{max_windows};
+    for (std::size_t number = 0; number < series_count; ++number) {
+      Series& series = registry.add_series({.name = "s" + std::to_string(number),
+                                             .unit = "1",
                                              .description = "essai",
-                                             .periode = Pas{250}});
+                                             .period = Step{250}});
       std::int64_t instant = 0;
-      for (const double valeur : *rc::gen::container<std::vector<double>>(gen_double())) {
-        serie.mesurer(Instant{instant}, valeur);
+      for (const double value : *rc::gen::container<std::vector<double>>(gen_double())) {
+        series.record(Instant{instant}, value);
         instant += 250;
       }
     }
-    Evenements& evenements = registre.ajouter_evenements(type_a_champs(nb_champs));
+    EventLog& events = registry.add_event_log(definition_with_fields(field_count));
     std::int64_t instant = 0;
-    for (const double valeur : *rc::gen::container<std::vector<double>>(gen_double())) {
-      const auto entite = *rc::gen::resize(100, rc::gen::arbitrary<std::uint64_t>());
-      noter(evenements, instant, entite, valeur);
-      instant += static_cast<std::int64_t>(entite % 3U);  // parfois, plusieurs au même instant
+    for (const double value : *rc::gen::container<std::vector<double>>(gen_double())) {
+      const auto entity = *rc::gen::resize(100, rc::gen::arbitrary<std::uint64_t>());
+      append(events, instant, entity, value);
+      instant += static_cast<std::int64_t>(entity % 3U);  // parfois, plusieurs au même instant
     }
 
-    RC_ASSERT(defaut_de_l_export(registre, temporaire.chemin() / std::to_string(essais++)) == "");
-    RC_ASSERT(moyennes_encadrees(registre));
+    RC_ASSERT(export_defect(registry, temporary.path() / std::to_string(directory_count++)) == "");
+    RC_ASSERT(means_within_bounds(registry));
   });
 }
 
 TEST_CASE("C8 T10 - vingt mille evenements relus", "[metrics][export][C8]") {
-  constexpr std::int64_t nombre = 20'000;
-  Registre registre;
-  Evenements& evenements = registre.ajouter_evenements(type_a_champs(1));
-  alife::core::FluxAleatoire flux =
-      alife::core::Aleatoire{1008}.flux_monde(alife::core::Usage::Essai, alife::core::NumeroPas{0});
-  for (std::int64_t instant = 0; instant < nombre; ++instant) {
-    const std::uint64_t haut = flux.mot();
-    const std::uint64_t bits = (haut << 32U) | flux.mot();
-    evenements.noter(Instant{instant}, IdEntite{flux.mot()}, {std::bit_cast<double>(bits)});
+  constexpr std::int64_t count = 20'000;
+  Registry registry;
+  EventLog& events = registry.add_event_log(definition_with_fields(1));
+  alife::core::RandomStream stream =
+      alife::core::Random{1008}.world_stream(alife::core::Usage::Test, alife::core::StepNumber{0});
+  for (std::int64_t instant = 0; instant < count; ++instant) {
+    const std::uint64_t high = stream.word();
+    const std::uint64_t bits = (high << 32U) | stream.word();
+    events.append(Instant{instant}, EntityId{stream.word()}, {std::bit_cast<double>(bits)});
   }
-  const DossierTemporaire temporaire;
-  const std::filesystem::path dossier = temporaire.chemin() / "essai";
-  CHECK(defaut_de_l_export(registre, dossier) == "");
+  const TemporaryDirectory temporary;
+  const std::filesystem::path directory = temporary.path() / "essai";
+  CHECK(export_defect(registry, directory) == "");
   // Bien plus que tout tampon d'écriture raisonnable.
-  CHECK(std::filesystem::file_size(dossier / "evenements_essai.csv") > 500'000U);
+  CHECK(std::filesystem::file_size(directory / "evenements_essai.csv") > 500'000U);
 }

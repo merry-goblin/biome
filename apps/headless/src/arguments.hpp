@@ -9,19 +9,19 @@
 namespace alife::headless {
 
 /// Ce que demande la ligne de commande.
-struct Demande {
-  bool aide{false};  ///< alors, rien d'autre
+struct Request {
+  bool help{false};  ///< alors, rien d'autre
   std::filesystem::path scenario{};
-  std::filesystem::path sortie{"runs"};
-  bool remplacer{false};
-  std::size_t graines_a_la_fois{1};
-  std::size_t threads_par_graine{1};
+  std::filesystem::path output{"runs"};
+  bool replace{false};
+  std::size_t parallel_seeds{1};
+  std::size_t threads_per_seed{1};
 };
 
 /// Lève DemandeRefusee.
-[[nodiscard]] Demande lire_arguments(std::span<const char* const> arguments);
+[[nodiscard]] Request parse_arguments(std::span<const char* const> arguments);
 
 /// Ce qu'affiche --aide.
-[[nodiscard]] std::string_view texte_d_aide();
+[[nodiscard]] std::string_view help_text();
 
 }  // namespace alife::headless

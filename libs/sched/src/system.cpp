@@ -14,64 +14,64 @@
 
 namespace alife::sched {
 
-Contexte::Contexte(Pool& pool, core::Instant maintenant_du_pas, core::NumeroPas numero_du_pas,
-                   core::Pas periode_du_pas, core::Pas periode_des_sous_pas) noexcept
+Context::Context(Pool& pool, core::Instant step_instant, core::StepNumber step_number,
+                   core::Step step_period, core::Step substep_period) noexcept
     : pool_{&pool},
-      maintenant_{maintenant_du_pas},
-      numero_{numero_du_pas},
-      periode_{periode_du_pas},
-      periode_fine_{periode_des_sous_pas},
-      nombre_sous_pas_{static_cast<std::uint64_t>(periode_du_pas.microsecondes() /
-                                                  periode_des_sous_pas.microsecondes())} {}
+      now_{step_instant},
+      number_{step_number},
+      period_{step_period},
+      fine_period_{substep_period},
+      substep_count_{static_cast<std::uint64_t>(step_period.microseconds() /
+                                                  substep_period.microseconds())} {}
 
-core::Instant Contexte::maintenant() const noexcept {
-  return maintenant_;
+core::Instant Context::now() const noexcept {
+  return now_;
 }
 
-core::NumeroPas Contexte::numero() const noexcept {
-  return numero_;
+core::StepNumber Context::number() const noexcept {
+  return number_;
 }
 
-core::Pas Contexte::periode() const noexcept {
-  return periode_;
+core::Step Context::period() const noexcept {
+  return period_;
 }
 
-core::Pas Contexte::periode_fine() const noexcept {
-  return periode_fine_;
+core::Step Context::fine_period() const noexcept {
+  return fine_period_;
 }
 
-std::uint64_t Contexte::nombre_sous_pas() const noexcept {
-  return nombre_sous_pas_;
+std::uint64_t Context::substep_count() const noexcept {
+  return substep_count_;
 }
 
-core::NumeroPas Contexte::sous_pas(std::uint64_t rang) const {
-  if (rang >= nombre_sous_pas_) {
-    throw std::out_of_range("alife::sched, contexte : petit pas de rang " + std::to_string(rang) +
-                            " demandé, sur " + std::to_string(nombre_sous_pas_) +
+core::StepNumber Context::substep(std::uint64_t index) const {
+  if (index >= substep_count_) {
+    throw std::out_of_range("alife::sched, contexte : petit pas de rang " + std::to_string(index) +
+                            " demandé, sur " + std::to_string(substep_count_) +
                             " numérotés à partir de 0");
   }
   // Aucun débordement : le pas commence avant 2^63 microsecondes et en dure moins de 2^63. Il finit
   // donc avant 2^64, et le numéro de son dernier petit pas est plus petit encore.
-  return core::NumeroPas{numero_.valeur * nombre_sous_pas_ + rang};
+  return core::StepNumber{number_.value * substep_count_ + index};
 }
 
-void Contexte::exiger_boucles_permises() const {
-  if (!boucles_permises_) {
+void Context::require_loops_allowed() const {
+  if (!loops_allowed_) {
     throw std::logic_error(
         "alife::sched, contexte : aucune boucle par lots dans la phase resoudre, qui est "
         "séquentielle ; la lancer dans preparer ou dans appliquer");
   }
 }
 
-void Contexte::executer(const Decoupage& decoupage, const void* action, Appel appeler) const {
-  exiger_boucles_permises();
-  pool_->executer(decoupage, action, appeler);
+void Context::execute(const Partition& partition, const void* action, Call call_action) const {
+  require_loops_allowed();
+  pool_->execute(partition, action, call_action);
 }
 
-void Systeme::preparer(const Contexte& /*contexte*/) {}
+void System::prepare(const Context& /*contexte*/) {}
 
-void Systeme::resoudre(const Contexte& /*contexte*/) {}
+void System::resolve(const Context& /*contexte*/) {}
 
-void Systeme::appliquer(const Contexte& /*contexte*/) {}
+void System::apply(const Context& /*contexte*/) {}
 
 }  // namespace alife::sched

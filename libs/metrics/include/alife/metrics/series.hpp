@@ -29,35 +29,35 @@
 namespace alife::metrics {
 
 /// Ce qui décrit une série : tout figure dans le fichier de schéma (export.hpp).
-struct DefinitionSerie {
+struct SeriesDefinition {
   /// Nom simple, unique parmi les séries : une lettre minuscule, puis des lettres minuscules, des
   /// chiffres ou « _ », sans accent, 64 caractères au plus. C'est celui qu'emploient les critères
   /// d'un scénario, et celui du fichier.
-  std::string nom{};
+  std::string name{};
 
   /// Texte simple : au moins un caractère, ASCII imprimable (donc sans accent ni fin de ligne),
   /// sans virgule ni guillemet. « 1 » pour un nombre sans unité.
-  std::string unite{};
+  std::string unit{};
 
   /// Texte simple, comme l'unité.
   std::string description{};
 
   /// Période d'échantillonnage : une mesure ne tombe que sur un multiple de cette période.
-  core::Pas periode;
+  core::Step period;
 };
 
 /// Une valeur et sa date.
-struct Mesure {
+struct Sample {
   core::Instant instant{};
-  double valeur{};
+  double value{};
 };
 
 /// Résumé des mesures d'un intervalle de temps ; au moins une.
-struct Fenetre {
-  core::Instant debut{};   ///< compris ; multiple de la durée de la fenêtre
-  core::Instant fin{};     ///< non compris ; ramené à 2^63 - 1 microsecondes s'il les dépasse
-  std::uint64_t nombre{};  ///< mesures reçues ; moins que d'habitude s'il en manque
-  double somme{};
+struct Window {
+  core::Instant start{};   ///< compris ; multiple de la durée de la fenêtre
+  core::Instant end{};     ///< non compris ; ramené à 2^63 - 1 microsecondes s'il les dépasse
+  std::uint64_t count{};  ///< mesures reçues ; moins que d'habitude s'il en manque
+  double sum{};
   double minimum{};
   double maximum{};
 
@@ -69,25 +69,25 @@ struct Fenetre {
   /// Si des mesures finies, de l'ordre de 10^308, font déborder la somme, celle-ci vaut l'infini et
   /// la moyenne est la borne du même côté ; si deux sommes infinies de signes opposés fusionnent,
   /// somme et moyenne valent NaN. Le nombre, le minimum et le maximum restent exacts.
-  [[nodiscard]] double moyenne() const noexcept;
+  [[nodiscard]] double mean() const noexcept;
 };
 
 /// Une série. Ni copiable ni déplaçable : une copie prise par erreur recevrait les mesures à la
 /// place de l'original. Employée par un seul thread à la fois (registre.hpp).
-class Serie {
+class Series {
  public:
   /// Série vide, d'au plus `fenetres_max` fenêtres (C dans les contrats). Lève
   /// std::invalid_argument si fenetres_max vaut 0, ou si le nom, l'unité ou la description n'a pas
   /// la forme demandée.
-  Serie(DefinitionSerie definition_serie, std::size_t fenetres_max);
+  Series(SeriesDefinition series_definition, std::size_t max_windows);
 
-  Serie(const Serie&) = delete;
-  Serie& operator=(const Serie&) = delete;
-  Serie(Serie&&) = delete;
-  Serie& operator=(Serie&&) = delete;
-  ~Serie() = default;
+  Series(const Series&) = delete;
+  Series& operator=(const Series&) = delete;
+  Series(Series&&) = delete;
+  Series& operator=(Series&&) = delete;
+  ~Series() = default;
 
-  [[nodiscard]] const DefinitionSerie& definition() const noexcept;
+  [[nodiscard]] const SeriesDefinition& definition() const noexcept;
 
   /// Reçoit une mesure. Lève std::invalid_argument, sans rien changer, si l'instant n'est pas un
   /// multiple de la période, ou s'il n'est pas après celui de la mesure précédente (en double, en
@@ -103,7 +103,7 @@ class Serie {
   ///   - les infinis suivent les règles ordinaires ; +infini et -infini ensemble ont pour moyenne
   ///     NaN ;
   ///   - -0 est reçu comme 0.
-  void mesurer(core::Instant instant, double valeur);
+  void record(core::Instant instant, double value);
 
   /// Les fenêtres, dans l'ordre du temps ; vide avant la première mesure. Vue valable jusqu'à la
   /// mesure suivante.
@@ -117,18 +117,18 @@ class Serie {
   /// d'ajouter la mesure qui la provoque, additionne la somme de gauche et celle de droite. Une
   /// même suite de mesures donne donc toujours les mêmes bits, mais le dernier chiffre d'une somme
   /// peut dépendre de C.
-  [[nodiscard]] std::span<const Fenetre> fenetres() const noexcept;
+  [[nodiscard]] std::span<const Window> windows() const noexcept;
 
   /// La dernière mesure reçue, seule et non résumée ; rien avant la première. Pour juger un critère
   /// à une date, l'application s'arrête juste après la mesure de cette date et lit cette valeur.
-  [[nodiscard]] std::optional<Mesure> derniere() const noexcept;
+  [[nodiscard]] std::optional<Sample> last() const noexcept;
 
  private:
-  DefinitionSerie definition_;
-  std::size_t fenetres_max_;
-  std::uint64_t duree_;  // d'une fenêtre : période * 2^k ; peut dépasser 2^63 - 1
-  std::vector<Fenetre> fenetres_{};
-  std::optional<Mesure> derniere_{};
+  SeriesDefinition definition_;
+  std::size_t max_windows_;
+  std::uint64_t duration_;  // d'une fenêtre : période * 2^k ; peut dépasser 2^63 - 1
+  std::vector<Window> windows_{};
+  std::optional<Sample> last_{};
 };
 
 }  // namespace alife::metrics

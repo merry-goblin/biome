@@ -15,30 +15,30 @@
 namespace alife::command {
 
 /// Voir world::MondeParticules::ajouter.
-struct AjouterParticule {
+struct AddParticle {
   core::Vec2<float> position{};
-  core::Vec2<float> vitesse{};
-  core::Energie energie{};
+  core::Vec2<float> velocity{};
+  core::Energy energy{};
 
-  friend bool operator==(const AjouterParticule&, const AjouterParticule&) = default;
+  friend bool operator==(const AddParticle&, const AddParticle&) = default;
 };
 
 /// Voir world::MondeParticules::retirer.
-struct RetirerParticule {
-  core::IdEntite id{};
+struct RemoveParticle {
+  core::EntityId id{};
 
-  friend bool operator==(const RetirerParticule&, const RetirerParticule&) = default;
+  friend bool operator==(const RemoveParticle&, const RemoveParticle&) = default;
 };
 
 /// Voir world::MondeParticules::regler.
-struct ModifierParametre {
-  world::Parametre parametre{};
-  double valeur{};
+struct SetParameter {
+  world::Parameter parameter{};
+  double value{};
 
-  friend bool operator==(const ModifierParametre&, const ModifierParametre&) = default;
+  friend bool operator==(const SetParameter&, const SetParameter&) = default;
 };
 
 /// Une commande. Au palier 1, d'autres s'ajouteront à la liste ; Simulation n'en dépend pas.
-using Commande = std::variant<AjouterParticule, RetirerParticule, ModifierParametre>;
+using Command = std::variant<AddParticle, RemoveParticle, SetParameter>;
 
 }  // namespace alife::command

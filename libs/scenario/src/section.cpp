@@ -28,349 +28,349 @@ namespace {
 // --- Textes des messages ------------------------------------------------------------------------
 
 /// Ce qui est écrit dans le fichier, tel qu'on le reconnaît : « "8" », « 20.0 », « true ».
-std::string decrire(const toml::node& valeur) {
-  if (const auto mot = valeur.value_exact<std::string>()) {
-    return entre_guillemets(*mot);
+std::string describe(const toml::node& value) {
+  if (const auto word = value.value_exact<std::string>()) {
+    return in_quotes(*word);
   }
-  if (const auto nombre = valeur.value_exact<std::int64_t>()) {
-    return std::to_string(*nombre);
+  if (const auto number = value.value_exact<std::int64_t>()) {
+    return std::to_string(*number);
   }
-  if (const auto nombre = valeur.value_exact<double>()) {
-    return ecrire_reel(*nombre);
+  if (const auto number = value.value_exact<double>()) {
+    return format_real(*number);
   }
-  if (const auto reponse = valeur.value_exact<bool>()) {
-    return *reponse ? "true" : "false";
+  if (const auto answer = value.value_exact<bool>()) {
+    return *answer ? "true" : "false";
   }
-  if (const toml::array* const liste = valeur.as_array()) {
-    return liste->empty() ? "une liste vide"
-                          : "une liste de longueur " + std::to_string(liste->size());
+  if (const toml::array* const list = value.as_array()) {
+    return list->empty() ? "une liste vide"
+                          : "une liste de longueur " + std::to_string(list->size());
   }
-  return valeur.is_table() ? "une section" : "une date de calendrier";
+  return value.is_table() ? "une section" : "une date de calendrier";
 }
 
 /// « a, b ou c ».
-std::string enumerer(std::span<const std::string_view> mots) {
-  std::string liste;
-  for (std::size_t rang = 0; rang < mots.size(); ++rang) {
-    if (rang > 0) {
-      liste += rang + 1 == mots.size() ? " ou " : ", ";
+std::string join_choices(std::span<const std::string_view> words) {
+  std::string list;
+  for (std::size_t index = 0; index < words.size(); ++index) {
+    if (index > 0) {
+      list += index + 1 == words.size() ? " ou " : ", ";
     }
-    liste += mots[rang];
+    list += words[index];
   }
-  return liste;
+  return list;
 }
 
 /// Une clé telle qu'elle s'écrit : sans guillemets si elle peut s'en passer (TOML 1.0).
-std::string ecrire_cle(std::string_view cle) {
-  const bool simple = !cle.empty() && std::ranges::all_of(cle, [](char c) {
+std::string format_key(std::string_view key) {
+  const bool simple = !key.empty() && std::ranges::all_of(key, [](char c) {
     return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' ||
            c == '-';
   });
-  return simple ? std::string{cle} : entre_guillemets(cle);
+  return simple ? std::string{key} : in_quotes(key);
 }
 
 /// Le texte le plus court qui redonne ce nombre.
-template <class Reel>
-std::string ecrire_au_plus_court(Reel nombre) {
-  constexpr auto sans_exposant_min = static_cast<Reel>(1e-6);
-  constexpr auto sans_exposant_max = static_cast<Reel>(1e15);
-  const Reel taille = std::abs(nombre);
-  const bool sans_exposant =
-      taille == Reel{0} || (taille >= sans_exposant_min && taille < sans_exposant_max);
-  std::array<char, 32> chiffres{};  // assez : 25 caractères au plus, « -0.0000012… »
-  const auto ecrit =
-      std::to_chars(chiffres.data(), chiffres.data() + chiffres.size(), nombre,
-                    sans_exposant ? std::chars_format::fixed : std::chars_format::scientific);
-  std::string resultat{chiffres.data(), ecrit.ptr};
-  if (sans_exposant && resultat.find('.') == std::string::npos) {
-    resultat += ".0";
+template <class Real>
+std::string format_shortest(Real number) {
+  constexpr auto min_without_exponent = static_cast<Real>(1e-6);
+  constexpr auto max_without_exponent = static_cast<Real>(1e15);
+  const Real size = std::abs(number);
+  const bool without_exponent =
+      size == Real{0} || (size >= min_without_exponent && size < max_without_exponent);
+  std::array<char, 32> digits{};  // assez : 25 caractères au plus, « -0.0000012… »
+  const auto written =
+      std::to_chars(digits.data(), digits.data() + digits.size(), number,
+                    without_exponent ? std::chars_format::fixed : std::chars_format::scientific);
+  std::string result{digits.data(), written.ptr};
+  if (without_exponent && result.find('.') == std::string::npos) {
+    result += ".0";
   }
-  return resultat;
+  return result;
 }
 
 // --- Règles -------------------------------------------------------------------------------------
 
 /// Le `double` de ce nombre, écrit avec ou sans point ; un entier trop long pour un `double` est
 /// arrondi au plus proche.
-std::optional<double> nombre_dans(const toml::node& valeur) {
-  if (const auto nombre = valeur.value_exact<std::int64_t>()) {
-    return static_cast<double>(*nombre);
+std::optional<double> number_in(const toml::node& value) {
+  if (const auto number = value.value_exact<std::int64_t>()) {
+    return static_cast<double>(*number);
   }
-  return valeur.value_exact<double>();
+  return value.value_exact<double>();
 }
 
 /// Noms que Windows donne à des périphériques, quelle que soit l'extension (fiche « Écrire des
 /// fichiers avec la bibliothèque standard », section 2).
-bool reserve_par_windows(std::string_view nom) {
-  if (nom == "con" || nom == "prn" || nom == "aux" || nom == "nul") {
+bool reserved_by_windows(std::string_view name) {
+  if (name == "con" || name == "prn" || name == "aux" || name == "nul") {
     return true;
   }
-  return nom.size() == 4 && (nom.starts_with("com") || nom.starts_with("lpt")) && nom[3] >= '1' &&
-         nom[3] <= '9';
+  return name.size() == 4 && (name.starts_with("com") || name.starts_with("lpt")) && name[3] >= '1' &&
+         name[3] <= '9';
 }
 
-bool forme_d_un_nom(std::string_view nom) {
-  constexpr std::size_t longueur_max = 64;
-  const auto lettre = [](char c) { return c >= 'a' && c <= 'z'; };
-  return !nom.empty() && nom.size() <= longueur_max && lettre(nom.front()) &&
+bool is_well_formed_name(std::string_view name) {
+  constexpr std::size_t max_length = 64;
+  const auto is_letter = [](char c) { return c >= 'a' && c <= 'z'; };
+  return !name.empty() && name.size() <= max_length && is_letter(name.front()) &&
          std::ranges::all_of(
-             nom, [&](char c) { return lettre(c) || (c >= '0' && c <= '9') || c == '_'; });
+             name, [&](char c) { return is_letter(c) || (c >= '0' && c <= '9') || c == '_'; });
 }
 
 }  // namespace
 
-std::string ecrire_reel(double nombre) {
-  return ecrire_au_plus_court(nombre);
+std::string format_real(double number) {
+  return format_shortest(number);
 }
 
-std::string ecrire_reel(float nombre) {
-  return ecrire_au_plus_court(nombre);
+std::string format_real(float number) {
+  return format_shortest(number);
 }
 
-std::string ecrire_secondes(std::int64_t microsecondes) {
-  std::string nombre = ecrire_reel(static_cast<double>(microsecondes) / 1e6);
-  if (nombre.ends_with(".0")) {
-    nombre.resize(nombre.size() - 2);
+std::string format_seconds(std::int64_t microseconds) {
+  std::string number = format_real(static_cast<double>(microseconds) / 1e6);
+  if (number.ends_with(".0")) {
+    number.resize(number.size() - 2);
   }
-  return nombre + " s";
+  return number + " s";
 }
 
 // --- Section ------------------------------------------------------------------------------------
 
-Section::Section(const toml::table& racine, Fautes& fautes) : table_{&racine}, fautes_{&fautes} {}
+Section::Section(const toml::table& root, ErrorList& error_list) : table_{&root}, error_list_{&error_list} {}
 
-Section::Section(const toml::table& contenu, std::string nom, Fautes& fautes)
-    : table_{&contenu},
-      prefixe_{std::move(nom) + "."},
-      ligne_{contenu.source().begin.line},
-      fautes_{&fautes} {}
+Section::Section(const toml::table& contents, std::string name, ErrorList& error_list)
+    : table_{&contents},
+      prefix_{std::move(name) + "."},
+      line_{contents.source().begin.line},
+      error_list_{&error_list} {}
 
-void Section::connaitre(std::string_view cle) {
-  if (std::ranges::find(connues_, cle) == connues_.end()) {
-    connues_.push_back(cle);
+void Section::mark_known(std::string_view key) {
+  if (std::ranges::find(known_, key) == known_.end()) {
+    known_.push_back(key);
   }
 }
 
-const toml::node* Section::chercher(std::string_view cle) {
-  connaitre(cle);
-  return table_->get(cle);
+const toml::node* Section::find(std::string_view key) {
+  mark_known(key);
+  return table_->get(key);
 }
 
-const toml::node* Section::chercher(std::string_view cle, bool facultative) {
-  const toml::node* const valeur = chercher(cle);
-  if (valeur == nullptr && !facultative) {
-    noter(ligne_, cle, "manque ; cette clé est obligatoire");
+const toml::node* Section::find(std::string_view key, bool is_optional) {
+  const toml::node* const value = find(key);
+  if (value == nullptr && !is_optional) {
+    add_error(line_, key, "manque ; cette clé est obligatoire");
   }
-  return valeur;
+  return value;
 }
 
-bool Section::contient(std::string_view cle) {
-  return chercher(cle) != nullptr;
+bool Section::contains(std::string_view key) {
+  return find(key) != nullptr;
 }
 
-const toml::node* Section::exiger(std::string_view cle) {
-  return chercher(cle, false);
+const toml::node* Section::require(std::string_view key) {
+  return find(key, false);
 }
 
-void Section::noter(std::size_t ligne, std::string_view cle, std::string_view raison) {
-  fautes_->noter(ligne, prefixe_ + ecrire_cle(cle), raison);
+void Section::add_error(std::size_t line, std::string_view key, std::string_view reason) {
+  error_list_->add_error(line, prefix_ + format_key(key), reason);
 }
 
-void Section::noter_valeur(const toml::node& valeur, std::string_view cle,
-                           std::string_view raison) {
-  noter(valeur.source().begin.line, cle, std::string{raison} + " (lu : " + decrire(valeur) + ")");
+void Section::add_value_error(const toml::node& value, std::string_view key,
+                           std::string_view reason) {
+  add_error(value.source().begin.line, key, std::string{reason} + " (lu : " + describe(value) + ")");
 }
 
-void Section::refuser(std::string_view cle, std::string_view raison) {
-  if (const toml::node* const valeur = table_->get(cle)) {
-    noter_valeur(*valeur, cle, raison);
-  }
-}
-
-void Section::refuser_element(std::string_view cle, std::size_t rang, std::string_view raison) {
-  const toml::array* const liste = table_->get_as<toml::array>(cle);
-  if (liste != nullptr && rang < liste->size()) {
-    noter_valeur((*liste)[rang], cle, raison);
+void Section::reject(std::string_view key, std::string_view reason) {
+  if (const toml::node* const value = table_->get(key)) {
+    add_value_error(*value, key, reason);
   }
 }
 
-void Section::refuser_inconnues(std::string_view genre) {
+void Section::reject_element(std::string_view key, std::size_t index, std::string_view reason) {
+  const toml::array* const list = table_->get_as<toml::array>(key);
+  if (list != nullptr && index < list->size()) {
+    add_value_error((*list)[index], key, reason);
+  }
+}
+
+void Section::reject_unknown_keys(std::string_view kind) {
   for (const auto& element : *table_) {
-    const toml::key& cle = element.first;
-    if (std::ranges::find(connues_, cle.str()) == connues_.end()) {
-      noter(cle.source().begin.line, cle.str(),
+    const toml::key& key = element.first;
+    if (std::ranges::find(known_, key.str()) == known_.end()) {
+      add_error(key.source().begin.line, key.str(),
             "clé inconnue ; possibles" +
-                (genre.empty() ? std::string{} : " pour " + std::string{genre}) + " : " +
-                enumerer(connues_));
+                (kind.empty() ? std::string{} : " pour " + std::string{kind}) + " : " +
+                join_choices(known_));
     }
   }
 }
 
 // --- Valeurs ------------------------------------------------------------------------------------
 
-std::optional<double> Section::reel_dans(const toml::node& valeur, std::string_view cle,
-                                         const Domaine& domaine) {
-  const std::optional<double> nombre = nombre_dans(valeur);
-  if (!nombre) {
-    noter_valeur(valeur, cle, "doit être un nombre");
+std::optional<double> Section::real_in(const toml::node& value, std::string_view key,
+                                         const Domain& domain) {
+  const std::optional<double> number = number_in(value);
+  if (!number) {
+    add_value_error(value, key, "doit être un nombre");
     return std::nullopt;
   }
   // Un NaN n'est dans aucun domaine : toute comparaison avec lui est fausse.
-  if (*nombre >= domaine.minimum && *nombre <= domaine.maximum) {
-    return nombre;
+  if (*number >= domain.minimum && *number <= domain.maximum) {
+    return number;
   }
-  noter_valeur(valeur, cle, domaine.exigence);
+  add_value_error(value, key, domain.requirement);
   return std::nullopt;
 }
 
-std::optional<double> Section::reel(std::string_view cle, const Domaine& domaine,
-                                    std::optional<double> defaut) {
-  const toml::node* const valeur = chercher(cle, defaut.has_value());
-  return valeur == nullptr ? defaut : reel_dans(*valeur, cle, domaine);
+std::optional<double> Section::real(std::string_view key, const Domain& domain,
+                                    std::optional<double> default_value) {
+  const toml::node* const value = find(key, default_value.has_value());
+  return value == nullptr ? default_value : real_in(*value, key, domain);
 }
 
-std::optional<std::array<double, 2>> Section::paire(std::string_view cle, const Domaine& domaine,
-                                                    const char* forme,
-                                                    std::optional<std::array<double, 2>> defaut) {
-  const toml::node* const valeur = chercher(cle, defaut.has_value());
-  if (valeur == nullptr) {
-    return defaut;
+std::optional<std::array<double, 2>> Section::pair(std::string_view key, const Domain& domain,
+                                                    const char* shape,
+                                                    std::optional<std::array<double, 2>> default_value) {
+  const toml::node* const value = find(key, default_value.has_value());
+  if (value == nullptr) {
+    return default_value;
   }
-  const toml::array* const liste = valeur->as_array();
-  if (liste == nullptr || liste->size() != 2) {
-    noter_valeur(*valeur, cle, std::string{"doit être une liste de deux nombres, "} + forme);
+  const toml::array* const list = value->as_array();
+  if (list == nullptr || list->size() != 2) {
+    add_value_error(*value, key, std::string{"doit être une liste de deux nombres, "} + shape);
     return std::nullopt;
   }
-  const std::optional<double> premier = reel_dans((*liste)[0], cle, domaine);
-  if (!premier) {
+  const std::optional<double> first = real_in((*list)[0], key, domain);
+  if (!first) {
     return std::nullopt;  // une seule faute par clé
   }
-  const std::optional<double> second = reel_dans((*liste)[1], cle, domaine);
+  const std::optional<double> second = real_in((*list)[1], key, domain);
   if (!second) {
     return std::nullopt;
   }
-  return std::array{*premier, *second};
+  return std::array{*first, *second};
 }
 
-std::optional<std::int64_t> Section::entier(std::string_view cle, const DomaineEntier& domaine) {
-  const toml::node* const valeur = chercher(cle, false);
-  if (valeur == nullptr) {
+std::optional<std::int64_t> Section::integer(std::string_view key, const IntegerDomain& domain) {
+  const toml::node* const value = find(key, false);
+  if (value == nullptr) {
     return std::nullopt;
   }
-  const std::optional<std::int64_t> nombre = valeur->value_exact<std::int64_t>();
-  if (!nombre) {
-    noter_valeur(*valeur, cle, "doit être un nombre entier, écrit sans point");
+  const std::optional<std::int64_t> number = value->value_exact<std::int64_t>();
+  if (!number) {
+    add_value_error(*value, key, "doit être un nombre entier, écrit sans point");
     return std::nullopt;
   }
-  if (*nombre < domaine.minimum || *nombre > domaine.maximum) {
-    noter_valeur(*valeur, cle, domaine.exigence);
+  if (*number < domain.minimum || *number > domain.maximum) {
+    add_value_error(*value, key, domain.requirement);
     return std::nullopt;
   }
-  return nombre;
+  return number;
 }
 
-std::optional<std::int64_t> Section::microsecondes(std::string_view cle, const Domaine& domaine,
-                                                   std::optional<std::int64_t> defaut) {
-  const toml::node* const valeur = chercher(cle, defaut.has_value());
-  if (valeur == nullptr) {
-    return defaut;
+std::optional<std::int64_t> Section::microseconds(std::string_view key, const Domain& domain,
+                                                   std::optional<std::int64_t> default_value) {
+  const toml::node* const value = find(key, default_value.has_value());
+  if (value == nullptr) {
+    return default_value;
   }
-  const std::optional<double> secondes = reel_dans(*valeur, cle, domaine);
-  if (!secondes) {
+  const std::optional<double> seconds = real_in(*value, key, domain);
+  if (!seconds) {
     return std::nullopt;
   }
   // Arrondir, puis vérifier. Tronquer serait faux : 0,000249 * 1e6 donne 248,99999999999997.
   // Jusqu'à 10^15 microsecondes, l'erreur du produit reste sous le quart de microseconde, et la
   // division redonne le double le plus proche du nombre écrit.
-  const auto nombre = static_cast<std::int64_t>(std::llround(*secondes * 1e6));
-  if (static_cast<double>(nombre) / 1e6 != *secondes) {
-    noter_valeur(*valeur, cle,
+  const auto number = static_cast<std::int64_t>(std::llround(*seconds * 1e6));
+  if (static_cast<double>(number) / 1e6 != *seconds) {
+    add_value_error(*value, key,
                  "doit être un nombre entier de microsecondes, donc six décimales au plus");
     return std::nullopt;
   }
-  return nombre;
+  return number;
 }
 
-std::optional<std::string> Section::nom_de_fichier(std::string_view cle) {
-  const toml::node* const valeur = chercher(cle, false);
-  if (valeur == nullptr) {
+std::optional<std::string> Section::file_name(std::string_view key) {
+  const toml::node* const value = find(key, false);
+  if (value == nullptr) {
     return std::nullopt;
   }
-  std::optional<std::string> nom = valeur->value_exact<std::string>();
-  if (!nom || !forme_d_un_nom(*nom)) {
-    noter_valeur(*valeur, cle,
+  std::optional<std::string> name = value->value_exact<std::string>();
+  if (!name || !is_well_formed_name(*name)) {
+    add_value_error(*value, key,
                  "doit être un nom entre guillemets : une lettre minuscule, puis des minuscules "
                  "sans accent, des chiffres ou « _ », 64 caractères au plus");
     return std::nullopt;
   }
-  if (reserve_par_windows(*nom)) {
-    noter_valeur(*valeur, cle, "est un nom réservé par Windows ; en choisir un autre");
+  if (reserved_by_windows(*name)) {
+    add_value_error(*value, key, "est un nom réservé par Windows ; en choisir un autre");
     return std::nullopt;
   }
-  return nom;
+  return name;
 }
 
-std::optional<std::size_t> Section::choix(std::string_view cle,
-                                          std::span<const std::string_view> possibles,
-                                          std::optional<std::size_t> defaut) {
-  const toml::node* const valeur = chercher(cle, defaut.has_value());
-  if (valeur == nullptr) {
-    return defaut;
+std::optional<std::size_t> Section::choice(std::string_view key,
+                                          std::span<const std::string_view> choices,
+                                          std::optional<std::size_t> default_value) {
+  const toml::node* const value = find(key, default_value.has_value());
+  if (value == nullptr) {
+    return default_value;
   }
-  if (const std::optional<std::string> mot = valeur->value_exact<std::string>()) {
-    const auto trouve = std::ranges::find(possibles, *mot);
-    if (trouve != possibles.end()) {
-      return static_cast<std::size_t>(trouve - possibles.begin());
+  if (const std::optional<std::string> word = value->value_exact<std::string>()) {
+    const auto found = std::ranges::find(choices, *word);
+    if (found != choices.end()) {
+      return static_cast<std::size_t>(found - choices.begin());
     }
   }
-  noter_valeur(*valeur, cle, "valeur inconnue ; possibles : " + enumerer(possibles));
+  add_value_error(*value, key, "valeur inconnue ; possibles : " + join_choices(choices));
   return std::nullopt;
 }
 
 // --- Sections et blocs --------------------------------------------------------------------------
 
-std::optional<Section> Section::section(std::string_view cle, bool obligatoire) {
-  const toml::node* const valeur = chercher(cle);
-  if (valeur == nullptr) {
-    if (obligatoire) {
-      noter(ligne_, cle, "la section [" + std::string{cle} + "] manque ; elle est obligatoire");
+std::optional<Section> Section::section(std::string_view key, bool is_required) {
+  const toml::node* const value = find(key);
+  if (value == nullptr) {
+    if (is_required) {
+      add_error(line_, key, "la section [" + std::string{key} + "] manque ; elle est obligatoire");
     }
     return std::nullopt;
   }
-  const toml::table* const contenu = valeur->as_table();
-  if (contenu == nullptr) {
-    noter_valeur(*valeur, cle,
-                 "doit être une section, qui commence par une ligne [" + std::string{cle} + "]");
+  const toml::table* const contents = value->as_table();
+  if (contents == nullptr) {
+    add_value_error(*value, key,
+                 "doit être une section, qui commence par une ligne [" + std::string{key} + "]");
     return std::nullopt;
   }
-  return Section{*contenu, prefixe_ + std::string{cle}, *fautes_};
+  return Section{*contents, prefix_ + std::string{key}, *error_list_};
 }
 
-std::vector<Section> Section::blocs(std::string_view cle, bool au_moins_un) {
-  const std::string en_tete = "[[" + std::string{cle} + "]]";
-  std::vector<Section> liste;
-  const toml::node* const valeur = chercher(cle);
-  const toml::array* const elements = valeur == nullptr ? nullptr : valeur->as_array();
-  if (valeur != nullptr && elements == nullptr) {
-    noter_valeur(*valeur, cle, "chaque bloc commence par une ligne " + en_tete);
-    return liste;
+std::vector<Section> Section::blocks(std::string_view key, bool at_least_one) {
+  const std::string header = "[[" + std::string{key} + "]]";
+  std::vector<Section> list;
+  const toml::node* const value = find(key);
+  const toml::array* const elements = value == nullptr ? nullptr : value->as_array();
+  if (value != nullptr && elements == nullptr) {
+    add_value_error(*value, key, "chaque bloc commence par une ligne " + header);
+    return list;
   }
   if (elements == nullptr || elements->empty()) {
-    if (au_moins_un) {
-      noter(0, cle, "il faut au moins un bloc " + en_tete);
+    if (at_least_one) {
+      add_error(0, key, "il faut au moins un bloc " + header);
     }
-    return liste;
+    return list;
   }
-  bool refuse = false;
+  bool rejected = false;
   for (const toml::node& element : *elements) {
-    if (const toml::table* const contenu = element.as_table()) {
-      liste.push_back(Section{*contenu, prefixe_ + std::string{cle}, *fautes_});
-    } else if (!refuse) {
-      refuse = true;  // une seule faute par clé
-      noter_valeur(element, cle, "chaque bloc commence par une ligne " + en_tete);
+    if (const toml::table* const contents = element.as_table()) {
+      list.push_back(Section{*contents, prefix_ + std::string{key}, *error_list_});
+    } else if (!rejected) {
+      rejected = true;  // une seule faute par clé
+      add_value_error(element, key, "chaque bloc commence par une ligne " + header);
     }
   }
-  return liste;
+  return list;
 }
 
 }  // namespace alife::scenario

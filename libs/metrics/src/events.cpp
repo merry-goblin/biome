@@ -18,79 +18,79 @@ namespace alife::metrics {
 
 namespace {
 
-[[noreturn]] void refuser(const DefinitionEvenements& definition, const std::string& raison) {
-  throw std::invalid_argument("alife::metrics, événements « " + definition.nom + " » : " + raison);
+[[noreturn]] void reject(const EventDefinition& definition, const std::string& reason) {
+  throw std::invalid_argument("alife::metrics, événements « " + definition.name + " » : " + reason);
 }
 
 /// Vérifie le champ de ce rang, et que son nom est encore libre.
-void verifier_champ(const DefinitionEvenements& definition, std::size_t rang) {
-  const Champ& champ = definition.champs[rang];
-  const std::string du_type = "type d'événements « " + definition.nom + " » : ";
-  verifier_nom(du_type + "nom de champ", champ.nom);
-  const std::string du_champ = du_type + "champ « " + champ.nom + " » : ";
-  verifier_texte(du_champ + "unité", champ.unite);
-  verifier_texte(du_champ + "description", champ.description);
-  if (champ.nom == "t_us" || champ.nom == "entite") {
-    refuser(definition, "« " + champ.nom + " » est déjà une colonne de tout fichier d'événements");
+void check_field(const EventDefinition& definition, std::size_t index) {
+  const EventField& field = definition.fields[index];
+  const std::string type_label = "type d'événements « " + definition.name + " » : ";
+  check_name(type_label + "nom de champ", field.name);
+  const std::string field_label = type_label + "champ « " + field.name + " » : ";
+  check_text(field_label + "unité", field.unit);
+  check_text(field_label + "description", field.description);
+  if (field.name == "t_us" || field.name == "entite") {
+    reject(definition, "« " + field.name + " » est déjà une colonne de tout fichier d'événements");
   }
-  for (std::size_t autre = 0; autre < rang; ++autre) {
-    if (definition.champs[autre].nom == champ.nom) {
-      refuser(definition, "deux champs s'appellent « " + champ.nom + " »");
+  for (std::size_t other = 0; other < index; ++other) {
+    if (definition.fields[other].name == field.name) {
+      reject(definition, "deux champs s'appellent « " + field.name + " »");
     }
   }
 }
 
 }  // namespace
 
-Evenements::Evenements(DefinitionEvenements definition_type)
-    : definition_{std::move(definition_type)} {
-  verifier_nom("nom de type d'événements", definition_.nom);
-  verifier_texte("type d'événements « " + definition_.nom + " » : description",
+EventLog::EventLog(EventDefinition event_definition)
+    : definition_{std::move(event_definition)} {
+  check_name("nom de type d'événements", definition_.name);
+  check_text("type d'événements « " + definition_.name + " » : description",
                  definition_.description);
-  for (std::size_t rang = 0; rang < definition_.champs.size(); ++rang) {
-    verifier_champ(definition_, rang);
+  for (std::size_t index = 0; index < definition_.fields.size(); ++index) {
+    check_field(definition_, index);
   }
 }
 
-const DefinitionEvenements& Evenements::definition() const noexcept {
+const EventDefinition& EventLog::definition() const noexcept {
   return definition_;
 }
 
-void Evenements::noter(core::Instant instant, core::IdEntite entite,
-                       std::initializer_list<double> valeurs) {
-  if (valeurs.size() != definition_.champs.size()) {
-    refuser(definition_, std::to_string(valeurs.size()) + " valeur(s), pour " +
-                             std::to_string(definition_.champs.size()) + " champ(s)");
+void EventLog::append(core::Instant instant, core::EntityId entity,
+                       std::initializer_list<double> values) {
+  if (values.size() != definition_.fields.size()) {
+    reject(definition_, std::to_string(values.size()) + " valeur(s), pour " +
+                             std::to_string(definition_.fields.size()) + " champ(s)");
   }
   if (!instants_.empty() && instant < instants_.back()) {
-    refuser(definition_, "l'instant " + std::to_string(instant.microsecondes()) +
+    reject(definition_, "l'instant " + std::to_string(instant.microseconds()) +
                              " µs est avant celui de l'événement précédent (" +
-                             std::to_string(instants_.back().microsecondes()) + " µs)");
+                             std::to_string(instants_.back().microseconds()) + " µs)");
   }
   // L'instant s'ajoute en dernier : c'est lui que compte nombre(). Si la mémoire a manqué pendant
   // un appel précédent, l'entité et les valeurs de l'événement perdu sont restées : on les retire.
-  entites_.resize(nombre());
-  valeurs_.resize(nombre() * valeurs.size());
-  for (const double valeur : valeurs) {
-    valeurs_.push_back(valeur_recue(valeur));
+  entities_.resize(count());
+  values_.resize(count() * values.size());
+  for (const double value : values) {
+    values_.push_back(received_value(value));
   }
-  entites_.push_back(entite);
+  entities_.push_back(entity);
   instants_.push_back(instant);
 }
 
-std::size_t Evenements::nombre() const noexcept {
+std::size_t EventLog::count() const noexcept {
   return instants_.size();
 }
 
-Evenement Evenements::evenement(std::size_t rang) const {
-  if (rang >= nombre()) {
-    throw std::out_of_range("alife::metrics, événements « " + definition_.nom + " » : rang " +
-                            std::to_string(rang) + " demandé, pour " + std::to_string(nombre()) +
+Event EventLog::event(std::size_t index) const {
+  if (index >= count()) {
+    throw std::out_of_range("alife::metrics, événements « " + definition_.name + " » : rang " +
+                            std::to_string(index) + " demandé, pour " + std::to_string(count()) +
                             " événement(s) numérotés à partir de 0");
   }
-  const std::size_t nb_champs = definition_.champs.size();
-  return {instants_[rang], entites_[rang],
-          std::span{valeurs_}.subspan(rang * nb_champs, nb_champs)};
+  const std::size_t field_count = definition_.fields.size();
+  return {instants_[index], entities_[index],
+          std::span{values_}.subspan(index * field_count, field_count)};
 }
 
 }  // namespace alife::metrics

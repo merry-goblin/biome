@@ -31,11 +31,11 @@ namespace alife::sched {
 class Pool {
  public:
   /// Appelle, avec ce lot, l'action dont voici l'adresse.
-  using Appel = void (*)(const void* action, const Lot& lot);
+  using Call = void (*)(const void* action, const Chunk& chunk);
 
   /// Crée nb_threads - 1 ouvriers ; nb_threads vaut au moins 1 (vérifié par l'Ordonnanceur). Lève
   /// std::system_error si le système refuse un thread ; ceux déjà créés sont alors arrêtés.
-  explicit Pool(std::size_t nb_threads);
+  explicit Pool(std::size_t thread_count);
 
   Pool(const Pool&) = delete;
   Pool& operator=(const Pool&) = delete;
@@ -47,32 +47,32 @@ class Pool {
 
   /// Contrat de Contexte::pour_chaque_lot, la phase mise à part. Au retour, même par une exception,
   /// plus aucun ouvrier ne touche à l'action ni à rien de cette boucle.
-  void executer(const Decoupage& lots, const void* action, Appel appeler);
+  void execute(const Partition& chunks, const void* action, Call call_action);
 
  private:
-  class Boucle;
+  class Loop;
 
-  void ouvrir(Boucle& boucle, std::size_t renforts) noexcept;
-  void fermer() noexcept;
-  void servir(std::size_t rang);
-  void demander_arret() noexcept;
+  void open(Loop& loop, std::size_t helper_count) noexcept;
+  void close() noexcept;
+  void run_worker(std::size_t index);
+  void request_stop() noexcept;
 
-  std::mutex verrou_;
+  std::mutex mutex_;
 
   /// Une condition par ouvrier, où lui seul dort. Avec une condition commune à tous, un notify_one
   /// peut rester sans effet : défaut de la glibc (rapport 25847, qui le date de la version 2.27),
   /// pas encore corrigé dans Ubuntu 24.04 (2.39-0ubuntu8.14, décembre 2026). Un dormeur lent croit
   /// avoir pris un signal destiné à d'autres, le « rend », et fausse ainsi les comptes. Il faut
   /// pour cela que d'autres dorment sur la même condition.
-  std::vector<std::condition_variable> reveils_;
+  std::vector<std::condition_variable> wakeups_;
 
-  std::condition_variable plus_personne_;  ///< presents_ est tombé à 0 ; seul l'appelant y dort
-  Boucle* boucle_{};                       ///< la boucle à partager ; valable si places_ > 0
-  std::size_t places_{};                   ///< entrées encore permises
-  std::size_t presents_{};                 ///< ouvriers entrés et pas encore sortis
-  bool arret_{};                           ///< les ouvriers doivent finir
+  std::condition_variable all_left_;  ///< presents_ est tombé à 0 ; seul l'appelant y dort
+  Loop* loop_{};                       ///< la boucle à partager ; valable si places_ > 0
+  std::size_t open_places_{};                   ///< entrées encore permises
+  std::size_t active_workers_{};                 ///< ouvriers entrés et pas encore sortis
+  bool stopping_{};                           ///< les ouvriers doivent finir
 
-  bool boucle_en_cours_{};  ///< vrai pendant toute boucle, même d'un seul lot
+  bool loop_running_{};  ///< vrai pendant toute boucle, même d'un seul lot
 
   /// En dernier : ils emploient tout ce qui précède, et sont donc attendus avant sa destruction.
   std::vector<std::jthread> threads_;

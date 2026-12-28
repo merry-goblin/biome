@@ -15,21 +15,21 @@ namespace alife::headless {
 
 /// La demande ne peut pas être satisfaite, et rien n'est commencé : code_demande. what() est le
 /// message entier.
-class DemandeRefusee : public std::runtime_error {
+class RequestRejected : public std::runtime_error {
  public:
   using std::runtime_error::runtime_error;
 };
 
 /// Un chemin entre guillemets, avec des « / ».
-[[nodiscard]] std::string citer(const std::filesystem::path& chemin);
+[[nodiscard]] std::string quote(const std::filesystem::path& path);
 
 /// Le même, sans guillemets.
-[[nodiscard]] std::string en_utf8(const std::filesystem::path& chemin);
+[[nodiscard]] std::string to_utf8(const std::filesystem::path& path);
 
 /// Pourquoi le système a refusé.
-[[nodiscard]] std::string raison(const std::error_code& erreur);
+[[nodiscard]] std::string reason(const std::error_code& error);
 
 /// Ce que dit une erreur, avec le fichier en cause s'il y en a un.
-[[nodiscard]] std::string expliquer(const std::exception& erreur);
+[[nodiscard]] std::string explain(const std::exception& error);
 
 }  // namespace alife::headless

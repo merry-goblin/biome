@@ -10,11 +10,11 @@
 
 namespace alife::core::tests::non_compilation {
 
-DureeEcologique c17_facteur_annuel_comme_facteur_k(DureeNeuronale d, const Calendrier& c) {
+EcologicalDuration c17_annual_factor_as_k_factor(NeuralDuration d, const Calendar& c) {
 #ifdef ALIFE_NON_COMPILATION
-  return vers_ecologique(d, c.facteur_annuel());
+  return to_ecological(d, c.annual_factor());
 #else
-  return vers_ecologique(d, c.facteur_k());
+  return to_ecological(d, c.k_factor());
 #endif
 }
 

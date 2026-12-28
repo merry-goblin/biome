@@ -27,43 +27,43 @@
 namespace alife::metrics {
 
 /// Un nombre qui accompagne chaque événement d'un type.
-struct Champ {
-  std::string nom{};          ///< nom simple (DefinitionSerie::nom), unique dans le type
-  std::string unite{};        ///< texte simple (DefinitionSerie::unite)
+struct EventField {
+  std::string name{};          ///< nom simple (DefinitionSerie::nom), unique dans le type
+  std::string unit{};        ///< texte simple (DefinitionSerie::unite)
   std::string description{};  ///< texte simple
 };
 
 /// Ce qui décrit un type d'événements : tout figure dans le fichier de schéma (export.hpp).
-struct DefinitionEvenements {
-  std::string nom{};            ///< nom simple, unique parmi les types d'événements
+struct EventDefinition {
+  std::string name{};            ///< nom simple, unique parmi les types d'événements
   std::string description{};    ///< texte simple
-  std::vector<Champ> champs{};  ///< peut être vide
+  std::vector<EventField> fields{};  ///< peut être vide
 };
 
 /// Un événement. `valeurs` suit l'ordre des champs de la définition ; vue valable jusqu'au
 /// prochain événement noté.
-struct Evenement {
+struct Event {
   core::Instant instant{};
-  core::IdEntite entite{};  ///< IdEntite{} : aucune entité (une averse, par exemple)
-  std::span<const double> valeurs{};
+  core::EntityId entity{};  ///< IdEntite{} : aucune entité (une averse, par exemple)
+  std::span<const double> values{};
 };
 
 /// Les événements d'un type, dans l'ordre où ils ont été notés. Ni copiable ni déplaçable, comme
 /// une Serie. Employé par un seul thread à la fois (registre.hpp).
-class Evenements {
+class EventLog {
  public:
   /// Aucun événement. Lève std::invalid_argument si un nom, une unité ou une description n'a pas la
   /// forme demandée, si deux champs ont le même nom, ou si un champ s'appelle « t_us » ou
   /// « entite », les deux premières colonnes de tout fichier d'événements.
-  explicit Evenements(DefinitionEvenements definition_type);
+  explicit EventLog(EventDefinition event_definition);
 
-  Evenements(const Evenements&) = delete;
-  Evenements& operator=(const Evenements&) = delete;
-  Evenements(Evenements&&) = delete;
-  Evenements& operator=(Evenements&&) = delete;
-  ~Evenements() = default;
+  EventLog(const EventLog&) = delete;
+  EventLog& operator=(const EventLog&) = delete;
+  EventLog(EventLog&&) = delete;
+  EventLog& operator=(EventLog&&) = delete;
+  ~EventLog() = default;
 
-  [[nodiscard]] const DefinitionEvenements& definition() const noexcept;
+  [[nodiscard]] const EventDefinition& definition() const noexcept;
 
   /// Note un événement, avec une valeur par champ, dans l'ordre des champs. Plusieurs événements au
   /// même instant, même pour la même entité, sont permis. Toute valeur est acceptée ; -0 est reçu
@@ -71,18 +71,18 @@ class Evenements {
   ///
   /// Lève std::invalid_argument, sans rien changer, si le nombre de valeurs n'est pas celui des
   /// champs, ou si l'instant est avant celui de l'événement précédent de ce type.
-  void noter(core::Instant instant, core::IdEntite entite, std::initializer_list<double> valeurs);
+  void append(core::Instant instant, core::EntityId entity, std::initializer_list<double> values);
 
-  [[nodiscard]] std::size_t nombre() const noexcept;
+  [[nodiscard]] std::size_t count() const noexcept;
 
   /// L'événement de ce rang, compté depuis 0. Lève std::out_of_range si rang >= nombre().
-  [[nodiscard]] Evenement evenement(std::size_t rang) const;
+  [[nodiscard]] Event event(std::size_t index) const;
 
  private:
-  DefinitionEvenements definition_;
+  EventDefinition definition_;
   std::vector<core::Instant> instants_{};
-  std::vector<core::IdEntite> entites_{};
-  std::vector<double> valeurs_{};  // celles du premier événement, puis du deuxième…
+  std::vector<core::EntityId> entities_{};
+  std::vector<double> values_{};  // celles du premier événement, puis du deuxième…
 };
 
 }  // namespace alife::metrics

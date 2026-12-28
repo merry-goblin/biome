@@ -19,106 +19,106 @@
 namespace {
 
 using namespace alife::scenario::tests;
-using alife::scenario::analyser_scenario;
-using alife::scenario::Erreur;
-using alife::scenario::lire_scenario;
+using alife::scenario::parse_scenario;
+using alife::scenario::Error;
+using alife::scenario::read_scenario;
 using alife::scenario::Scenario;
 
-std::string scenario_de_graines(const std::string& jeu) {
-  return scenario_avec({{4, "graines = \"" + jeu + "\""}});
+std::string scenario_with_seeds(const std::string& seed_set) {
+  return scenario_with({{4, "graines = \"" + seed_set + "\""}});
 }
 
 /// Les graines que rend cette lecture, ou ses fautes.
-template <class Lecture>
-Lignes graines_de(const Lecture& lire) {
-  Lignes lignes;
-  const std::vector<Erreur> fautes = erreurs_de([&] {
-    const Scenario lu = lire();
-    for (const std::uint64_t graine : lu.graines) {
-      lignes.push_back(ecrire(graine));
+template <class Read>
+Lines seeds_of(const Read& read) {
+  Lines lines;
+  const std::vector<Error> errors = errors_from([&] {
+    const Scenario parsed = read();
+    for (const std::uint64_t seed : parsed.seeds) {
+      lines.push_back(to_text(seed));
     }
     return 0;
   });
-  for (const Erreur& une : fautes) {
-    lignes.push_back("faute " + resume(une));
+  for (const Error& item : errors) {
+    lines.push_back("faute " + digest(item));
   }
-  return lignes;
+  return lines;
 }
 
 /// Les fautes d'une lecture : « scenario » ou « jeu », selon le fichier cité, puis la faute.
-Lignes fautes_par_fichier(const std::filesystem::path& scenario, const std::filesystem::path& jeu) {
-  Lignes lignes;
-  for (const Erreur& une : erreurs_de([&] { return lire_scenario(scenario); })) {
-    std::error_code absent;
-    std::string fichier = "un autre fichier";
-    if (une.fichier == scenario) {
-      fichier = "scenario";
-    } else if (std::filesystem::equivalent(une.fichier, jeu, absent) && !absent) {
-      fichier = "jeu";
+Lines errors_by_file(const std::filesystem::path& scenario, const std::filesystem::path& seed_set) {
+  Lines lines;
+  for (const Error& item : errors_from([&] { return read_scenario(scenario); })) {
+    std::error_code is_absent;
+    std::string file = "un autre fichier";
+    if (item.file == scenario) {
+      file = "scenario";
+    } else if (std::filesystem::equivalent(item.file, seed_set, is_absent) && !is_absent) {
+      file = "jeu";
     }
-    lignes.push_back(fichier + " " + resume(une));
+    lines.push_back(file + " " + digest(item));
   }
-  return lignes;
+  return lines;
 }
 
 /// La racine du dépôt, d'après l'endroit où ce fichier de test a été compilé.
-std::filesystem::path racine_du_depot() {
+std::filesystem::path repository_root() {
   return std::filesystem::path{__FILE__}.parent_path().parent_path().parent_path().parent_path();
 }
 
 }  // namespace
 
 TEST_CASE("C5 T12 - le jeu de graines le plus proche", "[scenario][graines][C5]") {
-  const DossierTemporaire temporaire;
-  const std::filesystem::path haut = temporaire.chemin() / u8"forêt claire";
-  const std::filesystem::path scenario = haut / "p0" / "essais" / "essai.toml";
-  const std::string contenu = scenario_de_graines("jeu");
-  ecrire_fichier(scenario, contenu);
-  const auto lues = [&] { return graines_de([&] { return lire_scenario(scenario); }); };
+  const TemporaryDirectory temporary;
+  const std::filesystem::path high = temporary.path() / u8"forêt claire";
+  const std::filesystem::path scenario = high / "p0" / "essais" / "essai.toml";
+  const std::string contents = scenario_with_seeds("jeu");
+  write_file(scenario, contents);
+  const auto parsed_values = [&] { return seeds_of([&] { return read_scenario(scenario); }); };
 
   // Dans un dossier parent, puis dans un dossier plus proche, puis à côté du scénario.
-  ecrire_fichier(haut / "graines" / "jeu.toml", "graines = [7, 9223372036854775807]\n");
-  CHECK(lues() == Lignes{"7", "9223372036854775807"});
-  ecrire_fichier(haut / "p0" / "graines" / "autre.toml", "graines = [1]\n");
-  CHECK(lues() == Lignes{"7", "9223372036854775807"});
-  ecrire_fichier(haut / "p0" / "graines" / "jeu.toml", "# un commentaire\ngraines = [5, 3, 4]\n");
-  CHECK(lues() == Lignes{"5", "3", "4"});
-  ecrire_fichier(haut / "p0" / "essais" / "graines" / "jeu.toml", "graines = [6]");
-  CHECK(lues() == Lignes{"6"});
+  write_file(high / "graines" / "jeu.toml", "graines = [7, 9223372036854775807]\n");
+  CHECK(parsed_values() == Lines{"7", "9223372036854775807"});
+  write_file(high / "p0" / "graines" / "autre.toml", "graines = [1]\n");
+  CHECK(parsed_values() == Lines{"7", "9223372036854775807"});
+  write_file(high / "p0" / "graines" / "jeu.toml", "# un commentaire\ngraines = [5, 3, 4]\n");
+  CHECK(parsed_values() == Lines{"5", "3", "4"});
+  write_file(high / "p0" / "essais" / "graines" / "jeu.toml", "graines = [6]");
+  CHECK(parsed_values() == Lines{"6"});
 
   // D'un texte, seul compte le chemin annoncé, dont le fichier n'est pas ouvert.
-  const auto analysees = [&](const std::filesystem::path& chemin) {
-    return graines_de([&] { return analyser_scenario(contenu, chemin); });
+  const auto parsed_seeds = [&](const std::filesystem::path& path) {
+    return seeds_of([&] { return parse_scenario(contents, path); });
   };
-  CHECK(analysees(haut / "p0" / "absent.toml") == Lignes{"5", "3", "4"});
+  CHECK(parsed_seeds(high / "p0" / "absent.toml") == Lines{"5", "3", "4"});
   // Un chemin relatif part du dossier courant, et la recherche remonte au-dessus de lui.
   {
-    const DossierCourant ici{haut / "p0" / "essais"};
-    CHECK(analysees("absent.toml") == Lignes{"6"});
-    CHECK(analysees(std::filesystem::path{".."} / "absent.toml") == Lignes{"5", "3", "4"});
-    CHECK(analysees(std::filesystem::path{".."} / ".." / "absent.toml") ==
-          Lignes{"7", "9223372036854775807"});
+    const WorkingDirectory here{high / "p0" / "essais"};
+    CHECK(parsed_seeds("absent.toml") == Lines{"6"});
+    CHECK(parsed_seeds(std::filesystem::path{".."} / "absent.toml") == Lines{"5", "3", "4"});
+    CHECK(parsed_seeds(std::filesystem::path{".."} / ".." / "absent.toml") ==
+          Lines{"7", "9223372036854775807"});
     // Le dossier courant n'est pas un parent de celui du scénario : son jeu ne compte pas.
-    ecrire_fichier(haut / "p0" / "essais" / "graines" / "ici.toml", "graines = [1]\n");
-    CHECK(fautes_de(scenario_de_graines("ici"), std::filesystem::path{".."} / "absent.toml") ==
-          Lignes{"4 scenario.graines"});
-    std::filesystem::remove(haut / "p0" / "essais" / "graines" / "jeu.toml");
-    std::filesystem::remove(haut / "p0" / "graines" / "jeu.toml");
-    CHECK(analysees("absent.toml") == Lignes{"7", "9223372036854775807"});
+    write_file(high / "p0" / "essais" / "graines" / "ici.toml", "graines = [1]\n");
+    CHECK(errors_in(scenario_with_seeds("ici"), std::filesystem::path{".."} / "absent.toml") ==
+          Lines{"4 scenario.graines"});
+    std::filesystem::remove(high / "p0" / "essais" / "graines" / "jeu.toml");
+    std::filesystem::remove(high / "p0" / "graines" / "jeu.toml");
+    CHECK(parsed_seeds("absent.toml") == Lines{"7", "9223372036854775807"});
   }
   // Le nom d'un jeu a la même forme que celui d'un scénario : ce n'est pas un chemin.
-  CHECK(fautes_de(scenario_de_graines("../graines/jeu"), scenario) == Lignes{"4 scenario.graines"});
+  CHECK(errors_in(scenario_with_seeds("../graines/jeu"), scenario) == Lines{"4 scenario.graines"});
 }
 
 TEST_CASE("C5 T12 - les fautes du jeu apres celles du scenario", "[scenario][graines][C5]") {
-  const DossierTemporaire temporaire;
-  const std::filesystem::path scenario = temporaire.chemin() / "p0" / "essai.toml";
-  const std::filesystem::path jeu = temporaire.chemin() / "graines" / "jeu.toml";
-  struct Cas {
-    std::string contenu;
-    Lignes fautes;
+  const TemporaryDirectory temporary;
+  const std::filesystem::path scenario = temporary.path() / "p0" / "essai.toml";
+  const std::filesystem::path seed_set = temporary.path() / "graines" / "jeu.toml";
+  struct TestCase {
+    std::string contents;
+    Lines errors;
   };
-  const std::vector<Cas> cas{
+  const std::vector<TestCase> test_case{
       {"zeta = 1\n\ngraines = [1,\n2,\n1]\nalpha = 2\n",
        {"jeu 1 zeta", "jeu 5 graines", "jeu 6 alpha"}},
       {"\ngraines = [1, 2.0]\n", {"jeu 2 graines"}},
@@ -129,49 +129,49 @@ TEST_CASE("C5 T12 - les fautes du jeu apres celles du scenario", "[scenario][gra
       {"", {"jeu 0 graines"}},
       {"\nautres = [1]\n", {"jeu 0 graines", "jeu 2 autres"}},
   };
-  for (const Cas& un : cas) {
-    INFO(un.contenu);
-    ecrire_fichier(jeu, un.contenu);
+  for (const TestCase& item : test_case) {
+    INFO(item.contents);
+    write_file(seed_set, item.contents);
     // Seul fautif, le jeu fait refuser un scénario juste.
-    ecrire_fichier(scenario, scenario_de_graines("jeu"));
-    CHECK(fautes_par_fichier(scenario, jeu) == un.fautes);
+    write_file(scenario, scenario_with_seeds("jeu"));
+    CHECK(errors_by_file(scenario, seed_set) == item.errors);
     // Une faute du scénario passe devant, même si sa ligne est plus loin.
-    ecrire_fichier(scenario,
-                   scenario_avec({{4, "graines = \"jeu\""}, {21, "metrique = \"energie\""}}));
-    Lignes attendues{"scenario 21 criteres.metrique"};
-    attendues.insert(attendues.end(), un.fautes.begin(), un.fautes.end());
-    CHECK(fautes_par_fichier(scenario, jeu) == attendues);
+    write_file(scenario,
+                   scenario_with({{4, "graines = \"jeu\""}, {21, "metrique = \"energie\""}}));
+    Lines expected_values{"scenario 21 criteres.metrique"};
+    expected_values.insert(expected_values.end(), item.errors.begin(), item.errors.end());
+    CHECK(errors_by_file(scenario, seed_set) == expected_values);
   }
 }
 
 TEST_CASE("C5 T12 - scenario absent ou dossier", "[scenario][graines][C5]") {
-  const DossierTemporaire temporaire;
-  for (const std::filesystem::path& chemin :
-       {temporaire.chemin() / "absent.toml", temporaire.chemin(),
-        temporaire.chemin() / "absent" / "essai.toml"}) {
-    CHECK(fautes_par_fichier(chemin, "") == Lignes{"scenario 0 fichier"});
+  const TemporaryDirectory temporary;
+  for (const std::filesystem::path& path :
+       {temporary.path() / "absent.toml", temporary.path(),
+        temporary.path() / "absent" / "essai.toml"}) {
+    CHECK(errors_by_file(path, "") == Lines{"scenario 0 fichier"});
   }
   // Un fichier vide se lit : ce sont ses sections qui manquent.
-  ecrire_fichier(temporaire.chemin() / "vide.toml", "");
-  CHECK(fautes_par_fichier(temporaire.chemin() / "vide.toml", "").size() == 3);
+  write_file(temporary.path() / "vide.toml", "");
+  CHECK(errors_by_file(temporary.path() / "vide.toml", "").size() == 3);
 }
 
 TEST_CASE("C5 T12 - le jeu reference_20 du depot", "[scenario][graines][C5]") {
-  const std::filesystem::path scenarios = racine_du_depot() / "scenarios";
+  const std::filesystem::path scenarios = repository_root() / "scenarios";
   REQUIRE(std::filesystem::is_regular_file(scenarios / "graines" / "reference_20.toml"));
-  std::vector<std::uint64_t> graines;
-  const std::vector<Erreur> fautes = erreurs_de([&] {
-    graines =
-        analyser_scenario(scenario_de_graines("reference_20"), scenarios / "p0" / "essai.toml")
-            .graines;
+  std::vector<std::uint64_t> seeds;
+  const std::vector<Error> errors = errors_from([&] {
+    seeds =
+        parse_scenario(scenario_with_seeds("reference_20"), scenarios / "p0" / "essai.toml")
+            .seeds;
     return 0;
   });
-  REQUIRE((fautes.empty() ? "" : resume(fautes.front())) == "");
-  CHECK(graines.size() == 20);
-  CHECK(std::set<std::uint64_t>(graines.begin(), graines.end()).size() == 20);
-  std::size_t grandes = 0;
-  for (const std::uint64_t graine : graines) {
-    grandes += graine > (std::uint64_t{1} << 32U) ? 1U : 0U;
+  REQUIRE((errors.empty() ? "" : digest(errors.front())) == "");
+  CHECK(seeds.size() == 20);
+  CHECK(std::set<std::uint64_t>(seeds.begin(), seeds.end()).size() == 20);
+  std::size_t large_count = 0;
+  for (const std::uint64_t seed : seeds) {
+    large_count += seed > (std::uint64_t{1} << 32U) ? 1U : 0U;
   }
-  CHECK(grandes >= 4);
+  CHECK(large_count >= 4);
 }
