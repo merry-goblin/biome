@@ -33,7 +33,7 @@ using alife::core::tests::max_int;
 
 // --- C18 : hash de plus de cinquante valeurs ----------------------------------------------------
 
-TEST_CASE("C18 T09 - hash de longues suites", "[core][hachage][C18]") {
+TEST_CASE("C18 T09 - hash de longues suites", "[core][hashing][C18]") {
   StateHasher zeros;
   for (int index = 0; index < 1000; ++index) {
     zeros.add(0);
@@ -49,18 +49,18 @@ TEST_CASE("C18 T09 - hash de longues suites", "[core][hachage][C18]") {
 
 // --- C19 : trois petits trous -------------------------------------------------------------------
 
-TEST_CASE("C19 T09 - hash d un NaN en simple precision", "[core][hachage][C19]") {
+TEST_CASE("C19 T09 - hash d un NaN en simple precision", "[core][hashing][C19]") {
   StateHasher hasher;
   hasher.add(std::bit_cast<float>(std::uint32_t{0x7FC0'0000U}));
   CHECK(hasher.value() == 0x736B'FDD1'84DE'E596U);
 }
 
-TEST_CASE("C19 T09 - secondes vers pas juste sous une demie", "[core][temps][C19]") {
+TEST_CASE("C19 T09 - secondes vers pas juste sous une demie", "[core][time][C19]") {
   // 0,0001245 * 1 000 000 est un peu inférieur à 124,5 en double.
   CHECK(to_step(NeuralDuration{hide_from_compiler(0.0001245)}) == Step{124});
 }
 
-TEST_CASE("C19 T09 - annee gigantesque au dernier instant", "[core][calendrier][C19]") {
+TEST_CASE("C19 T09 - annee gigantesque au dernier instant", "[core][calendar][C19]") {
   const Calendar calendar{Step{240'000'000}, std::int64_t{1} << 40};
   const Date date = calendar.date(Instant{max_int});
   CHECK(date.day == 38'430'716'820);

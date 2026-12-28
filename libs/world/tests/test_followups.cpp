@@ -72,7 +72,7 @@ TEST_CASE("C16 T12 - plus de cent voisines", "[world][reference][C16]") {
   }
 }
 
-TEST_CASE("C16 T12 - un monde vide rend toute son energie", "[world][modifications][C16]") {
+TEST_CASE("C16 T12 - un monde vide rend toute son energie", "[world][changes][C16]") {
   for (const Topology topology : both_topologies) {
     ParticleWorld world{{.seed = 1603,
                          .space = Space{{8.0F, 6.0F}, topology},
@@ -93,7 +93,7 @@ TEST_CASE("C16 T12 - un monde vide rend toute son energie", "[world][modificatio
   }
 }
 
-TEST_CASE("C16 T12 - position nulle negative et grande vitesse", "[world][modifications][C16]") {
+TEST_CASE("C16 T12 - position nulle negative et grande vitesse", "[world][changes][C16]") {
   for (const Topology topology : both_topologies) {
     ParticleWorld world{
         {.seed = 1604, .space = Space{{8.0F, 6.0F}, topology}, .total_energy = Energy{10.0}}, 1};

@@ -103,7 +103,7 @@ class Life final : public System {
   double mean_{};
 };
 
-/// Mesure l'énergie totale, comme le fera world : la somme dans preparer, le relevé dans resoudre.
+/// Mesure l'énergie totale, comme le fera world : la somme dans prepare, le relevé dans resolve.
 /// Ne voit le monde que par référence constante.
 class Observer final : public System {
  public:
@@ -167,7 +167,7 @@ std::vector<std::uint64_t> simulate(std::size_t thread_count, World& world, Syst
 
 }  // namespace
 
-TEST_CASE("C11 T10 - meme hash avec et sans systeme qui observe", "[sched][observateur][C11]") {
+TEST_CASE("C11 T10 - meme hash avec et sans systeme qui observe", "[sched][observer][C11]") {
   constexpr std::array<Placement, 3> placements{{
       {"passe le premier, inscrit le premier", true, -100},
       {"passe le premier, inscrit le dernier", false, -100},
@@ -205,8 +205,7 @@ TEST_CASE("C11 T10 - meme hash avec et sans systeme qui observe", "[sched][obser
   CHECK(expected_values[2].front().second != 200.0);
 }
 
-TEST_CASE("C11 T10 - hash change par le dernier chiffre d une valeur",
-          "[sched][observateur][C11]") {
+TEST_CASE("C11 T10 - hash change par le dernier chiffre d une valeur", "[sched][observer][C11]") {
   // Il passe le dernier : le hash du pas porte sur l'état qu'il vient de changer. Plus tard, les
   // arrondis des pas suivants peuvent effacer un si petit écart.
   constexpr Placement placement{"passe le dernier", false, 100};

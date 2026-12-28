@@ -224,7 +224,7 @@ inline std::string without_date(const std::string& report) {
 /// Le contenu d'un dossier de résultats, sans la ligne « Date : » de son rapport.
 inline Contents result_in(const std::filesystem::path& directory) {
   Contents contents = contents_of(directory);
-  const auto report = contents.find("rapport.md");
+  const auto report = contents.find("report.md");
   if (report != contents.end()) {
     report->second = without_date(report->second);
   }
@@ -236,20 +236,21 @@ inline Contents result_in(const std::filesystem::path& directory) {
 /// Ce qui change d'un essai à l'autre.
 struct Trial {
   std::string seeds{"[1, 2, 3]"};
-  std::string criterion{"valeur = 200"};  ///< fin du critère « au plus » de particules
-  std::string event{};                    ///< bloc entier, facultatif
+  std::string criterion{"value = 200"};  ///< fin du critère « au plus » de particules
+  std::string event{};                   ///< bloc entier, facultatif
   std::string duration{"0.1"};
 };
 
 /// Un scénario « essai » de trente particules, qui réussit, avec deux critères.
 inline std::string test_scenario(const Trial& trial = {}) {
-  return "[scenario]\nnom = \"essai\"\nduree_s = " + trial.duration + "\ngraines = " + trial.seeds +
-         "\n\n[monde]\ntype = \"particules\"\ntaille_m = [6, 5]\nenergie_totale_j = 200\n"
-         "\n[population_initiale]\nnombre = 30\nenergie_max_j = 4\n\n" +
+  return "[scenario]\nname = \"essai\"\nduration_s = " + trial.duration +
+         "\nseeds = " + trial.seeds +
+         "\n\n[world]\ntype = \"particles\"\nsize_m = [6, 5]\ntotal_energy_j = 200\n"
+         "\n[initial_population]\ncount = 30\nmax_energy_j = 4\n\n" +
          trial.event +
-         "\n[[criteres]]\nmetrique = \"energie_totale\"\ncondition = \"constant_a\"\n"
-         "valeur = 200\ntolerance_relative = 1e-12\n"
-         "\n[[criteres]]\nmetrique = \"particules\"\ncondition = \"au_plus\"\n" +
+         "\n[[criteria]]\nmetric = \"total_energy\"\ncondition = \"equal_to\"\n"
+         "value = 200\nrelative_tolerance = 1e-12\n"
+         "\n[[criteria]]\nmetric = \"particles\"\ncondition = \"at_most\"\n" +
          trial.criterion + "\n";
 }
 

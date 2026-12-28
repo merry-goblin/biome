@@ -112,7 +112,7 @@ constexpr std::uint64_t seed_count = 20;
 
 }  // namespace
 
-TEST_CASE("C4 T11 - table Q en tore et entre des murs", "[world][echange][C4]") {
+TEST_CASE("C4 T11 - table Q en tore et entre des murs", "[world][exchange][C4]") {
   for (const RowQ& row : table_q()) {
     for (const Topology topology : both_topologies) {
       std::vector<double> expected_values =
@@ -131,7 +131,7 @@ TEST_CASE("C4 T11 - table Q en tore et entre des murs", "[world][echange][C4]") 
   }
 }
 
-TEST_CASE("C6 T11 - energie conservee avec une commande a chaque pas", "[world][echange][C6]") {
+TEST_CASE("C6 T11 - energie conservee avec une commande a chaque pas", "[world][exchange][C6]") {
   constexpr std::size_t count = 60;
   constexpr std::int64_t step_count = 200;
   for (const Topology topology : both_topologies) {
@@ -169,7 +169,7 @@ TEST_CASE("C6 T11 - energie conservee avec une commande a chaque pas", "[world][
   }
 }
 
-TEST_CASE("C6 T11 - energie conservee dans une foule", "[world][echange][C6]") {
+TEST_CASE("C6 T11 - energie conservee dans une foule", "[world][exchange][C6]") {
   // Chacune a une soixantaine de voisines, et la part échangée est la plus forte. Deux échanges
   // suffisent : ensuite, toutes les énergies se ressemblent.
   for (const Topology topology : both_topologies) {

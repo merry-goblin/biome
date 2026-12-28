@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Espace et Topologie (tranche T0.8), critères C1 à C4 : côtés et refus, point dans le monde,
+// Space et Topology (tranche T0.8), critères C1 à C4 : côtés et refus, point dans le monde,
 // repli, plus court chemin. Valeurs : tables E et R de la fiche, section 1. Formules : contrats de
 // l'en-tête, recopiés dans spatial_helpers.hpp et comparés bit à bit.
 
@@ -61,7 +61,7 @@ float draw_inside(float side, Topology shape) {
 
 // --- C1 : construction --------------------------------------------------------------------------
 
-TEST_CASE("C1 T08 - cotes et topologie rendus tels quels", "[spatial][espace][C1]") {
+TEST_CASE("C1 T08 - cotes et topologie rendus tels quels", "[spatial][space][C1]") {
   for (const Topology shape : both_topologies) {
     const Space space{{250.0F, 0.1F}, shape};
     INFO(name(shape));
@@ -70,7 +70,7 @@ TEST_CASE("C1 T08 - cotes et topologie rendus tels quels", "[spatial][espace][C1
   }
 }
 
-TEST_CASE("C1 T08 - cote invalide refuse sur chaque axe", "[spatial][espace][C1]") {
+TEST_CASE("C1 T08 - cote invalide refuse sur chaque axe", "[spatial][space][C1]") {
   for (const Topology shape : both_topologies) {
     for (const float side : {quiet_nan, infinity, -infinity, 0.0F, -0.0F, -10.0F}) {
       INFO(name(shape) << ", cote " << side);
@@ -82,7 +82,7 @@ TEST_CASE("C1 T08 - cote invalide refuse sur chaque axe", "[spatial][espace][C1]
 
 // --- C2 : point dans le monde -------------------------------------------------------------------
 
-TEST_CASE("C2 T08 - point dans le monde ou dehors", "[spatial][espace][C2]") {
+TEST_CASE("C2 T08 - point dans le monde ou dehors", "[spatial][space][C2]") {
   constexpr float lx = 250.0F;
   constexpr float ly = 40.0F;
   const Space torus{{lx, ly}, Topology::Torus};
@@ -113,7 +113,7 @@ TEST_CASE("C2 T08 - point dans le monde ou dehors", "[spatial][espace][C2]") {
 
 // --- C3 : replier -------------------------------------------------------------------------------
 
-TEST_CASE("C3 T08 - replier table R", "[spatial][espace][C3]") {
+TEST_CASE("C3 T08 - replier table R", "[spatial][space][C3]") {
   struct Row {
     float x;
     float expected;
@@ -144,7 +144,7 @@ TEST_CASE("C3 T08 - replier table R", "[spatial][espace][C3]") {
   }
 }
 
-TEST_CASE("C3 T08 - replier refuse une coordonnee non finie", "[spatial][espace][C3]") {
+TEST_CASE("C3 T08 - replier refuse une coordonnee non finie", "[spatial][space][C3]") {
   for (const Topology shape : both_topologies) {
     const Space space{{250.0F, 40.0F}, shape};
     for (const float x : {quiet_nan, infinity, -infinity}) {
@@ -155,7 +155,7 @@ TEST_CASE("C3 T08 - replier refuse une coordonnee non finie", "[spatial][espace]
   }
 }
 
-TEST_CASE("C3 T08 - replier en tore egale sa formule", "[spatial][espace][C3]") {
+TEST_CASE("C3 T08 - replier en tore egale sa formule", "[spatial][space][C3]") {
   rc::prop("C3 dans le monde, egal a la formule, sans effet la seconde fois", [] {
     const Vec2<float> sides{draw_side(), draw_side()};
     const Space space{sides, Topology::Torus};
@@ -175,7 +175,7 @@ TEST_CASE("C3 T08 - replier en tore egale sa formule", "[spatial][espace][C3]") 
 
 // --- C4 : plus court chemin ---------------------------------------------------------------------
 
-TEST_CASE("C4 T08 - ecart table R", "[spatial][espace][C4]") {
+TEST_CASE("C4 T08 - ecart table R", "[spatial][space][C4]") {
   struct Row {
     Vec2<float> from;
     Vec2<float> to;
@@ -198,7 +198,7 @@ TEST_CASE("C4 T08 - ecart table R", "[spatial][espace][C4]") {
   }
 }
 
-TEST_CASE("C4 T08 - ecart egale sa formule", "[spatial][espace][C4]") {
+TEST_CASE("C4 T08 - ecart egale sa formule", "[spatial][space][C4]") {
   rc::prop("C4 formule, bornes, meme distance dans les deux sens", [] {
     const Topology shape = *rc::gen::element(Topology::Torus, Topology::Walls);
     const Vec2<float> sides{draw_side(), draw_side()};

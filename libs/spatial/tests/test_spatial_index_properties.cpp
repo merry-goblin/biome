@@ -122,25 +122,25 @@ GridWorld draw_grid_world(std::uint64_t seed, std::uint32_t count) {
 
 // --- C7 à C10 : égal à l'exhaustif --------------------------------------------------------------
 
-TEST_CASE("C7 T08 - disque egale la recherche exhaustive", "[spatial][index][C7]") {
-  rc::prop("C7 disque", [] { check_against_exhaustive(Kind::Disk); });
+TEST_CASE("C7 T08 - disque egale la recherche exhaustive", "[spatial][spatial_index][C7]") {
+  rc::prop("C7 disk", [] { check_against_exhaustive(Kind::Disk); });
 }
 
-TEST_CASE("C8 T08 - k plus proches egale la recherche exhaustive", "[spatial][index][C8]") {
-  rc::prop("C8 k_plus_proches", [] { check_against_exhaustive(Kind::KNearest); });
+TEST_CASE("C8 T08 - k plus proches egale la recherche exhaustive", "[spatial][spatial_index][C8]") {
+  rc::prop("C8 k_nearest", [] { check_against_exhaustive(Kind::KNearest); });
 }
 
-TEST_CASE("C9 T08 - cone egale la recherche exhaustive", "[spatial][index][C9]") {
+TEST_CASE("C9 T08 - cone egale la recherche exhaustive", "[spatial][spatial_index][C9]") {
   rc::prop("C9 cone", [] { check_against_exhaustive(Kind::Cone); });
 }
 
-TEST_CASE("C10 T08 - regard egale la recherche exhaustive", "[spatial][index][C10]") {
-  rc::prop("C10 premier_impact", [] { check_against_exhaustive(Kind::FirstHit); });
+TEST_CASE("C10 T08 - regard egale la recherche exhaustive", "[spatial][spatial_index][C10]") {
+  rc::prop("C10 first_hit", [] { check_against_exhaustive(Kind::FirstHit); });
 }
 
 // --- C11 : ordre des éléments -------------------------------------------------------------------
 
-TEST_CASE("C11 T08 - ordre des elements sans effet", "[spatial][index][C11]") {
+TEST_CASE("C11 T08 - ordre des elements sans effet", "[spatial][spatial_index][C11]") {
   rc::prop("C11 autre ordre, memes reponses, indice du bon element", [] {
     const std::uint64_t seed = draw_seed();
     DrawnWorld drawn = draw_world(seed, draw_count(max_elements));
@@ -156,7 +156,7 @@ TEST_CASE("C11 T08 - ordre des elements sans effet", "[spatial][index][C11]") {
       drawn.world.elements[i].id = EntityId{indices[i] + 1U};
     }
 
-    // Même monde, dans un autre ordre : l'élément de rang i y est celui de rang rangs[i].
+    // Même monde, dans un autre ordre : l'élément de rang i y est celui de rang indices[i].
     shuffle(indices, dice);
     World other = drawn.world;
     for (std::size_t i = 0; i < indices.size(); ++i) {
@@ -179,7 +179,7 @@ TEST_CASE("C11 T08 - ordre des elements sans effet", "[spatial][index][C11]") {
 
 // --- C12 : translation --------------------------------------------------------------------------
 
-TEST_CASE("C12 T08 - translation sans effet sur un tore", "[spatial][index][C12]") {
+TEST_CASE("C12 T08 - translation sans effet sur un tore", "[spatial][spatial_index][C12]") {
   rc::prop("C12 positions multiples d un pas, tout le monde translate", [] {
     const std::uint64_t seed = draw_seed();
     const GridWorld m = draw_grid_world(seed, draw_count(100));
@@ -230,7 +230,7 @@ TEST_CASE("C12 T08 - translation sans effet sur un tore", "[spatial][index][C12]
 
 // --- C13 : symétrie -----------------------------------------------------------------------------
 
-TEST_CASE("C13 T08 - disque symetrique entre deux elements", "[spatial][index][C13]") {
+TEST_CASE("C13 T08 - disque symetrique entre deux elements", "[spatial][spatial_index][C13]") {
   rc::prop("C13 si i trouve j alors j trouve i a la meme distance", [] {
     const std::uint64_t seed = draw_seed();
     DrawnWorld drawn = draw_world(seed, draw_count(80));

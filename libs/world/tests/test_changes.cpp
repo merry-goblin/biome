@@ -123,7 +123,7 @@ constexpr Response accepted(std::uint64_t id) {
 
 }  // namespace
 
-TEST_CASE("C7 T11 - refus de la table R sans rien changer", "[world][modifications][C7]") {
+TEST_CASE("C7 T11 - refus de la table R sans rien changer", "[world][changes][C7]") {
   for (const Topology topology : both_topologies) {
     ParticleWorld world{ten_joule_setup(topology), 1};
     REQUIRE(world.add({2.0F, 2.0F}, {0.5F, 0.0F}, Energy{1.0}) == accepted(1));
@@ -144,7 +144,7 @@ TEST_CASE("C7 T11 - refus de la table R sans rien changer", "[world][modificatio
   }
 }
 
-TEST_CASE("C7 T11 - identifiants et reservoir", "[world][modifications][C7]") {
+TEST_CASE("C7 T11 - identifiants et reservoir", "[world][changes][C7]") {
   ParticleWorld world{ten_joule_setup(Topology::Walls), 1};
   const auto add = [&](Vec2<float> position, double joules) {
     return world.add(position, {}, Energy{joules});
@@ -186,7 +186,7 @@ TEST_CASE("C7 T11 - identifiants et reservoir", "[world][modifications][C7]") {
         Particle{EntityId{8}, {8.0F, 6.0F, 0.0F}, {-50.0F, 3.0F, 0.0F}, everything});
 }
 
-TEST_CASE("C7 T11 - reglages acceptes sans toucher au depart", "[world][modifications][C7]") {
+TEST_CASE("C7 T11 - reglages acceptes sans toucher au depart", "[world][changes][C7]") {
   ParticleWorld world{ten_joule_setup(Topology::Torus), 1};
   // Les deux bornes de chaque domaine, puis une valeur que float arrondirait ; les autres
   // paramètres ne changent pas.
@@ -219,7 +219,7 @@ TEST_CASE("C7 T11 - reglages acceptes sans toucher au depart", "[world][modifica
   CHECK(setup.exchange_period == Step{20'000});
 }
 
-TEST_CASE("C8 T11 - hash recalcule d apres le contrat", "[world][modifications][C8]") {
+TEST_CASE("C8 T11 - hash recalcule d apres le contrat", "[world][changes][C8]") {
   for (const Topology topology : both_topologies) {
     ParticleWorld world{{.seed = 77,
                          .space = Space{{9.0F, 7.0F}, topology},
@@ -245,13 +245,13 @@ TEST_CASE("C8 T11 - hash recalcule d apres le contrat", "[world][modifications][
     ++last;
     check("apres un ajout");
     world.set_parameter(Parameter::MaxSpeed, 2.1);
-    check("vitesse_max");
+    check("max_speed");
     world.set_parameter(Parameter::Agitation, 0.7);
     check("agitation");
     world.set_parameter(Parameter::ExchangeRange, 1.9);
-    check("portee_echange");
+    check("exchange_range");
     world.set_parameter(Parameter::ExchangeFraction, 0.3);
-    check("part_echangee");
+    check("exchange_fraction");
     world.remove(EntityId{21});
     check("apres le retrait de la derniere");
     world.remove(EntityId{1});

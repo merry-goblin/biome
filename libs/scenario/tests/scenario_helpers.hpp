@@ -80,29 +80,29 @@ struct Replacement {
 inline std::string scenario_with(const std::vector<Replacement>& replacements) {
   std::array<std::string, 25> lines{
       "[scenario]",
-      "nom = \"essai\"",
-      "duree_s = 1",
-      "graines = [1, 2, 3]",
+      "name = \"essai\"",
+      "duration_s = 1",
+      "seeds = [1, 2, 3]",
       "",
-      "[monde]",
-      "type = \"particules\"",
-      "taille_m = [8, 8]",
-      "energie_totale_j = 100",
+      "[world]",
+      "type = \"particles\"",
+      "size_m = [8, 8]",
+      "total_energy_j = 100",
       "",
-      "[population_initiale]",
-      "nombre = 20",
-      "energie_max_j = 4",
+      "[initial_population]",
+      "count = 20",
+      "max_energy_j = 4",
       "",
-      "[[evenements]]",
-      "date_s = 0.5",
-      "type = \"retirer_particule\"",
-      "particule = 3",
+      "[[events]]",
+      "time_s = 0.5",
+      "type = \"remove_particle\"",
+      "particle = 3",
       "",
-      "[[criteres]]",
-      "metrique = \"energie_totale\"",
-      "condition = \"constant_a\"",
-      "valeur = 100",
-      "tolerance_relative = 1e-12",
+      "[[criteria]]",
+      "metric = \"total_energy\"",
+      "condition = \"equal_to\"",
+      "value = 100",
+      "relative_tolerance = 1e-12",
       "",
   };
   for (const Replacement& item : replacements) {
@@ -170,14 +170,14 @@ inline std::string to_text(const command::Command& command) {
     return "retirer " + to_text(removal->id.value);
   }
   const auto& change = std::get<command::SetParameter>(command);
-  constexpr std::array<const char*, 4> names{"VitesseMax", "Agitation", "PorteeEchange",
-                                             "PartEchangee"};
+  constexpr std::array<const char*, 4> names{"MaxSpeed", "Agitation", "ExchangeRange",
+                                             "ExchangeFraction"};
   return std::string{names.at(static_cast<std::size_t>(change.parameter))} + " = " +
          to_text(change.value);
 }
 
 inline std::string to_text(const Criterion& criterion) {
-  constexpr std::array<const char*, 3> names{"au_moins", "au_plus", "constant_a"};
+  constexpr std::array<const char*, 3> names{"at_least", "at_most", "equal_to"};
   return criterion.metric + " " + names.at(static_cast<std::size_t>(criterion.condition)) + " " +
          to_text(criterion.value) + ", tolerance " + to_text(criterion.relative_tolerance) + ", " +
          (criterion.time ? "a " + to_text(criterion.time->microseconds()) + " us" : "toujours") +
@@ -193,15 +193,15 @@ inline Lines describe(const Scenario& scenario) {
       "graine du depart " + to_text(setup.seed),
       "espace " + to_text(setup.space.size().x) + " x " + to_text(setup.space.size().y) +
           (setup.space.topology() == Topology::Torus ? " en tore" : " entre des murs"),
-      "vitesse_max " + to_text(setup.parameters.max_speed),
+      "max_speed " + to_text(setup.parameters.max_speed),
       "agitation " + to_text(setup.parameters.agitation),
-      "portee_echange " + to_text(setup.parameters.exchange_range),
-      "part_echangee " + to_text(setup.parameters.exchange_fraction),
-      "nombre_particules " + to_text(setup.particle_count),
-      "energie_totale " + to_text(setup.total_energy.value()),
-      "energie_max_initiale " + to_text(setup.max_initial_energy.value()),
-      "periode_mouvement " + to_text(setup.movement_period.microseconds()) + " us",
-      "periode_echange " + to_text(setup.exchange_period.microseconds()) + " us",
+      "exchange_range " + to_text(setup.parameters.exchange_range),
+      "exchange_fraction " + to_text(setup.parameters.exchange_fraction),
+      "particle_count " + to_text(setup.particle_count),
+      "total_energy " + to_text(setup.total_energy.value()),
+      "max_initial_energy " + to_text(setup.max_initial_energy.value()),
+      "movement_period " + to_text(setup.movement_period.microseconds()) + " us",
+      "exchange_period " + to_text(setup.exchange_period.microseconds()) + " us",
   };
   for (const std::uint64_t seed : scenario.seeds) {
     lines.push_back("graine " + to_text(seed));

@@ -77,106 +77,106 @@ std::unique_ptr<Simulation> plain_simulation(const Scenario& scenario, std::uint
 // --- Table E ------------------------------------------------------------------------------------
 
 constexpr const char* table_e = R"([scenario]
-nom = "table_e"
-duree_s = 0.00005
-graines = [9]
+name = "table_e"
+duration_s = 0.00005
+seeds = [9]
 
-[monde]
-type = "particules"
-taille_m = [8, 8]
-energie_totale_j = 100
-vitesse_max_m_s = 0
-periode_mouvement_s = 0.00001
-periode_echange_s = 0.00002
+[world]
+type = "particles"
+size_m = [8, 8]
+total_energy_j = 100
+max_speed_m_s = 0
+movement_period_s = 0.00001
+exchange_period_s = 0.00002
 
-[[evenements]]
-date_s = 0.00005
-type = "retirer_particule"
-particule = 2
+[[events]]
+time_s = 0.00005
+type = "remove_particle"
+particle = 2
 
-[[evenements]]
-date_s = 0
-type = "ajouter_particule"
+[[events]]
+time_s = 0
+type = "add_particle"
 position_m = [1, 1]
-energie_j = 8
+energy_j = 8
 
-[[evenements]]
-date_s = 0
-type = "ajouter_particule"
+[[events]]
+time_s = 0
+type = "add_particle"
 position_m = [1.5, 1]
-energie_j = 4
+energy_j = 4
 
-[[evenements]]
-date_s = 0.000005
-type = "modifier_parametre"
-parametre = "part_echangee"
-valeur = 1
+[[events]]
+time_s = 0.000005
+type = "set_parameter"
+parameter = "exchange_fraction"
+value = 1
 
-[[evenements]]
-date_s = 0.00002
-type = "ajouter_particule"
+[[events]]
+time_s = 0.00002
+type = "add_particle"
 position_m = [4, 4]
-energie_j = 80
+energy_j = 80
 
-[[evenements]]
-date_s = 0.000025
-type = "ajouter_particule"
+[[events]]
+time_s = 0.000025
+type = "add_particle"
 position_m = [4, 4]
-energie_j = 9
+energy_j = 9
 
-[[evenements]]
-date_s = 0.00003
-type = "retirer_particule"
-particule = 1
+[[events]]
+time_s = 0.00003
+type = "remove_particle"
+particle = 1
 
-[[evenements]]
-date_s = 0.00003
-type = "retirer_particule"
-particule = 1
+[[events]]
+time_s = 0.00003
+type = "remove_particle"
+particle = 1
 
-[[criteres]]
-metrique = "energie_totale"
-condition = "constant_a"
-valeur = 100
+[[criteria]]
+metric = "total_energy"
+condition = "equal_to"
+value = 100
 
-[[criteres]]
-metrique = "energie_reservoir"
-condition = "constant_a"
-valeur = 8
-au_s = 0.00002
+[[criteria]]
+metric = "reservoir_energy"
+condition = "equal_to"
+value = 8
+at_s = 0.00002
 
-[[criteres]]
-metrique = "energie_reservoir"
-condition = "constant_a"
-valeur = 14
-au_s = 0.00003
+[[criteria]]
+metric = "reservoir_energy"
+condition = "equal_to"
+value = 14
+at_s = 0.00003
 
-[[criteres]]
-metrique = "energie_reservoir"
-condition = "constant_a"
-valeur = 20
-au_s = 0.00005
+[[criteria]]
+metric = "reservoir_energy"
+condition = "equal_to"
+value = 20
+at_s = 0.00005
 
-[[criteres]]
-metrique = "particules"
-condition = "au_plus"
-valeur = 3
+[[criteria]]
+metric = "particles"
+condition = "at_most"
+value = 3
 
-[[criteres]]
-metrique = "particules"
-condition = "au_moins"
-valeur = 2
-au_s = 0.00004
+[[criteria]]
+metric = "particles"
+condition = "at_least"
+value = 2
+at_s = 0.00004
 
-[[criteres]]
-metrique = "particules"
-condition = "au_moins"
-valeur = 2
+[[criteria]]
+metric = "particles"
+condition = "at_least"
+value = 2
 
-[[criteres]]
-metrique = "energie_reservoir"
-condition = "au_plus"
-valeur = 87
+[[criteria]]
+metric = "reservoir_energy"
+condition = "at_most"
+value = 87
 )";
 
 }  // namespace
@@ -198,7 +198,7 @@ TEST_CASE("C7 T12 - table E calculee a la main", "[scenario][execution][C7]") {
         Lines{"25 : ajouter en (4 ; 4), vitesse (0 ; 0), 9 J, refus " +
                   to_text(static_cast<int>(Rejection::InsufficientReservoir)),
               "30 : retirer 1, refus " + to_text(static_cast<int>(Rejection::UnknownParticle))});
-  const Series* const reservoir = registry.series("energie_reservoir");
+  const Series* const reservoir = registry.series("reservoir_energy");
   REQUIRE(reservoir != nullptr);
   CHECK(reservoir->windows().size() == 6);
   REQUIRE(reservoir->last().has_value());
@@ -259,9 +259,9 @@ TEST_CASE("C7 T12 - meme hash qu une simulation ordinaire", "[scenario][executio
   for (const Topology topology : {Topology::Torus, Topology::Walls}) {
     const Scenario without_criteria = eventful_scenario(topology);
     Scenario with_criteria = without_criteria;
-    with_criteria.criteria.push_back({.metric = "energie_totale"});
+    with_criteria.criteria.push_back({.metric = "total_energy"});
     for (const std::optional<Instant>& time : times) {
-      with_criteria.criteria.push_back({.metric = "particules", .time = time});
+      with_criteria.criteria.push_back({.metric = "particles", .time = time});
     }
     for (const std::uint64_t seed : seeds) {
       INFO((topology == Topology::Torus ? "tore" : "murs") << ", graine " << seed);
@@ -282,7 +282,7 @@ TEST_CASE("C7 T12 - meme hash qu une simulation ordinaire", "[scenario][executio
           CHECK(result.rejections.empty());
           CHECK(samples_of(registry) == samples_of(plain_registry));
           // La dernière mesure décrit l'état dont on a le hash, événements de la fin compris.
-          const Series* const reservoir = registry.series("energie_reservoir");
+          const Series* const reservoir = registry.series("reservoir_energy");
           REQUIRE(reservoir != nullptr);
           REQUIRE(reservoir->last().has_value());
           CHECK(reservoir->last()->instant == Instant{end_us});
@@ -306,7 +306,7 @@ TEST_CASE("C7 T12 - une date se juge sur sa seule mesure", "[scenario][execution
     const Instant time{index * 10'000};
     scenario.events.push_back({time, AddParticle{{1.0F, 1.0F}, {}, Energy{1.0}}});
     const double reserve = 99.0 - static_cast<double>(index);
-    scenario.criteria.push_back({.metric = "energie_reservoir",
+    scenario.criteria.push_back({.metric = "reservoir_energy",
                                  .condition = Condition::EqualTo,
                                  .value = reserve,
                                  .time = time});
@@ -330,7 +330,7 @@ TEST_CASE("C7 T12 - executions refusees", "[scenario][execution][C7]") {
   CHECK(execute(0) == Thrown::InvalidArgument);
   for (const std::optional<Instant>& time :
        std::array<std::optional<Instant>, 2>{std::nullopt, Instant{0}}) {
-    scenario.criteria = {{.metric = "biomasse", .time = time}};
+    scenario.criteria = {{.metric = "biomass", .time = time}};
     CHECK(execute(1) == Thrown::InvalidArgument);
   }
 }

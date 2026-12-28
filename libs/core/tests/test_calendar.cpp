@@ -49,7 +49,7 @@ using alife::core::tests::to_text;
 
 // --- C6 : temps écologique ----------------------------------------------------------------------
 
-TEST_CASE("C6 T07 - temps ecologique du calendrier par defaut", "[core][calendrier][C6]") {
+TEST_CASE("C6 T07 - temps ecologique du calendrier par defaut", "[core][calendar][C6]") {
   const Calendar calendar;
   const KFactor k = calendar.k_factor();
   const double day = to_ecological(to_duration(calendar.day_duration()), k).value();
@@ -58,7 +58,7 @@ TEST_CASE("C6 T07 - temps ecologique du calendrier par defaut", "[core][calendri
   CHECK(to_step(to_neural(EcologicalDuration{3'600.0}, k)) == Step{10'000'000});
 }
 
-TEST_CASE("C6 T07 - propriete - un jour fait 86400 s ecologiques", "[core][calendrier][C6]") {
+TEST_CASE("C6 T07 - propriete - un jour fait 86400 s ecologiques", "[core][calendar][C6]") {
   rc::prop("C6 un jour dure 86 400 s écologiques, à 1e-15 près en relatif", [] {
     const Calendar calendar = calendar_from(draw_settings());
     const double duration =
@@ -78,7 +78,7 @@ TEST_CASE("C6 T07 - propriete - un jour fait 86400 s ecologiques", "[core][calen
 // --- C7 : réglages ------------------------------------------------------------------------------
 
 // Passe dès la porte : calendrier par défaut et accesseurs définitifs, constructeur sans contrôle.
-TEST_CASE("C7 T07 - calendrier par defaut et reglages acceptes", "[core][calendrier][C7]") {
+TEST_CASE("C7 T07 - calendrier par defaut et reglages acceptes", "[core][calendar][C7]") {
   SECTION("C7 par défaut : 4 minutes et 24 jours") {
     const Calendar calendar;
     CHECK(calendar.day_duration() == Step{240'000'000});
@@ -99,7 +99,7 @@ TEST_CASE("C7 T07 - calendrier par defaut et reglages acceptes", "[core][calendr
   }
 }
 
-TEST_CASE("C7 T07 - reglages refuses", "[core][calendrier][C7]") {
+TEST_CASE("C7 T07 - reglages refuses", "[core][calendar][C7]") {
   SECTION("C7 un jour de plus de 86 400 secondes") {
     for (const std::int64_t day : {max_day + 1, max_int}) {
       CAPTURE(day);
@@ -145,7 +145,7 @@ void check_date(const Calendar& calendar, const DateRow& row) {
 }  // namespace
 
 // Passe dès la porte : valeurs de l'en-tête.
-TEST_CASE("C8 T07 - valeurs des saisons", "[core][calendrier][C8]") {
+TEST_CASE("C8 T07 - valeurs des saisons", "[core][calendar][C8]") {
   CHECK(static_cast<int>(Season::Spring) == 0);
   CHECK(static_cast<int>(Season::Summer) == 1);
   CHECK(static_cast<int>(Season::Autumn) == 2);
@@ -153,7 +153,7 @@ TEST_CASE("C8 T07 - valeurs des saisons", "[core][calendrier][C8]") {
   CHECK(std::is_same_v<std::underlying_type_t<Season>, std::uint8_t>);
 }
 
-TEST_CASE("C8 T07 - table des dates - calendrier par defaut", "[core][calendrier][C8]") {
+TEST_CASE("C8 T07 - table des dates - calendrier par defaut", "[core][calendar][C8]") {
   constexpr Season spring = Season::Spring;
   constexpr Season summer = Season::Summer;
   constexpr Season autumn = Season::Autumn;
@@ -184,7 +184,7 @@ TEST_CASE("C8 T07 - table des dates - calendrier par defaut", "[core][calendrier
   }
 }
 
-TEST_CASE("C8 T07 - table des dates - autres calendriers", "[core][calendrier][C8]") {
+TEST_CASE("C8 T07 - table des dates - autres calendriers", "[core][calendar][C8]") {
   SECTION("C8 jour de 3 minutes, année de 364 jours") {
     constexpr double last = 0x1.ffffffd047344p-1;  // 179 999 999 / 180 000 000
     const Calendar calendar{Step{180'000'000}, 364};
@@ -232,7 +232,7 @@ Instant draw_instant(const Settings& settings) {
 
 }  // namespace
 
-TEST_CASE("C9 T07 - propriete - dates quelconques", "[core][calendrier][C9]") {
+TEST_CASE("C9 T07 - propriete - dates quelconques", "[core][calendar][C9]") {
   // Les produits ne sont calculés qu'après avoir vérifié qu'ils ne débordent pas.
   rc::prop("C9 jour, année, jour de l'année et saison sont cohérents avec l'instant", [] {
     const Settings settings = draw_settings();
@@ -269,7 +269,7 @@ TEST_CASE("C9 T07 - propriete - dates quelconques", "[core][calendrier][C9]") {
   });
 }
 
-TEST_CASE("C9 T07 - annee gigantesque sans debordement", "[core][calendrier][C9]") {
+TEST_CASE("C9 T07 - annee gigantesque sans debordement", "[core][calendar][C9]") {
   // Année de 2^62 jours d'une microseconde : 4 × jour de l'année dépasserait 2^63.
   constexpr std::int64_t year = std::int64_t{1} << 62U;
   const Calendar calendar{Step{1}, year};
@@ -280,7 +280,7 @@ TEST_CASE("C9 T07 - annee gigantesque sans debordement", "[core][calendrier][C9]
 
 // --- C10 : début d'un jour ----------------------------------------------------------------------
 
-TEST_CASE("C10 T07 - debut d un jour - calendrier par defaut", "[core][calendrier][C10]") {
+TEST_CASE("C10 T07 - debut d un jour - calendrier par defaut", "[core][calendar][C10]") {
   const Calendar calendar;
 
   SECTION("C10 jours acceptés, jusqu'au dernier") {
@@ -316,7 +316,7 @@ TEST_CASE("C10 T07 - debut d un jour - calendrier par defaut", "[core][calendrie
   }
 }
 
-TEST_CASE("C10 T07 - propriete - debut d un jour", "[core][calendrier][C10]") {
+TEST_CASE("C10 T07 - propriete - debut d un jour", "[core][calendar][C10]") {
   rc::prop("C10 le jour j commence à minuit ; l'instant précédent est la fin du jour j - 1", [] {
     const Settings settings = draw_settings();
     const Calendar calendar = calendar_from(settings);
@@ -347,7 +347,7 @@ TEST_CASE("C10 T07 - propriete - debut d un jour", "[core][calendrier][C10]") {
 
 // --- C11 : les deux facteurs --------------------------------------------------------------------
 
-TEST_CASE("C11 T07 - table des facteurs", "[core][calendrier][C11]") {
+TEST_CASE("C11 T07 - table des facteurs", "[core][calendar][C11]") {
   SECTION("C11 facteur K") {
     struct Row {
       std::int64_t day;
@@ -390,7 +390,7 @@ TEST_CASE("C11 T07 - table des facteurs", "[core][calendrier][C11]") {
   }
 }
 
-TEST_CASE("C11 T07 - propriete - une seule division", "[core][calendrier][C11]") {
+TEST_CASE("C11 T07 - propriete - une seule division", "[core][calendar][C11]") {
   rc::prop("C11 K = 86 400 000 000 / jour, exactement", [] {
     const Settings settings = draw_settings();
     const double k = calendar_from(settings).k_factor().value();
@@ -407,7 +407,7 @@ TEST_CASE("C11 T07 - propriete - une seule division", "[core][calendrier][C11]")
 }
 
 // Passe dès la porte : constructeur du squelette (sans contrôle), accesseur définitif.
-TEST_CASE("C11 T07 - facteur annuel - valeurs acceptees", "[core][calendrier][C11]") {
+TEST_CASE("C11 T07 - facteur annuel - valeurs acceptees", "[core][calendar][C11]") {
   for (const double number : {1.0, 365.0 / 24.0, std::numeric_limits<double>::denorm_min(),
                               (std::numeric_limits<double>::max)()}) {
     CAPTURE(number);
@@ -417,7 +417,7 @@ TEST_CASE("C11 T07 - facteur annuel - valeurs acceptees", "[core][calendrier][C1
   CHECK(constant.value() == 1.0);
 }
 
-TEST_CASE("C11 T07 - facteur annuel - valeurs refusees", "[core][calendrier][C11]") {
+TEST_CASE("C11 T07 - facteur annuel - valeurs refusees", "[core][calendar][C11]") {
   constexpr double positive_infinity = std::numeric_limits<double>::infinity();
   constexpr auto positive_nan = std::bit_cast<double>(std::uint64_t{0x7FF8'0000'0000'0000U});
   constexpr auto negative_nan = std::bit_cast<double>(std::uint64_t{0xFFF8'0000'0000'0000U});

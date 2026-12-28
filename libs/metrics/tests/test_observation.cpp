@@ -166,7 +166,7 @@ class Observer {
 
 TEST_CASE("C11 T10 - meme hash avec et sans registre", "[metrics][observation][C11]") {
   const std::vector<std::uint64_t> without =
-      simulate([](const World& /*monde*/, std::uint64_t /*pas*/) {});
+      simulate([](const World& /*world*/, std::uint64_t /*step*/) {});
 
   const TemporaryDirectory temporary;
   Observer observer{temporary.path()};

@@ -71,15 +71,15 @@ struct ParameterSpec {
 };
 
 constexpr std::array<ParameterSpec, 4> parameter_specs{{
-    {Parameter::MaxSpeed, &Parameters::max_speed, "vitesse_max_m_s", million},
+    {Parameter::MaxSpeed, &Parameters::max_speed, "max_speed_m_s", million},
     {Parameter::Agitation, &Parameters::agitation, "agitation", 1.0},
-    {Parameter::ExchangeRange, &Parameters::exchange_range, "portee_echange_m", million},
-    {Parameter::ExchangeFraction, &Parameters::exchange_fraction, "part_echangee", 1.0},
+    {Parameter::ExchangeRange, &Parameters::exchange_range, "exchange_range_m", million},
+    {Parameter::ExchangeFraction, &Parameters::exchange_fraction, "exchange_fraction", 1.0},
 }};
 
 }  // namespace
 
-TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bornes][C4]") {
+TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bounds][C4]") {
   SECTION("les quatre reglages, au depart et par un evenement") {
     for (const ParameterSpec& spec : parameter_specs) {
       for (const double value : {0.0, just_below_zero, spec.maximum, just_after(spec.maximum)}) {
@@ -93,9 +93,9 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
         ParticleWorld world{empty_world(), 1};
         CHECK((world.set_parameter(spec.parameter, value).rejection == Rejection::None) ==
               by_world);
-        CHECK(is_accepted({{17, "type = \"modifier_parametre\""},
-                           {18, "parametre = \"" + std::string{spec.key} + "\""},
-                           {19, "valeur = " + to_text(value)}}) == by_world);
+        CHECK(is_accepted({{17, "type = \"set_parameter\""},
+                           {18, "parameter = \"" + std::string{spec.key} + "\""},
+                           {19, "value = " + to_text(value)}}) == by_world);
       }
     }
   }
@@ -120,9 +120,9 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
       setup.total_energy = Energy{share.total};
       const bool by_world = world_builds(setup);
       rejection += by_world ? 0U : 1U;
-      CHECK(is_accepted({{9, "energie_totale_j = " + to_text(share.total)},
-                         {12, "nombre = " + to_text(share.count)},
-                         {13, "energie_max_j = " + to_text(share.max_each)}}) == by_world);
+      CHECK(is_accepted({{9, "total_energy_j = " + to_text(share.total)},
+                         {12, "count = " + to_text(share.count)},
+                         {13, "max_energy_j = " + to_text(share.max_each)}}) == by_world);
     }
     CHECK(rejection == 3);  // les deux réponses ont bien été vues
   }
@@ -141,10 +141,10 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
           const bool by_world =
               world.add({static_cast<float>(x), static_cast<float>(y)}, {}, Energy{1.0})
                   .rejection == Rejection::None;
-          CHECK(is_accepted({{10, torus ? "" : "topologie = \"murs\""},
-                             {17, "type = \"ajouter_particule\""},
+          CHECK(is_accepted({{10, torus ? "" : "topology = \"walls\""},
+                             {17, "type = \"add_particle\""},
                              {18, "position_m = [" + to_text(x) + ", " + to_text(y) + "]"},
-                             {19, "energie_j = 1"}}) == by_world);
+                             {19, "energy_j = 1"}}) == by_world);
         }
       }
     }
@@ -163,37 +163,37 @@ std::vector<Bound> documented_bounds() {
   const std::string too_small = to_text(std::nextafter(0.001, 0.0));
   const std::string just_over_one_million = to_text(just_after(million));
   std::vector<Bound> bounds{
-      {{{3, "duree_s = 0.000001"}, {10, "periode_mouvement_s = 0.000001"}, {16, "date_s = 0"}}, ""},
-      {{{8, "taille_m = [8, 0.001]"}}, ""},
-      {{{8, "taille_m = [1000000, 8]"}}, ""},
-      {{{8, "taille_m = [" + too_small + ", 8]"}}, "8 monde.taille_m"},
-      {{{8, "taille_m = [8, " + too_small + "]"}}, "8 monde.taille_m"},
-      {{{8, "taille_m = [" + just_over_one_million + ", 8]"}}, "8 monde.taille_m"},
-      {{{8, "taille_m = [8, " + just_over_one_million + "]"}}, "8 monde.taille_m"},
-      {{{12, "nombre = 1000000"}, {13, "energie_max_j = 0"}}, ""},
-      {{{12, "nombre = 1000001"}, {13, "energie_max_j = 0"}}, "12 population_initiale.nombre"},
-      {{{18, "particule = 1"}}, ""},
-      {{{18, "particule = 9223372036854775807"}}, ""},
-      {{{18, "particule = -1"}}, "18 evenements.particule"},
-      {{{25, "au_s = 0"}}, ""},
-      {{{25, "au_s = -0.01"}}, "25 criteres.au_s"},
-      {{{23, "valeur = 1.7976931348623157e308"}}, ""},
-      {{{23, "valeur = -1.7976931348623157e308"}}, ""},
-      {{{24, "tolerance_relative = 0"}}, ""},
-      {{{24, "tolerance_relative = 1"}}, ""},
-      {{{24, "tolerance_relative = " + to_text(just_below_zero)}},
-       "24 criteres.tolerance_relative"},
-      {{{24, "tolerance_relative = " + to_text(just_after(1.0))}},
-       "24 criteres.tolerance_relative"},
-      {{{25, "proportion_graines_min = " + to_text(-just_below_zero)}}, ""},
-      {{{25, "proportion_graines_min = 1"}}, ""},
-      {{{25, "proportion_graines_min = " + to_text(just_after(1.0))}},
-       "25 criteres.proportion_graines_min"},
+      {{{3, "duration_s = 0.000001"}, {10, "movement_period_s = 0.000001"}, {16, "time_s = 0"}},
+       ""},
+      {{{8, "size_m = [8, 0.001]"}}, ""},
+      {{{8, "size_m = [1000000, 8]"}}, ""},
+      {{{8, "size_m = [" + too_small + ", 8]"}}, "8 world.size_m"},
+      {{{8, "size_m = [8, " + too_small + "]"}}, "8 world.size_m"},
+      {{{8, "size_m = [" + just_over_one_million + ", 8]"}}, "8 world.size_m"},
+      {{{8, "size_m = [8, " + just_over_one_million + "]"}}, "8 world.size_m"},
+      {{{12, "count = 1000000"}, {13, "max_energy_j = 0"}}, ""},
+      {{{12, "count = 1000001"}, {13, "max_energy_j = 0"}}, "12 initial_population.count"},
+      {{{18, "particle = 1"}}, ""},
+      {{{18, "particle = 9223372036854775807"}}, ""},
+      {{{18, "particle = -1"}}, "18 events.particle"},
+      {{{25, "at_s = 0"}}, ""},
+      {{{25, "at_s = -0.01"}}, "25 criteria.at_s"},
+      {{{23, "value = 1.7976931348623157e308"}}, ""},
+      {{{23, "value = -1.7976931348623157e308"}}, ""},
+      {{{24, "relative_tolerance = 0"}}, ""},
+      {{{24, "relative_tolerance = 1"}}, ""},
+      {{{24, "relative_tolerance = " + to_text(just_below_zero)}},
+       "24 criteria.relative_tolerance"},
+      {{{24, "relative_tolerance = " + to_text(just_after(1.0))}},
+       "24 criteria.relative_tolerance"},
+      {{{25, "min_seed_fraction = " + to_text(-just_below_zero)}}, ""},
+      {{{25, "min_seed_fraction = 1"}}, ""},
+      {{{25, "min_seed_fraction = " + to_text(just_after(1.0))}}, "25 criteria.min_seed_fraction"},
   };
-  for (const char* const key : {"periode_mouvement_s", "periode_echange_s"}) {
+  for (const char* const key : {"movement_period_s", "exchange_period_s"}) {
     const std::string start = std::string{key} + " = ";
-    const std::string error = std::string{"10 monde."} + key;
-    const Replacement one_billion{3, "duree_s = 1000000000"};
+    const std::string error = std::string{"10 world."} + key;
+    const Replacement one_billion{3, "duration_s = 1000000000"};
     bounds.push_back({{{10, start + "0.000001"}}, ""});
     bounds.push_back({{one_billion, {10, start + "1000000000"}}, ""});
     bounds.push_back({{{10, start + "0"}}, error});
@@ -203,29 +203,28 @@ std::vector<Bound> documented_bounds() {
   // Énergies : de 0 à 10^100 J. Sans particule au départ, leur partage n'est jamais en cause.
   const std::string too_much = to_text(just_after(gigantic));
   const std::string negative = to_text(just_below_zero);
-  const Replacement nobody{12, "nombre = 0"};
-  const Replacement addition{17, "type = \"ajouter_particule\""};
+  const Replacement nobody{12, "count = 0"};
+  const Replacement addition{17, "type = \"add_particle\""};
   const Replacement here{18, "position_m = [1, 1]"};
   for (const char* const allowed : {"0", "1e100"}) {
-    bounds.push_back({{nobody, {9, std::string{"energie_totale_j = "} + allowed}}, ""});
-    bounds.push_back({{nobody, {13, std::string{"energie_max_j = "} + allowed}}, ""});
+    bounds.push_back({{nobody, {9, std::string{"total_energy_j = "} + allowed}}, ""});
+    bounds.push_back({{nobody, {13, std::string{"max_energy_j = "} + allowed}}, ""});
     // Plus que n'en a le réservoir : seul le monde peut le dire, à la date de l'événement.
-    bounds.push_back({{addition, here, {19, std::string{"energie_j = "} + allowed}}, ""});
+    bounds.push_back({{addition, here, {19, std::string{"energy_j = "} + allowed}}, ""});
   }
   for (const std::string& rejected : {negative, too_much}) {
-    bounds.push_back({{nobody, {9, "energie_totale_j = " + rejected}}, "9 monde.energie_totale_j"});
+    bounds.push_back({{nobody, {9, "total_energy_j = " + rejected}}, "9 world.total_energy_j"});
     bounds.push_back(
-        {{nobody, {13, "energie_max_j = " + rejected}}, "13 population_initiale.energie_max_j"});
-    bounds.push_back(
-        {{addition, here, {19, "energie_j = " + rejected}}, "19 evenements.energie_j"});
+        {{nobody, {13, "max_energy_j = " + rejected}}, "13 initial_population.max_energy_j"});
+    bounds.push_back({{addition, here, {19, "energy_j = " + rejected}}, "19 events.energy_j"});
   }
   const auto launch_at = [&](const std::string& velocity, const std::string& error) {
-    bounds.push_back({{addition, here, {19, "energie_j = 1\nvitesse_m_s = " + velocity}}, error});
+    bounds.push_back({{addition, here, {19, "energy_j = 1\nvelocity_m_s = " + velocity}}, error});
   };
   launch_at("[-1000000, 1000000]", "");
   launch_at("[1000000, -1000000]", "");
-  launch_at("[" + just_over_one_million + ", 0]", "20 evenements.vitesse_m_s");
-  launch_at("[0, -" + just_over_one_million + "]", "20 evenements.vitesse_m_s");
+  launch_at("[" + just_over_one_million + ", 0]", "20 events.velocity_m_s");
+  launch_at("[0, -" + just_over_one_million + "]", "20 events.velocity_m_s");
   return bounds;
 }
 
@@ -248,7 +247,7 @@ std::string rejection_at_runtime(const Scenario& scenario) {
 
 }  // namespace
 
-TEST_CASE("C4 T12 - bornes de chaque cle", "[scenario][bornes][C4]") {
+TEST_CASE("C4 T12 - bornes de chaque cle", "[scenario][bounds][C4]") {
   for (const Bound& bound : documented_bounds()) {
     INFO(describe_replacements(bound.replacements));
     const std::string contents = scenario_with(bound.replacements);
@@ -273,14 +272,14 @@ TEST_CASE("C4 T12 - bornes de chaque cle", "[scenario][bornes][C4]") {
         std::string{"9223372036854775807"}}) {
     INFO(integer);
     const auto parsed = [&](const std::string& count) {
-      return parsed_lines(scenario_with({{23, "valeur = " + count}}));
+      return parsed_lines(scenario_with({{23, "value = " + count}}));
     };
-    CHECK(errors_in(scenario_with({{23, "valeur = " + integer}})) == Lines{});
+    CHECK(errors_in(scenario_with({{23, "value = " + integer}})) == Lines{});
     CHECK(parsed(integer) == parsed(integer + ".0"));
   }
 }
 
-TEST_CASE("C4 T12 - microsecondes exactes", "[scenario][bornes][C4]") {
+TEST_CASE("C4 T12 - microsecondes exactes", "[scenario][bounds][C4]") {
   // Tous les nombres de microsecondes de 1 à 3 000, les plus grands permis, des puissances de deux
   // et mille autres au hasard ; un événement pour chacun, dans un seul scénario.
   constexpr std::int64_t one_billion_seconds = 1'000'000'000'000'000;
@@ -298,12 +297,12 @@ TEST_CASE("C4 T12 - microsecondes exactes", "[scenario][bornes][C4]") {
   for (int repeat = 0; repeat < 1000; ++repeat) {
     times.push_back(static_cast<std::int64_t>(stream.uniform() * 1e15));
   }
-  std::string contents = scenario_with({{3, "duree_s = 1000000000"}});
+  std::string contents = scenario_with({{3, "duration_s = 1000000000"}});
   for (const std::int64_t time : times) {
     const std::string decimals = std::to_string(time % 1'000'000);
-    contents += "[[evenements]]\ndate_s = " + std::to_string(time / 1'000'000) + "." +
+    contents += "[[events]]\ntime_s = " + std::to_string(time / 1'000'000) + "." +
                 std::string(6 - decimals.size(), '0') + decimals +
-                "\ntype = \"retirer_particule\"\nparticule = 1\n";
+                "\ntype = \"remove_particle\"\nparticle = 1\n";
   }
   std::vector<std::int64_t> parsed_values;
   const std::vector<Error> errors = errors_from([&] {

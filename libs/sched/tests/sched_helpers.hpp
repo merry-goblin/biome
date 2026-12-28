@@ -133,7 +133,7 @@ class TestSystem final : public System {
   Phases phases_;
 };
 
-/// Exécute ce travail une fois, dans la phase appliquer d'un système, avec ce nombre de threads.
+/// Exécute ce travail une fois, dans la phase apply d'un système, avec ce nombre de threads.
 inline void run_in_phase(std::size_t thread_count, const TestSystem::Phase& work) {
   TestSystem system{{.on_apply = work}};
   Scheduler scheduler{thread_count};

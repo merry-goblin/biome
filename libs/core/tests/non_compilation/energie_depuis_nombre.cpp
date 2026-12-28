@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Critère C12, cas NC5 (tranche T0.4, interface N) : initialiser une énergie par un nombre, par
 // conversion implicite, ne compile pas (constructeur explicite).
-//   - variante interdite (ALIFE_NON_COMPILATION définie) : Energie e = 2.0; ;
-//   - témoin (sans la macro, compilé dans alife_core_tests) : Energie e{2.0}; .
+//   - variante interdite (ALIFE_NON_COMPILATION définie) : Energy e = 2.0; ;
+//   - témoin (sans la macro, compilé dans alife_core_tests) : Energy e{2.0}; .
 // Une seule initialisation diffère entre les deux variantes.
 
 #include "alife/core/quantity.hpp"

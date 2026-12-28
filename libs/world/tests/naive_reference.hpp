@@ -3,8 +3,8 @@
 
 // Référence naïve du monde de particules (tranche T0.11, C1, C5 et C8) : une seconde version du
 // monde, écrite d'après les seuls contrats de particles.hpp, pour être évidente et non rapide. Un
-// seul thread, des boucles simples, toutes les paires examinées une à une. Elle emploie Espace,
-// Aleatoire et StateHasher, vérifiés par les tests de leurs briques ; ni Index, ni Ordonnanceur.
+// seul thread, des boucles simples, toutes les paires examinées une à une. Elle emploie Space,
+// Random et StateHasher, vérifiés par les tests de leurs briques ; ni SpatialIndex, ni Scheduler.
 
 #include <algorithm>
 #include <cmath>

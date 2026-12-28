@@ -44,7 +44,7 @@ void check_zero(Vector v) {
 }  // namespace
 
 // Passe dès la porte : le corps livré par T0.4 tient déjà le contrat précisé.
-TEMPLATE_TEST_CASE("C18 aleatoire - report normalise", "[core][aleatoire][vecteur][C18]", float,
+TEMPLATE_TEST_CASE("C18 aleatoire - report normalise", "[core][random][vector][C18]", float,
                    double) {
   using T = TestType;
   const T maximum = hide_from_compiler(std::numeric_limits<T>::max());

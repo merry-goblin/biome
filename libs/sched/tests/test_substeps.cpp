@@ -123,7 +123,7 @@ class Reader final : public System {
  public:
   explicit Reader(State& state) : state_{&state} {}
 
-  void apply(const Context& /*contexte*/) override {
+  void apply(const Context& /*context*/) override {
     for (const double output : state_->outputs) {
       state_->accumulated = 0.99 * state_->accumulated + output;
     }
@@ -198,7 +198,7 @@ constexpr std::array<std::uint64_t, 4> seeds{1, 2, 3, 20261224};
 
 }  // namespace
 
-TEST_CASE("C11 T09 - sous cyclage egal au calcul direct", "[sched][sous_cyclage][C11]") {
+TEST_CASE("C11 T09 - sous cyclage egal au calcul direct", "[sched][substeps][C11]") {
   const std::vector<Variant> table{
       {.name = "N = 1", .n = 1},
       {.name = "N = 2", .n = 2},
@@ -216,7 +216,7 @@ TEST_CASE("C11 T09 - sous cyclage egal au calcul direct", "[sched][sous_cyclage]
 }
 
 TEST_CASE("C11 T09 - sous cyclage de reference avec 1 2 8 et 16 threads",
-          "[sched][sous_cyclage][C11]") {
+          "[sched][substeps][C11]") {
   const Variant reference{.name = "N = 20"};
   for (const std::uint64_t seed : seeds) {
     const std::vector<std::uint64_t> expected = follow(reference, seed, false, 1);
@@ -228,8 +228,7 @@ TEST_CASE("C11 T09 - sous cyclage de reference avec 1 2 8 et 16 threads",
   }
 }
 
-TEST_CASE("C11 T09 - sous cyclage different quand une condition manque",
-          "[sched][sous_cyclage][C11]") {
+TEST_CASE("C11 T09 - sous cyclage different quand une condition manque", "[sched][substeps][C11]") {
   const std::vector<Variant> table{
       {.name = "cerveaux avant le corps", .brain_priority = 0},
       {.name = "lecteur de meme periode, apres les cerveaux", .reader = ReaderSetting{2, 95}},
@@ -247,7 +246,7 @@ TEST_CASE("C11 T09 - sous cyclage different quand une condition manque",
   }
 }
 
-TEST_CASE("C11 T09 - petits pas du contexte", "[sched][sous_cyclage][C11]") {
+TEST_CASE("C11 T09 - petits pas du contexte", "[sched][substeps][C11]") {
   std::vector<std::uint64_t> small_steps;
   std::vector<Error> out_of_range;
   int correct_contexts = 0;

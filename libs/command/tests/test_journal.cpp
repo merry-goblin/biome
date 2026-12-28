@@ -67,13 +67,13 @@ std::vector<TimedCommand> table_j_commands() {
 const Lines table_j_journal{
     "0 : ajouter en (1 ; 1), 8 J -> acceptee, particule 1",
     "0 : ajouter en (1.5 ; 1), 4 J -> acceptee, particule 2",
-    "0 : ajouter en (9 ; 1), 1 J -> PositionHorsDuMonde",
-    "5 : PartEchangee = 1 -> acceptee",
+    "0 : ajouter en (9 ; 1), 1 J -> PositionOutsideWorld",
+    "5 : ExchangeFraction = 1 -> acceptee",
     "20 : ajouter en (4 ; 4), 80 J -> acceptee, particule 3",
-    "25 : ajouter en (4 ; 4), 9 J -> ReservoirInsuffisant",
+    "25 : ajouter en (4 ; 4), 9 J -> InsufficientReservoir",
     "30 : retirer 1 -> acceptee, particule 1",
-    "30 : retirer 1 -> ParticuleInconnue",
-    "40 : PartEchangee = 2 -> ValeurInvalide",
+    "30 : retirer 1 -> UnknownParticle",
+    "40 : ExchangeFraction = 2 -> InvalidValue",
 };
 
 // --- Lecture en clair ---------------------------------------------------------------------------
@@ -140,18 +140,18 @@ Lines events_of(const Registry& registry, const std::string& name) {
 void check_samples(const Registry& registry) {
   CHECK(registry.series_list().size() == 4);
   CHECK(registry.event_logs().size() == 2);
-  CHECK(series_of(registry, "energie_totale") ==
+  CHECK(series_of(registry, "total_energy") ==
         Lines{"en J toutes les 10 us", "0 : 100", "10 : 100", "20 : 100", "30 : 100", "40 : 100"});
-  CHECK(series_of(registry, "energie_reservoir") ==
+  CHECK(series_of(registry, "reservoir_energy") ==
         Lines{"en J toutes les 10 us", "0 : 88", "10 : 88", "20 : 8", "30 : 14", "40 : 14"});
-  CHECK(series_of(registry, "particules") ==
+  CHECK(series_of(registry, "particles") ==
         Lines{"en 1 toutes les 10 us", "0 : 2", "10 : 2", "20 : 3", "30 : 2", "40 : 2"});
-  CHECK(series_of(registry, "particules_hors_monde") ==
+  CHECK(series_of(registry, "particles_outside_world") ==
         Lines{"en 1 toutes les 10 us", "0 : 0", "10 : 0", "20 : 0", "30 : 0", "40 : 0"});
-  const std::string fields = "energie en J ; x en m ; y en m ; ";
-  CHECK(events_of(registry, "ajout") ==
+  const std::string fields = "energy en J ; x en m ; y en m ; ";
+  CHECK(events_of(registry, "added") ==
         Lines{fields, "0 ; 1 ; 8 ; 1 ; 1", "0 ; 2 ; 4 ; 1.5 ; 1", "20 ; 3 ; 80 ; 4 ; 4"});
-  CHECK(events_of(registry, "retrait") == Lines{fields, "30 ; 1 ; 6 ; 1 ; 1"});
+  CHECK(events_of(registry, "removed") == Lines{fields, "30 ; 1 ; 6 ; 1 ; 1"});
 }
 
 }  // namespace

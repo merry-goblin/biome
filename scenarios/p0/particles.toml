@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: MIT
+#
+# Scénario d'acceptation du palier 0 (tranche T0.13) : vingt fois le monde de particules, sans
+# biologie. Il exige ce que toute simulation du projet devra tenir : l'énergie ne se crée ni ne se
+# perd, et rien ne sort du monde, à aucun moment.
+#
+# Il sert aussi d'étalon : l'état final de chaque graine est comparé à celui qu'on a inscrit dans
+# « scenarios/reference/ ». Le modifier change ces états : mode d'emploi dans « scenarios/README.md ».
+
+[scenario]
+name = "p0_particles"
+duration_s = 2
+seeds = "reference_20"
+
+[world]
+type = "particles"
+size_m = [30, 30]
+total_energy_j = 2000
+
+[initial_population]
+count = 400
+max_energy_j = 4                # 1600 J au plus : le réservoir en garde au moins 400
+
+# Une particule bien plus riche que les autres arrive au milieu, entre deux pas.
+[[events]]
+time_s = 0.505
+type = "add_particle"
+position_m = [15, 15]
+velocity_m_s = [0.5, -0.25]
+energy_j = 300
+
+[[events]]
+time_s = 1
+type = "set_parameter"
+parameter = "exchange_range_m"
+value = 1.5
+
+[[events]]
+time_s = 1.5
+type = "remove_particle"
+particle = 1
+
+[[events]]
+time_s = 1.75
+type = "set_parameter"
+parameter = "agitation"
+value = 0.5
+
+# Conservation : le réservoir et les particules font 2000 J, à un millième de milliardième près.
+[[criteria]]
+metric = "total_energy"
+condition = "equal_to"
+value = 2000
+relative_tolerance = 1e-12
+
+# Confinement : exactement aucune particule dehors.
+[[criteria]]
+metric = "particles_outside_world"
+condition = "equal_to"
+value = 0

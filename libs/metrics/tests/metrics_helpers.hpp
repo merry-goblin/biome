@@ -286,52 +286,54 @@ struct ExpectedFile {
   std::string_view bytes;
 };
 
-inline constexpr std::string_view schema_header = "fichier,colonne,type,unite,description\n";
+inline constexpr std::string_view schema_header = "file,column,type,unit,description\n";
 
-/// Les cinq fichiers de la table X, recopiés de la fiche.
+/// Les cinq fichiers de la table X de la fiche T0.10, avec les noms que T0.18 donne aux formats.
+/// Les noms inventés par la table (« energie », « retrait »…) n'ont pas changé.
 inline constexpr std::array<ExpectedFile, 5> table_x{{
-    {"serie_energie.csv",
-     "debut_us,fin_us,nombre,moyenne,minimum,maximum\n"
+    {"series_energie.csv",
+     "start_us,end_us,count,mean,minimum,maximum\n"
      "0,40,4,6,3,8\n"
      "40,80,4,4.75,1,9\n"
      "80,120,1,4,4,4\n"},
-    {"serie_taille.csv", "debut_us,fin_us,nombre,moyenne,minimum,maximum\n"},
-    {"evenements_retrait.csv",
-     "t_us,entite,energie,x\n"
+    {"series_taille.csv", "start_us,end_us,count,mean,minimum,maximum\n"},
+    {"events_retrait.csv",
+     "t_us,entity,energie,x\n"
      "0,7,0.1,-0.5\n"
      "25,3,1e+23,nan\n"
      "25,1099511627776,0,2\n"},
-    {"evenements_averse.csv",
-     "t_us,entite\n"
+    {"events_averse.csv",
+     "t_us,entity\n"
      "40,0\n"},
     {"schema.csv",
-     "fichier,colonne,type,unite,description\n"
-     "serie_energie.csv,debut_us,entier,us,debut de la fenetre\n"
-     "serie_energie.csv,fin_us,entier,us,fin de la fenetre (non comprise)\n"
-     "serie_energie.csv,nombre,entier,1,nombre de mesures (au plus une toutes les 10 us)\n"
-     "serie_energie.csv,moyenne,reel,J,moyenne : particules et reservoir\n"
-     "serie_energie.csv,minimum,reel,J,minimum : particules et reservoir\n"
-     "serie_energie.csv,maximum,reel,J,maximum : particules et reservoir\n"
-     "serie_taille.csv,debut_us,entier,us,debut de la fenetre\n"
-     "serie_taille.csv,fin_us,entier,us,fin de la fenetre (non comprise)\n"
-     "serie_taille.csv,nombre,entier,1,nombre de mesures (au plus une toutes les 1000000 us)\n"
-     "serie_taille.csv,moyenne,reel,1,moyenne : jamais mesuree\n"
-     "serie_taille.csv,minimum,reel,1,minimum : jamais mesuree\n"
-     "serie_taille.csv,maximum,reel,1,maximum : jamais mesuree\n"
-     "evenements_retrait.csv,t_us,entier,us,date : particule retiree\n"
-     "evenements_retrait.csv,entite,entier,1,identifiant de l'entite (0 : aucune)\n"
-     "evenements_retrait.csv,energie,reel,J,rendue au reservoir\n"
-     "evenements_retrait.csv,x,reel,m,position\n"
-     "evenements_averse.csv,t_us,entier,us,date : pluie sur tout le monde\n"
-     "evenements_averse.csv,entite,entier,1,identifiant de l'entite (0 : aucune)\n"},
+     "file,column,type,unit,description\n"
+     "series_energie.csv,start_us,integer,us,debut de la fenetre\n"
+     "series_energie.csv,end_us,integer,us,fin de la fenetre (non comprise)\n"
+     "series_energie.csv,count,integer,1,nombre de mesures (au plus une toutes les 10 us)\n"
+     "series_energie.csv,mean,real,J,moyenne : particules et reservoir\n"
+     "series_energie.csv,minimum,real,J,minimum : particules et reservoir\n"
+     "series_energie.csv,maximum,real,J,maximum : particules et reservoir\n"
+     "series_taille.csv,start_us,integer,us,debut de la fenetre\n"
+     "series_taille.csv,end_us,integer,us,fin de la fenetre (non comprise)\n"
+     "series_taille.csv,count,integer,1,nombre de mesures (au plus une toutes les 1000000 us)\n"
+     "series_taille.csv,mean,real,1,moyenne : jamais mesuree\n"
+     "series_taille.csv,minimum,real,1,minimum : jamais mesuree\n"
+     "series_taille.csv,maximum,real,1,maximum : jamais mesuree\n"
+     "events_retrait.csv,t_us,integer,us,date : particule retiree\n"
+     "events_retrait.csv,entity,integer,1,identifiant de l'entite (0 : aucune)\n"
+     "events_retrait.csv,energie,real,J,rendue au reservoir\n"
+     "events_retrait.csv,x,real,m,position\n"
+     "events_averse.csv,t_us,integer,us,date : pluie sur tout le monde\n"
+     "events_averse.csv,entity,integer,1,identifiant de l'entite (0 : aucune)\n"},
 }};
 
-// Tailles données par la fiche : une faute de copie ci-dessus ne compile pas.
-static_assert(table_x[0].bytes.size() == 92);
-static_assert(table_x[1].bytes.size() == 47);
+// Tailles données par la fiche T0.10, moins ce que les nouveaux noms retirent : 4, 4, 0, 0 et 15
+// octets. Une faute de copie ci-dessus ne compile pas.
+static_assert(table_x[0].bytes.size() == 88);
+static_assert(table_x[1].bytes.size() == 43);
 static_assert(table_x[2].bytes.size() == 71);
 static_assert(table_x[3].bytes.size() == 17);
-static_assert(table_x[4].bytes.size() == 1210);
+static_assert(table_x[4].bytes.size() == 1195);
 
 /// Écart entre ce dossier et la table X, en clair ; vide s'il contient ces cinq fichiers, avec ces
 /// octets, et rien d'autre.

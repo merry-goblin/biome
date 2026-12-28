@@ -45,7 +45,7 @@ class TestBench {
     write_file(file("premier"), test_scenario());
     // Même nom, une seule graine commune, une autre durée : aucun fichier de même contenu.
     write_file(file("second"),
-               test_scenario({.seeds = "[2, 9]", .criterion = "valeur = 201", .duration = "0.2"}));
+               test_scenario({.seeds = "[2, 9]", .criterion = "value = 201", .duration = "0.2"}));
   }
 
   [[nodiscard]] fs::path output() const { return temporary_.path() / "sortie"; }
@@ -55,9 +55,9 @@ class TestBench {
   [[nodiscard]] Outcome run_into(const fs::path& where, const std::string& scenario,
                                  bool replace) const {
     std::vector<std::string> words{
-        "run", file(scenario).string(), "--sortie", where.string(), "--threads", "2"};
+        "run", file(scenario).string(), "--output", where.string(), "--threads", "2"};
     if (replace) {
-      words.emplace_back("--remplacer");
+      words.emplace_back("--replace");
     }
     return run(words);
   }
@@ -82,7 +82,7 @@ class TestBench {
 
 }  // namespace
 
-TEST_CASE("C14 T12 - remplacer seulement sur demande", "[headless][dossier][C14]") {
+TEST_CASE("C14 T12 - remplacer seulement sur demande", "[headless][result_directory][C14]") {
   const TestBench bench;
   const Contents first = bench.fresh_result("premier");
   const Contents second = bench.fresh_result("second");
@@ -109,7 +109,7 @@ TEST_CASE("C14 T12 - remplacer seulement sur demande", "[headless][dossier][C14]
   CHECK(std::distance(fs::directory_iterator{bench.output()}, fs::directory_iterator{}) == 2);
 }
 
-TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") {
+TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][result_directory][C14]") {
   const TestBench bench;
   REQUIRE(bench.execute("premier", false).code == code_passed);
 
@@ -126,8 +126,8 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
       {"un fichier dans le dossier", file("notes.txt"), "notes.txt"},
       {"un fichier chez une graine", file("2/notes.txt"), "notes.txt"},
       {"un fichier dans un sous-dossier", file("2/images/courbe.csv"), "images"},
-      {"presque un fichier de mesures", file("2/serie_particules.csv.bak"),
-       "serie_particules.csv.bak"},
+      {"presque un fichier de mesures", file("2/series_particles.csv.bak"),
+       "series_particles.csv.bak"},
       {"un csv d un autre nom", file("2/mes_series.csv"), "mes_series.csv"},
       {"un verdict chez une graine", file("2/verdict.toml"), "verdict.toml"},
       {"un dossier qui n est pas une graine", file("abc/schema.csv"), "abc"},
@@ -136,10 +136,10 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
        "images"},
       {"un dossier a la place du rapport",
        [](const fs::path& r) {
-         fs::remove(r / "rapport.md");
-         write_file(r / "rapport.md" / "notes.txt", "a garder");
+         fs::remove(r / "report.md");
+         write_file(r / "report.md" / "notes.txt", "a garder");
        },
-       "rapport.md"},
+       "report.md"},
       {"pas de verdict", [](const fs::path& r) { fs::remove(r / "verdict.toml"); }, "essai"},
       {"un dossier vide",
        [](const fs::path& r) {
@@ -157,7 +157,7 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
        [](const fs::path& r) { write_file(r.parent_path() / "essai.tmp" / "1" / "x", "x"); },
        "essai.tmp"},
       {"un remplacement interrompu",
-       [](const fs::path& r) { fs::rename(r, r.parent_path() / "essai.ancien"); }, "essai.ancien"},
+       [](const fs::path& r) { fs::rename(r, r.parent_path() / "essai.old"); }, "essai.old"},
   };
 #if defined(__linux__)
   // Un lien dont le nom est permis reste un lien : ce qu'il désigne est ailleurs.
@@ -206,7 +206,7 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][dossier][C14]") 
 #endif
 }
 
-TEST_CASE("C14 T12 - six executions en meme temps", "[headless][dossier][C14]") {
+TEST_CASE("C14 T12 - six executions en meme temps", "[headless][result_directory][C14]") {
   constexpr std::size_t execution_count = 6;
   constexpr int rounds = 15;
   const TestBench bench;
@@ -274,7 +274,7 @@ TEST_CASE("C14 T12 - six executions en meme temps", "[headless][dossier][C14]") 
   }
 }
 
-TEST_CASE("C14 T12 - renommage impossible sans rien perdre", "[headless][dossier][C14]") {
+TEST_CASE("C14 T12 - renommage impossible sans rien perdre", "[headless][result_directory][C14]") {
   // Un renommage qui échoue est rare, sauf sous Windows, où un fichier resté ouvert suffit. Ici, un
   // dossier d'un autre prend le nom voulu pendant le calcul, après les contrôles. Rien ne doit se
   // perdre : ni l'ancien résultat, ni le nouveau, ni ce dossier ; et le message dit où est le
@@ -288,7 +288,7 @@ TEST_CASE("C14 T12 - renommage impossible sans rien perdre", "[headless][dossier
   const Contents fresh = bench.fresh_result("long");
   constexpr int max_attempts = 100;
   for (const bool replace : {true, false}) {
-    const std::string taken = replace ? "essai.ancien" : "essai";
+    const std::string taken = replace ? "essai.old" : "essai";
     INFO("nom pris pendant le calcul : " << taken);
     // Si le dossier apparaît trop tôt ou trop tard, l'essai ne dit rien : on le refait.
     bool in_time = false;
@@ -364,7 +364,7 @@ class FileSizeLimit {
 
 }  // namespace
 
-TEST_CASE("C14 T12 - disque plein", "[headless][dossier][C14]") {
+TEST_CASE("C14 T12 - disque plein", "[headless][result_directory][C14]") {
   const TestBench bench;
   const auto check_failure = [&](const std::string& scenario, rlim_t bytes) {
     const Contents before = contents_of(bench.output());
@@ -391,9 +391,9 @@ TEST_CASE("C14 T12 - disque plein", "[headless][dossier][C14]") {
 
   // Les mesures s'écrivent, trois par série, mais pas les deux textes qui les résument : le
   // scénario a cent critères.
-  std::string criteria = "valeur = 200\n";
+  std::string criteria = "value = 200\n";
   for (int number = 0; number < 100; ++number) {
-    criteria += "\n[[criteres]]\nmetrique = \"particules\"\ncondition = \"au_plus\"\nvaleur = 99\n";
+    criteria += "\n[[criteria]]\nmetric = \"particles\"\ncondition = \"at_most\"\nvalue = 99\n";
   }
   write_file(bench.output().parent_path() / "bavard.toml",
              test_scenario({.criterion = criteria, .duration = "0.02"}));
@@ -472,7 +472,7 @@ Aftermath publish_despite(const Disturbance& disturbance) {
   using std::chrono::steady_clock;
   const TestBench bench;
   const fs::path staging = bench.output() / "essai.tmp";
-  const fs::path old = bench.output() / "essai.ancien";
+  const fs::path old = bench.output() / "essai.old";
   const auto path_exists = [](const fs::path& path) {
     std::error_code ignored;
     return fs::exists(path, ignored);
@@ -504,7 +504,7 @@ Aftermath publish_despite(const Disturbance& disturbance) {
       if (disturbance.endless) {
         return;
       }
-      // Du moment où le programme va être refusé. « essai.ancien », lui, ne peut pas s'effacer
+      // Du moment où le programme va être refusé. « essai.old », lui, ne peut pas s'effacer
       // avant la fin de la gêne : on ne le manque jamais.
       wait_for([&] { return path_exists(disturbance.on_erase ? old : staging / "verdict.toml"); });
       if (!finished) {
@@ -565,7 +565,7 @@ constexpr const char* without_permissions =
 
 }  // namespace
 
-TEST_CASE("C14 T12 - refus passager reessaye", "[headless][dossier][C14]") {
+TEST_CASE("C14 T12 - refus passager reessaye", "[headless][result_directory][C14]") {
   // Ce que fait un antivirus sous Windows : pendant 0,3 s, un dossier ne se renomme pas, ou ne
   // s'efface pas. Le programme insiste, et l'on n'en voit rien.
   const OrdinaryUser plain;
@@ -589,7 +589,7 @@ TEST_CASE("C14 T12 - refus passager reessaye", "[headless][dossier][C14]") {
   }
 }
 
-TEST_CASE("C14 T12 - refus sans fin", "[headless][dossier][C14]") {
+TEST_CASE("C14 T12 - refus sans fin", "[headless][result_directory][C14]") {
   // Le programme renonce au bout de trois secondes. Les deux cas attendent en même temps.
   const OrdinaryUser plain;
   if (!permissions_enforced()) {
@@ -617,12 +617,12 @@ TEST_CASE("C14 T12 - refus sans fin", "[headless][dossier][C14]") {
     const Aftermath& aftermath = all[1];
     CHECK(aftermath.outcome.code == code_passed);
     CHECK(last_line(aftermath.outcome.output) == "VERDICT reussi");
-    CHECK(aftermath.outcome.errors.find("essai.ancien") != std::string::npos);
-    CHECK(aftermath.names == Lines{"essai", "essai.ancien"});
+    CHECK(aftermath.outcome.errors.find("essai.old") != std::string::npos);
+    CHECK(aftermath.names == Lines{"essai", "essai.old"});
     CHECK(difference(aftermath.attempt, second) == "");
     // L'exécution suivante le rappelle, au lieu de tout mélanger.
     CHECK(aftermath.next.code == code_request);
-    CHECK(aftermath.next.errors.find("essai.ancien") != std::string::npos);
+    CHECK(aftermath.next.errors.find("essai.old") != std::string::npos);
   }
 }
 #endif

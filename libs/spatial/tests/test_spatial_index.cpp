@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Index (tranche T0.8), hors réponses des requêtes : réglages et taille du monde (C5),
+// SpatialIndex (tranche T0.8), hors réponses des requêtes : réglages et taille du monde (C5),
 // reconstruction (C6), erreurs des requêtes (C14), tableau de sortie (C15). Refus : table E de la
 // fiche, section 1.
 
@@ -101,7 +101,7 @@ std::string rejection_message(Action action) {
 
 // --- C5 : réglages et taille du monde -----------------------------------------------------------
 
-TEST_CASE("C5 T08 - reglages et mondes acceptes", "[spatial][index][C5]") {
+TEST_CASE("C5 T08 - reglages et mondes acceptes", "[spatial][spatial_index][C5]") {
   const auto is_accepted = [](Vec2<float> sides, Topology shape, SpatialIndexSettings settings) {
     INFO(to_text(sides) << ", portee " << settings.max_range << ", rayon " << settings.max_radius
                         << ", cellule " << settings.cell_size);
@@ -119,7 +119,7 @@ TEST_CASE("C5 T08 - reglages et mondes acceptes", "[spatial][index][C5]") {
   }
 }
 
-TEST_CASE("C5 T08 - reglage invalide refuse", "[spatial][index][C5]") {
+TEST_CASE("C5 T08 - reglage invalide refuse", "[spatial][spatial_index][C5]") {
   for (const Space& space : {torus_100(), walls_100()}) {
     for (const float wrong : {quiet_nan, infinity, -infinity, -1.0F}) {
       INFO((space.topology() == Topology::Torus ? "tore" : "murs") << ", reglage " << wrong);
@@ -131,7 +131,8 @@ TEST_CASE("C5 T08 - reglage invalide refuse", "[spatial][index][C5]") {
   }
 }
 
-TEST_CASE("C5 T08 - monde trop petit refuse en tore avec son message", "[spatial][index][C5]") {
+TEST_CASE("C5 T08 - monde trop petit refuse en tore avec son message",
+          "[spatial][spatial_index][C5]") {
   const auto message = [](Vec2<float> sides) {
     return rejection_message([&] {
       const SpatialIndex spatial_index{Space{sides, Topology::Torus}, {10.0F, 1.0F, 5.0F}};
@@ -153,7 +154,7 @@ TEST_CASE("C5 T08 - monde trop petit refuse en tore avec son message", "[spatial
   CHECK(message({250.0F, 22.0F}).find("trop petit") != std::string::npos);
 }
 
-TEST_CASE("C5 T08 - reglages extremes et reponses justes", "[spatial][index][C5]") {
+TEST_CASE("C5 T08 - reglages extremes et reponses justes", "[spatial][spatial_index][C5]") {
   // Cellule de 1e-6 m dans 250 m : 250 millions de cellules par axe si l'index ne les bornait pas.
   constexpr std::uint64_t seed = 508;
   for (const Topology shape : {Topology::Torus, Topology::Walls}) {
@@ -179,7 +180,7 @@ TEST_CASE("C5 T08 - reglages extremes et reponses justes", "[spatial][index][C5]
 
 // --- C6 : reconstruire --------------------------------------------------------------------------
 
-TEST_CASE("C6 T08 - avant toute reconstruction rien n est trouve", "[spatial][index][C6]") {
+TEST_CASE("C6 T08 - avant toute reconstruction rien n est trouve", "[spatial][spatial_index][C6]") {
   SpatialIndex spatial_index{torus_100(), usual_settings};
   for (const Kind kind : all_kinds) {
     CHECK(run_query(kind, spatial_index, usual_query).empty());
@@ -190,7 +191,8 @@ TEST_CASE("C6 T08 - avant toute reconstruction rien n est trouve", "[spatial][in
   CHECK(four_answers(spatial_index, usual_query) == four_expected(world, usual_query));
 }
 
-TEST_CASE("C6 T08 - element invalide refuse et contenu precedent garde", "[spatial][index][C6]") {
+TEST_CASE("C6 T08 - element invalide refuse et contenu precedent garde",
+          "[spatial][spatial_index][C6]") {
   struct Defect {
     const char* name;
     Element element;
@@ -232,7 +234,7 @@ TEST_CASE("C6 T08 - element invalide refuse et contenu precedent garde", "[spati
   }
 }
 
-TEST_CASE("C6 T08 - cas limites acceptes", "[spatial][index][C6]") {
+TEST_CASE("C6 T08 - cas limites acceptes", "[spatial][spatial_index][C6]") {
   World world{walls_100().size(), Topology::Walls, usual_settings, forty_elements()};
   SpatialIndex spatial_index = build(world);
   const auto check = [&] {
@@ -268,7 +270,8 @@ TEST_CASE("C6 T08 - cas limites acceptes", "[spatial][index][C6]") {
 
 // --- C14 : erreurs des requêtes -----------------------------------------------------------------
 
-TEST_CASE("C14 T08 - parametre invalide refuse et sortie intacte", "[spatial][index][C14]") {
+TEST_CASE("C14 T08 - parametre invalide refuse et sortie intacte",
+          "[spatial][spatial_index][C14]") {
   const std::vector<Result> before{{EntityId{42}, 1.0F, 7}, {EntityId{43}, 2.0F, 8}};
   const auto is_rejected = [&](Kind kind, const SpatialIndex& spatial_index, const Query& r) {
     INFO("sorte " << static_cast<int>(kind) << ", " << to_text(r));
@@ -338,7 +341,8 @@ TEST_CASE("C14 T08 - parametre invalide refuse et sortie intacte", "[spatial][in
 
 // --- C15 : tableau de sortie --------------------------------------------------------------------
 
-TEST_CASE("C15 T08 - sortie remplacee et reemployee sans allocation", "[spatial][index][C15]") {
+TEST_CASE("C15 T08 - sortie remplacee et reemployee sans allocation",
+          "[spatial][spatial_index][C15]") {
   const World world{torus_100().size(), Topology::Torus, usual_settings, forty_elements()};
   const SpatialIndex spatial_index = build(world);
   const Result old{EntityId{42}, 1.0F, 7};

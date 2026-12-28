@@ -122,7 +122,7 @@ Vec3<T> rotation_formula(Vec3<T> v, T angle) {
 
 // --- C4 : formules exactes ----------------------------------------------------------------------
 
-TEMPLATE_TEST_CASE("C4 formules exactes - Vec2", "[core][vecteur][C4]", float, double) {
+TEMPLATE_TEST_CASE("C4 formules exactes - Vec2", "[core][vector][C4]", float, double) {
   using T = TestType;
 
   rc::prop("C4 a + b", [] {
@@ -182,23 +182,23 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec2", "[core][vecteur][C4]", float, d
     r /= s;
     require_equal(r, Vec2<T>{v.x / s, v.y / s});
   });
-  rc::prop("C4 produit_scalaire", [] {
+  rc::prop("C4 dot", [] {
     const auto a = draw_vec2<T>();
     const auto b = draw_vec2<T>();
     require_equal_number(dot(a, b), a.x * b.x + a.y * b.y);
   });
-  rc::prop("C4 produit_vectoriel", [] {
+  rc::prop("C4 cross", [] {
     const auto a = draw_vec2<T>();
     const auto b = draw_vec2<T>();
     require_equal_number(cross(a, b), a.x * b.y - a.y * b.x);
   });
-  rc::prop("C4 norme_carree et norme", [] {
+  rc::prop("C4 squared_norm et norm", [] {
     const auto v = draw_vec2<T>();
     const T square = dot_formula(v, v);
     require_equal_number(squared_norm(v), square);
     require_equal_number(norm(v), std::sqrt(square));
   });
-  rc::prop("C4 distance_carree et distance", [] {
+  rc::prop("C4 squared_distance et distance", [] {
     const auto a = draw_vec2<T>();
     const auto b = draw_vec2<T>();
     const auto d = difference_formula(a, b);
@@ -206,7 +206,7 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec2", "[core][vecteur][C4]", float, d
     require_equal_number(squared_distance(a, b), square);
     require_equal_number(distance(a, b), std::sqrt(square));
   });
-  rc::prop("C4 normalise", [] {
+  rc::prop("C4 normalized", [] {
     const auto v = draw_vec2<T>();
     require_equal(normalized(v), normalized_formula(v));
   });
@@ -215,7 +215,7 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec2", "[core][vecteur][C4]", float, d
     const T angle = *gen_angle<T>();
     require_equal(rotation_z(v, angle), rotation_formula(v, angle));
   });
-  rc::prop("C4 en_3d", [] {
+  rc::prop("C4 to_3d", [] {
     const auto v = draw_vec2<T>();
     const T z = *gen_coordinate<T>();
     require_equal(to_3d(v), Vec3<T>{v.x, v.y, T{0}});
@@ -223,7 +223,7 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec2", "[core][vecteur][C4]", float, d
   });
 }
 
-TEMPLATE_TEST_CASE("C4 formules exactes - Vec3", "[core][vecteur][C4]", float, double) {
+TEMPLATE_TEST_CASE("C4 formules exactes - Vec3", "[core][vector][C4]", float, double) {
   using T = TestType;
 
   rc::prop("C4 a + b", [] {
@@ -283,24 +283,24 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec3", "[core][vecteur][C4]", float, d
     r /= s;
     require_equal(r, Vec3<T>{v.x / s, v.y / s, v.z / s});
   });
-  rc::prop("C4 produit_scalaire", [] {
+  rc::prop("C4 dot", [] {
     const auto a = draw_vec3<T>();
     const auto b = draw_vec3<T>();
     require_equal_number(dot(a, b), (a.x * b.x + a.y * b.y) + a.z * b.z);
   });
-  rc::prop("C4 produit_vectoriel", [] {
+  rc::prop("C4 cross", [] {
     const auto a = draw_vec3<T>();
     const auto b = draw_vec3<T>();
     require_equal(cross(a, b),
                   Vec3<T>{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x});
   });
-  rc::prop("C4 norme_carree et norme", [] {
+  rc::prop("C4 squared_norm et norm", [] {
     const auto v = draw_vec3<T>();
     const T square = dot_formula(v, v);
     require_equal_number(squared_norm(v), square);
     require_equal_number(norm(v), std::sqrt(square));
   });
-  rc::prop("C4 distance_carree et distance", [] {
+  rc::prop("C4 squared_distance et distance", [] {
     const auto a = draw_vec3<T>();
     const auto b = draw_vec3<T>();
     const auto d = difference_formula(a, b);
@@ -308,7 +308,7 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec3", "[core][vecteur][C4]", float, d
     require_equal_number(squared_distance(a, b), square);
     require_equal_number(distance(a, b), std::sqrt(square));
   });
-  rc::prop("C4 normalise", [] {
+  rc::prop("C4 normalized", [] {
     const auto v = draw_vec3<T>();
     require_equal(normalized(v), normalized_formula(v));
   });
@@ -325,7 +325,7 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec3", "[core][vecteur][C4]", float, d
 
 // --- C5 : symétries exactes ---------------------------------------------------------------------
 
-TEMPLATE_TEST_CASE("C5 symetries exactes", "[core][vecteur][C5]", float, double) {
+TEMPLATE_TEST_CASE("C5 symetries exactes", "[core][vector][C5]", float, double) {
   using T = TestType;
 
   rc::prop("C5 distance(a, b) == distance(b, a)", [] {
@@ -336,7 +336,7 @@ TEMPLATE_TEST_CASE("C5 symetries exactes", "[core][vecteur][C5]", float, double)
     const auto b3 = draw_vec3<T>();
     require_equal_number(distance(a3, b3), distance(b3, a3));
   });
-  rc::prop("C5 produit_scalaire(a, b) == produit_scalaire(b, a)", [] {
+  rc::prop("C5 dot(a, b) == dot(b, a)", [] {
     const auto a2 = draw_vec2<T>();
     const auto b2 = draw_vec2<T>();
     require_equal_number(dot(a2, b2), dot(b2, a2));
@@ -344,7 +344,7 @@ TEMPLATE_TEST_CASE("C5 symetries exactes", "[core][vecteur][C5]", float, double)
     const auto b3 = draw_vec3<T>();
     require_equal_number(dot(a3, b3), dot(b3, a3));
   });
-  rc::prop("C5 produit_vectoriel(a, b) == -produit_vectoriel(b, a)", [] {
+  rc::prop("C5 cross(a, b) == -cross(b, a)", [] {
     const auto a2 = draw_vec2<T>();
     const auto b2 = draw_vec2<T>();
     require_equal_number(cross(a2, b2), -cross(b2, a2));
@@ -368,14 +368,14 @@ TEMPLATE_TEST_CASE("C5 symetries exactes", "[core][vecteur][C5]", float, double)
     const auto b3 = draw_vec3<T>();
     require_equal(a3 - b3, -(b3 - a3));
   });
-  rc::prop("C5 horizontal(en_3d(v, z)) == v et en_3d(horizontal(w), w.z) == w", [] {
+  rc::prop("C5 horizontal(to_3d(v, z)) == v et to_3d(horizontal(w), w.z) == w", [] {
     const auto v = draw_vec2<T>();
     const T z = *gen_coordinate<T>();
     require_equal(horizontal(to_3d(v, z)), v);
     const auto w = draw_vec3<T>();
     require_equal(to_3d(horizontal(w), w.z), w);
   });
-  rc::prop("C5 produit_vectoriel(en_3d(a), en_3d(b)) == {0, 0, produit_vectoriel(a, b)}", [] {
+  rc::prop("C5 cross(to_3d(a), to_3d(b)) == {0, 0, cross(a, b)}", [] {
     const auto a = draw_vec2<T>();
     const auto b = draw_vec2<T>();
     require_equal(cross(to_3d(a), to_3d(b)), Vec3<T>{0, 0, cross(a, b)});
@@ -384,7 +384,7 @@ TEMPLATE_TEST_CASE("C5 symetries exactes", "[core][vecteur][C5]", float, double)
 
 // --- C6 à C9 : propriétés avec tolérance (table des tolérances) ---------------------------------
 
-TEMPLATE_TEST_CASE("C6 inegalite triangulaire", "[core][vecteur][C6]", float, double) {
+TEMPLATE_TEST_CASE("C6 inegalite triangulaire", "[core][vector][C6]", float, double) {
   using T = TestType;
   const auto check = [](T ac, T ab, T bc) {
     RC_LOG() << "d(a, c) = " << to_text(ac) << ", d(a, b) = " << to_text(ab)
@@ -405,7 +405,7 @@ TEMPLATE_TEST_CASE("C6 inegalite triangulaire", "[core][vecteur][C6]", float, do
   });
 }
 
-TEMPLATE_TEST_CASE("C7 orthogonalite du produit vectoriel", "[core][vecteur][C7]", float, double) {
+TEMPLATE_TEST_CASE("C7 orthogonalite du produit vectoriel", "[core][vector][C7]", float, double) {
   using T = TestType;
   rc::prop("C7 |(a × b) · a| <= 16ε‖a‖²‖b‖ et |(a × b) · b| <= 16ε‖a‖‖b‖²", [] {
     const auto a = draw_vec3<T>();
@@ -422,12 +422,12 @@ TEMPLATE_TEST_CASE("C7 orthogonalite du produit vectoriel", "[core][vecteur][C7]
   });
 }
 
-TEMPLATE_TEST_CASE("C8 normalisation d un vecteur non nul", "[core][vecteur][C8]", float, double) {
+TEMPLATE_TEST_CASE("C8 normalisation d un vecteur non nul", "[core][vector][C8]", float, double) {
   using T = TestType;
   rc::prop("C8 Vec2 : longueur 1 et même direction", [] {
     const auto v = vec2(*gen_nonzero_components<T, 2>());
     const Vec2<T> n = normalized(v);
-    RC_LOG() << "normalise(v) = " << to_text(n) << '\n';
+    RC_LOG() << "normalized(v) = " << to_text(n) << '\n';
     RC_ASSERT(std::abs(norm(n) - T{1}) <= T{8} * epsilon<T>);
     RC_ASSERT(dot(n, v) > T{0});
     RC_ASSERT(std::abs(cross(n, v)) <= T{16} * epsilon<T> * norm(v));
@@ -435,14 +435,14 @@ TEMPLATE_TEST_CASE("C8 normalisation d un vecteur non nul", "[core][vecteur][C8]
   rc::prop("C8 Vec3 : longueur 1 et même direction", [] {
     const auto v = vec3(*gen_nonzero_components<T, 3>());
     const Vec3<T> n = normalized(v);
-    RC_LOG() << "normalise(v) = " << to_text(n) << '\n';
+    RC_LOG() << "normalized(v) = " << to_text(n) << '\n';
     RC_ASSERT(std::abs(norm(n) - T{1}) <= T{8} * epsilon<T>);
     RC_ASSERT(dot(n, v) > T{0});
     RC_ASSERT(norm(cross(n, v)) <= T{16} * epsilon<T> * norm(v));
   });
 }
 
-TEMPLATE_TEST_CASE("C9 rotation", "[core][vecteur][C9]", float, double) {
+TEMPLATE_TEST_CASE("C9 rotation", "[core][vector][C9]", float, double) {
   using T = TestType;
 
   rc::prop("C9 Vec2 : conserve la norme", [] {

@@ -32,7 +32,7 @@ using alife::core::tests::open_stream;
 
 constexpr std::size_t one_million = 1000000;
 
-/// Flux des tables S et K : graine 20261222, entité 1, usage Essai, pas = numéro de la ligne.
+/// Flux des tables S et K : graine 20261222, entité 1, Usage::Test, pas = numéro de la ligne.
 RandomStream row_stream(std::uint64_t row) {
   return open_stream({20261222, 1, Usage::Test, row, 0});
 }
@@ -113,32 +113,32 @@ constexpr double one_twelfth = 1.0 / 12.0;
 
 // --- C14 : moyenne et variance (table S) --------------------------------------------------------
 
-TEST_CASE("C14 aleatoire - moyenne et variance - uniformes", "[core][aleatoire][C14]") {
-  SECTION("C14 ligne 1 : uniforme") {
+TEST_CASE("C14 aleatoire - moyenne et variance - uniformes", "[core][random][C14]") {
+  SECTION("C14 ligne 1 : uniform") {
     const Moments m = measure(1, 0.5, [](RandomStream& f) { return f.uniform(); });
     check_mean(m, {0.5, 1.443e-3});
     check_variance(m, {one_twelfth, 3.727e-4});
   }
-  SECTION("C14 ligne 2 : uniformef") {
+  SECTION("C14 ligne 2 : uniformf") {
     const Moments m = measure(2, 0.5, [](RandomStream& f) { return f.uniformf(); });
     check_mean(m, {0.5, 1.443e-3});
     check_variance(m, {one_twelfth, 3.727e-4});
   }
 }
 
-TEST_CASE("C14 aleatoire - moyenne et variance - entiers", "[core][aleatoire][C14]") {
-  SECTION("C14 ligne 3 : entier(6)") {
+TEST_CASE("C14 aleatoire - moyenne et variance - entiers", "[core][random][C14]") {
+  SECTION("C14 ligne 3 : uniform_int(6)") {
     const Moments m = measure(3, 2.5, [](RandomStream& f) { return f.uniform_int(6); });
     check_mean(m, {2.5, 8.539e-3});
     check_variance(m, {35.0 / 12.0, 1.247e-2});
   }
-  SECTION("C14 ligne 4 : entier(1000)") {
+  SECTION("C14 ligne 4 : uniform_int(1000)") {
     const Moments m = measure(4, 499.5, [](RandomStream& f) { return f.uniform_int(1000); });
     // NOLINTNEXTLINE(modernize-use-std-numbers) : tolérance de la table S, sans rapport avec log2e
     check_mean(m, {499.5, 1.443});
     check_variance(m, {83333.25, 372.7});
   }
-  SECTION("C14 ligne 5 : entier(2^31 + 1) divisé par 2^31") {
+  SECTION("C14 ligne 5 : uniform_int(2^31 + 1) divisé par 2^31") {
     const Moments m = measure(5, 0.5, [](RandomStream& f) {
       return static_cast<double>(f.uniform_int(0x80000001U)) * 0x1p-31;
     });
@@ -147,7 +147,7 @@ TEST_CASE("C14 aleatoire - moyenne et variance - entiers", "[core][aleatoire][C1
   }
 }
 
-TEST_CASE("C14 aleatoire - moyenne - bernoulli", "[core][aleatoire][C14]") {
+TEST_CASE("C14 aleatoire - moyenne - bernoulli", "[core][random][C14]") {
   SECTION("C14 ligne 6 : bernoulli(0,01)") {
     const Moments m =
         measure(6, 0.01, [](RandomStream& f) { return f.bernoulli(0.01) ? 1.0 : 0.0; });
@@ -159,33 +159,33 @@ TEST_CASE("C14 aleatoire - moyenne - bernoulli", "[core][aleatoire][C14]") {
   }
 }
 
-TEST_CASE("C14 aleatoire - moyenne et variance - normales", "[core][aleatoire][C14]") {
-  SECTION("C14 ligne 8 : normale(0, 1)") {
+TEST_CASE("C14 aleatoire - moyenne et variance - normales", "[core][random][C14]") {
+  SECTION("C14 ligne 8 : normal(0, 1)") {
     const Moments m = measure(8, 0.0, [](RandomStream& f) { return f.normal(0.0, 1.0); });
     check_mean(m, {0.0, 5.000e-3});
     check_variance(m, {1.0, 7.071e-3});
   }
-  SECTION("C14 ligne 9 : normale(10, 0,5)") {
+  SECTION("C14 ligne 9 : normal(10, 0,5)") {
     const Moments m = measure(9, 10.0, [](RandomStream& f) { return f.normal(10.0, 0.5); });
     check_mean(m, {10.0, 2.500e-3});
     check_variance(m, {0.25, 1.768e-3});
   }
 }
 
-TEST_CASE("C14 aleatoire - moyenne et variance - exponentielles", "[core][aleatoire][C14]") {
-  SECTION("C14 ligne 10 : exponentielle(1)") {
+TEST_CASE("C14 aleatoire - moyenne et variance - exponentielles", "[core][random][C14]") {
+  SECTION("C14 ligne 10 : exponential(1)") {
     const Moments m = measure(10, 1.0, [](RandomStream& f) { return f.exponential(1.0); });
     check_mean(m, {1.0, 5.000e-3});
     check_variance(m, {1.0, 1.414e-2});
   }
-  SECTION("C14 ligne 11 : exponentielle(4)") {
+  SECTION("C14 ligne 11 : exponential(4)") {
     const Moments m = measure(11, 0.25, [](RandomStream& f) { return f.exponential(4.0); });
     check_mean(m, {0.25, 1.250e-3});
     check_variance(m, {0.0625, 8.839e-4});
   }
 }
 
-TEST_CASE("C14 aleatoire - moyenne et variance - poisson", "[core][aleatoire][C14]") {
+TEST_CASE("C14 aleatoire - moyenne et variance - poisson", "[core][random][C14]") {
   SECTION("C14 ligne 12 : poisson(0,1)") {
     const Moments m = measure(12, 0.1, [](RandomStream& f) { return f.poisson(0.1); });
     check_mean(m, {0.1, 1.581e-3});
@@ -203,14 +203,13 @@ TEST_CASE("C14 aleatoire - moyenne et variance - poisson", "[core][aleatoire][C1
   }
 }
 
-TEST_CASE("C14 aleatoire - moyenne et variance a travers entites et pas",
-          "[core][aleatoire][C14]") {
-  SECTION("C14 uniforme") {
+TEST_CASE("C14 aleatoire - moyenne et variance a travers entites et pas", "[core][random][C14]") {
+  SECTION("C14 uniform") {
     const Moments m = measure_across(0.5, [](RandomStream& f) { return f.uniform(); });
     check_mean(m, {0.5, 1.443e-3});
     check_variance(m, {one_twelfth, 3.727e-4});
   }
-  SECTION("C14 normale(0, 1)") {
+  SECTION("C14 normal(0, 1)") {
     const Moments m = measure_across(0.0, [](RandomStream& f) { return f.normal(0.0, 1.0); });
     check_mean(m, {0.0, 5.000e-3});
     check_variance(m, {1.0, 7.071e-3});
@@ -259,7 +258,7 @@ std::vector<double> equal_bins(std::size_t count) {
   return std::vector<double>(count, 1.0 / static_cast<double>(count));
 }
 
-/// Loi de Poisson : probabilités de 0 à dernier, puis de « dernier + 1 ou plus ».
+/// Loi de Poisson : probabilités de 0 à last, puis de « last + 1 ou plus ».
 std::vector<double> poisson_bins(double mean, std::size_t last) {
   std::vector<double> probabilities;
   double p = std::exp(-mean);
@@ -306,13 +305,13 @@ constexpr double ks_threshold = 8.52e-3;
 
 }  // namespace
 
-TEST_CASE("C15 aleatoire - khi-deux des entiers", "[core][aleatoire][C15]") {
-  SECTION("C15 pas 20 : entier(6)") {
+TEST_CASE("C15 aleatoire - khi-deux des entiers", "[core][random][C15]") {
+  SECTION("C15 pas 20 : uniform_int(6)") {
     const double k = chi_squared(20, equal_bins(6),
                                  [](RandomStream& f) { return std::size_t{f.uniform_int(6)}; });
     CHECK(k < 35.89);
   }
-  SECTION("C15 pas 21 : entier(100)") {
+  SECTION("C15 pas 21 : uniform_int(100)") {
     const double k = chi_squared(21, equal_bins(100),
                                  [](RandomStream& f) { return std::size_t{f.uniform_int(100)}; });
     CHECK(k > 45.8);
@@ -320,7 +319,7 @@ TEST_CASE("C15 aleatoire - khi-deux des entiers", "[core][aleatoire][C15]") {
   }
 }
 
-TEST_CASE("C15 aleatoire - khi-deux de l uniforme", "[core][aleatoire][C15]") {
+TEST_CASE("C15 aleatoire - khi-deux de l uniforme", "[core][random][C15]") {
   const double k = chi_squared(22, equal_bins(256), [](RandomStream& f) {
     const double u = f.uniform();
     return u >= 0.0 && u < 1.0 ? static_cast<std::size_t>(u * 256.0) : std::size_t{256};
@@ -329,7 +328,7 @@ TEST_CASE("C15 aleatoire - khi-deux de l uniforme", "[core][aleatoire][C15]") {
   CHECK(k < 377.08);
 }
 
-TEST_CASE("C15 aleatoire - khi-deux de poisson", "[core][aleatoire][C15]") {
+TEST_CASE("C15 aleatoire - khi-deux de poisson", "[core][random][C15]") {
   SECTION("C15 pas 23 : poisson(3), classes 0 à 11 et 12 ou plus") {
     const double k = chi_squared(23, poisson_bins(3.0, 11), [](RandomStream& f) {
       return std::min(std::size_t{f.poisson(3.0)}, std::size_t{12});
@@ -344,19 +343,19 @@ TEST_CASE("C15 aleatoire - khi-deux de poisson", "[core][aleatoire][C15]") {
   }
 }
 
-TEST_CASE("C15 aleatoire - Kolmogorov-Smirnov des lois continues", "[core][aleatoire][C15]") {
-  SECTION("C15 pas 25 : uniforme") {
+TEST_CASE("C15 aleatoire - Kolmogorov-Smirnov des lois continues", "[core][random][C15]") {
+  SECTION("C15 pas 25 : uniform") {
     const double d = kolmogorov_smirnov(
         25, [](RandomStream& f) { return f.uniform(); }, [](double x) { return x; });
     CHECK(d < ks_threshold);
   }
-  SECTION("C15 pas 26 : normale(0, 1)") {
+  SECTION("C15 pas 26 : normal(0, 1)") {
     const double d = kolmogorov_smirnov(
         26, [](RandomStream& f) { return f.normal(0.0, 1.0); },
         [](double x) { return 0.5 * std::erfc(-x / std::numbers::sqrt2); });
     CHECK(d < ks_threshold);
   }
-  SECTION("C15 pas 27 : exponentielle(1)") {
+  SECTION("C15 pas 27 : exponential(1)") {
     const double d = kolmogorov_smirnov(
         27, [](RandomStream& f) { return f.exponential(1.0); },
         [](double x) { return 1.0 - std::exp(-x); });

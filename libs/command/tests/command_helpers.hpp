@@ -87,17 +87,17 @@ inline std::string to_text(const Command& command) {
     return "retirer " + to_text(removal->id.value);
   }
   const auto& change = std::get<SetParameter>(command);
-  constexpr std::array<const char*, 4> names{"VitesseMax", "Agitation", "PorteeEchange",
-                                             "PartEchangee"};
+  constexpr std::array<const char*, 4> names{"MaxSpeed", "Agitation", "ExchangeRange",
+                                             "ExchangeFraction"};
   return std::string{names.at(static_cast<std::size_t>(change.parameter))} + " = " +
          to_text(change.value);
 }
 
 inline std::string to_text(const world::Response& response) {
   constexpr std::array<const char*, 7> names{
-      "acceptee",        "PositionHorsDuMonde",  "VitesseInvalide",
-      "EnergieInvalide", "ReservoirInsuffisant", "ParticuleInconnue",
-      "ValeurInvalide"};
+      "acceptee",      "PositionOutsideWorld",  "InvalidVelocity",
+      "InvalidEnergy", "InsufficientReservoir", "UnknownParticle",
+      "InvalidValue"};
   const std::string text = names.at(static_cast<std::size_t>(response.rejection));
   return response.entity == EntityId{} ? text
                                        : text + ", particule " + to_text(response.entity.value);

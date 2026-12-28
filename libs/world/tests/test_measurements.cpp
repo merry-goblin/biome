@@ -56,7 +56,7 @@ std::string last_of(const Registry& registry, const std::string& name) {
   return to_text(sample.value) + " a " + to_text(sample.instant.microseconds());
 }
 
-/// Événements d'un type : leur nombre, puis le dernier, « instant ; entite ; valeurs ».
+/// Événements d'un type : leur nombre, puis le dernier, « instant ; entité ; valeurs ».
 std::string events_of(const Registry& registry, const std::string& name) {
   for (const EventLog& type : registry.event_logs()) {
     if (type.definition().name == name && type.count() > 0) {
@@ -81,7 +81,7 @@ std::string expected_events(std::size_t count, Instant instant, const Particle& 
 
 }  // namespace
 
-TEST_CASE("C10 T11 - energie totale mesuree avant les pas", "[world][mesures][C10]") {
+TEST_CASE("C10 T11 - energie totale mesuree avant les pas", "[world][measurements][C10]") {
   constexpr std::int64_t step_count = 60;
   constexpr std::int64_t step = 10'000;
   for (const std::size_t count : {std::size_t{200}, std::size_t{700}}) {
@@ -109,8 +109,8 @@ TEST_CASE("C10 T11 - energie totale mesuree avant les pas", "[world][mesures][C1
       const Particle chosen = world.particles()[static_cast<std::size_t>(number)];
       REQUIRE(world.remove(chosen.id).rejection == Rejection::None);
       REQUIRE(world.remove(chosen.id).rejection == Rejection::UnknownParticle);
-      CHECK(events_of(registry, "ajout") == expected_events(repeat, world.now(), added));
-      CHECK(events_of(registry, "retrait") == expected_events(repeat, world.now(), chosen));
+      CHECK(events_of(registry, "added") == expected_events(repeat, world.now(), added));
+      CHECK(events_of(registry, "removed") == expected_events(repeat, world.now(), chosen));
     };
     for (std::int64_t number = 0; number < step_count; ++number) {
       if (number % 3 == 0) {
@@ -128,12 +128,12 @@ TEST_CASE("C10 T11 - energie totale mesuree avant les pas", "[world][mesures][C1
       }
       CAPTURE(number);
       const std::string time = " a " + to_text(number * step);
-      REQUIRE(last_of(registry, "energie_totale") == to_text(total) + time);
-      REQUIRE(last_of(registry, "energie_reservoir") == to_text(state.reserve.value()) + time);
-      REQUIRE(last_of(registry, "particules") == to_text(state.present.size()) + time);
-      REQUIRE(last_of(registry, "particules_hors_monde") == "0" + time);
+      REQUIRE(last_of(registry, "total_energy") == to_text(total) + time);
+      REQUIRE(last_of(registry, "reservoir_energy") == to_text(state.reserve.value()) + time);
+      REQUIRE(last_of(registry, "particles") == to_text(state.present.size()) + time);
+      REQUIRE(last_of(registry, "particles_outside_world") == "0" + time);
       world.advance_to(Instant{(number + 1) * step});
-      REQUIRE(last_of(registry, "energie_totale") == to_text(total) + time);
+      REQUIRE(last_of(registry, "total_energy") == to_text(total) + time);
     }
     // Le test verrait une mesure faite après les pas, ou une somme faite autrement.
     CHECK(step_differences > 10);

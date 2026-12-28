@@ -203,21 +203,21 @@ struct StringMaker<alife::core::Vec3<T>> {
 template <class U, class T>
 struct StringMaker<alife::core::Quantity<U, T>> {
   static std::string convert(const alife::core::Quantity<U, T>& q) {
-    return "Quantite{" + alife::core::tests::to_text(q.value()) + "}";
+    return "Quantity{" + alife::core::tests::to_text(q.value()) + "}";
   }
 };
 
 template <>
 struct StringMaker<alife::core::EntityId> {
   static std::string convert(const alife::core::EntityId& id) {
-    return "IdEntite{" + std::to_string(id.value) + "}";
+    return "EntityId{" + std::to_string(id.value) + "}";
   }
 };
 
 template <>
 struct StringMaker<alife::core::IdGenerator::State> {
   static std::string convert(const alife::core::IdGenerator::State& state) {
-    return "Etat{" + std::to_string(state.last) + "}";
+    return "State{" + std::to_string(state.last) + "}";
   }
 };
 

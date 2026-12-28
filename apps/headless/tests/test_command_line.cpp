@@ -34,31 +34,31 @@ bool contains(const std::string& contents, const std::string& piece) {
 
 // --- C11 : arguments ----------------------------------------------------------------------------
 
-TEST_CASE("C11 T12 - table A demandes refusees", "[headless][commande][C11]") {
+TEST_CASE("C11 T12 - table A demandes refusees", "[headless][command_line][C11]") {
   const TemporaryDirectory temporary;
   const std::filesystem::path& root = temporary.path();
-  // Sans --sortie, le programme écrit dans le dossier courant : que ce soit celui de ce test.
+  // Sans --output, le programme écrit dans le dossier courant : que ce soit celui de ce test.
   const WorkingDirectory here{root};
   write_file(root / "s.toml", test_scenario());
   write_file(root / "faux.toml",
-             test_scenario({.seeds = "[1, 1]", .criterion = "valeur = 3\nx = 1"}));
+             test_scenario({.seeds = "[1, 1]", .criterion = "value = 3\nx = 1"}));
   write_file(root / "occupe", "a garder");
   std::filesystem::create_directory(root / "dossier");
   const Contents before = contents_of(root);
 
   const std::vector<std::vector<std::string>> requests{
       {},
-      {"lancer", "s.toml"},
+      {"launch", "s.toml"},
       {"s.toml"},
       {"run"},
       {"run", "s.toml", "s.toml"},
-      {"--aide", "run"},
-      {"run", "s.toml", "--inconnue"},
+      {"--help", "run"},
+      {"run", "s.toml", "--remplacer"},  // un nom d'avant T0.18 est inconnu, comme un autre
       {"run", "s.toml", "--threads=2"},
-      {"run", "s.toml", "--sortie"},
-      {"run", "s.toml", "--sortie", ""},
-      {"run", "s.toml", "--sortie", "x", "--sortie", "x"},
-      {"run", "s.toml", "--remplacer", "--remplacer"},
+      {"run", "s.toml", "--output"},
+      {"run", "s.toml", "--output", ""},
+      {"run", "s.toml", "--output", "x", "--output", "x"},
+      {"run", "s.toml", "--replace", "--replace"},
       {"run", "s.toml", "--threads"},
       {"run", "s.toml", "--threads", "0"},
       {"run", "s.toml", "--threads", "257"},
@@ -67,13 +67,13 @@ TEST_CASE("C11 T12 - table A demandes refusees", "[headless][commande][C11]") {
       {"run", "s.toml", "--threads", "2x"},
       {"run", "s.toml", "--threads", ""},
       {"run", "s.toml", "--threads", "1", "--threads", "1"},
-      {"run", "s.toml", "--threads-par-graine", "0"},
-      {"run", "s.toml", "--threads-par-graine", "257"},
+      {"run", "s.toml", "--threads-per-seed", "0"},
+      {"run", "s.toml", "--threads-per-seed", "257"},
       {"run", "absent.toml"},
       {"run", "dossier"},
       {"run", "faux.toml"},
-      {"run", "s.toml", "--threads", "1", "--sortie", "occupe"},
-      {"run", "s.toml", "--threads", "1", "--sortie", "occupe/sous"},
+      {"run", "s.toml", "--threads", "1", "--output", "occupe"},
+      {"run", "s.toml", "--threads", "1", "--output", "occupe/sous"},
   };
   for (const std::vector<std::string>& words : requests) {
     std::string command;
@@ -107,12 +107,12 @@ TEST_CASE("C11 T12 - table A demandes refusees", "[headless][commande][C11]") {
   CHECK(contains(run({"run", "absent.toml"}).errors, "absent.toml"));
 }
 
-TEST_CASE("C11 T12 - aide et ordre des options", "[headless][commande][C11]") {
-  const Outcome help = run({"--aide"});
+TEST_CASE("C11 T12 - aide et ordre des options", "[headless][command_line][C11]") {
+  const Outcome help = run({"--help"});
   CHECK(help.code == code_passed);
   CHECK(help.errors == "");
   for (const char* const word :
-       {"run", "--sortie", "--remplacer", "--threads", "--threads-par-graine"}) {
+       {"run", "--output", "--replace", "--threads", "--threads-per-seed"}) {
     CHECK(contains(help.output, word));
   }
 
@@ -122,9 +122,9 @@ TEST_CASE("C11 T12 - aide et ordre des options", "[headless][commande][C11]") {
   const auto directory = [&](const char* const name) { return (temporary.path() / name).string(); };
   // Avant, après, de part et d'autre ; et les plus grands nombres de threads permis.
   const std::vector<std::vector<std::string>> requests{
-      {"run", "--sortie", directory("avant"), "--threads", "1", scenario},
-      {"run", scenario, "--threads", "256", "--sortie", directory("apres"), "--remplacer"},
-      {"run", "--threads-par-graine", "256", scenario, "--sortie", directory("autour"), "--threads",
+      {"run", "--output", directory("avant"), "--threads", "1", scenario},
+      {"run", scenario, "--threads", "256", "--output", directory("apres"), "--replace"},
+      {"run", "--threads-per-seed", "256", scenario, "--output", directory("autour"), "--threads",
        "1"},
   };
   for (const std::vector<std::string>& words : requests) {
@@ -156,14 +156,14 @@ Contents expected_result(const std::filesystem::path& file, const std::filesyste
   }
   Contents contents = contents_of(where);
   contents[scenario.name + "/verdict.toml"] = alife::headless::verdict_text(scenario, results);
-  contents[scenario.name + "/rapport.md"] =
+  contents[scenario.name + "/report.md"] =
       without_date(alife::headless::report_text(scenario, results, ""));
   return contents;
 }
 
 }  // namespace
 
-TEST_CASE("C12 T12 - fichiers produits et verdict affiche", "[headless][commande][C12]") {
+TEST_CASE("C12 T12 - fichiers produits et verdict affiche", "[headless][command_line][C12]") {
   const TemporaryDirectory temporary;
   struct TestCase {
     const char* name;
@@ -174,11 +174,11 @@ TEST_CASE("C12 T12 - fichiers produits et verdict affiche", "[headless][commande
   const std::vector<TestCase> cases{
       // Des graines dans le désordre, dont une de 63 bits.
       {"reussi", {.seeds = "[11, 2, 9223372036854775807]"}, code_passed, "VERDICT reussi"},
-      {"critere", {.criterion = "valeur = 29"}, code_failed, "VERDICT echoue"},
+      {"critere", {.criterion = "value = 29"}, code_failed, "VERDICT echoue"},
       // Tous les critères sont remplis, mais un événement est refusé.
       {"refus",
-       {.event = "[[evenements]]\ndate_s = 0.05\ntype = \"retirer_particule\"\n"
-                 "particule = 999\n"},
+       {.event = "[[events]]\ntime_s = 0.05\ntype = \"remove_particle\"\n"
+                 "particle = 999\n"},
        code_failed,
        "VERDICT echoue"},
   };
@@ -188,20 +188,20 @@ TEST_CASE("C12 T12 - fichiers produits et verdict affiche", "[headless][commande
     const std::filesystem::path output = temporary.path() / item.name / "sortie";  // à créer
     write_file(scenario, test_scenario(item.trial));
     const Outcome outcome =
-        run({"run", scenario.string(), "--sortie", output.string(), "--threads", "2"});
+        run({"run", scenario.string(), "--output", output.string(), "--threads", "2"});
     CHECK(outcome.code == item.code);
     CHECK(outcome.errors == "");
     // Une ligne par critère, le dossier écrit, puis le verdict.
     CHECK(last_line(outcome.output) == item.last);
-    CHECK(contains(outcome.output, "energie_totale"));
-    CHECK(contains(outcome.output, "particules"));
+    CHECK(contains(outcome.output, "total_energy"));
+    CHECK(contains(outcome.output, "particles"));
     CHECK(contains(outcome.output, "sortie/essai"));
 
     // Exactement ces fichiers sous le dossier de sortie, et rien d'autre.
     Contents actual = contents_of(output);
-    const std::string report = actual["essai/rapport.md"];
+    const std::string report = actual["essai/report.md"];
     CHECK(contains(report, "\nDate : "));
-    actual["essai/rapport.md"] = without_date(report);
+    actual["essai/report.md"] = without_date(report);
     CHECK(difference(actual, expected_result(scenario, temporary.path() / item.name / "refait")) ==
           "");
   }
@@ -209,21 +209,22 @@ TEST_CASE("C12 T12 - fichiers produits et verdict affiche", "[headless][commande
 
 // --- C13 : mêmes octets -------------------------------------------------------------------------
 
-TEST_CASE("C13 T12 - memes octets avec 1 2 et 8 graines a la fois", "[headless][commande][C13]") {
+TEST_CASE("C13 T12 - memes octets avec 1 2 et 8 graines a la fois",
+          "[headless][command_line][C13]") {
   const TemporaryDirectory temporary;
   const std::filesystem::path scenario = temporary.path() / "s.toml";
   // Neuf graines, plus que de threads, et des événements, dont un refusé : tout y est écrit.
   write_file(scenario,
              test_scenario({.seeds = "[11, 3, 1099511627781, 5, 8, 1, 21, 2, 4294967297]",
-                            .event = "[[evenements]]\ndate_s = 0.2\ntype = \"ajouter_particule\"\n"
-                                     "position_m = [2, 3]\nenergie_j = 5\n\n"
-                                     "[[evenements]]\ndate_s = 0.25\ntype = \"retirer_particule\"\n"
-                                     "particule = 40\n",
+                            .event = "[[events]]\ntime_s = 0.2\ntype = \"add_particle\"\n"
+                                     "position_m = [2, 3]\nenergy_j = 5\n\n"
+                                     "[[events]]\ntime_s = 0.25\ntype = \"remove_particle\"\n"
+                                     "particle = 40\n",
                             .duration = "0.5"}));
   const auto result = [&](const std::string& threads, const std::string& threads_per_seed) {
     const std::filesystem::path output = temporary.path() / (threads + "-" + threads_per_seed);
-    CHECK(run({"run", scenario.string(), "--sortie", output.string(), "--threads", threads,
-               "--threads-par-graine", threads_per_seed})
+    CHECK(run({"run", scenario.string(), "--output", output.string(), "--threads", threads,
+               "--threads-per-seed", threads_per_seed})
               .code == code_failed);
     return result_in(output / "essai");
   };

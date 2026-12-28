@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Aléatoire à compteur (tranche T0.6, interface A) : vecteurs publiés vus par Aleatoire (C1),
+// Aléatoire à compteur (tranche T0.6, interface A) : vecteurs publiés vus par Random (C1),
 // répartition des champs (C2), limites (C3), suite des mots (C4), fin du flux (C5), consommation
 // (C13), copie, déplacement et typage (C16), usages figés (C17), paramètres invalides (C19).
 //
@@ -63,19 +63,20 @@ struct DrawMethod {
 /// Table D, colonne « Mots pris ». Les entiers choisis ne rejettent aucun mot du flux de base
 /// (6 : table E ; 1 et 2^31 : jamais de rejet).
 constexpr std::array<DrawMethod, 16> draws{{
-    {"mot", [](RandomStream& f) { static_cast<void>(f.word()); }, 1},
-    {"uniforme", [](RandomStream& f) { static_cast<void>(f.uniform()); }, 2},
-    {"uniformef", [](RandomStream& f) { static_cast<void>(f.uniformf()); }, 1},
-    {"entier(1)", [](RandomStream& f) { static_cast<void>(f.uniform_int(1)); }, 1},
-    {"entier(6)", [](RandomStream& f) { static_cast<void>(f.uniform_int(6)); }, 1},
-    {"entier(2^31)", [](RandomStream& f) { static_cast<void>(f.uniform_int(0x80000000U)); }, 1},
+    {"word", [](RandomStream& f) { static_cast<void>(f.word()); }, 1},
+    {"uniform", [](RandomStream& f) { static_cast<void>(f.uniform()); }, 2},
+    {"uniformf", [](RandomStream& f) { static_cast<void>(f.uniformf()); }, 1},
+    {"uniform_int(1)", [](RandomStream& f) { static_cast<void>(f.uniform_int(1)); }, 1},
+    {"uniform_int(6)", [](RandomStream& f) { static_cast<void>(f.uniform_int(6)); }, 1},
+    {"uniform_int(2^31)", [](RandomStream& f) { static_cast<void>(f.uniform_int(0x80000000U)); },
+     1},
     {"bernoulli(0,3)", [](RandomStream& f) { static_cast<void>(f.bernoulli(0.3)); }, 2},
     {"bernoulli(0)", [](RandomStream& f) { static_cast<void>(f.bernoulli(0.0)); }, 2},
     {"bernoulli(1)", [](RandomStream& f) { static_cast<void>(f.bernoulli(1.0)); }, 2},
-    {"normale(0, 1)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, 1.0)); }, 4},
-    {"normale(5, 0)", [](RandomStream& f) { static_cast<void>(f.normal(5.0, 0.0)); }, 4},
-    {"exponentielle(1)", [](RandomStream& f) { static_cast<void>(f.exponential(1.0)); }, 2},
-    {"exponentielle(1e6)", [](RandomStream& f) { static_cast<void>(f.exponential(1e6)); }, 2},
+    {"normal(0, 1)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, 1.0)); }, 4},
+    {"normal(5, 0)", [](RandomStream& f) { static_cast<void>(f.normal(5.0, 0.0)); }, 4},
+    {"exponential(1)", [](RandomStream& f) { static_cast<void>(f.exponential(1.0)); }, 2},
+    {"exponential(1e6)", [](RandomStream& f) { static_cast<void>(f.exponential(1e6)); }, 2},
     {"poisson(3)", [](RandomStream& f) { static_cast<void>(f.poisson(3.0)); }, 2},
     {"poisson(0)", [](RandomStream& f) { static_cast<void>(f.poisson(0.0)); }, 2},
     {"poisson(10)", [](RandomStream& f) { static_cast<void>(f.poisson(10.0)); }, 2},
@@ -93,9 +94,9 @@ void check_exhausted(RandomStream& stream) {
 
 }  // namespace
 
-// --- C1 : vecteurs publiés, par l'interface Aleatoire -------------------------------------------
+// --- C1 : vecteurs publiés, par l'interface Random ----------------------------------------------
 
-TEST_CASE("C1 aleatoire - vecteurs publies par les flux", "[core][aleatoire][C1]") {
+TEST_CASE("C1 aleatoire - vecteurs publies par les flux", "[core][random][C1]") {
   SECTION("C1 V1 : flux du monde, tous les champs nuls") {
     RandomStream stream = Random{0}.world_stream(static_cast<Usage>(0), StepNumber{0}, 0);
     CHECK(read_block(stream) == PhiloxBlock{0x6627E8D5U, 0xE169C58DU, 0xBC57AC4CU, 0x9B00DBD8U});
@@ -118,7 +119,7 @@ TEST_CASE("C1 aleatoire - vecteurs publies par les flux", "[core][aleatoire][C1]
 
 // --- C2 : répartition des champs ----------------------------------------------------------------
 
-TEST_CASE("C2 aleatoire - vecteurs maison", "[core][aleatoire][C2]") {
+TEST_CASE("C2 aleatoire - vecteurs maison", "[core][random][C2]") {
   struct TestVector {
     const char* name{};
     Arguments arguments{};
@@ -212,7 +213,7 @@ TEST_CASE("C2 aleatoire - vecteurs maison", "[core][aleatoire][C2]") {
   }
 }
 
-TEST_CASE("C2 aleatoire - propriete - repartition des champs", "[core][aleatoire][C2]") {
+TEST_CASE("C2 aleatoire - propriete - repartition des champs", "[core][random][C2]") {
   rc::prop("C2 flux d'une entité : bloc Philox du compteur et de la clé de la table B", [] {
     const Arguments a = draw_arguments(0);
     RandomStream stream = open_stream(a);
@@ -227,7 +228,7 @@ TEST_CASE("C2 aleatoire - propriete - repartition des champs", "[core][aleatoire
   });
 }
 
-TEST_CASE("C2 aleatoire - propriete - un champ change et le bloc change", "[core][aleatoire][C2]") {
+TEST_CASE("C2 aleatoire - propriete - un champ change et le bloc change", "[core][random][C2]") {
   // Un seul bit d'un seul champ est inversé : un champ tronqué laisserait le bloc identique.
   // Entité, usage, pas, bloc : certain (bijection). Graine : presque sûr (fiche).
   rc::prop("C2 inverser un bit d'un champ change le bloc tiré", [] {
@@ -267,13 +268,13 @@ TEST_CASE("C2 aleatoire - propriete - un champ change et le bloc change", "[core
 // --- C3 : limites -------------------------------------------------------------------------------
 
 // Passe dès la porte : constantes de l'en-tête.
-TEST_CASE("C3 aleatoire - limites publiees", "[core][aleatoire][C3]") {
+TEST_CASE("C3 aleatoire - limites publiees", "[core][random][C3]") {
   CHECK(Random::max_entity == EntityId{1099511627775ULL});  // 2^40 - 1
   CHECK(Random::max_step.value == 281474976710655ULL);      // 2^48 - 1
   CHECK(RandomStream::max_poisson_mean == 10.0);            // table D
 }
 
-TEST_CASE("C3 aleatoire - valeurs acceptees et refusees", "[core][aleatoire][C3]") {
+TEST_CASE("C3 aleatoire - valeurs acceptees et refusees", "[core][random][C3]") {
   const Random random{1};
   constexpr std::uint64_t max_entity = 0xFFFFFFFFFFULL;
   constexpr std::uint64_t max_step = 0xFFFFFFFFFFFFULL;
@@ -313,7 +314,7 @@ TEST_CASE("C3 aleatoire - valeurs acceptees et refusees", "[core][aleatoire][C3]
 
 // --- C4 : suite des mots ------------------------------------------------------------------------
 
-TEST_CASE("C4 aleatoire - blocs successifs du flux de base", "[core][aleatoire][C4]") {
+TEST_CASE("C4 aleatoire - blocs successifs du flux de base", "[core][random][C4]") {
   RandomStream stream = open_stream(base);
   std::array<std::uint32_t, 12> words{};
   for (std::uint32_t& word : words) {
@@ -329,7 +330,7 @@ TEST_CASE("C4 aleatoire - blocs successifs du flux de base", "[core][aleatoire][
   }
 }
 
-TEST_CASE("C4 aleatoire - propriete - acces direct a un bloc", "[core][aleatoire][C4]") {
+TEST_CASE("C4 aleatoire - propriete - acces direct a un bloc", "[core][random][C4]") {
   rc::prop("C4 le flux ouvert au bloc b est la suite du flux ouvert au bloc 0", [] {
     Arguments a = draw_arguments(0);
     const auto b = static_cast<std::uint32_t>(*rc::gen::inRange(0, 101).as("b"));
@@ -344,7 +345,7 @@ TEST_CASE("C4 aleatoire - propriete - acces direct a un bloc", "[core][aleatoire
   });
 }
 
-TEST_CASE("C4 aleatoire - propriete - memes arguments et memes tirages", "[core][aleatoire][C4]") {
+TEST_CASE("C4 aleatoire - propriete - memes arguments et memes tirages", "[core][random][C4]") {
   rc::prop("C4 deux flux, deux sources de même graine, une source copiée", [] {
     const Arguments a = draw_arguments(100);
     const Random source{a.seed};
@@ -372,7 +373,7 @@ TEST_CASE("C4 aleatoire - propriete - memes arguments et memes tirages", "[core]
 
 // --- C5 : fin du flux ---------------------------------------------------------------------------
 
-TEST_CASE("C5 aleatoire - fin du flux", "[core][aleatoire][C5]") {
+TEST_CASE("C5 aleatoire - fin du flux", "[core][random][C5]") {
   RandomStream stream = open_stream(last_block);
 
   SECTION("C5 quatre mots, puis une erreur à chaque appel") {
@@ -389,7 +390,7 @@ TEST_CASE("C5 aleatoire - fin du flux", "[core][aleatoire][C5]") {
     check_exhausted(next_to_last);
   }
 
-  SECTION("C5 après un mot : normale lève sans avancer") {
+  SECTION("C5 après un mot : normal lève sans avancer") {
     skip(stream, 1);
     CHECK_THROWS_AS(stream.normal(0.0, 1.0), std::overflow_error);
     CHECK_THROWS_AS(stream.normal(0.0, 1.0), std::overflow_error);
@@ -409,7 +410,7 @@ TEST_CASE("C5 aleatoire - fin du flux", "[core][aleatoire][C5]") {
     CHECK_THROWS_AS(stream.word(), std::overflow_error);
   }
 
-  SECTION("C5 entier : le dernier mot est rejeté, la position revient avant lui") {
+  SECTION("C5 uniform_int : le dernier mot est rejeté, la position revient avant lui") {
     CHECK(stream.uniform_int(0x80000001U) == 218679721U);
     CHECK(stream.uniform_int(0x80000001U) == 102035615U);
     CHECK_THROWS_AS(stream.uniform_int(0x80000001U), std::overflow_error);
@@ -420,7 +421,7 @@ TEST_CASE("C5 aleatoire - fin du flux", "[core][aleatoire][C5]") {
 
 // --- C13 : consommation -------------------------------------------------------------------------
 
-TEST_CASE("C13 aleatoire - nombre de mots pris par tirage", "[core][aleatoire][C13]") {
+TEST_CASE("C13 aleatoire - nombre de mots pris par tirage", "[core][random][C13]") {
   for (const DrawMethod& draw_method : draws) {
     DYNAMIC_SECTION("C13 " << draw_method.name) {
       for (std::uint32_t start = 0; start < 4; ++start) {
@@ -433,7 +434,7 @@ TEST_CASE("C13 aleatoire - nombre de mots pris par tirage", "[core][aleatoire][C
     }
   }
 
-  SECTION("C13 entier avec rejets (table E : mots 0, 2, 4, 7 et 10 rejetés)") {
+  SECTION("C13 uniform_int avec rejets (table E : mots 0, 2, 4, 7 et 10 rejetés)") {
     // Départ à 0 : mots 0 et 1 ; à 1 : mot 1 ; à 2 : mots 2 et 3 ; à 3 : mot 3.
     constexpr std::array<std::uint32_t, 4> taken{2, 1, 2, 1};
     for (std::uint32_t start = 0; start < 4; ++start) {
@@ -463,7 +464,7 @@ concept world_stream_accepted = requires(const Random& random, U usage, Step ste
 }  // namespace
 
 // Passe dès la porte : ne dépend que des déclarations.
-TEST_CASE("C16 aleatoire - copie interdite et typage", "[core][aleatoire][C16]") {
+TEST_CASE("C16 aleatoire - copie interdite et typage", "[core][random][C16]") {
   SECTION("C16 un flux se déplace sans exception et ne se copie pas") {
     CHECK_FALSE(std::is_copy_constructible_v<RandomStream>);
     CHECK_FALSE(std::is_copy_assignable_v<RandomStream>);
@@ -478,7 +479,7 @@ TEST_CASE("C16 aleatoire - copie interdite et typage", "[core][aleatoire][C16]")
     CHECK_FALSE(std::is_convertible_v<std::uint64_t, Random>);
   }
 
-  SECTION("C16 flux refuse un entier nu à la place d'un argument") {
+  SECTION("C16 stream refuse un entier nu à la place d'un argument") {
     CHECK(stream_accepted<EntityId, Usage, StepNumber>);
     CHECK_FALSE(stream_accepted<EntityId, Usage, std::uint64_t>);
     CHECK_FALSE(stream_accepted<EntityId, Usage, int>);
@@ -487,7 +488,7 @@ TEST_CASE("C16 aleatoire - copie interdite et typage", "[core][aleatoire][C16]")
     CHECK_FALSE(stream_accepted<std::uint64_t, Usage, StepNumber>);
   }
 
-  SECTION("C16 flux_monde refuse un entier nu à la place d'un argument") {
+  SECTION("C16 world_stream refuse un entier nu à la place d'un argument") {
     CHECK(world_stream_accepted<Usage, StepNumber>);
     CHECK_FALSE(world_stream_accepted<Usage, std::uint64_t>);
     CHECK_FALSE(world_stream_accepted<Usage, int>);
@@ -495,7 +496,7 @@ TEST_CASE("C16 aleatoire - copie interdite et typage", "[core][aleatoire][C16]")
   }
 }
 
-TEST_CASE("C16 aleatoire - deplacement d un flux", "[core][aleatoire][C16]") {
+TEST_CASE("C16 aleatoire - deplacement d un flux", "[core][random][C16]") {
   // Départ de 0 à 5 mots : début, milieu et fin d'un bloc, puis bloc suivant.
   for (std::uint32_t read = 0; read <= 5; ++read) {
     DYNAMIC_SECTION("C16 construction par déplacement après " << read << " mots") {
@@ -538,7 +539,7 @@ TEST_CASE("C16 aleatoire - deplacement d un flux", "[core][aleatoire][C16]") {
 
 // Passe dès la porte : valeurs de l'en-tête. Un échec ici signale un usage renuméroté, ce qui
 // changerait toutes les simulations.
-TEST_CASE("C17 aleatoire - valeurs des usages", "[core][aleatoire][C17]") {
+TEST_CASE("C17 aleatoire - valeurs des usages", "[core][random][C17]") {
   CHECK(static_cast<int>(Usage::InitialPlacement) == 1);
   CHECK(static_cast<int>(Usage::Movement) == 2);
   CHECK(static_cast<int>(Usage::NeuralNoise) == 3);
@@ -549,33 +550,33 @@ TEST_CASE("C17 aleatoire - valeurs des usages", "[core][aleatoire][C17]") {
 
 // --- C19 : paramètres invalides -----------------------------------------------------------------
 
-TEST_CASE("C19 aleatoire - parametres invalides", "[core][aleatoire][C19]") {
+TEST_CASE("C19 aleatoire - parametres invalides", "[core][random][C19]") {
   struct Call {
     const char* name;
     void (*draw)(RandomStream&);
   };
   constexpr std::array<Call, 26> calls{{
-      {"entier(0)", [](RandomStream& f) { static_cast<void>(f.uniform_int(0)); }},
+      {"uniform_int(0)", [](RandomStream& f) { static_cast<void>(f.uniform_int(0)); }},
       {"bernoulli(NaN)", [](RandomStream& f) { static_cast<void>(f.bernoulli(quiet_nan)); }},
       {"bernoulli(+inf)", [](RandomStream& f) { static_cast<void>(f.bernoulli(infinity)); }},
       {"bernoulli(-inf)", [](RandomStream& f) { static_cast<void>(f.bernoulli(-infinity)); }},
       {"bernoulli(-1e-300)", [](RandomStream& f) { static_cast<void>(f.bernoulli(-1e-300)); }},
       {"bernoulli(1 + 2^-52)",
        [](RandomStream& f) { static_cast<void>(f.bernoulli(1.0 + 0x1p-52)); }},
-      {"normale(NaN, 1)", [](RandomStream& f) { static_cast<void>(f.normal(quiet_nan, 1.0)); }},
-      {"normale(+inf, 1)", [](RandomStream& f) { static_cast<void>(f.normal(infinity, 1.0)); }},
-      {"normale(-inf, 1)", [](RandomStream& f) { static_cast<void>(f.normal(-infinity, 1.0)); }},
-      {"normale(0, NaN)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, quiet_nan)); }},
-      {"normale(0, +inf)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, infinity)); }},
-      {"normale(0, -inf)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -infinity)); }},
-      {"normale(0, -1)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -1.0)); }},
-      {"normale(0, -1e-300)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -1e-300)); }},
-      {"exponentielle(NaN)", [](RandomStream& f) { static_cast<void>(f.exponential(quiet_nan)); }},
-      {"exponentielle(+inf)", [](RandomStream& f) { static_cast<void>(f.exponential(infinity)); }},
-      {"exponentielle(-inf)", [](RandomStream& f) { static_cast<void>(f.exponential(-infinity)); }},
-      {"exponentielle(0)", [](RandomStream& f) { static_cast<void>(f.exponential(0.0)); }},
-      {"exponentielle(-0)", [](RandomStream& f) { static_cast<void>(f.exponential(-0.0)); }},
-      {"exponentielle(-1)", [](RandomStream& f) { static_cast<void>(f.exponential(-1.0)); }},
+      {"normal(NaN, 1)", [](RandomStream& f) { static_cast<void>(f.normal(quiet_nan, 1.0)); }},
+      {"normal(+inf, 1)", [](RandomStream& f) { static_cast<void>(f.normal(infinity, 1.0)); }},
+      {"normal(-inf, 1)", [](RandomStream& f) { static_cast<void>(f.normal(-infinity, 1.0)); }},
+      {"normal(0, NaN)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, quiet_nan)); }},
+      {"normal(0, +inf)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, infinity)); }},
+      {"normal(0, -inf)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -infinity)); }},
+      {"normal(0, -1)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -1.0)); }},
+      {"normal(0, -1e-300)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -1e-300)); }},
+      {"exponential(NaN)", [](RandomStream& f) { static_cast<void>(f.exponential(quiet_nan)); }},
+      {"exponential(+inf)", [](RandomStream& f) { static_cast<void>(f.exponential(infinity)); }},
+      {"exponential(-inf)", [](RandomStream& f) { static_cast<void>(f.exponential(-infinity)); }},
+      {"exponential(0)", [](RandomStream& f) { static_cast<void>(f.exponential(0.0)); }},
+      {"exponential(-0)", [](RandomStream& f) { static_cast<void>(f.exponential(-0.0)); }},
+      {"exponential(-1)", [](RandomStream& f) { static_cast<void>(f.exponential(-1.0)); }},
       {"poisson(NaN)", [](RandomStream& f) { static_cast<void>(f.poisson(quiet_nan)); }},
       {"poisson(+inf)", [](RandomStream& f) { static_cast<void>(f.poisson(infinity)); }},
       {"poisson(-inf)", [](RandomStream& f) { static_cast<void>(f.poisson(-infinity)); }},

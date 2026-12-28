@@ -44,7 +44,7 @@ using alife::core::tests::to_text;
 // --- C1 : valeurs du temps ----------------------------------------------------------------------
 
 // Passe dès la porte : constructeurs des squelettes (sans contrôle) et comparaisons définitives.
-TEST_CASE("C1 T07 - valeurs acceptees et ordre", "[core][temps][C1]") {
+TEST_CASE("C1 T07 - valeurs acceptees et ordre", "[core][time][C1]") {
   SECTION("C1 instants") {
     CHECK(Instant{}.microseconds() == 0);
     CHECK(Instant{} == Instant{0});
@@ -94,7 +94,7 @@ TEST_CASE("C1 T07 - valeurs acceptees et ordre", "[core][temps][C1]") {
   }
 }
 
-TEST_CASE("C1 T07 - valeurs refusees", "[core][temps][C1]") {
+TEST_CASE("C1 T07 - valeurs refusees", "[core][time][C1]") {
   SECTION("C1 un pas nul ou négatif") {
     for (const std::int64_t n : {std::int64_t{0}, std::int64_t{-1}, min_int}) {
       CAPTURE(n);
@@ -112,7 +112,7 @@ TEST_CASE("C1 T07 - valeurs refusees", "[core][temps][C1]") {
 
 // --- C2 : avancer -------------------------------------------------------------------------------
 
-TEST_CASE("C2 T07 - instant plus pas", "[core][temps][C2]") {
+TEST_CASE("C2 T07 - instant plus pas", "[core][time][C2]") {
   SECTION("C2 sommes, jusqu'au dernier instant compris") {
     CHECK(Instant{5} + Step{7} == Instant{12});
     CHECK(Instant{} + Step{1} == Instant{1});
@@ -130,7 +130,7 @@ TEST_CASE("C2 T07 - instant plus pas", "[core][temps][C2]") {
 
 // --- C3 : instants et numéros de pas ------------------------------------------------------------
 
-TEST_CASE("C3 T07 - numero de pas - table P", "[core][temps][C3]") {
+TEST_CASE("C3 T07 - numero de pas - table P", "[core][time][C3]") {
   struct Row {
     std::int64_t instant;
     std::int64_t period;
@@ -156,7 +156,7 @@ TEST_CASE("C3 T07 - numero de pas - table P", "[core][temps][C3]") {
   }
 }
 
-TEST_CASE("C3 T07 - debut d un pas - table P", "[core][temps][C3]") {
+TEST_CASE("C3 T07 - debut d un pas - table P", "[core][time][C3]") {
   struct Row {
     std::uint64_t number;
     std::int64_t period;
@@ -206,7 +206,7 @@ TEST_CASE("C3 T07 - debut d un pas - table P", "[core][temps][C3]") {
   }
 }
 
-TEST_CASE("C3 T07 - numero au dela du maximum des flux", "[core][temps][C3]") {
+TEST_CASE("C3 T07 - numero au dela du maximum des flux", "[core][time][C3]") {
   const Random random{1};
   constexpr Step period{250};
   // 2^48 - 1 et 2^48 pas de 250 µs.
@@ -225,7 +225,7 @@ TEST_CASE("C3 T07 - numero au dela du maximum des flux", "[core][temps][C3]") {
   }
 }
 
-TEST_CASE("C3 T07 - propriete - pas en cours", "[core][temps][C3]") {
+TEST_CASE("C3 T07 - propriete - pas en cours", "[core][time][C3]") {
   rc::prop("C3 le pas en cours commence au plus à l'instant, et dure jusqu'après lui", [] {
     const Instant instant{*gen_int(0, max_int).as("instant")};
     const Step period{*gen_int(1, max_int).as("période")};
@@ -235,8 +235,8 @@ TEST_CASE("C3 T07 - propriete - pas en cours", "[core][temps][C3]") {
   });
 }
 
-TEST_CASE("C3 T07 - propriete - debut puis numero de pas", "[core][temps][C3]") {
-  rc::prop("C3 numero_pas(debut_pas(n, p), p) = n, et l'instant précédent est au pas n - 1", [] {
+TEST_CASE("C3 T07 - propriete - debut puis numero de pas", "[core][time][C3]") {
+  rc::prop("C3 step_number(step_start(n, p), p) = n, et l'instant précédent est au pas n - 1", [] {
     const std::int64_t p = *gen_int(1, max_int).as("période");
     const std::int64_t n = *gen_int(0, max_int / p).as("numéro");
     const Step period{p};
@@ -259,7 +259,7 @@ TEST_CASE("C3 T07 - propriete - debut puis numero de pas", "[core][temps][C3]") 
 
 // --- C4 : du temps aux secondes -----------------------------------------------------------------
 
-TEST_CASE("C4 T07 - microsecondes vers secondes - table S", "[core][temps][C4]") {
+TEST_CASE("C4 T07 - microsecondes vers secondes - table S", "[core][time][C4]") {
   struct Row {
     std::int64_t microseconds;
     double seconds;
@@ -285,7 +285,7 @@ TEST_CASE("C4 T07 - microsecondes vers secondes - table S", "[core][temps][C4]")
   CHECK(to_duration(Instant{}).value() == 0.0);
 }
 
-TEST_CASE("C4 T07 - propriete - une seule division", "[core][temps][C4]") {
+TEST_CASE("C4 T07 - propriete - une seule division", "[core][time][C4]") {
   rc::prop("C4 durée = (nombre converti en double) / 1 000 000, exactement", [] {
     const std::int64_t n = *gen_int(1, max_int).as("microsecondes");
     const double expected = static_cast<double>(n) / 1'000'000.0;
@@ -300,7 +300,7 @@ TEST_CASE("C4 T07 - propriete - une seule division", "[core][temps][C4]") {
 
 // --- C5 : des secondes au pas -------------------------------------------------------------------
 
-TEST_CASE("C5 T07 - secondes vers pas - table S", "[core][temps][C5]") {
+TEST_CASE("C5 T07 - secondes vers pas - table S", "[core][time][C5]") {
   struct Row {
     double seconds;
     std::int64_t microseconds;
@@ -322,7 +322,7 @@ TEST_CASE("C5 T07 - secondes vers pas - table S", "[core][temps][C5]") {
   }
 }
 
-TEST_CASE("C5 T07 - secondes refusees - table S", "[core][temps][C5]") {
+TEST_CASE("C5 T07 - secondes refusees - table S", "[core][time][C5]") {
   constexpr double positive_infinity = std::numeric_limits<double>::infinity();
   constexpr auto positive_nan = std::bit_cast<double>(std::uint64_t{0x7FF8'0000'0000'0000U});
   constexpr auto negative_nan = std::bit_cast<double>(std::uint64_t{0xFFF8'0000'0000'0000U});
@@ -344,7 +344,7 @@ TEST_CASE("C5 T07 - secondes refusees - table S", "[core][temps][C5]") {
   }
 }
 
-TEST_CASE("C5 T07 - aller retour exact", "[core][temps][C5]") {
+TEST_CASE("C5 T07 - aller retour exact", "[core][time][C5]") {
   constexpr std::int64_t limit = 4'294'967'296'000'000;  // 2^32 s
   for (const std::int64_t n : {std::int64_t{1}, std::int64_t{250}, std::int64_t{239'999'999},
                                std::int64_t{5'760'000'000}, limit - 1, limit}) {
@@ -353,8 +353,8 @@ TEST_CASE("C5 T07 - aller retour exact", "[core][temps][C5]") {
   }
 }
 
-TEST_CASE("C5 T07 - propriete - aller retour exact", "[core][temps][C5]") {
-  rc::prop("C5 vers_pas(vers_duree(p)) = p, jusqu'à 2^32 secondes", [] {
+TEST_CASE("C5 T07 - propriete - aller retour exact", "[core][time][C5]") {
+  rc::prop("C5 to_step(to_duration(p)) = p, jusqu'à 2^32 secondes", [] {
     const Step step{*gen_int(1, 4'294'967'296'000'000).as("microsecondes")};
     RC_ASSERT(to_step(to_duration(step)) == step);
   });

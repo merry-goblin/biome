@@ -77,7 +77,7 @@ std::vector<std::size_t> shuffled_indices() {
 
 }  // namespace
 
-TEST_CASE("C6 aleatoire - ordre des entites sans effet", "[core][aleatoire][C6]") {
+TEST_CASE("C6 aleatoire - ordre des entites sans effet", "[core][random][C6]") {
   const Random random{seed};
   const std::vector<Snapshot> expected_values = reference(random);
 
@@ -105,7 +105,7 @@ TEST_CASE("C6 aleatoire - ordre des entites sans effet", "[core][aleatoire][C6]"
   CHECK(difference_count(actual_values, expected_values) == 0U);
 }
 
-TEST_CASE("C6 aleatoire - flux lus en alternance", "[core][aleatoire][C6]") {
+TEST_CASE("C6 aleatoire - flux lus en alternance", "[core][random][C6]") {
   const Random random{seed};
   const std::vector<Snapshot> expected_values = reference(random);
 
@@ -123,7 +123,7 @@ TEST_CASE("C6 aleatoire - flux lus en alternance", "[core][aleatoire][C6]") {
   CHECK(difference_count(actual_values, expected_values) == 0U);
 }
 
-TEST_CASE("C6 aleatoire - quatre threads partagent la meme source", "[core][aleatoire][C6]") {
+TEST_CASE("C6 aleatoire - quatre threads partagent la meme source", "[core][random][C6]") {
   constexpr std::size_t thread_count = 4;
   const Random random{seed};
   const std::vector<Snapshot> expected_values = reference(random);

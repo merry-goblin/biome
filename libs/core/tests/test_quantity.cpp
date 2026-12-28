@@ -47,7 +47,7 @@ void require_equal(T actual, T expected) {
 
 // Passe dès la porte : constructeur, value() et comparaisons par défaut sont déjà écrits.
 TEMPLATE_TEST_CASE("C10 grandeurs - valeur par defaut valeur et comparaisons",
-                   "[core][quantite][C10]", float, double) {
+                   "[core][quantity][C10]", float, double) {
   using T = TestType;
   using Q = Quantity<unit::Joule, T>;
 
@@ -57,7 +57,7 @@ TEMPLATE_TEST_CASE("C10 grandeurs - valeur par defaut valeur et comparaisons",
     CHECK(Q{}.value() == T{0});
   }
 
-  SECTION("C10 valeur() rend le nombre donné") {
+  SECTION("C10 value() rend le nombre donné") {
     CHECK(Q{static_cast<T>(2.5)}.value() == static_cast<T>(2.5));
     CHECK(Q{-T{3}}.value() == -T{3});
     CHECK(Energy{2.5}.value() == 2.5);
@@ -85,7 +85,7 @@ TEMPLATE_TEST_CASE("C10 grandeurs - valeur par defaut valeur et comparaisons",
   }
 }
 
-TEMPLATE_TEST_CASE("C10 grandeurs - operations sur des valeurs exactes", "[core][quantite][C10]",
+TEMPLATE_TEST_CASE("C10 grandeurs - operations sur des valeurs exactes", "[core][quantity][C10]",
                    float, double) {
   using T = TestType;
   using Q = Quantity<unit::Joule, T>;
@@ -121,7 +121,7 @@ TEMPLATE_TEST_CASE("C10 grandeurs - operations sur des valeurs exactes", "[core]
   }
 }
 
-TEST_CASE("C10 grandeurs - operations entre unites", "[core][quantite][C10]") {
+TEST_CASE("C10 grandeurs - operations entre unites", "[core][quantity][C10]") {
   CHECK(Energy{6} / EcologicalDuration{2} == Power{3});
   CHECK(Power{3} * EcologicalDuration{2} == Energy{6});
   CHECK(EcologicalDuration{2} * Power{3} == Energy{6});
@@ -131,7 +131,7 @@ TEST_CASE("C10 grandeurs - operations entre unites", "[core][quantite][C10]") {
 // --- C13 : temps neuronal et écologique, facteur K ----------------------------------------------
 
 // Passe dès la porte : le constructeur des squelettes conserve la valeur sans la vérifier.
-TEST_CASE("C13 FacteurK - valeurs acceptees", "[core][quantite][C13]") {
+TEST_CASE("C13 FacteurK - valeurs acceptees", "[core][quantity][C13]") {
   CHECK(KFactor{360}.value() == 360.0);
 
   const double smallest = std::numeric_limits<double>::denorm_min();
@@ -142,7 +142,7 @@ TEST_CASE("C13 FacteurK - valeurs acceptees", "[core][quantite][C13]") {
   CHECK(KFactor{largest}.value() == largest);
 }
 
-TEST_CASE("C13 FacteurK - valeurs refusees", "[core][quantite][C13]") {
+TEST_CASE("C13 FacteurK - valeurs refusees", "[core][quantity][C13]") {
   const double infinity = std::numeric_limits<double>::infinity();
   const double values[] = {0.0,
                            -0.0,
@@ -158,7 +158,7 @@ TEST_CASE("C13 FacteurK - valeurs refusees", "[core][quantite][C13]") {
 }
 
 TEST_CASE("C13 temps neuronal et ecologique - conversions exactes avec K = 360",
-          "[core][quantite][C13]") {
+          "[core][quantity][C13]") {
   const KFactor k{360};
   CHECK(to_ecological(NeuralDuration{240}, k) == EcologicalDuration{86400});
   CHECK(to_ecological(NeuralDuration{1}, k) == EcologicalDuration{360});
@@ -168,7 +168,7 @@ TEST_CASE("C13 temps neuronal et ecologique - conversions exactes avec K = 360",
 // --- C14 : transparence, conversions de durées --------------------------------------------------
 
 TEMPLATE_TEST_CASE("C14 grandeurs - transparence des operations de meme unite",
-                   "[core][quantite][C14]", float, double) {
+                   "[core][quantity][C14]", float, double) {
   using T = TestType;
   using Q = Quantity<unit::Meter, T>;
 
@@ -222,7 +222,7 @@ TEMPLATE_TEST_CASE("C14 grandeurs - transparence des operations de meme unite",
 }
 
 TEST_CASE("C14 grandeurs - transparence entre unites et des conversions de durees",
-          "[core][quantite][C14]") {
+          "[core][quantity][C14]") {
   rc::prop("C14 énergie / durée écologique", [] {
     const double e = *gen_value<double>();
     const double t = *gen_nonzero_duration<double>();
@@ -239,20 +239,20 @@ TEST_CASE("C14 grandeurs - transparence entre unites et des conversions de duree
     const double p = *gen_nonzero_value<double>();
     require_equal((Energy{e} / Power{p}).value(), e / p);
   });
-  rc::prop("C14 vers_ecologique : d × K", [] {
+  rc::prop("C14 to_ecological : d × K", [] {
     const double d = *gen_duration<double>();
     const double k = *gen_k();
     require_equal(to_ecological(NeuralDuration{d}, KFactor{k}).value(), d * k);
   });
-  rc::prop("C14 vers_neuronale : d ÷ K", [] {
+  rc::prop("C14 to_neural : d ÷ K", [] {
     const double d = *gen_duration<double>();
     const double k = *gen_k();
     require_equal(to_neural(EcologicalDuration{d}, KFactor{k}).value(), d / k);
   });
 }
 
-TEST_CASE("C14 conversions de durees - croissance et aller-retour", "[core][quantite][C14]") {
-  rc::prop("C14 vers_ecologique est croissante", [] {
+TEST_CASE("C14 conversions de durees - croissance et aller-retour", "[core][quantity][C14]") {
+  rc::prop("C14 to_ecological est croissante", [] {
     const double d1 = *gen_duration<double>();
     const double d2 = *gen_duration<double>();
     const KFactor k{*gen_k()};
@@ -261,7 +261,7 @@ TEST_CASE("C14 conversions de durees - croissance et aller-retour", "[core][quan
     RC_ASSERT(to_ecological(NeuralDuration{smaller}, k) <=
               to_ecological(NeuralDuration{larger}, k));
   });
-  rc::prop("C14 vers_neuronale est croissante", [] {
+  rc::prop("C14 to_neural est croissante", [] {
     const double d1 = *gen_duration<double>();
     const double d2 = *gen_duration<double>();
     const KFactor k{*gen_k()};
@@ -281,7 +281,7 @@ TEST_CASE("C14 conversions de durees - croissance et aller-retour", "[core][quan
 
 // --- C15 : constantes de compilation (grandeurs) ------------------------------------------------
 
-TEMPLATE_TEST_CASE("C15 grandeurs - constantes de compilation", "[core][quantite][C15]", float,
+TEMPLATE_TEST_CASE("C15 grandeurs - constantes de compilation", "[core][quantity][C15]", float,
                    double) {
   using T = TestType;
   using Q = Quantity<unit::Joule, T>;
@@ -334,7 +334,7 @@ TEMPLATE_TEST_CASE("C15 grandeurs - constantes de compilation", "[core][quantite
 }
 
 TEST_CASE("C15 grandeurs entre unites et conversions de durees - constantes de compilation",
-          "[core][quantite][C15]") {
+          "[core][quantity][C15]") {
   constexpr Power power = Energy{6} / EcologicalDuration{2};
   constexpr Energy energy_pt = Power{3} * EcologicalDuration{2};
   constexpr Energy energy_tp = EcologicalDuration{2} * Power{3};
@@ -352,7 +352,7 @@ TEST_CASE("C15 grandeurs entre unites et conversions de durees - constantes de c
 }
 
 // Passe dès la porte : le constructeur des squelettes conserve la valeur.
-TEST_CASE("C15 FacteurK - constante de compilation", "[core][quantite][C15]") {
+TEST_CASE("C15 FacteurK - constante de compilation", "[core][quantity][C15]") {
   constexpr KFactor k{360};
   constexpr double value = k.value();
   CHECK(value == 360.0);

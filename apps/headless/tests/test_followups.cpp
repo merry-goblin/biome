@@ -78,16 +78,16 @@ Scenario table_r_scenario(std::int64_t end = 2'000'000) {
       .end = Instant{end},
       .seeds = {7, 9'223'372'036'854'775'807U},
       .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus}},
-      .criteria = {{.metric = "energie_totale",
+      .criteria = {{.metric = "total_energy",
                     .condition = Condition::EqualTo,
                     .value = 100.0,
                     .relative_tolerance = 1e-12},
-                   {.metric = "particules",
+                   {.metric = "particles",
                     .condition = Condition::AtLeast,
                     .value = 2.5,
                     .time = Instant{500'000},
                     .min_seed_fraction = 0.5},
-                   {.metric = "energie_reservoir", .condition = Condition::AtMost, .value = 1e23}}};
+                   {.metric = "reservoir_energy", .condition = Condition::AtMost, .value = 1e23}}};
 }
 
 Finding finding(bool passed, double worst, std::int64_t time = 0) {
@@ -121,15 +121,15 @@ std::ptrdiff_t count_matches(const std::string& contents, const std::string& lin
 
 }  // namespace
 
-TEST_CASE("C6 T13 - table R ligne par ligne", "[headless][sorties][C6]") {
+TEST_CASE("C6 T13 - table R ligne par ligne", "[headless][outputs][C6]") {
   const std::string report = report_text(table_r_scenario(), table_r_results(), "un jour");
   for (const char* const line : {
            "> [!failure] Échoué",
            "> Critères remplis : 2 sur 3. Événements refusés par le monde : 3.",
-           "| 1. `energie_totale` | constant à 100, à 1e-12 près (écart relatif) | à tout instant "
+           "| 1. `total_energy` | constant à 100, à 1e-12 près (écart relatif) | à tout instant "
            "| 1 sur 2 | 1 (toutes) | **non rempli** |",
-           "| 2. `particules` | au moins 2.5 | à 0.5 s | 1 sur 2 | 0.5 | rempli |",
-           "| 3. `energie_reservoir` | au plus 1e+23 | à tout instant | 2 sur 2 | 1 (toutes) "
+           "| 2. `particles` | au moins 2.5 | à 0.5 s | 1 sur 2 | 0.5 | rempli |",
+           "| 3. `reservoir_energy` | au plus 1e+23 | à tout instant | 2 sur 2 | 1 (toutes) "
            "| rempli |",
            "| 7 | 100.00000000000001 à 0 s | 3 à 0.5 s | 1e+06 à 0 s | 0 | `0x000000000000002a` |",
            "| 9223372036854775807 | **non** : nan à 0 s | **non** : aucune mesure | -0.5 à 0 s | 3 "
@@ -139,7 +139,7 @@ TEST_CASE("C6 T13 - table R ligne par ligne", "[headless][sorties][C6]") {
            "| 9223372036854775807 | 1.234567 s "
            "| ajouter une particule en (1 ; 1.5), vitesse (0 ; -0.25), 9 J "
            "| le réservoir contient moins que l'énergie demandée |",
-           "| 9223372036854775807 | 2 s | donner à `part_echangee` la valeur 2 "
+           "| 9223372036854775807 | 2 s | donner à `exchange_fraction` la valeur 2 "
            "| valeur hors des bornes de ce paramètre |",
        }) {
     INFO(line);
@@ -157,7 +157,7 @@ TEST_CASE("C6 T13 - table R ligne par ligne", "[headless][sorties][C6]") {
   CHECK_FALSE(contains(passed, "Échoué"));
 }
 
-TEST_CASE("C6 T13 - la duree des fenetres est dite", "[headless][sorties][C6]") {
+TEST_CASE("C6 T13 - la duree des fenetres est dite", "[headless][outputs][C6]") {
   // Une mesure toutes les 0,01 s, 4 096 fenêtres au plus par série. Au-delà, une fenêtre résume
   // plusieurs mesures, et une date n'est plus que celle de son début.
   const auto report = [](std::int64_t end) {
@@ -173,13 +173,13 @@ TEST_CASE("C6 T13 - la duree des fenetres est dite", "[headless][sorties][C6]") 
   CHECK_FALSE(contains(exact, "0.02 s"));
 }
 
-TEST_CASE("C6 T13 - a l ecran un critere en echec se voit", "[headless][commande][C6]") {
+TEST_CASE("C6 T13 - a l ecran un critere en echec se voit", "[headless][command_line][C6]") {
   const TemporaryDirectory temporary;
   const fs::path scenario = temporary.path() / "essai.toml";
   // Trente particules, dix au plus : le second critère échoue, pas le premier.
-  write_file(scenario, test_scenario({.seeds = "[1]", .criterion = "valeur = 10"}));
+  write_file(scenario, test_scenario({.seeds = "[1]", .criterion = "value = 10"}));
   const Outcome outcome =
-      run({"run", scenario.string(), "--sortie", (temporary.path() / "sortie").string()});
+      run({"run", scenario.string(), "--output", (temporary.path() / "sortie").string()});
   CHECK(outcome.code == code_failed);
   const Lines lines = lines_of(outcome.output);
   REQUIRE(lines.size() >= 3);
@@ -282,8 +282,8 @@ class RunningJob {
 
  private:
   [[nodiscard]] Outcome execute(const std::string& scenario, const fs::path& where) const {
-    return run({"run", (root() / (scenario + ".toml")).string(), "--sortie", where.string(),
-                "--threads", "2", "--remplacer"});
+    return run({"run", (root() / (scenario + ".toml")).string(), "--output", where.string(),
+                "--threads", "2", "--replace"});
   }
 
   void prepare(const std::vector<std::string>& prepared_obstacles) const {
@@ -313,12 +313,12 @@ void check_error(const Outcome& outcome) {
 
 }  // namespace
 
-TEST_CASE("C8 T13 - le message dit ou est chaque resultat", "[headless][dossier][C8]") {
-  // « essai.ancien » est pris pendant le calcul : l'ancien résultat ne peut pas s'écarter, il reste
+TEST_CASE("C8 T13 - le message dit ou est chaque resultat", "[headless][result_directory][C8]") {
+  // « essai.old » est pris pendant le calcul : l'ancien résultat ne peut pas s'écarter, il reste
   // donc à sa place, et le nouveau dans le dossier provisoire.
   RunningJob job{true};
   const Outcome outcome = job.disturb(
-      {"notes.txt"}, [&] { return move_path(job.disturbance(), job.output() / "essai.ancien"); });
+      {"notes.txt"}, [&] { return move_path(job.disturbance(), job.output() / "essai.old"); });
   check_error(outcome);
   const auto line_starting_with = [&](const std::string& start) {
     const Lines lines = lines_of(outcome.errors);
@@ -333,24 +333,24 @@ TEST_CASE("C8 T13 - le message dit ou est chaque resultat", "[headless][dossier]
   CHECK(difference(result_in(job.staging()), job.fresh()) == "");
 }
 
-TEST_CASE("C8 T13 - une note posee dans le dossier provisoire reste", "[headless][dossier][C8]") {
+TEST_CASE("C8 T13 - une note posee dans le dossier provisoire reste",
+          "[headless][result_directory][C8]") {
   // Un dossier nommé comme le rapport : celui-ci ne peut pas s'écrire, c'est une erreur en cours de
   // route. Le programme efface alors ce qu'il a écrit, mais jamais la note, et dit où elle est.
   RunningJob job{false};
   const Outcome outcome = job.disturb(
-      {"notes.txt"}, [&] { return move_path(job.disturbance(), job.staging() / "rapport.md"); });
+      {"notes.txt"}, [&] { return move_path(job.disturbance(), job.staging() / "report.md"); });
   check_error(outcome);
   CHECK(difference(contents_of(job.staging()),
-                   {{"rapport.md", "un dossier"}, {"rapport.md/notes.txt", "a garder"}}) == "");
+                   {{"report.md", "un dossier"}, {"report.md/notes.txt", "a garder"}}) == "");
   // La première ligne dit ce qui a échoué ; une autre, où est ce qui reste.
   const Lines lines = lines_of(outcome.errors);
-  CHECK(
-      std::any_of(std::next(lines.begin(), lines.empty() ? 0 : 1), lines.end(),
-                  [](const std::string& item) { return contains(item, "essai.tmp/rapport.md"); }));
+  CHECK(std::any_of(std::next(lines.begin(), lines.empty() ? 0 : 1), lines.end(),
+                    [](const std::string& item) { return contains(item, "essai.tmp/report.md"); }));
   CHECK_FALSE(path_exists(job.result()));
 }
 
-TEST_CASE("C8 T13 - un resultat ampute n est pas publie", "[headless][dossier][C8]") {
+TEST_CASE("C8 T13 - un resultat ampute n est pas publie", "[headless][result_directory][C8]") {
   // Une graine déjà finie disparaît pendant que les autres se calculent. Déplacée plutôt
   // qu'effacée : d'un coup, donc jamais à cheval sur la fin du calcul.
   RunningJob job{false};
@@ -361,7 +361,7 @@ TEST_CASE("C8 T13 - un resultat ampute n est pas publie", "[headless][dossier][C
   CHECK_FALSE(path_exists(job.result()));
 }
 
-TEST_CASE("C8 T13 - le dossier d une autre execution reste", "[headless][dossier][C8]") {
+TEST_CASE("C8 T13 - le dossier d une autre execution reste", "[headless][result_directory][C8]") {
   // Quelqu'un a écarté le dossier provisoire, et une autre exécution a repris son nom. Ses fichiers
   // ont les noms de ceux du programme : seul leur dossier, une graine inconnue, le distingue.
   RunningJob job{false};
@@ -379,7 +379,8 @@ TEST_CASE("C8 T13 - le dossier d une autre execution reste", "[headless][dossier
   CHECK_FALSE(path_exists(job.result()));
 }
 
-TEST_CASE("C8 T13 - une note posee dans l ancien resultat reste", "[headless][dossier][C8]") {
+TEST_CASE("C8 T13 - une note posee dans l ancien resultat reste",
+          "[headless][result_directory][C8]") {
   // Une note rangée chez une graine de l'ancien résultat, pendant que le nouveau se calcule. Le
   // remplacement a lieu ; l'ancien n'est pas effacé, et le programme dit pourquoi.
   RunningJob job{true};
@@ -389,9 +390,9 @@ TEST_CASE("C8 T13 - une note posee dans l ancien resultat reste", "[headless][do
   CHECK(outcome.code == code_passed);
   CHECK(last_line(outcome.output) == "VERDICT reussi");
   INFO(outcome.errors);
-  CHECK(contains(outcome.errors, "essai.ancien"));
+  CHECK(contains(outcome.errors, "essai.old"));
   CHECK(contains(outcome.errors, "notes.txt"));
-  const Contents old = contents_of(job.output() / "essai.ancien");
+  const Contents old = contents_of(job.output() / "essai.old");
   REQUIRE(old.contains("1/notes.txt"));
   CHECK(old.at("1/notes.txt") == "a garder");
   CHECK(old.contains("2/schema.csv"));  // rien n'en est effacé, pas même chez l'autre graine
@@ -424,7 +425,7 @@ class OrdinaryUser {
 
 }  // namespace
 
-TEST_CASE("C8 T13 - dossier de sortie interdit", "[headless][dossier][C8]") {
+TEST_CASE("C8 T13 - dossier de sortie interdit", "[headless][result_directory][C8]") {
   // « Je n'ai pas pu regarder » n'est pas « le nom est pris » : le message dit la vraie raison,
   // sans quoi l'on chercherait en vain un dossier à supprimer.
   const OrdinaryUser plain;
@@ -438,7 +439,7 @@ TEST_CASE("C8 T13 - dossier de sortie interdit", "[headless][dossier][C8]") {
   fs::create_directory(output / "sonde", rejection);
   Outcome outcome;
   if (rejection) {
-    outcome = run({"run", scenario.string(), "--sortie", output.string()});
+    outcome = run({"run", scenario.string(), "--output", output.string()});
   }
   fs::permissions(output, fs::perms::owner_all);  // avant tout échec : le dossier s'efface ensuite
   if (!rejection) {

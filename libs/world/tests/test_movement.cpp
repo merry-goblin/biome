@@ -73,7 +73,7 @@ Particle after_one_step(const RowM& row, bool on_x) {
 
 }  // namespace
 
-TEST_CASE("C2 T11 - table M sur chaque axe", "[world][mouvement][C2]") {
+TEST_CASE("C2 T11 - table M sur chaque axe", "[world][movement][C2]") {
   for (const RowM& row : table_m) {
     for (const bool on_x : {true, false}) {
       CAPTURE(name_of(row.topology), row.x, row.v, row.max_speed, on_x);
@@ -90,7 +90,7 @@ TEST_CASE("C2 T11 - table M sur chaque axe", "[world][mouvement][C2]") {
   }
 }
 
-TEST_CASE("C3 T11 - aucune particule hors du monde", "[world][mouvement][C3]") {
+TEST_CASE("C3 T11 - aucune particule hors du monde", "[world][movement][C3]") {
   // Petit monde aux côtés sans valeur exacte : les bords sont franchis à tout instant. L'échange
   // n'a lieu qu'une fois : il n'est pas en cause ici.
   constexpr std::int64_t step_count = 100;

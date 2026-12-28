@@ -74,7 +74,7 @@ constexpr std::array<TextSlot, 8> slots{{
      }},
 }};
 
-/// Appelle action(place, rang) pour chaque place ; pour un champ, à chaque rang.
+/// Appelle action(slot, index) pour chaque place ; pour un champ, à chaque rang.
 template <class Action>
 void for_each_slot(const Action& action) {
   for (const TextSlot& slot : slots) {
@@ -266,7 +266,7 @@ TEST_CASE("C1 T10 - noms deja pris et reglages refuses", "[metrics][declarations
     };
     for (std::size_t index = 0; index < field_count; ++index) {
       reject(index, "t_us");
-      reject(index, "entite");
+      reject(index, "entity");
       // Le nom de chacun des autres champs : voisins ou non, avant ou après.
       for (std::size_t other = 0; other < field_count; ++other) {
         if (other != index) {

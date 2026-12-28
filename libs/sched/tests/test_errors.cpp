@@ -48,7 +48,7 @@ void fail_if_faulty(std::size_t number) {
 /// l'instant 20 ; le troisième passe après lui.
 class FaultySimulation {
  public:
-  /// `phase` : 0 preparer, 1 resoudre, 2 appliquer. `error` : ce que cette phase fait au pas 2.
+  /// `phase` : 0 prepare, 1 resolve, 2 apply. `error` : ce que cette phase fait au pas 2.
   FaultySimulation(std::size_t thread_count, int phase, TestSystem::Phase error)
       : phase_{phase}, error_{std::move(error)}, scheduler_{thread_count} {
     scheduler_.add({.name = "avant", .period = Step{5}, .priority = -1}, before_);
@@ -101,7 +101,7 @@ class FaultySimulation {
 
 // --- C12 : erreurs ------------------------------------------------------------------------------
 
-TEST_CASE("C12 T09 - trois lots en erreur sur soixante quatre", "[sched][erreurs][C12]") {
+TEST_CASE("C12 T09 - trois lots en erreur sur soixante quatre", "[sched][errors][C12]") {
   for (const std::size_t thread_count : thread_counts) {
     for (int pass = 0; pass < 50; ++pass) {
       INFO(thread_count << " threads, passage " << pass);
@@ -110,7 +110,7 @@ TEST_CASE("C12 T09 - trois lots en erreur sur soixante quatre", "[sched][erreurs
         ++done[chunk.number];
         fail_if_faulty(chunk.number);
       };
-      // Tour à tour dans preparer et dans appliquer, avec l'une et l'autre des deux boucles.
+      // Tour à tour dans prepare et dans apply, avec l'une et l'autre des deux boucles.
       const int phase = pass % 2 == 0 ? 0 : 2;
       const bool sum = pass % 4 >= 2;
       FaultySimulation simulation{
@@ -132,7 +132,7 @@ TEST_CASE("C12 T09 - trois lots en erreur sur soixante quatre", "[sched][erreurs
   }
 }
 
-TEST_CASE("C12 T09 - plus petit numero et non premiere erreur", "[sched][erreurs][C12]") {
+TEST_CASE("C12 T09 - plus petit numero et non premiere erreur", "[sched][errors][C12]") {
   // Autant de lots que de threads, tous en erreur, dans l'ordre inverse : chacun attend que le
   // suivant soit sur le point d'échouer.
   for (const std::size_t n : {2U, 8U, 16U}) {
@@ -154,7 +154,7 @@ TEST_CASE("C12 T09 - plus petit numero et non premiere erreur", "[sched][erreurs
   }
 }
 
-TEST_CASE("C12 T09 - erreur hors d une boucle", "[sched][erreurs][C12]") {
+TEST_CASE("C12 T09 - erreur hors d une boucle", "[sched][errors][C12]") {
   for (const std::size_t thread_count : {1U, 8U}) {
     for (const int phase : {0, 1, 2}) {
       INFO(thread_count << " threads, phase " << phase);
@@ -166,7 +166,7 @@ TEST_CASE("C12 T09 - erreur hors d une boucle", "[sched][erreurs][C12]") {
   }
 }
 
-TEST_CASE("C12 T09 - erreur attrapee par le systeme", "[sched][erreurs][C12]") {
+TEST_CASE("C12 T09 - erreur attrapee par le systeme", "[sched][errors][C12]") {
   for (const std::size_t thread_count : thread_counts) {
     INFO(thread_count << " threads");
     std::string messages;
@@ -202,7 +202,7 @@ TEST_CASE("C12 T09 - erreur attrapee par le systeme", "[sched][erreurs][C12]") {
 
 // --- C14 : appels interdits ---------------------------------------------------------------------
 
-TEST_CASE("C14 T09 - appels interdits depuis un systeme", "[sched][erreurs][C14]") {
+TEST_CASE("C14 T09 - appels interdits depuis un systeme", "[sched][errors][C14]") {
   constexpr std::size_t tried_chunks = 8;
   for (const std::size_t thread_count : {1U, 8U}) {
     INFO(thread_count << " threads");

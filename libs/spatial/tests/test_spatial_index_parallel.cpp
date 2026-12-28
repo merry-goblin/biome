@@ -28,7 +28,7 @@ constexpr std::size_t thread_count = 4;
 
 }  // namespace
 
-TEST_CASE("C16 T08 - quatre threads interrogent le meme index", "[spatial][index][C16]") {
+TEST_CASE("C16 T08 - quatre threads interrogent le meme index", "[spatial][spatial_index][C16]") {
   DrawnWorld drawn;
   drawn.world.sides = {100.0F, 80.0F};
   drawn.world.shape = Topology::Torus;

@@ -29,7 +29,7 @@ using alife::metrics::Series;
 using alife::world::ParticleWorld;
 using alife::world::Setup;
 
-/// Départ de `nombre` particules d'au plus 2 J, pour 100 J en tout.
+/// Départ de `count` particules d'au plus 2 J, pour 100 J en tout.
 Setup small_setup(std::size_t count) {
   return {.seed = 11,
           .space = Space{{8.0F, 8.0F}, Topology::Torus},
@@ -77,24 +77,24 @@ std::vector<RejectedSetup> rejected_setups() {
     rejected_values.push_back({reason, corrupt});
   };
   for (const double x : {-0.1, 1'000'000.1, quiet_nan, infinity, -infinity}) {
-    reject("vitesse_max " + to_text(x), [x](Setup& d) { d.parameters.max_speed = x; });
-    reject("portee_echange " + to_text(x), [x](Setup& d) { d.parameters.exchange_range = x; });
+    reject("max_speed " + to_text(x), [x](Setup& d) { d.parameters.max_speed = x; });
+    reject("exchange_range " + to_text(x), [x](Setup& d) { d.parameters.exchange_range = x; });
   }
   for (const double x : {-0.1, 1.0000001, quiet_nan, infinity, -infinity}) {
     reject("agitation " + to_text(x), [x](Setup& d) { d.parameters.agitation = x; });
-    reject("part_echangee " + to_text(x), [x](Setup& d) { d.parameters.exchange_fraction = x; });
+    reject("exchange_fraction " + to_text(x),
+           [x](Setup& d) { d.parameters.exchange_fraction = x; });
   }
   for (const double x : {-1.0, quiet_nan, infinity, -infinity}) {
-    reject("energie_totale " + to_text(x), [x](Setup& d) { d.total_energy = Energy{x}; });
-    reject("energie_max_initiale " + to_text(x),
-           [x](Setup& d) { d.max_initial_energy = Energy{x}; });
+    reject("total_energy " + to_text(x), [x](Setup& d) { d.total_energy = Energy{x}; });
+    reject("max_initial_energy " + to_text(x), [x](Setup& d) { d.max_initial_energy = Energy{x}; });
   }
   return rejected_values;
 }
 
 }  // namespace
 
-TEST_CASE("C1 T11 - depart refait d apres le contrat", "[world][depart][C1]") {
+TEST_CASE("C1 T11 - depart refait d apres le contrat", "[world][setup][C1]") {
   // Des côtés différents, et des nombres que float et double n'arrondissent pas pareil. La
   // deuxième graine emploie ses 64 bits.
   for (const Topology topology : both_topologies) {
@@ -124,7 +124,7 @@ TEST_CASE("C1 T11 - depart refait d apres le contrat", "[world][depart][C1]") {
   CHECK(empty.reservoir() == Energy{0.0});
 }
 
-TEST_CASE("C1 T11 - departs refuses sans toucher au registre", "[world][depart][C1]") {
+TEST_CASE("C1 T11 - departs refuses sans toucher au registre", "[world][setup][C1]") {
   Registry registry;
   Series& temperature = registry.add_series(
       {.name = "temperature", .unit = "K", .description = "etrangere", .period = Step{10}});
@@ -163,7 +163,7 @@ TEST_CASE("C1 T11 - departs refuses sans toucher au registre", "[world][depart][
   CHECK(registry.series_list().size() == 5);
   CHECK(registry.event_logs().size() == 3);
   CHECK(temperature.windows().size() == 2);
-  const Series* const total = registry.series("energie_totale");
+  const Series* const total = registry.series("total_energy");
   REQUIRE(total != nullptr);
   CHECK(total->windows().size() == 2);
   CHECK(world.reservoir() >= Energy{0.0});
@@ -174,10 +174,10 @@ TEST_CASE("C1 T11 - departs refuses sans toucher au registre", "[world][depart][
   CHECK(ParticleWorld{without_energy, 1}.particles().empty());
 }
 
-TEST_CASE("C1 T11 - noms deja pris dans le registre", "[world][depart][C1]") {
-  const std::vector<std::string> series_names{"energie_totale", "energie_reservoir", "particules",
-                                              "particules_hors_monde"};
-  const std::vector<std::string> event_names{"ajout", "retrait"};
+TEST_CASE("C1 T11 - noms deja pris dans le registre", "[world][setup][C1]") {
+  const std::vector<std::string> series_names{"total_energy", "reservoir_energy", "particles",
+                                              "particles_outside_world"};
+  const std::vector<std::string> event_names{"added", "removed"};
   const auto reject = [](const Registry& registry, Registry* given) {
     const std::vector<std::string> before = contents_of(registry);
     CHECK(error_from([&] { const ParticleWorld world{small_setup(5), 1, given}; }) ==
@@ -199,8 +199,8 @@ TEST_CASE("C1 T11 - noms deja pris dans le registre", "[world][depart][C1]") {
 
   // Une série et un type d'événements peuvent porter le même nom : rien n'est pris ici.
   Registry crossed;
-  add_one_series(crossed, "ajout");
-  add_one_event_log(crossed, "energie_totale");
+  add_one_series(crossed, "added");
+  add_one_event_log(crossed, "total_energy");
   const ParticleWorld world{small_setup(5), 1, &crossed};
   CHECK(crossed.series_list().size() == 5);
   CHECK(crossed.event_logs().size() == 3);

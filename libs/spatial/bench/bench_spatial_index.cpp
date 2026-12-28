@@ -101,7 +101,7 @@ std::optional<float> find_hit(const std::vector<Element>& elements, const Elemen
 
 }  // namespace
 
-TEST_CASE("1000 disques de 5 m", "[spatial][index][C17]") {
+TEST_CASE("1000 disques de 5 m", "[spatial][spatial_index][C17]") {
   constexpr std::size_t disk_count = 1000;
   const std::vector<Element> elements = fifty_thousand_elements();
   SpatialIndex spatial_index = empty_index();
@@ -124,7 +124,7 @@ TEST_CASE("1000 disques de 5 m", "[spatial][index][C17]") {
   CHECK(found_count == expected_values);
 }
 
-TEST_CASE("10 reconstructions", "[spatial][index][C17]") {
+TEST_CASE("10 reconstructions", "[spatial][spatial_index][C17]") {
   const std::vector<Element> elements = fifty_thousand_elements();
   SpatialIndex spatial_index = empty_index();
 
@@ -141,7 +141,7 @@ TEST_CASE("10 reconstructions", "[spatial][index][C17]") {
   }
 }
 
-TEST_CASE("10000 rayons de 20 m", "[spatial][index][C17]") {
+TEST_CASE("10000 rayons de 20 m", "[spatial][spatial_index][C17]") {
   constexpr std::size_t ray_count = 10000;
   constexpr std::size_t sample_size = 500;  // la recherche exhaustive est trop longue pour tous
   const std::vector<Element> elements = fifty_thousand_elements();

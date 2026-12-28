@@ -67,7 +67,7 @@ inline PhiloxBlock read_block(RandomStream& stream) {
   return block;
 }
 
-/// Passe `nombre` mots du flux.
+/// Passe `count` mots du flux.
 inline void skip(RandomStream& stream, std::uint32_t count) {
   for (std::uint32_t i = 0; i < count; ++i) {
     static_cast<void>(stream.word());

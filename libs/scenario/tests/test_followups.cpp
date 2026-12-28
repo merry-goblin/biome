@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Tests de la tranche T0.13 : les scénarios du dépôt se lisent tous (C5) ; deux trous laissés par
-// T0.12 (C7) : une tolérance écrite pour une autre condition que « constant_a », et un jeu de
+// T0.12 (C7) : une tolérance écrite pour une autre condition que « equal_to », et un jeu de
 // graines illisible, à la place duquel on en prendrait un autre.
 
 #include <algorithm>
@@ -30,16 +30,16 @@ fs::path repository_root() {
   return fs::path{__FILE__}.parent_path().parent_path().parent_path().parent_path();
 }
 
-/// « temoins », « vitesse », et « p0 », « p1 »… : les dossiers de scenarios/ qui en contiennent.
+/// « selfcheck », « vitesse », et « p0 », « p1 »… : les dossiers de scenarios/ qui en contiennent.
 bool is_scenario_directory(const std::string& name) {
   const bool is_stage = name.size() > 1 && name.front() == 'p' &&
                         name.find_first_not_of("0123456789", 1) == std::string::npos;
-  return is_stage || name == "temoins" || name == "vitesse";
+  return is_stage || name == "selfcheck" || name == "vitesse";
 }
 
 }  // namespace
 
-TEST_CASE("C5 T13 - chaque scenario du depot se lit et a son nom", "[scenario][depot][C5]") {
+TEST_CASE("C5 T13 - chaque scenario du depot se lit et a son nom", "[scenario][repository][C5]") {
   std::vector<fs::path> files;
   for (const auto& directory : fs::directory_iterator{repository_root() / "scenarios"}) {
     if (!directory.is_directory() || !is_scenario_directory(directory.path().filename().string())) {
@@ -72,28 +72,28 @@ TEST_CASE("C5 T13 - chaque scenario du depot se lit et a son nom", "[scenario][d
     CHECK(their_files.size() == 1);
   }
   // Aucun dossier oublié.
-  CHECK(by_name.contains("temoin_reussi"));
-  CHECK(by_name.contains("temoin_echoue"));
-  CHECK(by_name.contains("p0_particules"));
+  CHECK(by_name.contains("selfcheck_pass"));
+  CHECK(by_name.contains("selfcheck_fail"));
+  CHECK(by_name.contains("p0_particles"));
   CHECK(by_name.contains("vitesse_foule"));
 }
 
-TEST_CASE("C7 T13 - tolerance refusee avec au_plus", "[scenario][lecture][C7]") {
+TEST_CASE("C7 T13 - tolerance refusee avec au_plus", "[scenario][parsing][C7]") {
   // Table F de T0.12, ligne 22 : une seule faute, sur la ligne de la tolérance.
-  CHECK(errors_in(scenario_with({{22, "condition = \"au_plus\""}})) ==
-        Lines{"24 criteres.tolerance_relative"});
+  CHECK(errors_in(scenario_with({{22, "condition = \"at_most\""}})) ==
+        Lines{"24 criteria.relative_tolerance"});
   // Sans la tolérance, la condition est permise.
-  CHECK(errors_in(scenario_with({{22, "condition = \"au_plus\""}, {24, ""}})) == Lines{});
+  CHECK(errors_in(scenario_with({{22, "condition = \"at_most\""}, {24, ""}})) == Lines{});
 }
 
-TEST_CASE("C7 T13 - un jeu de graines illisible n est pas saute", "[scenario][graines][C7]") {
+TEST_CASE("C7 T13 - un jeu de graines illisible n est pas saute", "[scenario][seeds][C7]") {
   // Le jeu voulu est au plus près, mais ne se lit pas ; un autre, du même nom, est plus haut. Le
   // prendre sans un mot simulerait d'autres graines que celles demandées.
   const TemporaryDirectory temporary;
   const fs::path scenario = temporary.path() / "p0" / "essai.toml";
-  const fs::path nearby = temporary.path() / "p0" / "graines" / "jeu.toml";
-  write_file(scenario, scenario_with({{4, "graines = \"jeu\""}}));
-  write_file(temporary.path() / "graines" / "jeu.toml", "graines = [7, 9]\n");
+  const fs::path nearby = temporary.path() / "p0" / "seeds" / "jeu.toml";
+  write_file(scenario, scenario_with({{4, "seeds = \"jeu\""}}));
+  write_file(temporary.path() / "seeds" / "jeu.toml", "seeds = [7, 9]\n");
   const auto read_lines = [&] {
     Lines lines;
     for (const Error& item : errors_from([&] {
@@ -104,7 +104,7 @@ TEST_CASE("C7 T13 - un jeu de graines illisible n est pas saute", "[scenario][gr
     }
     return lines;
   };
-  const Lines rejected{"scenario 4 scenario.graines"};
+  const Lines rejected{"scenario 4 scenario.seeds"};
 
   // Témoin : rien au plus près, celui du dossier parent est le bon.
   fs::create_directories(nearby.parent_path());

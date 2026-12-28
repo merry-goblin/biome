@@ -265,7 +265,7 @@ std::pair<std::size_t, std::size_t> draw_two_indices(std::size_t size) {
 
 // --- C12 : construction -------------------------------------------------------------------------
 
-TEST_CASE("C12 T07 - sorties publiees de SplitMix64", "[core][hachage][C12]") {
+TEST_CASE("C12 T07 - sorties publiees de SplitMix64", "[core][hashing][C12]") {
   struct Row {
     std::uint64_t word;
     std::uint64_t output;
@@ -286,7 +286,7 @@ TEST_CASE("C12 T07 - sorties publiees de SplitMix64", "[core][hachage][C12]") {
   }
 }
 
-TEST_CASE("C12 T07 - vecteurs maison", "[core][hachage][C12]") {
+TEST_CASE("C12 T07 - vecteurs maison", "[core][hashing][C12]") {
   SECTION("C12 suites d'entiers") {
     CHECK(StateHasher{}.value() == 0xE220'A839'7B1D'CDAFU);
     CHECK(hash_of(0) == 0x2A98'F501'AF37'E97FU);
@@ -328,7 +328,7 @@ TEST_CASE("C12 T07 - vecteurs maison", "[core][hachage][C12]") {
   }
 }
 
-TEST_CASE("C12 T07 - lecture et copie", "[core][hachage][C12]") {
+TEST_CASE("C12 T07 - lecture et copie", "[core][hashing][C12]") {
   constexpr std::uint64_t hash_1 = 0x86D6'FD95'3217'AE03U;
   constexpr std::uint64_t hash_1_2 = 0x8BC4'4036'4068'FD88U;
   constexpr std::uint64_t hash_1_2_3 = 0xC392'F828'7629'21E5U;
@@ -376,9 +376,9 @@ TEST_CASE("C12 T07 - lecture et copie", "[core][hachage][C12]") {
   }
 }
 
-TEST_CASE("C12 T07 - propriete - construction recalculee", "[core][hachage][C12]") {
+TEST_CASE("C12 T07 - propriete - construction recalculee", "[core][hashing][C12]") {
   // Le mélange du test est d'abord contrôlé sur les sorties publiées : la k-ième sortie de
-  // SplitMix64 vaut mélange(graine + k × gamma).
+  // SplitMix64 vaut mix_formula(graine + k × gamma).
   constexpr std::array<std::uint64_t, 5> outputs_a{
       6'457'827'717'110'365'317U, 3'203'168'211'198'807'973U, 9'817'491'932'198'370'423U,
       4'593'380'528'125'082'431U, 16'408'922'859'458'223'821U};
@@ -434,7 +434,7 @@ std::size_t swaps_without_effect(std::vector<std::uint64_t> words) {
 
 }  // namespace
 
-TEST_CASE("C13 T07 - un seul bit - suites de 1 a 24 mots", "[core][hachage][C13]") {
+TEST_CASE("C13 T07 - un seul bit - suites de 1 a 24 mots", "[core][hashing][C13]") {
   SECTION("C13 mots nuls") {
     for (std::size_t length = 1; length <= 24; ++length) {
       CAPTURE(length);
@@ -453,7 +453,7 @@ TEST_CASE("C13 T07 - un seul bit - suites de 1 a 24 mots", "[core][hachage][C13]
   }
 }
 
-TEST_CASE("C13 T07 - propriete - une seule valeur differente", "[core][hachage][C13]") {
+TEST_CASE("C13 T07 - propriete - une seule valeur differente", "[core][hashing][C13]") {
   rc::prop("C13 inverser n'importe quel bit d'une suite de 1 à 24 mots change le hash",
            [] { RC_ASSERT(swaps_without_effect(draw_sequence(1, 24, gen_word())) == 0U); });
 
@@ -474,7 +474,7 @@ TEST_CASE("C13 T07 - propriete - une seule valeur differente", "[core][hachage][
 
 // --- C14 : ordre, longueur, frontières ----------------------------------------------------------
 
-TEST_CASE("C14 T07 - ordre longueur et frontieres", "[core][hachage][C14]") {
+TEST_CASE("C14 T07 - ordre longueur et frontieres", "[core][hashing][C14]") {
   SECTION("C14 l'ordre compte") {
     CHECK(hash_of(1, 2) != hash_of(2, 1));
     CHECK(hash_of(0, 1) != hash_of(1, 0));
@@ -531,7 +531,7 @@ TEST_CASE("C14 T07 - ordre longueur et frontieres", "[core][hachage][C14]") {
   }
 }
 
-TEST_CASE("C14 T07 - propriete - ordre et frontieres", "[core][hachage][C14]") {
+TEST_CASE("C14 T07 - propriete - ordre et frontieres", "[core][hashing][C14]") {
   // Seulement presque sûr (une exception sur 2^64) ; la graine étant fixe, le résultat est
   // toujours le même.
   rc::prop("C14 échanger deux valeurs différentes change le hash", [] {
@@ -586,7 +586,7 @@ int matching_types(List<Types...> /*types*/, Number number, std::uint64_t expect
 
 }  // namespace
 
-TEST_CASE("C15 T07 - meme entier et meme hash dans tous les types", "[core][hachage][C15]") {
+TEST_CASE("C15 T07 - meme entier et meme hash dans tous les types", "[core][hashing][C15]") {
   struct Row {
     std::int64_t number;
     std::uint64_t hash;  // table H
@@ -620,7 +620,7 @@ TEST_CASE("C15 T07 - meme entier et meme hash dans tous les types", "[core][hach
   }
 }
 
-TEST_CASE("C15 T07 - bits bruts", "[core][hachage][C15]") {
+TEST_CASE("C15 T07 - bits bruts", "[core][hashing][C15]") {
   SECTION("C15 -1 et 255, sur 8 bits, diffèrent") {
     CHECK(hash_of(std::int8_t{-1}) != hash_of(std::uint8_t{255}));
   }
@@ -641,7 +641,7 @@ TEST_CASE("C15 T07 - bits bruts", "[core][hachage][C15]") {
   }
 }
 
-TEST_CASE("C15 T07 - propriete - types entiers", "[core][hachage][C15]") {
+TEST_CASE("C15 T07 - propriete - types entiers", "[core][hashing][C15]") {
   rc::prop("C15 un entier signé : même hash dans tous les types qui le contiennent", [] {
     const unsigned width = 8U << static_cast<unsigned>(*gen_index(0, 3).as("log2 des octets"));
     const std::uint64_t word = signed_word(*gen_word().as("bits"), width);
@@ -662,7 +662,7 @@ TEST_CASE("C15 T07 - propriete - types entiers", "[core][hachage][C15]") {
   });
 }
 
-TEST_CASE("C15 T07 - propriete - signe de deux double", "[core][hachage][C15]") {
+TEST_CASE("C15 T07 - propriete - signe de deux double", "[core][hashing][C15]") {
   rc::prop("C15 changer le signe de deux double d'une suite change le hash", [] {
     std::vector<std::uint64_t> sequence = draw_sequence(2, 24, gen_word());
     for (std::uint64_t& bits : sequence) {

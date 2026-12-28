@@ -113,7 +113,7 @@ class Exchange final : public System {
     });
   }
 
-  void resolve(const Context& /*contexte*/) override {
+  void resolve(const Context& /*context*/) override {
     std::vector<Creature>& creatures = population_->creatures;
     for (const Intentions& intentions : slots_) {
       for (const Transfer& transfer : intentions.transfers) {
@@ -184,7 +184,7 @@ Summary simulate(std::uint64_t seed, std::size_t thread_count, std::size_t chunk
 
 // --- C9 : hash identique ------------------------------------------------------------------------
 
-TEST_CASE("C9 T09 - meme hash avec 1 2 8 et 16 threads", "[sched][determinisme][C9]") {
+TEST_CASE("C9 T09 - meme hash avec 1 2 8 et 16 threads", "[sched][determinism][C9]") {
   constexpr std::uint64_t seed = 909;
   const Summary reference = simulate(seed, 1, reference_chunk_size);
   CHECK(reference.count > initial_population);  // il y a eu des naissances
@@ -272,7 +272,7 @@ std::vector<Birth> births_by_chunks(std::size_t thread_count, std::size_t chunk_
 }  // namespace
 
 TEST_CASE("C10 T09 - memes nouveau nes pour tous les threads et tous les lots",
-          "[sched][determinisme][C10]") {
+          "[sched][determinism][C10]") {
   const std::vector<Birth> expected_values = naive_births();
   CHECK(expected_values.size() > 1000);
   for (const std::size_t thread_count : thread_counts) {
@@ -288,7 +288,7 @@ TEST_CASE("C10 T09 - memes nouveau nes pour tous les threads et tous les lots",
 // --- C15 : vie et endurance ---------------------------------------------------------------------
 
 // Passe dès la porte.
-TEST_CASE("C15 T09 - cinquante ordonnanceurs crees sans servir", "[sched][determinisme][C15]") {
+TEST_CASE("C15 T09 - cinquante ordonnanceurs crees sans servir", "[sched][determinism][C15]") {
   int created = 0;
   for (int round = 0; round < 50; ++round) {
     const Scheduler scheduler{16};
@@ -297,7 +297,7 @@ TEST_CASE("C15 T09 - cinquante ordonnanceurs crees sans servir", "[sched][determ
   CHECK(created == 50);
 }
 
-TEST_CASE("C15 T09 - trois mille boucles tres courtes", "[sched][determinisme][C15]") {
+TEST_CASE("C15 T09 - trois mille boucles tres courtes", "[sched][determinism][C15]") {
   constexpr std::size_t loops = 3000;
   constexpr std::size_t max_chunks = 9;
   std::size_t correct_count = 0;
@@ -320,7 +320,7 @@ TEST_CASE("C15 T09 - trois mille boucles tres courtes", "[sched][determinisme][C
   CHECK(correct_count == loops);
 }
 
-TEST_CASE("C15 T09 - quatre ordonnanceurs dans quatre threads", "[sched][determinisme][C15]") {
+TEST_CASE("C15 T09 - quatre ordonnanceurs dans quatre threads", "[sched][determinism][C15]") {
   constexpr std::array<std::uint64_t, 4> seeds{909, 910, 911, 912};
   std::array<std::uint64_t, seeds.size()> expected_values{};
   for (std::size_t number = 0; number < seeds.size(); ++number) {

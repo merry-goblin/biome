@@ -24,7 +24,7 @@ constexpr std::size_t max_int = (std::numeric_limits<std::size_t>::max)();
 
 }  // namespace
 
-TEST_CASE("C1 T09 - lots de la table L", "[sched][lots][C1]") {
+TEST_CASE("C1 T09 - lots de la table L", "[sched][chunks][C1]") {
   struct Row {
     std::size_t elements;
     std::size_t size;
@@ -53,13 +53,13 @@ TEST_CASE("C1 T09 - lots de la table L", "[sched][lots][C1]") {
   }
 }
 
-TEST_CASE("C1 T09 - taille de lot nulle refusee", "[sched][lots][C1]") {
+TEST_CASE("C1 T09 - taille de lot nulle refusee", "[sched][chunks][C1]") {
   for (const std::size_t elements : {std::size_t{0}, std::size_t{10}, max_int}) {
     CHECK(error_from([&] { static_cast<void>(Partition{elements, 0}); }) == Error::InvalidArgument);
   }
 }
 
-TEST_CASE("C1 T09 - propriete - les lots se suivent sans trou", "[sched][lots][C1]") {
+TEST_CASE("C1 T09 - propriete - les lots se suivent sans trou", "[sched][chunks][C1]") {
   rc::prop("C1 lots de la taille donnée, sauf le dernier, sans trou ni recouvrement", [] {
     const auto elements =
         *rc::gen::resize(100, rc::gen::inRange<std::size_t>(0, 2001)).as("éléments");

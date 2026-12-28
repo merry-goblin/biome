@@ -152,7 +152,7 @@ int draw_end() {
 
 // --- C2 : nombre d'appels -----------------------------------------------------------------------
 
-TEST_CASE("C2 T09 - nombre d appels et numeros de la table A", "[sched][ordonnanceur][C2]") {
+TEST_CASE("C2 T09 - nombre d appels et numeros de la table A", "[sched][scheduler][C2]") {
   struct Row {
     std::int64_t end;
     std::array<std::uint64_t, 3> calls;
@@ -185,7 +185,7 @@ TEST_CASE("C2 T09 - nombre d appels et numeros de la table A", "[sched][ordonnan
   }
 }
 
-TEST_CASE("C2 T09 - instant de l ordonnanceur pendant un avancement", "[sched][ordonnanceur][C2]") {
+TEST_CASE("C2 T09 - instant de l ordonnanceur pendant un avancement", "[sched][scheduler][C2]") {
   for (const std::size_t thread_count : {1U, 8U}) {
     INFO(thread_count << " threads");
     std::array<int, 2> phases{};  // par système
@@ -220,7 +220,7 @@ TEST_CASE("C2 T09 - instant de l ordonnanceur pendant un avancement", "[sched][o
 
 // --- C3 : ordre à instant égal ------------------------------------------------------------------
 
-TEST_CASE("C3 T09 - ordre et phases de la table O", "[sched][ordonnanceur][C3]") {
+TEST_CASE("C3 T09 - ordre et phases de la table O", "[sched][scheduler][C3]") {
   struct Row {
     char letter;
     int period;
@@ -229,7 +229,7 @@ TEST_CASE("C3 T09 - ordre et phases de la table O", "[sched][ordonnanceur][C3]")
   constexpr std::array<Row, 5> table{
       {{'A', 2, 5}, {'B', 3, 1}, {'C', 2, 5}, {'D', 6, -1}, {'E', 1, 3}}};
   std::array<std::string, 7> actual{};
-  std::int64_t written_by_b = -1;  // instant du dernier passage de B, écrit dans appliquer
+  std::int64_t written_by_b = -1;  // instant du dernier passage de B, écrit dans apply
   std::vector<std::int64_t> read_by_e;
 
   std::vector<std::unique_ptr<TestSystem>> systems;
@@ -267,7 +267,7 @@ TEST_CASE("C3 T09 - ordre et phases de la table O", "[sched][ordonnanceur][C3]")
   CHECK(read_by_e == std::vector<std::int64_t>{0, 0, 0, 3, 3, 3, 6});
 }
 
-TEST_CASE("C3 T09 - quarante systemes de deux priorites", "[sched][ordonnanceur][C3]") {
+TEST_CASE("C3 T09 - quarante systemes de deux priorites", "[sched][scheduler][C3]") {
   // Assez de priorités égales pour qu'un tri qui ne garde pas l'ordre des inscriptions se voie.
   std::vector<Setting> settings(40);
   int index = 0;
@@ -281,7 +281,7 @@ TEST_CASE("C3 T09 - quarante systemes de deux priorites", "[sched][ordonnanceur]
   CHECK(difference(trial.sequence(), naive_sequence(settings, 7)) == "");
 }
 
-TEST_CASE("C3 T09 - propriete - suite des appels", "[sched][ordonnanceur][C3]") {
+TEST_CASE("C3 T09 - propriete - suite des appels", "[sched][scheduler][C3]") {
   rc::prop("C3 même suite que la référence naïve, instant par instant", [] {
     const std::vector<Setting> settings = draw_settings();
     const int end = draw_end();
@@ -293,7 +293,7 @@ TEST_CASE("C3 T09 - propriete - suite des appels", "[sched][ordonnanceur][C3]") 
 
 // --- C4 : avancer -------------------------------------------------------------------------------
 
-TEST_CASE("C4 T09 - pas de fin exclu puis fait et recul refuse", "[sched][ordonnanceur][C4]") {
+TEST_CASE("C4 T09 - pas de fin exclu puis fait et recul refuse", "[sched][scheduler][C4]") {
   Trial trial{{{10, 0}}};
   Scheduler& scheduler = trial.scheduler();
   CHECK(scheduler.now() == Instant{0});
@@ -320,7 +320,7 @@ TEST_CASE("C4 T09 - pas de fin exclu puis fait et recul refuse", "[sched][ordonn
   CHECK(difference(trial.sequence(), naive_sequence({{10, 0}}, 21)) == "");
 }
 
-TEST_CASE("C4 T09 - sans systeme et jusqu au dernier instant", "[sched][ordonnanceur][C4]") {
+TEST_CASE("C4 T09 - sans systeme et jusqu au dernier instant", "[sched][scheduler][C4]") {
   SECTION("aucun systeme") {
     Scheduler scheduler{1};
     for (const std::int64_t end : {std::int64_t{0}, std::int64_t{12'345}, last_instant}) {
@@ -350,7 +350,7 @@ TEST_CASE("C4 T09 - sans systeme et jusqu au dernier instant", "[sched][ordonnan
   }
 }
 
-TEST_CASE("C4 T09 - propriete - avancer en plusieurs fois", "[sched][ordonnanceur][C4]") {
+TEST_CASE("C4 T09 - propriete - avancer en plusieurs fois", "[sched][scheduler][C4]") {
   rc::prop("C4 coupures quelconques : même suite qu'en une fois, et instant atteint rendu", [] {
     const std::vector<Setting> settings = draw_settings();
     const int end = draw_end();
@@ -420,7 +420,7 @@ class Herd {
 
 }  // namespace
 
-TEST_CASE("C5 T09 - inscription refusee puis corrigee", "[sched][ordonnanceur][C5]") {
+TEST_CASE("C5 T09 - inscription refusee puis corrigee", "[sched][scheduler][C5]") {
   struct Rejection {
     const char* test_case;
     Registration rejected;
@@ -473,7 +473,7 @@ TEST_CASE("C5 T09 - inscription refusee puis corrigee", "[sched][ordonnanceur][C
   }
 }
 
-TEST_CASE("C5 T09 - inscription refusee une fois le temps avance", "[sched][ordonnanceur][C5]") {
+TEST_CASE("C5 T09 - inscription refusee une fois le temps avance", "[sched][scheduler][C5]") {
   Sequence sequence;
   Probe first{0, sequence};
   Probe second{1, sequence};
@@ -494,7 +494,7 @@ TEST_CASE("C5 T09 - inscription refusee une fois le temps avance", "[sched][ordo
   CHECK(difference(sequence, naive_sequence({{10, 0}}, 11)) == "");
 }
 
-TEST_CASE("C5 T09 - inscriptions acceptees", "[sched][ordonnanceur][C5]") {
+TEST_CASE("C5 T09 - inscriptions acceptees", "[sched][scheduler][C5]") {
   class EmptySystem final : public System {};  // aucune phase redéfinie
 
   std::string journal;
@@ -523,7 +523,7 @@ TEST_CASE("C5 T09 - inscriptions acceptees", "[sched][ordonnanceur][C5]") {
   CHECK(journal == "c1b1d1a1");
 }
 
-TEST_CASE("C5 T09 - nombre de threads refuse", "[sched][ordonnanceur][C5]") {
+TEST_CASE("C5 T09 - nombre de threads refuse", "[sched][scheduler][C5]") {
   for (const std::size_t count : {std::size_t{0}, std::size_t{257}}) {
     INFO(count << " threads");
     CHECK(error_from([&] { const Scheduler scheduler{count}; }) == Error::InvalidArgument);
@@ -531,7 +531,7 @@ TEST_CASE("C5 T09 - nombre de threads refuse", "[sched][ordonnanceur][C5]") {
 }
 
 // Passe dès la porte.
-TEST_CASE("C5 T09 - nombre de threads accepte", "[sched][ordonnanceur][C5]") {
+TEST_CASE("C5 T09 - nombre de threads accepte", "[sched][scheduler][C5]") {
   STATIC_REQUIRE(Scheduler::max_thread_count == 256);
   for (const std::size_t count : {std::size_t{1}, std::size_t{256}}) {
     INFO(count << " threads");

@@ -112,7 +112,7 @@ std::vector<RowJ> table_j() {
 
 }  // namespace
 
-TEST_CASE("C6 T12 - table J", "[scenario][jugement][C6]") {
+TEST_CASE("C6 T12 - table J", "[scenario][evaluation][C6]") {
   for (const RowJ& row : table_j()) {
     std::string windows;
     for (const Window& item : row.windows) {
@@ -160,7 +160,7 @@ bool is_satisfied(const Criterion& criterion, double x) {
 
 }  // namespace
 
-TEST_CASE("C6 T12 - fenetres jugees comme chaque mesure", "[scenario][jugement][C6]") {
+TEST_CASE("C6 T12 - fenetres jugees comme chaque mesure", "[scenario][evaluation][C6]") {
   rc::prop("même verdict et même pire valeur, quel que soit le nombre de fenêtres", [] {
     // Peu de valeurs différentes : les égalités, les bornes et les extrêmes reviennent souvent.
     const auto value = rc::gen::weightedOneOf<double>(
@@ -219,8 +219,8 @@ Scenario scenario_with(const std::vector<double>& proportions) {
   return scenario;
 }
 
-/// Résultats de `total` graines, dont les premières remplissent chaque critère : `reussies[c]` pour
-/// le critère c.
+/// Résultats de `total` graines, dont les premières remplissent chaque critère : `passed_counts[c]`
+/// pour le critère c.
 std::vector<SeedResult> results_with(std::size_t total,
                                      const std::vector<std::size_t>& passed_counts) {
   std::vector<SeedResult> results(total);
@@ -244,7 +244,7 @@ std::string summary_text(const Summary& summary) {
 
 }  // namespace
 
-TEST_CASE("C8 T12 - proportion de graines", "[scenario][bilan][C8]") {
+TEST_CASE("C8 T12 - proportion de graines", "[scenario][summary][C8]") {
   const auto summary = [](const std::vector<double>& proportions, std::size_t total,
                           const std::vector<std::size_t>& passed_counts) {
     return summary_text(summarize(scenario_with(proportions), results_with(total, passed_counts)));
@@ -263,7 +263,7 @@ TEST_CASE("C8 T12 - proportion de graines", "[scenario][bilan][C8]") {
   CHECK(summary({0.5, 1.0, 0.5}, 4, {2, 4, 1}) == "echoue : 2 oui 4 oui 1 non");
 }
 
-TEST_CASE("C8 T12 - un refus fait echouer", "[scenario][bilan][C8]") {
+TEST_CASE("C8 T12 - un refus fait echouer", "[scenario][summary][C8]") {
   const Scenario scenario = scenario_with({0.5, 1.0});
   std::vector<SeedResult> results = results_with(5, {4, 5});
   REQUIRE(summary_text(summarize(scenario, results)) == "reussi : 4 oui 5 oui");
@@ -273,7 +273,7 @@ TEST_CASE("C8 T12 - un refus fait echouer", "[scenario][bilan][C8]") {
   CHECK(summary_text(summarize(scenario, results)) == "echoue : 4 oui 5 oui");
 }
 
-TEST_CASE("C8 T12 - bilans impossibles", "[scenario][bilan][C8]") {
+TEST_CASE("C8 T12 - bilans impossibles", "[scenario][summary][C8]") {
   const Scenario scenario = scenario_with({0.5, 1.0});
   const std::vector<SeedResult> none;
   CHECK(thrown_by([&] { return summarize(scenario, none); }) == Thrown::InvalidArgument);

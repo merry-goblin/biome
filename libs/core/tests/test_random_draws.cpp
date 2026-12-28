@@ -2,7 +2,7 @@
 // Valeurs des tirages (tranche T0.6, table D) : uniformes (C7), entier borné (C8), Bernoulli (C9),
 // normale (C10), exponentielle (C11), Poisson (C12).
 //
-// Au bit près : uniforme, uniformef, entier, bernoulli. Avec tolérance : normale, exponentielle.
+// Au bit près : uniform, uniformf, uniform_int, bernoulli. Avec tolérance : normal, exponential.
 // Les formules sont celles de la fiche, appliquées par le test aux mots d'un flux identique.
 
 #include <array>
@@ -61,10 +61,10 @@ bool is_positive_zero(double x) {
 
 // --- C7 : uniformes -----------------------------------------------------------------------------
 
-TEST_CASE("C7 aleatoire - uniformes - suites exactes", "[core][aleatoire][C7]") {
+TEST_CASE("C7 aleatoire - uniformes - suites exactes", "[core][random][C7]") {
   RandomStream stream = open_stream(base);
 
-  SECTION("C7 uniforme, table E") {
+  SECTION("C7 uniform, table E") {
     constexpr std::array<double, 6> expected_values{0x1.44380d1439f78p-4, 0x1.4f7dee444f95fp-1,
                                                     0x1.d31696e48be07p-1, 0x1.9383dd199ef20p-5,
                                                     0x1.27e2920e365e4p-3, 0x1.68445fdb60be0p-4};
@@ -73,7 +73,7 @@ TEST_CASE("C7 aleatoire - uniformes - suites exactes", "[core][aleatoire][C7]") 
     }
   }
 
-  SECTION("C7 uniformef, table E") {
+  SECTION("C7 uniformf, table E") {
     constexpr std::array<float, 4> expected_values{0x1.0e7de4p-2F, 0x1.4438p-4F, 0x1.3e57d8p-3F,
                                                    0x1.4f7deep-1F};
     for (const float expected : expected_values) {
@@ -82,7 +82,7 @@ TEST_CASE("C7 aleatoire - uniformes - suites exactes", "[core][aleatoire][C7]") 
   }
 }
 
-TEST_CASE("C7 aleatoire - uniformes - valeurs extremes", "[core][aleatoire][C7]") {
+TEST_CASE("C7 aleatoire - uniformes - valeurs extremes", "[core][random][C7]") {
   SECTION("C7 mots nuls : exactement 0") {
     RandomStream stream = open_stream(v_zero);
     CHECK(is_positive_zero(stream.uniform()));
@@ -100,15 +100,15 @@ TEST_CASE("C7 aleatoire - uniformes - valeurs extremes", "[core][aleatoire][C7]"
   }
 }
 
-TEST_CASE("C7 aleatoire - propriete - formules des uniformes", "[core][aleatoire][C7]") {
-  rc::prop("C7 uniforme = ((m2 × 2^32 + m1) >> 11) × 2^-53", [] {
+TEST_CASE("C7 aleatoire - propriete - formules des uniformes", "[core][random][C7]") {
+  rc::prop("C7 uniform = ((m2 × 2^32 + m1) >> 11) × 2^-53", [] {
     Twins j = draw_twins();
     for (int i = 0; i < 10; ++i) {
       RC_ASSERT(j.draws.uniform() == uniform_formula(j.words));
     }
   });
 
-  rc::prop("C7 uniformef = (m1 >> 8) × 2^-24", [] {
+  rc::prop("C7 uniformf = (m1 >> 8) × 2^-24", [] {
     Twins j = draw_twins();
     for (int i = 0; i < 10; ++i) {
       RC_ASSERT(j.draws.uniformf() == static_cast<float>(j.words.word() >> 8U) * 0x1p-24F);
@@ -130,9 +130,9 @@ void check_sequence(std::uint32_t bound, const std::array<std::uint32_t, N>& exp
   CHECK(actual_values == expected_values);
 }
 
-/// Table D, `entier` : p = m1 × borne sur 64 bits ; rejet si p mod 2^32 < 2^32 mod borne ; sinon
-/// p >> 32. Au-delà de 200 rejets de suite (probabilité inférieure à 2^-200), le test échoue au
-/// lieu de tourner sans fin.
+/// Table D, `uniform_int` : p = m1 × bound sur 64 bits ; rejet si p mod 2^32 < 2^32 mod bound ;
+/// sinon p >> 32. Au-delà de 200 rejets de suite (probabilité inférieure à 2^-200), le test échoue
+/// au lieu de tourner sans fin.
 std::uint32_t uniform_int_formula(RandomStream& words, std::uint32_t bound) {
   constexpr std::uint64_t two_pow_32 = std::uint64_t{1} << 32U;
   bool accepted = false;
@@ -172,7 +172,7 @@ rc::Gen<std::uint32_t> gen_bound() {
 
 }  // namespace
 
-TEST_CASE("C8 aleatoire - entier - suites exactes", "[core][aleatoire][C8]") {
+TEST_CASE("C8 aleatoire - entier - suites exactes", "[core][random][C8]") {
   SECTION("C8 borne 6") {
     check_sequence<12>(6, {1, 0, 0, 3, 1, 5, 4, 0, 4, 0, 4, 0});
   }
@@ -200,7 +200,7 @@ TEST_CASE("C8 aleatoire - entier - suites exactes", "[core][aleatoire][C8]") {
   }
 }
 
-TEST_CASE("C8 aleatoire - entier - borne 1 et mots extremes", "[core][aleatoire][C8]") {
+TEST_CASE("C8 aleatoire - entier - borne 1 et mots extremes", "[core][random][C8]") {
   SECTION("C8 borne 1 : toujours 0, un mot par tirage") {
     RandomStream stream = open_stream(base);
     for (std::size_t index = 0; index + 1 < base_words.size(); index += 2) {
@@ -226,7 +226,7 @@ TEST_CASE("C8 aleatoire - entier - borne 1 et mots extremes", "[core][aleatoire]
   }
 }
 
-TEST_CASE("C8 aleatoire - propriete - definition de l entier borne", "[core][aleatoire][C8]") {
+TEST_CASE("C8 aleatoire - propriete - definition de l entier borne", "[core][random][C8]") {
   rc::prop("C8 résultat inférieur à la borne et égal à la définition, rejets compris", [] {
     Twins j = draw_twins();
     const std::uint32_t bound = *gen_bound().as("borne");
@@ -242,7 +242,7 @@ TEST_CASE("C8 aleatoire - propriete - definition de l entier borne", "[core][ale
 
 // --- C9 : Bernoulli -----------------------------------------------------------------------------
 
-TEST_CASE("C9 aleatoire - bernoulli - probabilites 0 et 1", "[core][aleatoire][C9]") {
+TEST_CASE("C9 aleatoire - bernoulli - probabilites 0 et 1", "[core][random][C9]") {
   constexpr int count = 10000;
 
   SECTION("C9 probabilité 0 ou -0 : jamais vrai") {
@@ -277,8 +277,8 @@ TEST_CASE("C9 aleatoire - bernoulli - probabilites 0 et 1", "[core][aleatoire][C
   }
 }
 
-TEST_CASE("C9 aleatoire - propriete - bernoulli compare un uniforme", "[core][aleatoire][C9]") {
-  rc::prop("C9 bernoulli(q) = (uniforme < q)", [] {
+TEST_CASE("C9 aleatoire - propriete - bernoulli compare un uniforme", "[core][random][C9]") {
+  rc::prop("C9 bernoulli(q) = (uniform < q)", [] {
     Twins j = draw_twins();
     for (int i = 0; i < 10; ++i) {
       // q = k × 2^-53, k de 0 à 2^53 : tout l'intervalle [0, 1], bornes comprises.
@@ -301,7 +301,7 @@ TEST_CASE("C9 aleatoire - propriete - bernoulli compare un uniforme", "[core][al
 
 // --- C10 : normale ------------------------------------------------------------------------------
 
-TEST_CASE("C10 aleatoire - propriete - formule de la normale", "[core][aleatoire][C10]") {
+TEST_CASE("C10 aleatoire - propriete - formule de la normale", "[core][random][C10]") {
   rc::prop("C10 écart à la formule d'au plus 1e-13 × (|m| + 9 s)", [] {
     Twins j = draw_twins();
     // Nulles, ou de valeur absolue entre 1,001e-3 et 999,9 ; bornes 1000 ajoutées.
@@ -328,7 +328,7 @@ TEST_CASE("C10 aleatoire - propriete - formule de la normale", "[core][aleatoire
   });
 }
 
-TEST_CASE("C10 aleatoire - normale - valeurs extremes", "[core][aleatoire][C10]") {
+TEST_CASE("C10 aleatoire - normale - valeurs extremes", "[core][random][C10]") {
   SECTION("C10 mots nuls : exactement 0, sans signe négatif") {
     RandomStream stream = open_stream(v_zero);
     CHECK(is_positive_zero(stream.normal(0.0, 1.0)));
@@ -362,7 +362,7 @@ TEST_CASE("C10 aleatoire - normale - valeurs extremes", "[core][aleatoire][C10]"
 
 // --- C11 : exponentielle ------------------------------------------------------------------------
 
-TEST_CASE("C11 aleatoire - propriete - formule de l exponentielle", "[core][aleatoire][C11]") {
+TEST_CASE("C11 aleatoire - propriete - formule de l exponentielle", "[core][random][C11]") {
   rc::prop("C11 écart relatif à la formule d'au plus 1e-13, résultat positif ou nul", [] {
     Twins j = draw_twins();
     const int bound = *rc::gen::inRange(0, 20).as("bornes si 0 ou 1");
@@ -379,7 +379,7 @@ TEST_CASE("C11 aleatoire - propriete - formule de l exponentielle", "[core][alea
   });
 }
 
-TEST_CASE("C11 aleatoire - exponentielle - valeurs extremes", "[core][aleatoire][C11]") {
+TEST_CASE("C11 aleatoire - exponentielle - valeurs extremes", "[core][random][C11]") {
   SECTION("C11 mots nuls : exactement 0, sans signe négatif") {
     RandomStream stream = open_stream(v_zero);
     CHECK(is_positive_zero(stream.exponential(1.0)));
@@ -395,7 +395,7 @@ TEST_CASE("C11 aleatoire - exponentielle - valeurs extremes", "[core][aleatoire]
 
 // --- C12 : Poisson ------------------------------------------------------------------------------
 
-TEST_CASE("C12 aleatoire - poisson - moyenne nulle", "[core][aleatoire][C12]") {
+TEST_CASE("C12 aleatoire - poisson - moyenne nulle", "[core][random][C12]") {
   constexpr int count = 10000;
   RandomStream stream = open_stream(base);
   int zero_count = 0;
@@ -409,7 +409,7 @@ TEST_CASE("C12 aleatoire - poisson - moyenne nulle", "[core][aleatoire][C12]") {
   CHECK(max_stream.poisson(-0.0) == 0U);
 }
 
-TEST_CASE("C12 aleatoire - poisson - mots nuls", "[core][aleatoire][C12]") {
+TEST_CASE("C12 aleatoire - poisson - mots nuls", "[core][random][C12]") {
   constexpr int count = 10000;
   int zero_count = 0;
   for (int k = 1; k <= count; ++k) {
@@ -423,7 +423,7 @@ TEST_CASE("C12 aleatoire - poisson - mots nuls", "[core][aleatoire][C12]") {
 
 // Une boucle sans fin dans poisson() bloquerait ce test (délai de ctest) au lieu de le faire
 // échouer par un message : c'est la seule façon de constater la terminaison.
-TEST_CASE("C12 aleatoire - poisson - mots maximaux et terminaison", "[core][aleatoire][C12]") {
+TEST_CASE("C12 aleatoire - poisson - mots maximaux et terminaison", "[core][random][C12]") {
   SECTION("C12 dix mille moyennes de 0,001 à 10 : au plus 64") {
     constexpr int count = 10000;
     int matching = 0;

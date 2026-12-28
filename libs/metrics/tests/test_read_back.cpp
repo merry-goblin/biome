@@ -61,7 +61,7 @@ std::vector<std::string_view> lines_of(std::string_view bytes) {
   return split(bytes, '\n');
 }
 
-/// Une valeur d'une colonne « entier » ou « reel », donnée par ses bits ; tous les NaN sont
+/// Une valeur d'une colonne « integer » ou « real », donnée par ses bits ; tous les NaN sont
 /// confondus.
 struct Cell {
   bool integer{};
@@ -87,14 +87,14 @@ bool read_back(std::string_view field, Number& count) {
 }
 
 bool read_back(std::string_view field, std::string_view type, Cell& value) {
-  if (type == "entier") {
+  if (type == "integer") {
     std::uint64_t count = 0;
     const bool parsed = read_back(field, count);
     value = integer(count);
     return parsed;
   }
   double count = 0.0;
-  const bool parsed = type == "reel" && read_back(field, count);
+  const bool parsed = type == "real" && read_back(field, count);
   value = real(count);
   return parsed;
 }
@@ -107,7 +107,7 @@ using Table = std::vector<std::vector<Cell>>;
 std::map<std::string, Table> tables_of(const Registry& registry) {
   std::map<std::string, Table> tables;
   for (const Series& series : registry.series_list()) {
-    Table& table = tables["serie_" + series.definition().name + ".csv"];
+    Table& table = tables["series_" + series.definition().name + ".csv"];
     for (const Window& window : series.windows()) {
       table.push_back({integer(static_cast<std::uint64_t>(window.start.microseconds())),
                        integer(static_cast<std::uint64_t>(window.end.microseconds())),
@@ -116,7 +116,7 @@ std::map<std::string, Table> tables_of(const Registry& registry) {
     }
   }
   for (const EventLog& events : registry.event_logs()) {
-    Table& table = tables["evenements_" + events.definition().name + ".csv"];
+    Table& table = tables["events_" + events.definition().name + ".csv"];
     for (std::size_t index = 0; index < events.count(); ++index) {
       const Event event = events.event(index);
       table.push_back({integer(static_cast<std::uint64_t>(event.instant.microseconds())),
@@ -244,7 +244,7 @@ rc::Gen<double> gen_double() {
                                   rc::gen::inRange(0, 20), rc::gen::arbitrary<std::uint64_t>()));
 }
 
-/// Note un événement de zéro à trois valeurs, toutes tirées de `valeur`.
+/// Note un événement de zéro à trois valeurs, toutes tirées de `value`.
 void append(EventLog& events, std::int64_t instant, std::uint64_t entity, double value) {
   const Instant time{instant};
   const EntityId id{entity};
@@ -326,5 +326,5 @@ TEST_CASE("C8 T10 - vingt mille evenements relus", "[metrics][export][C8]") {
   const std::filesystem::path directory = temporary.path() / "essai";
   CHECK(export_defect(registry, directory) == "");
   // Bien plus que tout tampon d'écriture raisonnable.
-  CHECK(std::filesystem::file_size(directory / "evenements_essai.csv") > 500'000U);
+  CHECK(std::filesystem::file_size(directory / "events_essai.csv") > 500'000U);
 }

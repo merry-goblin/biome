@@ -41,13 +41,13 @@ Words at_runtime(const Words& words) {
 
 }  // namespace
 
-TEST_CASE("C1 aleatoire - vecteurs publies a l execution", "[core][aleatoire][C1]") {
+TEST_CASE("C1 aleatoire - vecteurs publies a l execution", "[core][random][C1]") {
   CHECK(philox4x32_10(at_runtime(counter_v1), at_runtime(key_v1)) == block_v1);
   CHECK(philox4x32_10(at_runtime(counter_v2), at_runtime(key_v2)) == block_v2);
   CHECK(philox4x32_10(at_runtime(counter_v3), at_runtime(key_v3)) == block_v3);
 }
 
-TEST_CASE("C1 aleatoire - vecteurs publies dans une constante", "[core][aleatoire][C1]") {
+TEST_CASE("C1 aleatoire - vecteurs publies dans une constante", "[core][random][C1]") {
   constexpr PhiloxBlock constant_v1 = philox4x32_10(counter_v1, key_v1);
   constexpr PhiloxBlock constant_v2 = philox4x32_10(counter_v2, key_v2);
   constexpr PhiloxBlock constant_v3 = philox4x32_10(counter_v3, key_v3);

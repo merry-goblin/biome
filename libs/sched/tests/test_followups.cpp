@@ -32,7 +32,7 @@ using alife::sched::Scheduler;
 
 // --- C12 : erreurs entre ouvriers ---------------------------------------------------------------
 
-TEST_CASE("C12 T10 - plus petit numero parmi les ouvriers", "[sched][reports][C12]") {
+TEST_CASE("C12 T10 - plus petit numero parmi les ouvriers", "[sched][followups][C12]") {
   // Un lot par thread, finis dans l'ordre inverse. Le lot de l'appelant ne lève rien : sa propre
   // erreur, presque toujours celle du lot 0, cacherait une erreur mal choisie entre les ouvriers.
   for (const std::size_t n : {8U, 16U}) {
@@ -70,7 +70,7 @@ TEST_CASE("C12 T10 - plus petit numero parmi les ouvriers", "[sched][reports][C1
 
 // --- C13 : petites boucles ----------------------------------------------------------------------
 
-TEST_CASE("C13 T10 - moins de lots que de threads", "[sched][reports][C13]") {
+TEST_CASE("C13 T10 - moins de lots que de threads", "[sched][followups][C13]") {
   struct TestCase {
     std::size_t thread_count;
     std::size_t chunks;
@@ -88,7 +88,7 @@ TEST_CASE("C13 T10 - moins de lots que de threads", "[sched][reports][C13]") {
   }
 }
 
-TEST_CASE("C13 T10 - boucle d un seul lot", "[sched][reports][C13]") {
+TEST_CASE("C13 T10 - boucle d un seul lot", "[sched][followups][C13]") {
   constexpr std::size_t inner_chunks = 16;
   for (const std::size_t thread_count : thread_counts) {
     INFO(thread_count << " threads");
@@ -118,7 +118,7 @@ TEST_CASE("C13 T10 - boucle d un seul lot", "[sched][reports][C13]") {
 
 // --- C14 : ordonnanceur -------------------------------------------------------------------------
 
-TEST_CASE("C14 T10 - erreur au pas zero", "[sched][reports][C14]") {
+TEST_CASE("C14 T10 - erreur au pas zero", "[sched][followups][C14]") {
   // À l'instant 0, seul l'arrêt peut faire refuser une inscription : le temps n'a pas avancé.
   const TestSystem::Phase throw_error = [](const Context&) { throw TestError{"pas 0"}; };
   const std::array<TestSystem::Phases, 3> error_list{
@@ -136,7 +136,7 @@ TEST_CASE("C14 T10 - erreur au pas zero", "[sched][reports][C14]") {
   }
 }
 
-TEST_CASE("C14 T10 - usage en conflit avec chacun des inscrits", "[sched][reports][C14]") {
+TEST_CASE("C14 T10 - usage en conflit avec chacun des inscrits", "[sched][followups][C14]") {
   struct Registered {
     const char* name;
     Usage usage;
@@ -196,7 +196,7 @@ double start_squared(const Chunk& chunk) {
 
 }  // namespace
 
-TEST_CASE("C15 T10 - action donnee par le nom d une fonction", "[sched][reports][C15]") {
+TEST_CASE("C15 T10 - action donnee par le nom d une fonction", "[sched][followups][C15]") {
   const Partition chunks{16, 2};  // débuts 0, 2, 4… 14
   std::array<std::string, 2> messages{};
   double sum = 0.0;

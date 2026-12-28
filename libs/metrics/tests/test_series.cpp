@@ -43,7 +43,7 @@ TEST_CASE("C2 T10 - table F etape par etape", "[metrics][series][C2]") {
     Series series{with_period(10), 4};
     CHECK(windows_of(series).empty());
     CHECK(last_of(series) == "rien");
-    // Mesure les valeurs suivantes de la table, jusqu'à en avoir reçu `nombre`.
+    // Mesure les valeurs suivantes de la table, jusqu'à en avoir reçu `count`.
     std::size_t received = 0;
     const auto record_until = [&](std::size_t count) {
       for (; received < count; ++received) {
@@ -210,7 +210,7 @@ constexpr double gigantic = 1.7e308;
 TEST_CASE("C4 T10 - table V", "[metrics][series][C4]") {
   struct Row {
     std::vector<double> samples;
-    std::string expected;  ///< voir resume
+    std::string expected;  ///< voir digest
   };
   const std::string all_nan = "nan ; nan ; nan ; nan";
   const std::string all_zero = "0 ; 0 ; 0 ; 0";  // -0 s'écrirait « -0 »

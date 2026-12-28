@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Les deux textes qui résument une exécution (tranche T0.12) : verdict.toml, octet pour octet
-// (C9, table V) ; rapport.md, dont la mise en page est libre (C10).
+// (C9, table V) ; report.md, dont la mise en page est libre (C10).
 
 #include <algorithm>
 #include <cmath>
@@ -66,16 +66,16 @@ Scenario table_v_scenario() {
       .end = Instant{2'000'000},
       .seeds = {7, 9'223'372'036'854'775'807U},
       .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus}},
-      .criteria = {{.metric = "energie_totale",
+      .criteria = {{.metric = "total_energy",
                     .condition = Condition::EqualTo,
                     .value = 100.0,
                     .relative_tolerance = 1e-12},
-                   {.metric = "particules",
+                   {.metric = "particles",
                     .condition = Condition::AtLeast,
                     .value = 2.5,
                     .time = Instant{500'000},
                     .min_seed_fraction = 0.5},
-                   {.metric = "energie_reservoir", .condition = Condition::AtMost, .value = 1e23}}};
+                   {.metric = "reservoir_energy", .condition = Condition::AtMost, .value = 1e23}}};
 }
 
 std::vector<SeedResult> table_v_results() {
@@ -90,48 +90,48 @@ std::vector<SeedResult> table_v_results() {
 }
 
 constexpr std::string_view table_v = R"(scenario = "exemple"
-reussi = false
-duree_us = 2000000
+passed = false
+duration_us = 2000000
 
-[[criteres]]
-metrique = "energie_totale"
-condition = "constant_a"
-valeur = 100.0
-tolerance_relative = 1e-12
-proportion_graines_min = 1.0
-graines_reussies = 1
-reussi = false
+[[criteria]]
+metric = "total_energy"
+condition = "equal_to"
+value = 100.0
+relative_tolerance = 1e-12
+min_seed_fraction = 1.0
+passed_seeds = 1
+passed = false
 
-[[criteres]]
-metrique = "particules"
-condition = "au_moins"
-valeur = 2.5
-au_us = 500000
-proportion_graines_min = 0.5
-graines_reussies = 1
-reussi = true
+[[criteria]]
+metric = "particles"
+condition = "at_least"
+value = 2.5
+at_us = 500000
+min_seed_fraction = 0.5
+passed_seeds = 1
+passed = true
 
-[[criteres]]
-metrique = "energie_reservoir"
-condition = "au_plus"
-valeur = 1e+23
-proportion_graines_min = 1.0
-graines_reussies = 2
-reussi = true
+[[criteria]]
+metric = "reservoir_energy"
+condition = "at_most"
+value = 1e+23
+min_seed_fraction = 1.0
+passed_seeds = 2
+passed = true
 
-[[graines]]
-graine = 7
+[[seeds]]
+seed = 7
 hash = "0x000000000000002a"
-refus = 0
-reussis = [true, true, true]
-valeurs = [100.00000000000001, 3.0, 1e+06]
+rejections = 0
+passed = [true, true, true]
+values = [100.00000000000001, 3.0, 1e+06]
 
-[[graines]]
-graine = 9223372036854775807
+[[seeds]]
+seed = 9223372036854775807
 hash = "0xfedcba9876543210"
-refus = 1
-reussis = [false, false, true]
-valeurs = [nan, nan, -0.5]
+rejections = 1
+passed = [false, false, true]
+values = [nan, nan, -0.5]
 )";
 
 /// Première ligne différente ; vide si les deux textes sont égaux octet pour octet.
@@ -141,7 +141,7 @@ std::string first_difference(const std::string& actual, std::string_view expecte
 
 }  // namespace
 
-TEST_CASE("C9 T12 - table V octet par octet", "[headless][sorties][C9]") {
+TEST_CASE("C9 T12 - table V octet par octet", "[headless][outputs][C9]") {
   const std::string actual = verdict_text(table_v_scenario(), table_v_results());
   CHECK(first_difference(actual, table_v) == "");
   CHECK(actual == table_v);
@@ -151,12 +151,12 @@ TEST_CASE("C9 T12 - table V octet par octet", "[headless][sorties][C9]") {
   only_one.pop_back();
   const Lines lines = lines_of(verdict_text(table_v_scenario(), only_one));
   REQUIRE(lines.size() > 1);
-  CHECK(lines[1] == "reussi = true");
+  CHECK(lines[1] == "passed = true");
 
   CHECK(throws_invalid_argument([] { return verdict_text(table_v_scenario(), {}); }));
 }
 
-TEST_CASE("C9 T12 - un reel reste un reel une fois relu", "[headless][sorties][C9]") {
+TEST_CASE("C9 T12 - un reel reste un reel une fois relu", "[headless][outputs][C9]") {
   struct Row {
     double value;
     const char* written;
@@ -176,9 +176,9 @@ TEST_CASE("C9 T12 - un reel reste un reel une fois relu", "[headless][sorties][C
       {-quiet_nan, "nan"},
   };
   Scenario scenario = table_v_scenario();
-  scenario.criteria.assign(table.size(), Criterion{.metric = "particules", .value = 1.0});
+  scenario.criteria.assign(table.size(), Criterion{.metric = "particles", .value = 1.0});
   SeedResult result{.seed = 1};
-  std::string expected = "valeurs = [";
+  std::string expected = "values = [";
   for (const Row& row : table) {
     result.findings.push_back(finding(true, row.value));
     expected += (expected.ends_with("[") ? "" : ", ") + std::string{row.written};
@@ -188,7 +188,7 @@ TEST_CASE("C9 T12 - un reel reste un reel une fois relu", "[headless][sorties][C
   CHECK(last_line(verdict) == expected);
 
   const toml::table read_back = toml::parse(verdict);
-  const toml::array* const values = read_back["graines"][0]["valeurs"].as_array();
+  const toml::array* const values = read_back["seeds"][0]["values"].as_array();
   REQUIRE(values != nullptr);
   REQUIRE(values->size() == table.size());
   for (std::size_t index = 0; index < table.size(); ++index) {
@@ -198,8 +198,8 @@ TEST_CASE("C9 T12 - un reel reste un reel une fois relu", "[headless][sorties][C
     CHECK(
         (*parsed == table[index].value || (std::isnan(*parsed) && std::isnan(table[index].value))));
   }
-  CHECK(read_back["criteres"][0]["valeur"].value_exact<double>() == 1.0);
-  CHECK(read_back["criteres"][0]["proportion_graines_min"].value_exact<double>() == 1.0);
+  CHECK(read_back["criteria"][0]["value"].value_exact<double>() == 1.0);
+  CHECK(read_back["criteria"][0]["min_seed_fraction"].value_exact<double>() == 1.0);
 }
 
 // --- C10 : le rapport ---------------------------------------------------------------------------
@@ -216,7 +216,7 @@ std::size_t line_count(const std::string& contents) {
 
 }  // namespace
 
-TEST_CASE("C10 T12 - contenu du rapport", "[headless][sorties][C10]") {
+TEST_CASE("C10 T12 - contenu du rapport", "[headless][outputs][C10]") {
   const Scenario scenario = table_v_scenario();
   std::vector<SeedResult> results = table_v_results();
   // Des valeurs qui s'écrivent de la même façon partout : la mise en page est libre.
@@ -255,7 +255,7 @@ TEST_CASE("C10 T12 - contenu du rapport", "[headless][sorties][C10]") {
   CHECK(throws_invalid_argument([&] { return report_text(scenario, {}, time); }));
 }
 
-TEST_CASE("C10 T12 - une ligne par refus dans le rapport", "[headless][sorties][C10]") {
+TEST_CASE("C10 T12 - une ligne par refus dans le rapport", "[headless][outputs][C10]") {
   const Scenario scenario = table_v_scenario();
   const auto report = [&](std::size_t index, const std::vector<JournalEntry>& rejections) {
     std::vector<SeedResult> results = table_v_results();

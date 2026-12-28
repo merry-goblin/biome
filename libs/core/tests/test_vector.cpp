@@ -44,7 +44,7 @@ void check_close(Vec3<T> actual, Vec3<T> expected, T tolerance) {
 // --- C1 : valeurs exactes -----------------------------------------------------------------------
 
 // Passe dès la porte : ne dépend que des déclarations (initialiseurs des membres).
-TEMPLATE_TEST_CASE("C1 vecteurs - vecteur par defaut nul", "[core][vecteur][C1]", float, double) {
+TEMPLATE_TEST_CASE("C1 vecteurs - vecteur par defaut nul", "[core][vector][C1]", float, double) {
   using T = TestType;
   const Vec2<T> v2;
   const Vec3<T> v3;
@@ -57,7 +57,7 @@ TEMPLATE_TEST_CASE("C1 vecteurs - vecteur par defaut nul", "[core][vecteur][C1]"
   CHECK(Vec3<T>{} == Vec3<T>{0, 0, 0});
 }
 
-TEMPLATE_TEST_CASE("C1 vecteurs - valeurs exactes des operations", "[core][vecteur][C1]", float,
+TEMPLATE_TEST_CASE("C1 vecteurs - valeurs exactes des operations", "[core][vector][C1]", float,
                    double) {
   using T = TestType;
 
@@ -166,7 +166,7 @@ TEMPLATE_TEST_CASE("C1 vecteurs - valeurs exactes des operations", "[core][vecte
 
 // --- C2 : rotation et convention d'axes ---------------------------------------------------------
 
-TEMPLATE_TEST_CASE("C2 rotation - angle nul : identite exacte", "[core][vecteur][C2]", float,
+TEMPLATE_TEST_CASE("C2 rotation - angle nul : identite exacte", "[core][vector][C2]", float,
                    double) {
   using T = TestType;
   // Angle inconnu du compilateur (note sur C2) : sin et cos sont calculés à l'exécution.
@@ -202,7 +202,7 @@ TEMPLATE_TEST_CASE("C2 rotation - angle nul : identite exacte", "[core][vecteur]
   }
 }
 
-TEMPLATE_TEST_CASE("C2 rotation - quarts de tour et demi-tour", "[core][vecteur][C2]", float,
+TEMPLATE_TEST_CASE("C2 rotation - quarts de tour et demi-tour", "[core][vector][C2]", float,
                    double) {
   using T = TestType;
   const T pi = std::numbers::pi_v<T>;
@@ -227,10 +227,10 @@ TEMPLATE_TEST_CASE("C2 rotation - quarts de tour et demi-tour", "[core][vecteur]
   }
 }
 
-TEMPLATE_TEST_CASE("C2 rotation - le plan et l espace concordent", "[core][vecteur][C2]", float,
+TEMPLATE_TEST_CASE("C2 rotation - le plan et l espace concordent", "[core][vector][C2]", float,
                    double) {
   using T = TestType;
-  rc::prop("C2 horizontal(rotation_z(en_3d(v, z), θ)) == rotation_z(v, θ)", [] {
+  rc::prop("C2 horizontal(rotation_z(to_3d(v, z), θ)) == rotation_z(v, θ)", [] {
     const Vec2<T> v = alife::core::tests::vec2(*alife::core::tests::gen_components<T, 2>());
     const T z = *alife::core::tests::gen_coordinate<T>();
     const T angle = *alife::core::tests::gen_angle<T>();
@@ -245,7 +245,7 @@ TEMPLATE_TEST_CASE("C2 rotation - le plan et l espace concordent", "[core][vecte
 
 // --- C3 : vecteur nul ---------------------------------------------------------------------------
 
-TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vecteur][C3]", float, double) {
+TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vector][C3]", float, double) {
   using T = TestType;
   const Vec2<T> zero2{};
   const Vec3<T> zero3{};
@@ -280,7 +280,7 @@ TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vecteur][C3]", float, double) {
     CHECK(cross(a3, a3) == zero3);
   }
 
-  // Contrat de normalise (table F, en-tête) : vecteur nul dès que squared_norm(v) == 0.
+  // Contrat de normalized (table F, en-tête) : vecteur nul dès que squared_norm(v) == 0.
   SECTION("C3 vecteur trop petit pour que le carré de sa norme soit représentable") {
     const T tiny = std::numeric_limits<T>::denorm_min();
     const T smaller = std::numeric_limits<T>::min();
@@ -290,7 +290,7 @@ TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vecteur][C3]", float, double) {
     CHECK(normalized(Vec3<T>{smaller, smaller, smaller}) == zero3);
   }
 
-  // Contrat de normalise (en-tête) : jamais de NaN pour une entrée finie.
+  // Contrat de normalized (en-tête) : jamais de NaN pour une entrée finie.
   SECTION("C3 jamais de NaN pour une entrée finie") {
     const T large = std::numeric_limits<T>::max();
     const Vec2<T> r2 = normalized(Vec2<T>{large, -large});
@@ -305,7 +305,7 @@ TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vecteur][C3]", float, double) {
 
 // --- C15 : constantes de compilation (vecteurs) -------------------------------------------------
 
-TEMPLATE_TEST_CASE("C15 vecteurs - constantes de compilation", "[core][vecteur][C15]", float,
+TEMPLATE_TEST_CASE("C15 vecteurs - constantes de compilation", "[core][vector][C15]", float,
                    double) {
   using T = TestType;
 

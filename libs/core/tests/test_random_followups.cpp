@@ -68,7 +68,7 @@ std::uint32_t stream_poisson(const Arguments& a, double mean) {
 
 // --- C18 : uniform_int() échoue après des rejets qui franchissent un bloc -----------------------
 
-TEST_CASE("C18 T07 - entier echoue apres des rejets sur deux blocs", "[core][aleatoire][C18]") {
+TEST_CASE("C18 T07 - entier echoue apres des rejets sur deux blocs", "[core][random][C18]") {
   // Avant-dernier bloc, dernier mot : ce mot et les quatre du dernier bloc sont tous rejetés.
   RandomStream stream = open_stream({1, 1, Usage::Test, 1, 0xFFFF'FFFEU});
   skip(stream, 3);
@@ -80,7 +80,7 @@ TEST_CASE("C18 T07 - entier echoue apres des rejets sur deux blocs", "[core][ale
 
 // --- C19 : poisson() suit sa formule ------------------------------------------------------------
 
-TEST_CASE("C19 T07 - propriete - poisson pres d une bascule", "[core][aleatoire][C19]") {
+TEST_CASE("C19 T07 - propriete - poisson pres d une bascule", "[core][random][C19]") {
   rc::prop("C19 poisson égale sa formule de part et d'autre de la moyenne où elle change", [] {
     constexpr double max_mean = RandomStream::max_poisson_mean;
     const Arguments a = draw_arguments(1);
@@ -115,7 +115,7 @@ TEST_CASE("C19 T07 - propriete - poisson pres d une bascule", "[core][aleatoire]
   });
 }
 
-TEST_CASE("C19 T07 - poisson avec les mots maximaux", "[core][aleatoire][C19]") {
+TEST_CASE("C19 T07 - poisson avec les mots maximaux", "[core][random][C19]") {
   const double u = stream_uniform(v_max);
   CHECK(u == 1.0 - 0x1p-53);
   constexpr int count = 10000;
@@ -135,7 +135,7 @@ TEST_CASE("C19 T07 - poisson avec les mots maximaux", "[core][aleatoire][C19]") 
 
 // --- C20 : précisions du contrat de stream() ----------------------------------------------------
 
-TEST_CASE("C20 T07 - entite nulle et pas trop grand", "[core][aleatoire][C20]") {
+TEST_CASE("C20 T07 - entite nulle et pas trop grand", "[core][random][C20]") {
   const Random random{1};
   constexpr StepNumber too_large{std::uint64_t{1} << 48U};
   CHECK_THROWS_AS(random.stream(EntityId{0}, Usage::Test, too_large), std::invalid_argument);
@@ -144,7 +144,7 @@ TEST_CASE("C20 T07 - entite nulle et pas trop grand", "[core][aleatoire][C20]") 
   CHECK_THROWS_AS(random.stream(EntityId{1}, Usage::Test, too_large), std::out_of_range);
 }
 
-TEST_CASE("C20 T07 - flux valable apres la destruction de sa source", "[core][aleatoire][C20]") {
+TEST_CASE("C20 T07 - flux valable apres la destruction de sa source", "[core][random][C20]") {
   // Source allouée puis libérée : ASan signalerait un flux qui la lirait encore.
   auto source = std::make_unique<Random>(base.seed);
   RandomStream stream = source->stream(EntityId{base.entity}, base.usage, StepNumber{base.step});

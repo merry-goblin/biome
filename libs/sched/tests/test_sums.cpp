@@ -58,7 +58,7 @@ double partial(const std::vector<double>& numbers, std::size_t start, std::size_
   return sum;
 }
 
-/// Contrat de sommer : ((depart + partiel du lot 0) + partiel du lot 1) + …
+/// Contrat de sum_chunks : ((initial + partiel du lot 0) + partiel du lot 1) + …
 double formula(const std::vector<double>& numbers, std::size_t size) {
   double sum = initial;
   for (std::size_t start = 0; start < numbers.size(); start += size) {
@@ -73,7 +73,7 @@ std::uint64_t bits(double number) {
 
 }  // namespace
 
-TEST_CASE("C8 T09 - somme egale a sa formule au bit pres", "[sched][sommes][C8]") {
+TEST_CASE("C8 T09 - somme egale a sa formule au bit pres", "[sched][sums][C8]") {
   const std::vector<double> numbers = mixed_numbers();
   constexpr std::array<std::size_t, 5> sizes{1, 7, 64, 1000, 20'000};
   for (const std::size_t thread_count : thread_counts) {
@@ -105,7 +105,7 @@ TEST_CASE("C8 T09 - somme egale a sa formule au bit pres", "[sched][sommes][C8]"
   }
 }
 
-TEST_CASE("C8 T09 - partiels reunis dans l ordre des lots", "[sched][sommes][C8]") {
+TEST_CASE("C8 T09 - partiels reunis dans l ordre des lots", "[sched][sums][C8]") {
   // Autant de lots que de threads, qui finissent toujours dans l'ordre inverse : chacun attend la
   // fin du suivant.
   const std::vector<double> numbers = mixed_numbers();
@@ -129,7 +129,7 @@ TEST_CASE("C8 T09 - partiels reunis dans l ordre des lots", "[sched][sommes][C8]
   }
 }
 
-TEST_CASE("C8 T09 - somme sans aucun element", "[sched][sommes][C8]") {
+TEST_CASE("C8 T09 - somme sans aucun element", "[sched][sums][C8]") {
   for (const std::size_t thread_count : thread_counts) {
     INFO(thread_count << " threads");
     double sum = 1.0;
@@ -149,7 +149,8 @@ TEST_CASE("C8 T09 - somme sans aucun element", "[sched][sommes][C8]") {
 
 namespace {
 
-/// Vrai si sommer accepte ce type de départ avec ce type de partiels, et rend le type du départ.
+/// Vrai si sum_chunks accepte ce type de départ avec ce type de partiels, et rend le type du
+/// départ.
 template <class Initial, class Partial>
 concept summable = requires(const Context& context, const Partition& chunks, Initial value,
                             Partial (*compute)(const Chunk&)) {
@@ -174,16 +175,16 @@ struct Number {
 };
 
 struct ConstAction {
-  void operator()(const Chunk& /*lot*/) const {}
+  void operator()(const Chunk& /*chunk*/) const {}
 };
 struct MutableAction {  // comme une lambda mutable : plusieurs threads la modifieraient
-  void operator()(const Chunk& /*lot*/) {}
+  void operator()(const Chunk& /*chunk*/) {}
 };
 
 }  // namespace
 
 // Passe dès la porte.
-TEST_CASE("C8 T09 - types de sommes acceptes et refuses", "[sched][sommes][C8]") {
+TEST_CASE("C8 T09 - types de sommes acceptes et refuses", "[sched][sums][C8]") {
   STATIC_REQUIRE(summable<double, double>);
   STATIC_REQUIRE(summable<std::uint64_t, std::uint64_t>);
   STATIC_REQUIRE(summable<Energy, Energy>);

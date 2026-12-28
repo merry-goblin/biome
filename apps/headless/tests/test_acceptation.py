@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Acceptation du palier (tranche T0.13, C1 à C4) : le vrai programme, sur ``scenarios/p0/particules.toml``.
+"""Acceptation du palier (tranche T0.13, C1 à C4) : le vrai programme, sur ``scenarios/p0/particles.toml``.
 
 Quatre lancements, une fois pour tout le module, avec 1, 2, 8 et 16 threads par graine. Puis, dans cet ordre, pour que
 chaque défaut ait son échec à lui :
@@ -38,8 +38,8 @@ PROGRAMME = os.environ["BIOME_HEADLESS"]
 SCENARIOS = Path(os.environ["BIOME_TEST_RACINE"]) / "scenarios"
 TRAVAIL = Path(os.environ["BIOME_TEST_TRAVAIL"])
 
-ACCEPTATION = SCENARIOS / "p0" / "particules.toml"
-NOM = "p0_particules"
+ACCEPTATION = SCENARIOS / "p0" / "particles.toml"
+NOM = "p0_particles"
 THREADS = (1, 2, 8, 16)
 SYSTEMES = ("linux", "windows")
 
@@ -57,8 +57,8 @@ def setUpModule() -> None:
     for threads in THREADS:
         sortie = dossier / f"threads-{threads}"
         ISSUES[threads] = subprocess.run(
-            [PROGRAMME, "run", str(ACCEPTATION), "--sortie", str(sortie), "--threads", "2",
-             "--threads-par-graine", str(threads)],
+            [PROGRAMME, "run", str(ACCEPTATION), "--output", str(sortie), "--threads", "2",
+             "--threads-per-seed", str(threads)],
             stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=DELAI_S, check=False)
         verdict = sortie / NOM / "verdict.toml"
         VERDICTS[threads] = verdict.read_bytes() if verdict.is_file() else b""
@@ -68,11 +68,11 @@ def setUpModule() -> None:
 
 
 def lire_verdict(texte: str) -> dict:
-    """``verdict.toml`` en textes : clés du début, puis listes ``criteres`` et ``graines`` (format figé, ADR-0051)."""
-    verdict: dict = {"criteres": [], "graines": []}
+    """``verdict.toml`` en textes : clés du début, puis listes ``criteria`` et ``seeds`` (format figé, ADR-0051)."""
+    verdict: dict = {"criteria": [], "seeds": []}
     bloc = verdict
     for ligne in texte.splitlines():
-        if ligne in ("[[criteres]]", "[[graines]]"):
+        if ligne in ("[[criteria]]", "[[seeds]]"):
             bloc = {}
             verdict[ligne.strip("[]")].append(bloc)
         elif ligne:
@@ -83,28 +83,28 @@ def lire_verdict(texte: str) -> dict:
 
 def etats_finaux(verdict: bytes) -> dict[int, str]:
     """Le hash de chaque graine, dans l'ordre du verdict."""
-    return {int(graine["graine"]): graine["hash"].strip('"')
-            for graine in lire_verdict(verdict.decode("utf-8"))["graines"]}
+    return {int(graine["seed"]): graine["hash"].strip('"')
+            for graine in lire_verdict(verdict.decode("utf-8"))["seeds"]}
 
 
 def entiers(texte: str) -> list[int]:
-    """Les entiers de la liste ``graines = [ … ]`` d'un fichier TOML, commentaires mis à part."""
+    """Les entiers de la liste ``seeds = [ … ]`` d'un fichier TOML, commentaires mis à part."""
     sans_commentaires = re.sub(r"#.*", "", texte)
-    liste = re.search(r"^graines\s*=\s*\[([^]]*)]", sans_commentaires, re.MULTILINE)
+    liste = re.search(r"^seeds\s*=\s*\[([^]]*)]", sans_commentaires, re.MULTILINE)
     if liste is None:
         raise AssertionError("pas de liste de graines")
     return [int(nombre) for nombre in liste.group(1).replace(",", " ").split()]
 
 
 def lire_scenario(fichier: Path) -> tuple[str, list[int]]:
-    """Nom et graines d'un scénario du dépôt ; ses graines sont une liste, ou un jeu de ``scenarios/graines/``."""
+    """Nom et graines d'un scénario du dépôt ; ses graines sont une liste, ou un jeu de ``scenarios/seeds/``."""
     texte = fichier.read_text(encoding="utf-8")
-    nom = re.search(r'^nom\s*=\s*"(\w+)"', texte, re.MULTILINE)
+    nom = re.search(r'^name\s*=\s*"(\w+)"', texte, re.MULTILINE)
     if nom is None:
         raise AssertionError(f"{fichier.name} : pas de nom")
-    jeu = re.search(r'^graines\s*=\s*"(\w+)"', texte, re.MULTILINE)
+    jeu = re.search(r'^seeds\s*=\s*"(\w+)"', texte, re.MULTILINE)
     if jeu is not None:
-        texte = (SCENARIOS / "graines" / f"{jeu.group(1)}.toml").read_text(encoding="utf-8")
+        texte = (SCENARIOS / "seeds" / f"{jeu.group(1)}.toml").read_text(encoding="utf-8")
     return nom.group(1), entiers(texte)
 
 
@@ -168,23 +168,23 @@ class Acceptation(unittest.TestCase):
         self.assertEqual((issue.returncode, issue.stderr), (0, ""))
         self.assertEqual(issue.stdout.splitlines()[-1], "VERDICT reussi")
         verdict = lire_verdict(VERDICTS[1].decode("utf-8"))
-        self.assertEqual((verdict["scenario"], verdict["reussi"], verdict["duree_us"]),
+        self.assertEqual((verdict["scenario"], verdict["passed"], verdict["duration_us"]),
                          (f'"{NOM}"', "true", "2000000"))
-        rempli = {"condition": '"constant_a"', "proportion_graines_min": "1.0", "graines_reussies": "20",
-                  "reussi": "true"}
-        self.assertEqual(verdict["criteres"], [
-            {"metrique": '"energie_totale"', "valeur": "2000.0", "tolerance_relative": "1e-12", **rempli},
-            {"metrique": '"particules_hors_monde"', "valeur": "0.0", "tolerance_relative": "0.0", **rempli},
+        rempli = {"condition": '"equal_to"', "min_seed_fraction": "1.0", "passed_seeds": "20",
+                  "passed": "true"}
+        self.assertEqual(verdict["criteria"], [
+            {"metric": '"total_energy"', "value": "2000.0", "relative_tolerance": "1e-12", **rempli},
+            {"metric": '"particles_outside_world"', "value": "0.0", "relative_tolerance": "0.0", **rempli},
         ])
-        graines = verdict["graines"]
-        self.assertEqual([int(graine["graine"]) for graine in graines], lire_scenario(ACCEPTATION)[1])
+        graines = verdict["seeds"]
+        self.assertEqual([int(graine["seed"]) for graine in graines], lire_scenario(ACCEPTATION)[1])
         self.assertEqual(len(graines), 20)
-        self.assertEqual({(graine["refus"], graine["reussis"]) for graine in graines}, {("0", "[true, true]")})
+        self.assertEqual({(graine["rejections"], graine["passed"]) for graine in graines}, {("0", "[true, true]")})
         # Jugé une seconde fois, sans le programme, sur la valeur la plus défavorable de chaque graine.
         for graine in graines:
-            energie, dehors = (float(valeur) for valeur in graine["valeurs"].strip("[]").split(", "))
-            self.assertLessEqual(abs(energie - 2000), 2000 * 1e-12, graine["graine"])
-            self.assertEqual(dehors, 0, graine["graine"])
+            energie, dehors = (float(valeur) for valeur in graine["values"].strip("[]").split(", "))
+            self.assertLessEqual(abs(energie - 2000), 2000 * 1e-12, graine["seed"])
+            self.assertEqual(dehors, 0, graine["seed"])
         # Deux graines confondues, dont une réduite à 32 bits, donneraient le même monde.
         self.assertEqual(len({graine["hash"] for graine in graines}), 20)
 

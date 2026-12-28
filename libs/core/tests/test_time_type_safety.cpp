@@ -84,11 +84,11 @@ constexpr const char* name() {
   if constexpr (std::is_same_v<U, Instant>) {
     return "Instant";
   } else if constexpr (std::is_same_v<U, Step>) {
-    return "Pas";
+    return "Step";
   } else if constexpr (std::is_same_v<U, StepNumber>) {
-    return "NumeroPas";
+    return "StepNumber";
   } else if constexpr (std::is_same_v<U, NeuralDuration>) {
-    return "DureeNeuronale";
+    return "NeuralDuration";
   } else if constexpr (std::is_same_v<U, std::int64_t>) {
     return "int64_t";
   } else if constexpr (std::is_same_v<U, std::uint64_t>) {
@@ -103,7 +103,7 @@ constexpr const char* name() {
 }
 
 template <class First, class... SecondTypes, class F>
-void for_each_second(List<SecondTypes...> /*liste*/, F& f) {
+void for_each_second(List<SecondTypes...> /*list*/, F& f) {
   (f.template operator()<First, SecondTypes>(), ...);
 }
 
@@ -115,7 +115,7 @@ void for_each_pair(List<Types...> list, F f) {
 
 /// Appelle f.template operator()<A>() pour chaque type de la liste.
 template <class... Types, class F>
-void for_each(List<Types...> /*liste*/, F f) {
+void for_each(List<Types...> /*list*/, F f) {
   (f.template operator()<Types>(), ...);
 }
 
@@ -130,8 +130,8 @@ constexpr bool is_time = std::is_same_v<U, Instant> || std::is_same_v<U, Step>;
 
 // --- Somme, autres opérations -------------------------------------------------------------------
 
-TEST_CASE("C16 T07 - operations sur le temps", "[core][temps][C16]") {
-  SECTION("C16 toute paire dont un élément est un Instant ou un Pas") {
+TEST_CASE("C16 T07 - operations sur le temps", "[core][time][C16]") {
+  SECTION("C16 toute paire dont un élément est un Instant ou un Step") {
     for_each_pair(AllTypes{}, []<class A, class B>() {
       if constexpr (is_time<A> || is_time<B>) {
         constexpr bool sum = std::is_same_v<A, Instant> && std::is_same_v<B, Step>;
@@ -165,7 +165,7 @@ TEST_CASE("C16 T07 - operations sur le temps", "[core][temps][C16]") {
 
 // --- Construction -------------------------------------------------------------------------------
 
-TEST_CASE("C16 T07 - constructions et conversions du temps", "[core][temps][C16]") {
+TEST_CASE("C16 T07 - constructions et conversions du temps", "[core][time][C16]") {
   SECTION("C16 explicite depuis un entier, jamais implicite") {
     CHECK(std::is_constructible_v<Instant, std::int64_t>);
     CHECK(std::is_constructible_v<Instant, int>);
@@ -187,7 +187,7 @@ TEST_CASE("C16 T07 - constructions et conversions du temps", "[core][temps][C16]
     CHECK_FALSE(std::is_default_constructible_v<Step>);
   }
 
-  SECTION("C16 aucune construction entre Instant, Pas, NumeroPas et DureeNeuronale") {
+  SECTION("C16 aucune construction entre Instant, Step, StepNumber et NeuralDuration") {
     for_each_pair(List<Instant, Step, StepNumber, NeuralDuration>{}, []<class A, class B>() {
       if constexpr (!std::is_same_v<A, B>) {
         INFO("construire " << name<A>() << " depuis " << name<B>());
@@ -200,8 +200,8 @@ TEST_CASE("C16 T07 - constructions et conversions du temps", "[core][temps][C16]
 
 // --- Fonctions du temps, aléatoire --------------------------------------------------------------
 
-TEST_CASE("C16 T07 - fonctions du temps", "[core][temps][C16]") {
-  SECTION("C16 numero_pas") {
+TEST_CASE("C16 T07 - fonctions du temps", "[core][time][C16]") {
+  SECTION("C16 step_number") {
     for_each_pair(AllTypes{}, []<class A, class B>() {
       constexpr bool expected = std::is_same_v<A, Instant> && std::is_same_v<B, Step>;
       INFO("a : " << name<A>() << ", b : " << name<B>());
@@ -211,7 +211,7 @@ TEST_CASE("C16 T07 - fonctions du temps", "[core][temps][C16]") {
                          StepNumber>);
   }
 
-  SECTION("C16 debut_pas") {
+  SECTION("C16 step_start") {
     for_each_pair(AllTypes{}, []<class A, class B>() {
       constexpr bool expected = std::is_same_v<A, StepNumber> && std::is_same_v<B, Step>;
       INFO("a : " << name<A>() << ", b : " << name<B>());
@@ -221,7 +221,7 @@ TEST_CASE("C16 T07 - fonctions du temps", "[core][temps][C16]") {
                          Instant>);
   }
 
-  SECTION("C16 vers_duree et vers_pas") {
+  SECTION("C16 to_duration et to_step") {
     for_each(AllTypes{}, []<class A>() {
       INFO("argument : " << name<A>());
       CHECK(to_duration_valid<A> == is_time<A>);
@@ -247,7 +247,7 @@ TEST_CASE("C16 T07 - fonctions du temps", "[core][temps][C16]") {
 
 // --- Calendrier et facteurs ---------------------------------------------------------------------
 
-TEST_CASE("C16 T07 - calendrier et facteurs", "[core][calendrier][C16]") {
+TEST_CASE("C16 T07 - calendrier et facteurs", "[core][calendar][C16]") {
   SECTION("C16 date d'un instant, rien d'autre") {
     for_each(AllTypes{}, []<class A>() {
       constexpr bool expected = std::is_same_v<A, Instant>;
@@ -302,7 +302,7 @@ enum Enumeration : std::uint8_t { value_a = 0 };
 
 }  // namespace
 
-TEST_CASE("C16 T07 - types acceptes par le hacheur", "[core][hachage][C16]") {
+TEST_CASE("C16 T07 - types acceptes par le hacheur", "[core][hashing][C16]") {
   SECTION("C16 acceptés") {
     CHECK(add_valid<bool>);
     CHECK(add_valid<std::int8_t>);
@@ -355,7 +355,7 @@ TEST_CASE("C16 T07 - types acceptes par le hacheur", "[core][hachage][C16]") {
 
 // --- noexcept -----------------------------------------------------------------------------------
 
-TEST_CASE("C16 T07 - noexcept", "[core][temps][C16]") {
+TEST_CASE("C16 T07 - noexcept", "[core][time][C16]") {
   // Expressions non évaluées : seules les déclarations comptent.
   SECTION("C16 n'échouent jamais") {
     CHECK(noexcept(step_number(std::declval<Instant>(), std::declval<Step>())));

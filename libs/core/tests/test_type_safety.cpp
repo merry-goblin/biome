@@ -111,9 +111,9 @@ struct List {};
 /// {L, E, P, Tn, Te, x} de la table T.
 using AllTypes = List<L, E, P, Tn, Te, x>;
 
-/// Appelle f.template operator()<Premier, B>() pour chaque type B de la liste.
+/// Appelle f.template operator()<First, B>() pour chaque type B de la liste.
 template <class First, class... SecondTypes, class F>
-void for_each_second(List<SecondTypes...> /*liste*/, F& f) {
+void for_each_second(List<SecondTypes...> /*list*/, F& f) {
   (f.template operator()<First, SecondTypes>(), ...);
 }
 
@@ -126,7 +126,7 @@ void for_each_pair(List<Types...> list, F f) {
 
 /// Appelle f.template operator()<A>() pour chaque type de la liste.
 template <class... Types, class F>
-void for_each(List<Types...> /*liste*/, F f) {
+void for_each(List<Types...> /*list*/, F f) {
   (f.template operator()<Types>(), ...);
 }
 
@@ -137,7 +137,7 @@ using Quantities = List<L, E, P, Tn, Te, Lf>;
 
 // --- T1 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T1 addition soustraction et comparaisons", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T1 addition soustraction et comparaisons", "[core][type_safety][C11]") {
   SECTION("C11 T1 : toute paire de {L, E, P, Tn, Te, x} dont un élément est une grandeur") {
     for_each_pair(AllTypes{}, []<class A, class B>() {
       if constexpr (is_quantity<A> || is_quantity<B>) {
@@ -188,7 +188,7 @@ TEST_CASE("C11 typage - T1 addition soustraction et comparaisons", "[core][typag
 
 // --- T2 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T2 oppose", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T2 oppose", "[core][type_safety][C11]") {
   for_each(Quantities{}, []<class A>() {
     constexpr bool valid = opposite<A>;
     INFO("a : " << name<A>());
@@ -202,7 +202,7 @@ TEST_CASE("C11 typage - T2 oppose", "[core][typage][C11]") {
 
 // --- T3 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T3 produit", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T3 produit", "[core][type_safety][C11]") {
   SECTION("C11 T3 : toute paire de {L, E, P, Tn, Te, x} dont un élément est une grandeur") {
     for_each_pair(AllTypes{}, []<class A, class B>() {
       if constexpr (is_quantity<A> || is_quantity<B>) {
@@ -246,7 +246,7 @@ TEST_CASE("C11 typage - T3 produit", "[core][typage][C11]") {
 
 // --- T4 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T4 division", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T4 division", "[core][type_safety][C11]") {
   SECTION("C11 T4 : toute paire de {L, E, P, Tn, Te, x} dont un élément est une grandeur") {
     for_each_pair(AllTypes{}, []<class A, class B>() {
       if constexpr (is_quantity<A> || is_quantity<B>) {
@@ -292,7 +292,7 @@ TEST_CASE("C11 typage - T4 division", "[core][typage][C11]") {
 
 // --- T5 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T5 multiplication et division composees", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T5 multiplication et division composees", "[core][type_safety][C11]") {
   for_each(Quantities{}, []<class A>() {
     using Number = typename A::value_type;
     constexpr bool times_number = compound_multiplication<A, Number>;
@@ -309,7 +309,7 @@ TEST_CASE("C11 typage - T5 multiplication et division composees", "[core][typage
 
 // --- T6 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T6 conversions", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T6 conversions", "[core][type_safety][C11]") {
   SECTION(
       "C11 T6 : construction explicite depuis un nombre de son T, aucune conversion implicite") {
     for_each(Quantities{}, []<class A>() {
@@ -342,7 +342,7 @@ TEST_CASE("C11 typage - T6 conversions", "[core][typage][C11]") {
 
 // --- T7 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T7 temps neuronal et ecologique", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T7 temps neuronal et ecologique", "[core][type_safety][C11]") {
   CHECK(to_ecological_valid<Tn, KFactor>);
   CHECK(to_neural_valid<Te, KFactor>);
   CHECK(std::is_same_v<decltype(to_ecological(Tn{}, std::declval<KFactor>())), Te>);
@@ -356,7 +356,7 @@ TEST_CASE("C11 typage - T7 temps neuronal et ecologique", "[core][typage][C11]")
 
 // --- T8 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T8 vecteurs", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T8 vecteurs", "[core][type_safety][C11]") {
   using Vectors = List<Vec2<float>, Vec2<double>, Vec3<float>, Vec3<double>>;
 
   SECTION("C11 T8 : opérations entre Vec2 et Vec3 ou entre précisions invalides") {
@@ -390,7 +390,7 @@ TEST_CASE("C11 typage - T8 vecteurs", "[core][typage][C11]") {
 
 // --- T9 -----------------------------------------------------------------------------------------
 
-TEST_CASE("C11 typage - T9 identifiants", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T9 identifiants", "[core][type_safety][C11]") {
   CHECK_FALSE(addition<EntityId, int>);
   CHECK_FALSE(addition<EntityId, std::uint64_t>);
   CHECK_FALSE(addition<EntityId, EntityId>);
@@ -461,7 +461,7 @@ void check_quantity_noexcept() {
 
 }  // namespace
 
-TEST_CASE("C11 typage - T10 noexcept", "[core][typage][C11]") {
+TEST_CASE("C11 typage - T10 noexcept", "[core][type_safety][C11]") {
   SECTION("C11 T10 : opérations des vecteurs") {
     check_vector_noexcept<Vec2<float>>();
     check_vector_noexcept<Vec2<double>>();
@@ -473,7 +473,7 @@ TEST_CASE("C11 typage - T10 noexcept", "[core][typage][C11]") {
     for_each(Quantities{}, []<class A>() { check_quantity_noexcept<A>(); });
   }
 
-  SECTION("C11 T10 : opérations entre unités, conversions de durées, FacteurK") {
+  SECTION("C11 T10 : opérations entre unités, conversions de durées, KFactor") {
     CHECK(noexcept(std::declval<E>() / std::declval<Te>()));
     CHECK(noexcept(std::declval<P>() * std::declval<Te>()));
     CHECK(noexcept(std::declval<Te>() * std::declval<P>()));
@@ -484,7 +484,7 @@ TEST_CASE("C11 typage - T10 noexcept", "[core][typage][C11]") {
     CHECK_FALSE(std::is_nothrow_constructible_v<KFactor, double>);
   }
 
-  SECTION("C11 T10 : GenerateurIds") {
+  SECTION("C11 T10 : IdGenerator") {
     CHECK(noexcept(std::declval<const IdGenerator&>().state()));
     CHECK(std::is_nothrow_move_constructible_v<IdGenerator>);
     CHECK(std::is_nothrow_move_assignable_v<IdGenerator>);

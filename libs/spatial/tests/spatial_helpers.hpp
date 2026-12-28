@@ -2,8 +2,8 @@
 #pragma once
 
 // Outils communs aux tests de la brique spatial (tranche T0.8) :
-//   - recherche exhaustive, écrite d'après les contrats des en-têtes, sans appeler Espace ni
-//     Index : mêmes formules, même ordre d'opérations, en float. Les comparaisons sont donc
+//   - recherche exhaustive, écrite d'après les contrats des en-têtes, sans appeler Space ni
+//     SpatialIndex : mêmes formules, même ordre d'opérations, en float. Les comparaisons sont donc
 //     exactes, sans tolérance ;
 //   - mondes et requêtes tirés au hasard, dans le domaine de la fiche (section 1, « Invariants »).
 //
@@ -254,7 +254,7 @@ class Dice {
   /// Entier de 0 à n - 1.
   std::uint32_t uniform_int(std::uint32_t n) { return stream_.uniform_int(n); }
 
-  /// Nombre de [bas, haut], chaque borne une fois sur seize.
+  /// Nombre de [low, high], chaque borne une fois sur seize.
   float between(float low, float high) {
     const std::uint32_t choice = stream_.uniform_int(16);
     const float u = stream_.uniformf();
@@ -418,8 +418,8 @@ inline std::uint32_t draw_count(std::uint32_t maximum) {
 
 inline std::string to_text(const World& world) {
   std::string t = (world.shape == Topology::Torus ? "tore " : "murs ") + to_text(world.sides) +
-                  ", portee_max " + to_text(world.settings.max_range) + ", rayon_max " +
-                  to_text(world.settings.max_radius) + ", taille_cellule " +
+                  ", max_range " + to_text(world.settings.max_range) + ", max_radius " +
+                  to_text(world.settings.max_radius) + ", cell_size " +
                   to_text(world.settings.cell_size) + "\n";
   for (std::size_t i = 0; i < world.elements.size() && i < 12; ++i) {
     const Element& e = world.elements[i];
@@ -432,7 +432,7 @@ inline std::string to_text(const World& world) {
 
 inline std::string to_text(const Query& r) {
   return "depart " + to_text(r.from) + ", rayon " + to_text(r.radius) + ", k " +
-         std::to_string(r.k) + ", direction " + to_text(r.direction) + ", demi_angle " +
+         std::to_string(r.k) + ", direction " + to_text(r.direction) + ", half_angle " +
          to_text(r.half_angle) + ", portee " + to_text(r.range) + ", categories " +
          std::to_string(r.filter.categories) + ", sauf " + std::to_string(r.filter.excluded.value);
 }

@@ -33,7 +33,7 @@ constexpr std::int64_t advance_count = 50;
 
 }  // namespace
 
-TEST_CASE("C15 T11 - rejeu d apres le depart et le journal", "[command][rejeu][C15]") {
+TEST_CASE("C15 T11 - rejeu d apres le depart et le journal", "[command][replay][C15]") {
   for (const Topology topology : both_topologies) {
     for (std::uint64_t seed = 1501; seed <= 1505; ++seed) {
       CAPTURE(name_of(topology), seed);
@@ -79,7 +79,7 @@ TEST_CASE("C15 T11 - rejeu d apres le depart et le journal", "[command][rejeu][C
   }
 }
 
-TEST_CASE("C16 T11 - meme hash avec et sans mesures", "[command][rejeu][C16]") {
+TEST_CASE("C16 T11 - meme hash avec et sans mesures", "[command][replay][C16]") {
   for (const Topology topology : both_topologies) {
     constexpr std::uint64_t seed = 1601;
     const Setup setup = test_setup(seed, topology);

@@ -80,7 +80,7 @@ class ThousandChunks final : public System {
 
 }  // namespace
 
-TEST_CASE("100000 instants de quatre systemes", "[sched][ordonnanceur][C17]") {
+TEST_CASE("100000 instants de quatre systemes", "[sched][scheduler][C17]") {
   // Deux populations vides : le cas d'une simulation sans animaux.
   Population fast{0};
   Population medium{10};
@@ -104,7 +104,7 @@ TEST_CASE("100000 instants de quatre systemes", "[sched][ordonnanceur][C17]") {
   CHECK(very_slow.all_served());
 }
 
-TEST_CASE("1000 boucles de 1000 lots", "[sched][boucles][C17]") {
+TEST_CASE("1000 boucles de 1000 lots", "[sched][loops][C17]") {
   ThousandChunks thousand_chunks;
   Scheduler scheduler{1};
   scheduler.add({.name = "mille lots", .period = Step{10}}, thousand_chunks);

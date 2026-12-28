@@ -35,7 +35,7 @@ EventDefinition two_field_definition() {
 
 }  // namespace
 
-TEST_CASE("C4 T10 - valeurs particulieres dans un evenement", "[metrics][evenements][C4]") {
+TEST_CASE("C4 T10 - valeurs particulieres dans un evenement", "[metrics][events][C4]") {
   EventLog births{two_field_definition()};
   const Error error = error_from([&] {
     births.append(Instant{0}, EntityId{1}, {-0.0, negative_nan()});
@@ -45,7 +45,7 @@ TEST_CASE("C4 T10 - valeurs particulieres dans un evenement", "[metrics][eveneme
   CHECK(events_of(births) == Texts{"0 ; 1 ; 0 ; nan", "0 ; 2 ; inf ; -inf"});
 }
 
-TEST_CASE("C5 T10 - evenements gardes ou refuses", "[metrics][evenements][C5]") {
+TEST_CASE("C5 T10 - evenements gardes ou refuses", "[metrics][events][C5]") {
   constexpr std::size_t max_index = (std::numeric_limits<std::size_t>::max)();
   Registry registry{4};
   EventLog& births = registry.add_event_log(two_field_definition());

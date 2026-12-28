@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Fichiers écrits par exporter (tranche T0.10) : textes exacts (C6), nombres en texte (C7), mêmes
+// Fichiers écrits par export_csv (tranche T0.10) : textes exacts (C6), nombres en texte (C7), mêmes
 // octets partout (C9), dossier et disque (C10). Valeurs attendues : tables X, N et E de la fiche de
 // tranche, section 1. La relecture contre le schéma (C8) est dans test_read_back.cpp.
 
@@ -102,8 +102,8 @@ TEST_CASE("C7 T10 - table N", "[metrics][export][C7]") {
   // Les mêmes, une par fenêtre : moyenne, minimum et maximum s'écrivent comme eux.
   Series& series = registry.add_series(
       {.name = "nombre", .unit = "1", .description = "table N", .period = Step{1}});
-  std::string expected_events = "t_us,entite,valeur\n";
-  std::string expected_series = "debut_us,fin_us,nombre,moyenne,minimum,maximum\n";
+  std::string expected_events = "t_us,entity,valeur\n";
+  std::string expected_series = "start_us,end_us,count,mean,minimum,maximum\n";
   std::int64_t instant = 0;
   for (const Row& row : table) {
     const std::string count = row.text;
@@ -127,8 +127,8 @@ TEST_CASE("C7 T10 - table N", "[metrics][export][C7]") {
   export_csv(registry, temporary.path() / "nombres");
   Contents actual = contents_of(temporary.path() / "nombres");
   actual.erase("schema.csv");
-  const Contents expected{{"evenements_nombre.csv", expected_events},
-                          {"serie_nombre.csv", expected_series}};
+  const Contents expected{{"events_nombre.csv", expected_events},
+                          {"series_nombre.csv", expected_series}};
   CHECK(difference(actual, expected) == "");
 }
 
@@ -386,8 +386,8 @@ TEST_CASE("C10 T10 - disque plein", "[metrics][export][C10]") {
       long_series.record(Instant{instant}, 0.5);
       many_events.append(Instant{instant}, EntityId{1}, {});
     }
-    check(single_series, "serie_longue.csv");
-    check(single_type, "evenements_nombreux.csv");
+    check(single_series, "series_longue.csv");
+    check(single_type, "events_nombreux.csv");
   }
 }
 #endif

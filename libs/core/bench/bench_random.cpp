@@ -37,7 +37,7 @@ double word_mean(std::uint64_t sum) {
 
 }  // namespace
 
-TEST_CASE("100000 tirages mot", "[core][aleatoire][C17]") {
+TEST_CASE("100000 tirages mot", "[core][random][C17]") {
   RandomStream stream = make_stream();
   std::uint64_t sum = 0;
   CACHEGRIND_START_INSTRUMENTATION;
@@ -50,7 +50,7 @@ TEST_CASE("100000 tirages mot", "[core][aleatoire][C17]") {
   CHECK(mean < 0.51);
 }
 
-TEST_CASE("100000 tirages uniforme", "[core][aleatoire][C17]") {
+TEST_CASE("100000 tirages uniforme", "[core][random][C17]") {
   RandomStream stream = make_stream();
   double sum = 0.0;
   CACHEGRIND_START_INSTRUMENTATION;
@@ -62,7 +62,7 @@ TEST_CASE("100000 tirages uniforme", "[core][aleatoire][C17]") {
   CHECK(sum / count < 0.51);
 }
 
-TEST_CASE("100000 tirages normale", "[core][aleatoire][C17]") {
+TEST_CASE("100000 tirages normale", "[core][random][C17]") {
   RandomStream stream = make_stream();
   double sum = 0.0;
   CACHEGRIND_START_INSTRUMENTATION;
@@ -74,7 +74,7 @@ TEST_CASE("100000 tirages normale", "[core][aleatoire][C17]") {
   CHECK(sum / count < 10.05);
 }
 
-TEST_CASE("100000 tirages entier", "[core][aleatoire][C17]") {
+TEST_CASE("100000 tirages entier", "[core][random][C17]") {
   RandomStream stream = make_stream();
   std::uint64_t sum = 0;
   CACHEGRIND_START_INSTRUMENTATION;
@@ -86,7 +86,7 @@ TEST_CASE("100000 tirages entier", "[core][aleatoire][C17]") {
   CHECK(static_cast<double>(sum) / count < 2.55);
 }
 
-TEST_CASE("100000 flux ouverts puis un mot", "[core][aleatoire][C17]") {
+TEST_CASE("100000 flux ouverts puis un mot", "[core][random][C17]") {
   const Random random{seed};
   std::uint64_t sum = 0;
   CACHEGRIND_START_INSTRUMENTATION;

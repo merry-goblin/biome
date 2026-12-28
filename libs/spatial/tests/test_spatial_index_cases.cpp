@@ -99,7 +99,7 @@ Query ray(Vec2<float> from, Vec2<float> direction = {1.0F, 0.0F}, float range = 
 
 // --- C7 : disque --------------------------------------------------------------------------------
 
-TEST_CASE("C7 T08 - disque cas construits G1 a G8", "[spatial][index][C7]") {
+TEST_CASE("C7 T08 - disque cas construits G1 a G8", "[spatial][spatial_index][C7]") {
   SECTION("G1 voisin perdu par arrondi au bord d une cellule") {
     constexpr float x = 14.9999981F;
     constexpr float c = 47.4957657F;
@@ -172,7 +172,7 @@ TEST_CASE("C7 T08 - disque cas construits G1 a G8", "[spatial][index][C7]") {
 
 // --- C8 : k plus proches ------------------------------------------------------------------------
 
-TEST_CASE("C8 T08 - k plus proches cas construits G9 a G11", "[spatial][index][C8]") {
+TEST_CASE("C8 T08 - k plus proches cas construits G9 a G11", "[spatial][spatial_index][C8]") {
   SECTION("G9 un anneau de cellules de plus ne suffit pas") {
     for (const Topology shape : {torus, walls}) {
       check_answer(
@@ -206,7 +206,7 @@ TEST_CASE("C8 T08 - k plus proches cas construits G9 a G11", "[spatial][index][C
 
 // --- C9 : cône ----------------------------------------------------------------------------------
 
-TEST_CASE("C9 T08 - cone cas construit G12", "[spatial][index][C9]") {
+TEST_CASE("C9 T08 - cone cas construit G12", "[spatial][spatial_index][C9]") {
   const World world = square_world(100.0F, 5.0F, torus,
                                    {disk_at(1, 49.0F, 46.0F), disk_at(2, 50.0F, 50.0F),
                                     disk_at(3, 53.0F, 50.0F), disk_at(4, 50.0F, 53.0F)});
@@ -227,7 +227,7 @@ TEST_CASE("C9 T08 - cone cas construit G12", "[spatial][index][C9]") {
 
 // --- C10 : premier disque rencontré par un regard -----------------------------------------------
 
-TEST_CASE("C10 T08 - regard cas construits G13 a G19", "[spatial][index][C10]") {
+TEST_CASE("C10 T08 - regard cas construits G13 a G19", "[spatial][spatial_index][C10]") {
   constexpr Vec2<float> east{1.0F, 0.0F};
   constexpr Vec2<float> west{-1.0F, 0.0F};
   constexpr Kind hit = Kind::FirstHit;
@@ -306,7 +306,7 @@ TEST_CASE("C10 T08 - regard cas construits G13 a G19", "[spatial][index][C10]") 
 
 // --- Tranche T0.9, C20 : cas G20 à G24 ----------------------------------------------------------
 
-TEST_CASE("C20 T09 - regard cas construits G20 a G22 et G24", "[spatial][index][C20]") {
+TEST_CASE("C20 T09 - regard cas construits G20 a G22 et G24", "[spatial][spatial_index][C20]") {
   constexpr Kind hit = Kind::FirstHit;
 
   SECTION("G20 bande visitee trop etroite en biais") {
@@ -328,7 +328,7 @@ TEST_CASE("C20 T09 - regard cas construits G20 a G22 et G24", "[spatial][index][
   }
 }
 
-TEST_CASE("C20 T09 - k plus proches cas construit G23", "[spatial][index][C20]") {
+TEST_CASE("C20 T09 - k plus proches cas construit G23", "[spatial][spatial_index][C20]") {
   // Marge d'arrêt des anneaux : les deux éléments sont à la même distance, et l'identifiant les
   // départage ; s'arrêter dès que l'élément 2 est trouvé donnerait une réponse fausse.
   constexpr float x = 0x1.4ccccep+1F;

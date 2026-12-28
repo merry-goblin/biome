@@ -57,10 +57,10 @@ float x_of(const Simulation& simulation) {
   return particles.size() == 1 ? particles.front().position.x : 0.0F;
 }
 
-/// Date, en microsecondes, du seul événement « ajout » du registre ; -1 s'il n'y en a pas un seul.
+/// Date, en microsecondes, du seul événement « added » du registre ; -1 s'il n'y en a pas un seul.
 std::int64_t addition_time(const Registry& registry) {
   for (const alife::metrics::EventLog& type : registry.event_logs()) {
-    if (type.definition().name == "ajout" && type.count() == 1) {
+    if (type.definition().name == "added" && type.count() == 1) {
       return type.event(0).instant.microseconds();
     }
   }
@@ -134,12 +134,12 @@ TEST_CASE("C12 T11 - ordre des appels a date egale", "[command][dates][C12]") {
   }
   CHECK(lines == std::vector<std::string>{
                      "7 : ajouter en (4 ; 4), 6 J -> acceptee, particule 1",
-                     "7 : ajouter en (4 ; 4), 5 J -> ReservoirInsuffisant",
+                     "7 : ajouter en (4 ; 4), 5 J -> InsufficientReservoir",
                      "7 : ajouter en (4 ; 4), 3 J -> acceptee, particule 2",
-                     "8 : ajouter en (4 ; 4), 2 J -> ReservoirInsuffisant",
+                     "8 : ajouter en (4 ; 4), 2 J -> InsufficientReservoir",
                      "8 : ajouter en (4 ; 4), 1 J -> acceptee, particule 3",
                      "9 : retirer 1 -> acceptee, particule 1",
-                     "9 : retirer 1 -> ParticuleInconnue",
+                     "9 : retirer 1 -> UnknownParticle",
                      "9 : Agitation = 0.25 -> acceptee",
                      "9 : ajouter en (4 ; 4), 5.5 J -> acceptee, particule 4",
                      "9 : Agitation = 0.75 -> acceptee",

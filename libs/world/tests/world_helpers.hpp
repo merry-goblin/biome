@@ -134,11 +134,11 @@ inline std::string difference(const State& actual, const State& expected) {
   FirstDifference first_difference;
   first_difference.compare("instant", actual.instant.microseconds(),
                            expected.instant.microseconds());
-  first_difference.compare("vitesse_max", actual.settings.max_speed, expected.settings.max_speed);
+  first_difference.compare("max_speed", actual.settings.max_speed, expected.settings.max_speed);
   first_difference.compare("agitation", actual.settings.agitation, expected.settings.agitation);
-  first_difference.compare("portee_echange", actual.settings.exchange_range,
+  first_difference.compare("exchange_range", actual.settings.exchange_range,
                            expected.settings.exchange_range);
-  first_difference.compare("part_echangee", actual.settings.exchange_fraction,
+  first_difference.compare("exchange_fraction", actual.settings.exchange_fraction,
                            expected.settings.exchange_fraction);
   first_difference.compare("nombre de particules", actual.present.size(), expected.present.size());
   for (std::size_t index = 0; index < expected.present.size() && !first_difference.found();
@@ -171,7 +171,7 @@ std::string hash_difference(const World& actual, const OtherWorld& expected) {
 
 // --- Tirages du test ----------------------------------------------------------------------------
 
-/// Nombres tirés par le test lui-même, dans l'usage Essai : aucun lien avec ceux du monde.
+/// Nombres tirés par le test lui-même, sous Usage::Test : aucun lien avec ceux du monde.
 class Draws {
  public:
   explicit Draws(std::uint64_t seed)
@@ -184,7 +184,7 @@ class Draws {
     return {x, y};
   }
 
-  /// Vitesse dont chaque composante est entre -limite et limite.
+  /// Vitesse dont chaque composante est entre -limit et limit.
   Vec2<float> velocity(float limit) {
     const float x = limit * (2.0F * stream_.uniformf() - 1.0F);
     const float y = limit * (2.0F * stream_.uniformf() - 1.0F);
@@ -193,7 +193,7 @@ class Draws {
 
   Energy energy(double maximum) { return Energy{maximum * stream_.uniform()}; }
 
-  /// Entier de 0 à borne - 1.
+  /// Entier de 0 à bound - 1.
   std::size_t index(std::size_t bound) {
     return stream_.uniform_int(static_cast<std::uint32_t>(bound));
   }
@@ -227,9 +227,9 @@ template <>
 struct StringMaker<alife::world::Response> {
   static std::string convert(const alife::world::Response& response) {
     static constexpr std::array<const char*, 7> names{
-        "acceptee",        "PositionHorsDuMonde",  "VitesseInvalide",
-        "EnergieInvalide", "ReservoirInsuffisant", "ParticuleInconnue",
-        "ValeurInvalide"};
+        "acceptee",      "PositionOutsideWorld",  "InvalidVelocity",
+        "InvalidEnergy", "InsufficientReservoir", "UnknownParticle",
+        "InvalidValue"};
     const auto index = static_cast<std::size_t>(response.rejection);
     return std::string{index < names.size() ? names[index] : "refus inconnu"} + ", particule " +
            std::to_string(response.entity.value);

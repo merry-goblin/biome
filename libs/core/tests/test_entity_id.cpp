@@ -29,7 +29,7 @@ constexpr std::uint64_t maximum = std::numeric_limits<std::uint64_t>::max();  //
 // --- C15 : comparaison d'identifiants dans une constante ----------------------------------------
 
 // Passe dès la porte : comparaisons par défaut.
-TEST_CASE("C15 identifiants - comparaison constante", "[core][identifiant][C15]") {
+TEST_CASE("C15 identifiants - comparaison constante", "[core][entity_id][C15]") {
   constexpr bool equal = EntityId{3} == EntityId{3};
   constexpr bool different = EntityId{1} != EntityId{2};
   constexpr bool less_than = EntityId{1} < EntityId{2};
@@ -43,9 +43,8 @@ TEST_CASE("C15 identifiants - comparaison constante", "[core][identifiant][C15]"
 // --- C16 : attribution --------------------------------------------------------------------------
 
 // Passe dès la porte : ne dépend que des déclarations et des comparaisons par défaut.
-TEST_CASE("C16 IdEntite - valeur nulle par defaut et ordre des valeurs",
-          "[core][identifiant][C16]") {
-  SECTION("C16 IdEntite{} vaut 0") {
+TEST_CASE("C16 IdEntite - valeur nulle par defaut et ordre des valeurs", "[core][entity_id][C16]") {
+  SECTION("C16 EntityId{} vaut 0") {
     const EntityId id;
     CHECK(id.value == 0U);
     CHECK(EntityId{}.value == 0U);
@@ -71,13 +70,13 @@ TEST_CASE("C16 IdEntite - valeur nulle par defaut et ordre des valeurs",
 }
 
 // Passe dès la porte : les membres des squelettes autres que next() sont neutres.
-TEST_CASE("C16 generateur neuf - etat nul", "[core][identifiant][C16]") {
+TEST_CASE("C16 generateur neuf - etat nul", "[core][entity_id][C16]") {
   const IdGenerator generator;
   CHECK(generator.state() == State{0});
   CHECK(State{}.last == 0U);
 }
 
-TEST_CASE("C16 attribution consecutive 1 2 3 sans jamais 0", "[core][identifiant][C16]") {
+TEST_CASE("C16 attribution consecutive 1 2 3 sans jamais 0", "[core][entity_id][C16]") {
   IdGenerator generator;
   for (std::uint64_t n = 1; n <= 1000; ++n) {
     const EntityId id = generator.next();
@@ -89,7 +88,7 @@ TEST_CASE("C16 attribution consecutive 1 2 3 sans jamais 0", "[core][identifiant
 
 // --- C17 : sauvegarde et restauration -----------------------------------------------------------
 
-TEST_CASE("C17 sauvegarde et restauration", "[core][identifiant][C17]") {
+TEST_CASE("C17 sauvegarde et restauration", "[core][entity_id][C17]") {
   SECTION("C17 le générateur restauré continue la suite de l'original") {
     IdGenerator original;
     for (int i = 0; i < 5; ++i) {
@@ -113,7 +112,7 @@ TEST_CASE("C17 sauvegarde et restauration", "[core][identifiant][C17]") {
     CHECK(restored.next() == EntityId{1});
   }
 
-  SECTION("C17 toute valeur d'Etat est un état valide") {
+  SECTION("C17 toute valeur de State est un état valide") {
     const std::uint64_t last = 123456789012345ULL;
     IdGenerator restored{State{last}};
     CHECK(restored.state() == State{last});
@@ -123,7 +122,7 @@ TEST_CASE("C17 sauvegarde et restauration", "[core][identifiant][C17]") {
 }
 
 TEST_CASE("C17 propriete - toute suite d operations donne 1 2 3 sans doublon ni trou",
-          "[core][identifiant][C17]") {
+          "[core][entity_id][C17]") {
   // Opérations : 0 attribution ; 1 sauvegarde puis restauration dans un nouveau générateur qui
   // remplace le précédent ; 2 déplacement (construction) vers un nouveau générateur qui remplace
   // le précédent ; 3 déplacement (affectation) vers un nouveau générateur qui remplace le
@@ -166,7 +165,7 @@ TEST_CASE("C17 propriete - toute suite d operations donne 1 2 3 sans doublon ni 
 
 // --- C18 : épuisement ---------------------------------------------------------------------------
 
-TEST_CASE("C18 epuisement", "[core][identifiant][C18]") {
+TEST_CASE("C18 epuisement", "[core][entity_id][C18]") {
   SECTION("C18 restauré à 2^64 - 2 : donne 2^64 - 1, puis lève sans changer l'état") {
     IdGenerator generator{State{maximum - 1}};
     CHECK(generator.next() == EntityId{maximum});
@@ -187,7 +186,7 @@ TEST_CASE("C18 epuisement", "[core][identifiant][C18]") {
 // --- C19 : copie et déplacement -----------------------------------------------------------------
 
 // Passe dès la porte : ne dépend que des déclarations.
-TEST_CASE("C19 copie interdite et deplacement sans exception", "[core][identifiant][C19]") {
+TEST_CASE("C19 copie interdite et deplacement sans exception", "[core][entity_id][C19]") {
   CHECK_FALSE(std::is_copy_constructible_v<IdGenerator>);
   CHECK_FALSE(std::is_copy_assignable_v<IdGenerator>);
   CHECK(std::is_move_constructible_v<IdGenerator>);
@@ -197,7 +196,7 @@ TEST_CASE("C19 copie interdite et deplacement sans exception", "[core][identifia
 }
 
 TEST_CASE("C19 deplacement - la destination continue et la source est epuisee",
-          "[core][identifiant][C19]") {
+          "[core][entity_id][C19]") {
   SECTION("C19 construction par déplacement") {
     IdGenerator source;
     static_cast<void>(source.next());

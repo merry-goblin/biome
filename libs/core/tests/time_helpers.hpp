@@ -92,14 +92,14 @@ struct StringMaker<alife::core::Instant> {
 template <>
 struct StringMaker<alife::core::Step> {
   static std::string convert(const alife::core::Step& step) {
-    return "Pas{" + std::to_string(step.microseconds()) + "}";
+    return "Step{" + std::to_string(step.microseconds()) + "}";
   }
 };
 
 template <>
 struct StringMaker<alife::core::StepNumber> {
   static std::string convert(const alife::core::StepNumber& number) {
-    return "NumeroPas{" + std::to_string(number.value) + "}";
+    return "StepNumber{" + std::to_string(number.value) + "}";
   }
 };
 

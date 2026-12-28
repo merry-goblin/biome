@@ -32,12 +32,12 @@ using alife::sched::Scheduler;
 
 // --- C6 : chaque lot une fois -------------------------------------------------------------------
 
-TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][boucles][C6]") {
+TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][loops][C6]") {
   struct Tally {
     std::size_t loops{};
     std::size_t expected_chunks{};
     std::size_t chunks_done{};      ///< au retour de la boucle
-    std::size_t matching_chunks{};  ///< reçus une seule fois, avec les bornes de Decoupage
+    std::size_t matching_chunks{};  ///< reçus une seule fois, avec les bornes de Partition
     std::size_t
         outside_caller{};  ///< phases, et lots s'il n'y a qu'un thread, dans un autre thread
   };
@@ -98,7 +98,7 @@ TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][boucle
 
 // --- C7 : parallélisme réel ---------------------------------------------------------------------
 
-TEST_CASE("C7 T09 - autant de lots en cours que de threads", "[sched][boucles][C7]") {
+TEST_CASE("C7 T09 - autant de lots en cours que de threads", "[sched][loops][C7]") {
   for (const std::size_t n : {2U, 8U, 16U}) {
     INFO(n << " threads");
     int passed_counts = 0;
@@ -115,7 +115,7 @@ TEST_CASE("C7 T09 - autant de lots en cours que de threads", "[sched][boucles][C
   }
 }
 
-TEST_CASE("C7 T09 - jamais plus de lots en cours que de threads", "[sched][boucles][C7]") {
+TEST_CASE("C7 T09 - jamais plus de lots en cours que de threads", "[sched][loops][C7]") {
   for (const std::size_t n : thread_counts) {
     INFO(n << " threads");
     std::atomic<std::size_t> arrived{0};
@@ -162,7 +162,7 @@ double inner_partial(std::size_t outer, const Chunk& chunk) {
   return partial;
 }
 
-/// Formule du contrat de sommer, pour 100 éléments par lots de 7 et un départ de 0,1.
+/// Formule du contrat de sum_chunks, pour 100 éléments par lots de 7 et un départ de 0,1.
 double expected_inner_sum(std::size_t outer) {
   double sum = 0.1;
   for (std::size_t start = 0; start < 100; start += 7) {
@@ -173,7 +173,7 @@ double expected_inner_sum(std::size_t outer) {
 
 }  // namespace
 
-TEST_CASE("C13 T09 - boucles lancees depuis un lot", "[sched][boucles][C13]") {
+TEST_CASE("C13 T09 - boucles lancees depuis un lot", "[sched][loops][C13]") {
   struct Snapshot {
     double first_sum{};
     double last_sum{};
@@ -227,7 +227,7 @@ TEST_CASE("C13 T09 - boucles lancees depuis un lot", "[sched][boucles][C13]") {
   }
 }
 
-TEST_CASE("C13 T09 - erreurs dans des boucles lancees depuis un lot", "[sched][boucles][C13]") {
+TEST_CASE("C13 T09 - erreurs dans des boucles lancees depuis un lot", "[sched][loops][C13]") {
   for (const std::size_t thread_count : thread_counts) {
     INFO(thread_count << " threads");
     std::array<std::atomic<int>, outer_chunks> inner_done{};

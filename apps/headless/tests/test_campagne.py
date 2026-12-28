@@ -41,9 +41,9 @@ if "-B" in sys.argv:
 
 
 def scenario(nom: str, graines: str, nombre: int, au_plus: int) -> str:
-    return (f'[scenario]\nnom = "{nom}"\nduree_s = 0.1\ngraines = {graines}\n\n[monde]\ntype = "particules"\n'
-            f"taille_m = [12, 10]\nenergie_totale_j = 2000\n\n[population_initiale]\nnombre = {nombre}\n"
-            f'energie_max_j = 4\n\n[[criteres]]\nmetrique = "particules"\ncondition = "au_plus"\nvaleur = {au_plus}\n')
+    return (f'[scenario]\nname = "{nom}"\nduration_s = 0.1\nseeds = {graines}\n\n[world]\ntype = "particles"\n'
+            f"size_m = [12, 10]\ntotal_energy_j = 2000\n\n[initial_population]\ncount = {nombre}\n"
+            f'max_energy_j = 4\n\n[[criteria]]\nmetric = "particles"\ncondition = "at_most"\nvalue = {au_plus}\n')
 
 
 class VraiProgramme(unittest.TestCase):
@@ -63,7 +63,7 @@ class VraiProgramme(unittest.TestCase):
         self.depot = commun.DepotGit(dossier)
         self.depot.ecrire({
             ".gitignore": "/build/\n",
-            "scenarios/graines/jeu.toml": "graines = [5, 9223372036854775807, 2]\n",
+            "scenarios/seeds/jeu.toml": "seeds = [5, 9223372036854775807, 2]\n",
             "scenarios/p0/essai.toml": scenario("p0_essai", '"jeu"', 40, 40),
             "scenarios/vitesse/foule.toml": scenario("petite_foule", "[1]", 300, 300),
         })
@@ -86,7 +86,7 @@ class VraiProgramme(unittest.TestCase):
         table = re.search(r'^\[p0_essai\]\n(?:\d+ = "0x[0-9a-f]{16}"\n)+', rapport, re.MULTILINE)
         self.assertIsNotNone(table, rapport)
         verdict = (campagne / "scenarios" / "p0_essai" / "verdict.toml").read_text(encoding="utf-8")
-        etats = re.findall(r'^graine = (\d+)\nhash = "(0x[0-9a-f]{16})"$', verdict, re.MULTILINE)
+        etats = re.findall(r'^seed = (\d+)\nhash = "(0x[0-9a-f]{16})"$', verdict, re.MULTILINE)
         self.assertEqual([graine for graine, _ in etats], ["5", "9223372036854775807", "2"])
         self.assertEqual(re.findall(r'(\d+) = "(\w+)"', table.group()), etats)
         self.assertTrue((campagne / "scenarios" / "p0_essai" / "5" / "schema.csv").is_file())
@@ -109,7 +109,7 @@ class VraiProgramme(unittest.TestCase):
     def test_C12_scenarios_echoue_et_mal_ecrit(self) -> None:
         """C12 : un scénario échoué, un autre mal écrit : la dernière ligne que le programme en dit est rapportée."""
         self.depot.ecrire({"scenarios/p0/echoue.toml": scenario("p0_echoue", "[1]", 40, 39),
-                           "scenarios/p0/faux.toml": '[scenario]\nnom = "p0_faux"\nduree_s = 1,5\n'})
+                           "scenarios/p0/faux.toml": '[scenario]\nname = "p0_faux"\nduration_s = 1,5\n'})
         code, _, rapport = self.mener("campagnes")
         self.assertEqual(code, 1, rapport)
         self.assertIn("VERDICT echoue", rapport)
