@@ -165,7 +165,7 @@ class Mesure:
     processeur: str  #: ``platform.processor()``, à défaut ``platform.machine()`` ; jamais le nom de l'ordinateur
     processeurs: int  #: ``os.cpu_count()``, donc processeurs logiques
     compilateur: str  #: ``compilateur``
-    scenario: str  #: ``scenario.nom`` du scénario chronométré
+    scenario: str  #: ``scenario.name`` du scénario chronométré
     threads: int
     meilleur_ms: int
     median_ms: int
@@ -239,7 +239,7 @@ def lire_hash(verdict: str) -> dict[int, str]:
 
 
 def lire_references(texte: str, scenario: str) -> dict[int, str] | None:
-    """Hash attendus pour ce scénario (son ``nom``), d'après un ``hashes-<système>.toml`` ; ``None`` s'il n'y est pas.
+    """Hash attendus pour ce scénario (son ``name``), d'après un ``hashes-<système>.toml`` ; ``None`` s'il n'y est pas.
 
     Le fichier n'emploie que quatre sortes de lignes (``scenarios/README.md``, « États de référence ») : vide,
     commentaire, ``[<nom>]``, ``<graine> = "0x<16 chiffres hexadécimaux minuscules>"``. Python 3.10 ne sait pas lire
