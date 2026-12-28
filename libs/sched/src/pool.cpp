@@ -9,7 +9,7 @@
 #include <mutex>
 #include <utility>
 
-#include "alife/sched/lots.hpp"
+#include "alife/sched/chunks.hpp"
 
 namespace alife::sched {
 

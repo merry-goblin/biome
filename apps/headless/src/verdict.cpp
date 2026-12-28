@@ -3,10 +3,10 @@
 #include <span>
 #include <string>
 
-#include "alife/headless/sorties.hpp"
+#include "alife/headless/outputs.hpp"
 #include "alife/scenario/execution.hpp"
 #include "alife/scenario/scenario.hpp"
-#include "en_clair.hpp"
+#include "formatting.hpp"
 
 // verdict.toml. Contrat : alife/headless/sorties.hpp, et fiche T0.12, section 1 (table V). Écrit à
 // la main plutôt que par toml++, qui trie les clés et n'écrit pas les réels de la même façon d'une

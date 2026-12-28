@@ -6,9 +6,9 @@
 #include <string>
 #include <vector>
 
-#include "alife/command/commandes.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/world/particules.hpp"
+#include "alife/command/commands.hpp"
+#include "alife/core/time.hpp"
+#include "alife/world/particles.hpp"
 
 // Scénario : une expérience écrite d'avance (tranche T0.12, ADR-0051). D'où part le monde, ce qui
 // lui arrive et quand, combien de temps il tourne, avec quelles graines, et ce qu'on exige de lui.

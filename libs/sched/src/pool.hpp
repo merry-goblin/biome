@@ -7,7 +7,7 @@
 #include <thread>
 #include <vector>
 
-#include "alife/sched/lots.hpp"
+#include "alife/sched/chunks.hpp"
 
 // Pool de threads d'un ordonnanceur (tranche T0.9) : exécute les boucles par lots. Privé à la
 // brique ; les règles qu'il suit viennent de la fiche de référence « Threads standard et

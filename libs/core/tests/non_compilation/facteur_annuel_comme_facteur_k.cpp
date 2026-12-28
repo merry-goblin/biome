@@ -5,8 +5,8 @@
 //   - témoin (sans la macro, compilé dans alife_core_tests) : vers_ecologique(d, facteur K).
 // Un seul argument diffère entre les deux variantes.
 
-#include "alife/core/calendrier.hpp"
-#include "alife/core/quantite.hpp"
+#include "alife/core/calendar.hpp"
+#include "alife/core/quantity.hpp"
 
 namespace alife::core::tests::non_compilation {
 

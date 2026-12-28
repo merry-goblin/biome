@@ -12,17 +12,17 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/command/commandes.hpp"
+#include "alife/command/commands.hpp"
 #include "alife/command/simulation.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/metrics/registre.hpp"
-#include "alife/metrics/serie.hpp"
+#include "alife/core/time.hpp"
+#include "alife/metrics/registry.hpp"
+#include "alife/metrics/series.hpp"
 #include "alife/scenario/execution.hpp"
-#include "alife/scenario/lecture.hpp"
+#include "alife/scenario/parsing.hpp"
 #include "alife/scenario/scenario.hpp"
-#include "alife/spatial/espace.hpp"
-#include "alife/world/particules.hpp"
-#include "outils_scenario.hpp"
+#include "alife/spatial/space.hpp"
+#include "alife/world/particles.hpp"
+#include "scenario_helpers.hpp"
 
 namespace {
 

@@ -8,7 +8,7 @@
 #include <vector>
 
 #include "alife/command/simulation.hpp"
-#include "alife/metrics/serie.hpp"
+#include "alife/metrics/series.hpp"
 #include "alife/scenario/scenario.hpp"
 
 // Exécuter un scénario avec une graine, juger ses critères, faire le bilan de toutes les graines

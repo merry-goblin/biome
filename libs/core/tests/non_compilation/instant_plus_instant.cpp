@@ -4,7 +4,7 @@
 //   - témoin (sans la macro, compilé dans alife_core_tests) : instant + pas.
 // Une seule expression diffère entre les deux variantes.
 
-#include "alife/core/temps.hpp"
+#include "alife/core/time.hpp"
 
 namespace alife::core::tests::non_compilation {
 

@@ -13,11 +13,11 @@
 #include <vector>
 
 #include "alife/command/simulation.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/metrics/registre.hpp"
-#include "alife/metrics/serie.hpp"
+#include "alife/core/time.hpp"
+#include "alife/metrics/registry.hpp"
+#include "alife/metrics/series.hpp"
 #include "alife/scenario/scenario.hpp"
-#include "alife/world/particules.hpp"
+#include "alife/world/particles.hpp"
 
 // Contrat : alife/scenario/execution.hpp, et fiche T0.12, section 1 (tables J et E).
 

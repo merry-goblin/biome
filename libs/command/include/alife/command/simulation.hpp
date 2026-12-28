@@ -5,9 +5,9 @@
 #include <map>
 #include <vector>
 
-#include "alife/command/commandes.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/world/particules.hpp"
+#include "alife/command/commands.hpp"
+#include "alife/core/time.hpp"
+#include "alife/world/particles.hpp"
 
 // Simulation : un monde, les commandes qui l'attendent, et le journal de celles qu'il a reçues
 // (tranche T0.11, ADR-0050). C'est la seule voie pour agir sur le monde (« Architecture générale »,

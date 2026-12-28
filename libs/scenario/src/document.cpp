@@ -16,7 +16,7 @@
 
 #include <toml++/toml.hpp>
 
-#include "alife/scenario/lecture.hpp"
+#include "alife/scenario/parsing.hpp"
 
 namespace alife::scenario {
 

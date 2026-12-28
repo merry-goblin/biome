@@ -17,19 +17,19 @@ if [ "${1:-}" = "--defaut" ]; then defaut=1; shift; fi
 rm -rf "$sortie"
 mkdir -p "$sortie"
 
-# Les primitives de la bibliothèque standard deviennent celles, simulées, de modele.hpp ; les données
+# Les primitives de la bibliothèque standard deviennent celles, simulées, de model.hpp ; les données
 # partagées deviennent des « données surveillées », où toute course est signalée.
 primitives='s/std::mutex/modele::mutex/g; s/std::condition_variable/modele::condition_variable/g; s/std::jthread/modele::jthread/g; s/std::atomic</modele::atomic</g'
 sed -E "$primitives
   s/^  Boucle\* boucle_\{\};/  modele::donnee<Boucle*> boucle_{};/
   s/^  std::size_t (places_|presents_)\{\};/  modele::donnee<std::size_t> \1{};/
   s/^  bool (arret_|boucle_en_cours_)\{\};/  modele::donnee<bool> \1{};/
-  s/#include <mutex>/#include <mutex>\n#include \"modele.hpp\"/" "$src/pool.hpp" > "$sortie/pool.hpp"
+  s/#include <mutex>/#include <mutex>\n#include \"model.hpp\"/" "$src/pool.hpp" > "$sortie/pool.hpp"
 sed -E "$primitives
   s/ErreurDeLot& erreur_des_ouvriers\(\) \{/ErreurDeLot\& erreur_des_ouvriers() { ++temoin_; miroir_.lire();/
   s/^  ErreurDeLot erreur_des_ouvriers_\{\};/  ErreurDeLot erreur_des_ouvriers_{};\n  modele::donnee<int> temoin_{};\n  modele::Miroir miroir_{\&erreur_des_ouvriers_.numero};/
   s/^  while \(true\) \{/  while (true) { modele::oublier(9);/" "$src/pool.cpp" > "$sortie/pool.cpp"
-cp "$src/lots.cpp" "$sortie/lots.cpp"
+cp "$src/chunks.cpp" "$sortie/chunks.cpp"
 
 # Une substitution qui ne trouve plus son texte laisserait une donnée sans surveillance, sans rien
 # dire : on compte ce qui a été remplacé.
@@ -42,7 +42,7 @@ attendre() {  # fichier, nombre, expression, description
   fi
 }
 attendre pool.hpp 5 'modele::donnee<' 'membres surveillés'
-attendre pool.hpp 1 '#include "modele.hpp"' 'inclusion du modèle'
+attendre pool.hpp 1 '#include "model.hpp"' 'inclusion du modèle'
 attendre pool.cpp 1 'modele::donnee<int> temoin_' "erreur des ouvriers surveillée"
 attendre pool.cpp 1 'miroir_\.lire' "accès à l'erreur des ouvriers"
 attendre pool.cpp 1 'modele::oublier' 'boucle de l'"'"'ouvrier'
@@ -62,5 +62,5 @@ fi
 # histoires qui comptent : cent fois plus d'états, et des scénarios qui ne finissent pas.
 "${CXX:-clang++}" -std=c++20 -O2 -g -w -DVALEURS -I"$sortie" -I"$ici" \
   -I"$depot/libs/sched/include" -I"$depot/libs/core/include" \
-  "$ici/scenarios.cpp" "$sortie/pool.cpp" "$sortie/lots.cpp" -o "$sortie/verificateur"
+  "$ici/scenarios.cpp" "$sortie/pool.cpp" "$sortie/chunks.cpp" -o "$sortie/verificateur"
 "$sortie/verificateur" "$@"

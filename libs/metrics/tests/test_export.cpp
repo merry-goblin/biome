@@ -19,13 +19,13 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/identifiant.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/metrics/evenements.hpp"
+#include "alife/core/entity_id.hpp"
+#include "alife/core/time.hpp"
+#include "alife/metrics/events.hpp"
 #include "alife/metrics/export.hpp"
-#include "alife/metrics/registre.hpp"
-#include "alife/metrics/serie.hpp"
-#include "outils_metrics.hpp"
+#include "alife/metrics/registry.hpp"
+#include "alife/metrics/series.hpp"
+#include "metrics_helpers.hpp"
 
 #if defined(__linux__)
 #include <csignal>

@@ -8,15 +8,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/command/commandes.hpp"
+#include "alife/command/commands.hpp"
 #include "alife/command/simulation.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/metrics/evenements.hpp"
-#include "alife/metrics/registre.hpp"
-#include "alife/metrics/serie.hpp"
-#include "alife/spatial/espace.hpp"
-#include "alife/world/particules.hpp"
-#include "outils_command.hpp"
+#include "alife/core/time.hpp"
+#include "alife/metrics/events.hpp"
+#include "alife/metrics/registry.hpp"
+#include "alife/metrics/series.hpp"
+#include "alife/spatial/space.hpp"
+#include "alife/world/particles.hpp"
+#include "command_helpers.hpp"
 
 namespace {
 

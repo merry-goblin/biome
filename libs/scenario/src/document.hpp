@@ -11,7 +11,7 @@
 
 #include <toml++/toml.hpp>
 
-#include "alife/scenario/lecture.hpp"
+#include "alife/scenario/parsing.hpp"
 
 // Un fichier TOML : ses octets, sa table, et les fautes qu'on y trouve. Privé à la brique, comme
 // section.hpp et graines.hpp : toml++ ne sort pas de ce dossier. Référence : « conception/08

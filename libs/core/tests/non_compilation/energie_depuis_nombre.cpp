@@ -5,7 +5,7 @@
 //   - témoin (sans la macro, compilé dans alife_core_tests) : Energie e{2.0}; .
 // Une seule initialisation diffère entre les deux variantes.
 
-#include "alife/core/quantite.hpp"
+#include "alife/core/quantity.hpp"
 
 namespace alife::core::tests::non_compilation {
 

@@ -8,12 +8,12 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/temps.hpp"
-#include "alife/core/vecteur.hpp"
-#include "alife/spatial/espace.hpp"
-#include "alife/world/particules.hpp"
-#include "outils_world.hpp"
-#include "reference_naive.hpp"
+#include "alife/core/time.hpp"
+#include "alife/core/vector.hpp"
+#include "alife/spatial/space.hpp"
+#include "alife/world/particles.hpp"
+#include "world_helpers.hpp"
+#include "naive_reference.hpp"
 
 namespace {
 

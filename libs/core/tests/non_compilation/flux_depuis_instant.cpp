@@ -5,9 +5,9 @@
 //   - témoin (sans la macro, compilé dans alife_core_tests) : flux(id, usage, numero_pas(t, p)).
 // Un seul argument diffère entre les deux variantes.
 
-#include "alife/core/aleatoire.hpp"
-#include "alife/core/identifiant.hpp"
-#include "alife/core/temps.hpp"
+#include "alife/core/random.hpp"
+#include "alife/core/entity_id.hpp"
+#include "alife/core/time.hpp"
 
 namespace alife::core::tests::non_compilation {
 

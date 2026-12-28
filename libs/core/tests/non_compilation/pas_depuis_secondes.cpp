@@ -5,7 +5,7 @@
 //   - témoin (sans la macro, compilé dans alife_core_tests) : Pas{10'000}.
 // Une seule expression diffère entre les deux variantes.
 
-#include "alife/core/temps.hpp"
+#include "alife/core/time.hpp"
 
 namespace alife::core::tests::non_compilation {
 

@@ -7,9 +7,9 @@
 #include <variant>
 #include <vector>
 
-#include "alife/command/commandes.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/world/particules.hpp"
+#include "alife/command/commands.hpp"
+#include "alife/core/time.hpp"
+#include "alife/world/particles.hpp"
 
 // Contrat : alife/command/simulation.hpp, et fiche T0.11, section 1 (tables D, J et E).
 

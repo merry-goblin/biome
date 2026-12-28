@@ -6,7 +6,7 @@
 //     DureeEcologique t = vers_ecologique(n, k); .
 // Une seule expression diffère entre les deux variantes.
 
-#include "alife/core/quantite.hpp"
+#include "alife/core/quantity.hpp"
 
 namespace alife::core::tests::non_compilation {
 
