@@ -10,6 +10,9 @@ Précise [[ADR-0010 Outillage de tests et format des scénarios]] (qui choisit T
 > [!note] Statut
 > Acceptée par Alexandre le 2026-12-25, à la porte de T0.12 (questions Q1 à Q4 de la fiche).
 
+> [!note] Précisée par ADR-0054
+> [[ADR-0054 Noms en anglais dans le code]] (2026-12-28) : les clés des scénarios et de `verdict.toml`, et les options de `biome-headless`, passent en anglais avec T0.18. La forme des fichiers ne change pas.
+
 ## Contexte
 Un scénario dit d'où part un monde, ce qui lui arrive, et ce qu'on exige de lui. Ces fichiers et les verdicts qui en sortent dureront autant que le projet : ils sont les critères d'acceptation des paliers. Le format doit donc servir un monde de billes qui vit cinq secondes, puis des forêts qui vivent un siècle, sans que les anciens fichiers cessent d'être lus.
 

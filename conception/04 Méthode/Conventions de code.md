@@ -11,6 +11,14 @@ statut: validé (révisé le 2026-12-11 après l'audit)
 - Avertissements traités comme des erreurs (`-Wall -Wextra -Wpedantic`, `/W4`), plus les avertissements de conversion (`-Wconversion`, `-Wfloat-conversion`, `-Wdouble-promotion`, `-Wshadow` et leurs équivalents MSVC) à partir de T0.3.
 - **clang-format** (style figé dans le dépôt) et **clang-tidy** (règles `bugprone-*`, `performance-*`, `modernize-*`, une partie des `cppcoreguidelines-*`).
 
+## Langue et noms
+Décision : [[ADR-0054 Noms en anglais dans le code]].
+- **Noms en anglais** : types, fonctions, variables, constantes, fichiers, cibles CMake ; et dans les formats, clés des scénarios, colonnes des CSV, métriques, options de commande. Orthographe américaine.
+- **Textes en français** : commentaires, documentation, messages et rapports affichés, phrases qui nomment les tests.
+- `PascalCase` pour les types et les valeurs d'énumération, `snake_case` pour le reste, `_` à la fin des membres privés.
+- Un seul nom par notion : celui du [[Glossaire]], une fois la table de T0.18 écrite.
+- L'existant, en français, est renommé par T0.18 (C++ et formats) et T0.19 (`tools/`), et seulement par elles ([[Palier 0 - Fondations]]).
+
 ## Organisation du code
 - Une brique = une cible CMake = un espace de noms `alife::<brique>`.
 - En-têtes publics dans `include/alife/<brique>/` ; tout le reste dans `src/`.

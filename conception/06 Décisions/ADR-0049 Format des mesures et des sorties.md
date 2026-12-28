@@ -10,6 +10,9 @@ Précise [[metrics]]. Issue de la spécification de [[T0.10 - Séries, événeme
 > [!note] Statut
 > Acceptée par Alexandre le 2026-12-24, à la porte de T0.10 (questions Q1 à Q4 de la fiche).
 
+> [!note] Précisée par ADR-0054
+> [[ADR-0054 Noms en anglais dans le code]] (2026-12-28) : les noms des colonnes, des séries et des événements passent en anglais avec T0.18. La forme des fichiers ne change pas.
+
 ## Contexte
 Chaque exécution laisse des fichiers dans `runs/<scénario>/<graine>/`. Des scripts d'analyse, le visualiseur et les rapports de campagne vont s'appuyer sur leur forme : la changer plus tard casserait tout cela. Elle doit donc être fixée une fois.
 

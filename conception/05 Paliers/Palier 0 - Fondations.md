@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: livré le 2026-12-27 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
+statut: critères remplis le 2026-12-28 ; T0.18 et T0.19 à faire avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -34,12 +34,14 @@ flowchart LR
   T10 --> T11
   T11 --> T12[T0.12 Scénarios et app-headless]
   T12 --> T13[T0.13 Acceptation du palier]
+  T13 --> T18[T0.18 C++ en anglais]
+  T18 --> T19[T0.19 Outils en anglais]
 ```
-Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 et T0.7, T0.10 attend T0.7. T0.17 (outillage) se fait juste après T0.7, avant T0.8 (choix de pilotage d'Alexandre du 2026-12-23). On pourra paralléliser quand la procédure sera rodée.
+Une fois T0.4 faite, T0.6, T0.7 et T0.8 sont indépendantes ; T0.9 attend T0.6 et T0.7, T0.10 attend T0.7. T0.17 (outillage) se fait juste après T0.7, avant T0.8 (choix de pilotage d'Alexandre du 2026-12-23). T0.18 et T0.19 (outillage) se font après T0.13, avant le palier 1 (choix de pilotage d'Alexandre du 2026-12-28). On pourra paralléliser quand la procédure sera rodée.
 
 ## Conventions de travail du palier
 Voir [[ADR-0026 Méthode révisée après audit]].
-- **Nature** : T0.1, T0.2, T0.14, T0.15 et T0.17 sont des tranches d'outillage (T0.16, proposée, est sans suite) ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
+- **Nature** : T0.1, T0.2, T0.14, T0.15, T0.17, T0.18 et T0.19 sont des tranches d'outillage (T0.16, proposée, est sans suite) ; T0.3 à T0.13 sont des tranches de fondations. Toutes ont **une seule porte avant l'implémentation** (spécification et tests ensemble, présentés en une page avec 3 à 5 questions fermées), puis la fusion de la PR quand la CI est verte.
 - **Branche par tranche** : `tranche/T0.n-nom`, poussée par Alexandre ; **une PR par tranche** vers `main`, qui est protégée.
 - **Commit de la porte** : le commit des tests validés est inscrit dans la fiche de tranche ; à partir de T0.3, la CI vérifie qu'aucun test n'a changé depuis.
 - **La fusion de la PR, faite par Alexandre, vaut porte 3.**
@@ -436,8 +438,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.13 Acceptation du palier
-> [!success] Livrée le 2026-12-27 — palier 0 livré
-> Fiche : [[T0.13 - Acceptation du palier]]. Ouverte le 2026-12-26, après T0.12 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-27 (commit des tests `4b40e50`, une exception : `tools/campagne.py`), implémentation `5632a58`, corrections `cacf8e0` et `592e506`, dernière relecture `c891e7f`. Vérifié sous Linux et, à `e7ccb1e`, par la CI de la branche et sur le portable d'Alexandre. Rapport du palier : `scenarios/rapports/palier-0.md`. Décision : [[ADR-0052 États de référence et campagne sur un ordinateur]].
+> [!success] Terminée le 2026-12-28 (PR #15, porte 3) — critères du palier remplis
+> Fiche : [[T0.13 - Acceptation du palier]]. PR #15 fusionnée le 2026-12-28 (commit `e7c3ab5`). Ouverte le 2026-12-26, après T0.12 (choix de pilotage d'Alexandre ; fondations, phase B, mode conversation). Porte unique franchie le 2026-12-27 (commit des tests `4b40e50`, une exception : `tools/campagne.py`), implémentation `5632a58`, corrections `cacf8e0` et `592e506`, dernière relecture `c891e7f`. Vérifié sous Linux, sur la PR (six jobs verts, Windows compris) et sur le portable d'Alexandre (trois campagnes) ; constats et durées dans la fiche, « Porte 3 ». Rapport du palier : `scenarios/rapports/palier-0.md`. Décision : [[ADR-0052 États de référence et campagne sur un ordinateur]].
 > Écarts avec le texte ci-dessous, validés à la porte : campagne lancée à la main, sans veille empêchée ni lancement programmé (palier 1) ; les petits benchmarks ne sont pas chronométrés, une simulation entière l'est à leur place ; la fusion n'attend pas la campagne sur le PC d'Alexandre.
 
 **Contenu**
@@ -461,10 +463,53 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - [x] Rejeu d'un journal de commandes avec hash identique.
 - [x] Conservation de l'énergie à chaque pas sur les 20 graines.
 - [x] Index spatial = recherche exhaustive (propriétés), en tore et en murs.
-- [ ] CI verte sur toutes les configurations ; garde-fous actifs (couches, tests intouchés, formatage). *Pas coché : attend les six jobs de la PR de T0.13. Cinq jobs verts à `e7ccb1e` ; `integrite` ne tourne que sur la PR.*
+- [x] CI verte sur toutes les configurations ; garde-fous actifs (couches, tests intouchés, formatage). *Coché le 2026-12-28 sur les six jobs de la PR #15.*
 - [x] Les agents sont définis et ont produit au moins une tranche complète (T0.3) ; les fiches de tranche sont à jour. *Coché à la clôture de la fiche de T0.13.*
 
-*Constats du 2026-12-27 : `scenarios/rapports/palier-0.md`, « Critères du palier ».*
+*Constats du 2026-12-27 : `scenarios/rapports/palier-0.md`, « Critères du palier ». Le palier est accepté ; les deux tranches qui suivent ne changent aucun calcul.*
+
+---
+
+## T0.18 Noms en anglais : le C++ et les formats
+> [!info] À ouvrir
+> Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
+
+**But.** Donner des noms anglais à tout le code C++ et aux formats, sans changer un seul calcul, avant que le palier 1 n'ajoute du code.
+
+**Contenu**
+- `libs/`, `apps/` et `sandbox/` : types, fonctions, variables, constantes, noms de fichiers, cibles et options CMake. Environ 170 fichiers, 30 000 lignes et 2 500 noms.
+- Formats : clés des scénarios et de `verdict.toml`, colonnes et noms des séries dans les CSV, métriques, options de `biome-headless`. `scenarios/`, `scenarios/README.md` et ce que `tools/campagne.py` lit de ces fichiers suivent.
+- Restent en français : commentaires, messages, rapports, phrases qui nomment les tests (la CI compare les tests par leur nom, et les fiches les citent).
+- Une table de correspondance français → anglais, d'abord validée par Alexandre pour les notions du projet (monde, pas, lot, graine, réservoir…), puis reportée dans le [[Glossaire]].
+- Notes tenues à jour : briques, [[Applications]], `README.md` et `CLAUDE.md` des briques. Les fiches fermées et les ADR acceptés ne changent pas.
+
+**À traiter à la spécification**
+- **Le périmètre gelé** : tests, scénarios, fichiers CMake et en-têtes sont renommés avant la porte, `src/` après. Le code ne compile donc pas entre les deux : dire comment la porte se juge.
+- **Prouver qu'un renommage n'est qu'un renommage** : appliquer la table à l'envers doit redonner le code d'avant.
+- **La série de vitesse** a pour clé le nom du scénario (`vitesse_foule`) : le changer en commencerait une autre.
+
+**Critères d'acceptation du renommage**
+- [ ] Les 20 états de référence sont les mêmes, sous Linux et sous Windows.
+- [ ] Les dix comptes d'instructions sont les mêmes.
+- [ ] Les 396 tests passent, sous le même nom.
+- [ ] Plus aucun nom français dans le code C++ ni dans les formats.
+
+Les autres critères sont fixés par l'architecte dans la fiche de tranche.
+
+---
+
+## T0.19 Noms en anglais : les outils
+> [!info] À ouvrir, après T0.18
+> Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
+
+**But.** La même chose pour `tools/` : environ 12 700 lignes de Python, dont 9 000 de tests. Séparée de T0.18, parce que ces outils la contrôlent.
+
+**À traiter à la spécification**
+- Les noms des scripts et leurs options sont cités par `.github/workflows/ci.yml`, `.claude/`, `CLAUDE.md` et CMake : fichiers à déposer par Alexandre, essai à blanc des blocages.
+- `historique.csv`, sur les ordinateurs d'Alexandre : garder les campagnes déjà notées.
+- La dette de `tools/campagne.py` (R6, R8, R9, R11 de T0.13) n'y est pas traitée : un renommage ne corrige rien d'autre. Elle reste au palier 1.
+
+**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
 
 ---
 

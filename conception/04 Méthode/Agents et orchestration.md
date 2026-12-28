@@ -42,9 +42,10 @@ Dans tous les modes (règle 7 de `CLAUDE.md`), les fichiers sous `.claude/` et `
 Chaque tranche a sa fiche dans `conception/07 Tranches/` (gabarit `_gabarits/Gabarit tranche.md`). Chaque agent remplit sa section : spécification, plan de tests, implémentation, revue, validation, clôture. Elle porte aussi le **commit de la porte** (tests validés), que la CI utilise pour vérifier qu'aucun test n'a changé ensuite. Les explorations ont leur propre fiche (`_gabarits/Gabarit expérience.md`).
 
 ## Ce qu'Alexandre reçoit à chaque porte
-- Toujours en français, jamais de C++ à lire.
+- Toujours en français. Lire le code reste facultatif : rien de ce qu'il doit valider ne se trouve seulement dans le code.
 - La liste des fichiers à lire, avec leur chemin exact depuis `biome\` et, pour une note du vault, son dossier et son titre dans Obsidian.
 - Une synthèse d'une page et 3 à 5 questions fermées ; à la porte 2 d'une tranche de modèle, un tableau « critère → ce que vérifie le test ».
+- Dès que la tranche ajoute ou change un comportement simulé ou un algorithme, la rubrique **« Comment ça marche »** de la synthèse : pourquoi, règles avec formules et exemple chiffré, ce que le contrôle ne prouve pas, choix faits sans le lui demander, repères dans le code ([[ADR-0053 Synthèses techniques et repères dans le code]]). Exemple : [[world]], « Comment marche le monde de particules ».
 
 ## Mise en œuvre avec Claude Code
 - `.claude/agents/<rôle>.md` : un fichier par agent (consigne, outils autorisés, modèle, blocages). Aucun agent ne peut lancer d'autres agents.
