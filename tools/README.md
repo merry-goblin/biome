@@ -154,7 +154,8 @@ Contrat complet : en-tête du script. Avant la première : `README.md` à la rac
 
 - **Lire la vitesse.** Le meilleur temps de cinq lancements ; le temps médian, à côté, dit si l'ordinateur était tranquille. Le **gain** dit combien de fois on va plus vite avec plusieurs threads. Il reste loin du nombre de threads : une partie du calcul se fait dans un seul, et deux threads d'un même cœur se partagent ce cœur.
 - **Ralentissement** : signalé à partir de 10 %, par rapport au meilleur temps des trois premières campagnes du même ordinateur et du même compilateur. C'est un signal, pas un échec : relancer une campagne avant de conclure. S'il se confirme, `measure_instructions.py` (sous Linux) dit quelle brique coûte plus cher.
-- **Repartir de zéro**, quand un ralentissement est accepté : renommer `history.csv`.
+- **Ancien historique** (`historique.csv`, d'avant T0.19) : la première campagne qui ne trouve pas `history.csv` en reprend les lignes, sous les nouveaux noms. Elle le cherche à côté, puis dans `runs/campagnes/`, sans jamais y toucher.
+- **Repartir de zéro**, quand un ralentissement est accepté : renommer `history.csv`, et aussi l'ancien `historique.csv` s'il est encore là, sinon il serait repris.
 - **`runs/` n'est pas dans git** : l'historique ne vit que sur cet ordinateur. Le garder avant de supprimer ce dossier.
 - **Un état final différent de la référence** : `scenarios/README.md`, « États de référence ».
 

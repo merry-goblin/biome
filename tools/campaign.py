@@ -30,7 +30,8 @@ dossier courant ; sans elle, ``OUTPUT``, dans le dépôt. Étapes, dans cet ordr
    l'état du dépôt sont ensuite relus : ils doivent être ceux de l'étape 1.
 6. **Historique** : ``<sortie>/history.csv`` reçoit une ligne par niveau (``Measurement``), seulement si tous les
    lancements de l'étape 5 ont réussi, avec le même résultat ; une mesure ralentie est notée comme une autre. Lu avant
-   d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé.
+   d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé ; il reprend alors les lignes de l'ancien
+   ``historique.csv``, s'il y en a un (``find_previous_history``, ``convert_history`` ; T0.19, partie E).
 
 Un programme **échoue** s'il rend un autre code que 0, si ``TIMEOUT`` l'arrête, ou s'il ne peut pas être lancé ; dans
 ces deux derniers cas, la raison tient lieu de code.
@@ -324,6 +325,44 @@ def history_text(measurements: Sequence[Measurement]) -> str:
         writer.writerow({True: "yes", False: "no"}[value] if isinstance(value, bool) else value
                         for value in dataclasses.astuple(measurement))
     return text.getvalue()
+
+
+def convert_history(text: str) -> str:
+    """Un ``historique.csv`` d'avant T0.19, écrit comme un ``history.csv`` d'aujourd'hui. Fonction pure.
+
+    - Première ligne : exactement
+      ``date,commit,modifie,processeur,processeurs,compilateur,scenario,threads,meilleur_ms,median_ms``. Elle devient
+      la ligne de noms d'aujourd'hui (champs de ``Measurement``, même ordre). (H3)
+    - Colonne ``modifie`` : ``oui`` devient ``yes``, ``non`` devient ``no``. Colonne ``scenario`` : ``vitesse_foule``
+      devient ``speed_crowd``. Toute autre valeur est rendue telle quelle, même avec une virgule, un guillemet, ou un
+      ``oui`` dans une autre colonne. (H3)
+    - Autant de lignes qu'avant, dans le même ordre ; ``read_history`` lit le résultat. (H4)
+
+    Lève ``CampaignError`` pour un texte vide, une autre première ligne (celle d'aujourd'hui comprise), ou une ligne qui
+    ne se lit pas ; le message donne le numéro de la ligne, comme ceux de ``read_history``. (H6)
+
+    Provisoire : à retirer au palier 1, avec ``find_previous_history``.
+    """
+    raise NotImplementedError("reprise de l'historique : T0.19, après la porte")
+
+
+def find_previous_history(output: Path, repository: Path) -> Path | None:
+    """L'ancien historique à reprendre pour une campagne qui écrit dans ``output``, ou ``None``.
+
+    - ``<output>/history.csv`` existe : ``None``, sans rien chercher d'autre. (H1)
+    - Sinon, le premier de ces deux fichiers qui existe : ``<output>/historique.csv`` ; puis, seulement si ``output`` est
+      le dossier par défaut (``<repository>/runs/campaigns``), ``<repository>/runs/campagnes/historique.csv``. (H2)
+    - Aucun des deux : ``None``.
+
+    Regarde seulement quels fichiers existent. Ce qu'en fait l'étape « historique » :
+
+    - les lignes reprises, puis celles de la campagne, vont dans ``history.csv``, écrit d'un seul coup par ``_replace`` ;
+      l'ancien fichier n'est jamais modifié, déplacé ni effacé (H4, H5) ;
+    - un ancien fichier vide ou illisible est un point à regarder, qui le nomme : code 1, et ``history.csv`` n'est pas
+      créé (H6) ;
+    - les lignes reprises comptent comme les autres : référence, ralentissement, dernières campagnes (H7).
+    """
+    raise NotImplementedError("reprise de l'historique : T0.19, après la porte")
 
 
 def _same_series(one: Measurement, other: Measurement) -> bool:
