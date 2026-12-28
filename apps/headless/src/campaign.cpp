@@ -73,10 +73,10 @@ std::vector<WrittenFile> export_seed(const metrics::Registry& registry, const fs
     }
   };
   for (const metrics::Series& series : registry.series_list()) {
-    add_file("serie_" + series.definition().name + ".csv");
+    add_file("series_" + series.definition().name + ".csv");
   }
   for (const metrics::EventLog& events : registry.event_logs()) {
-    add_file("evenements_" + events.definition().name + ".csv");
+    add_file("events_" + events.definition().name + ".csv");
   }
   add_file("schema.csv");
   return written_files;

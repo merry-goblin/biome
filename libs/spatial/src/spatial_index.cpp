@@ -62,7 +62,7 @@ const char* defect(const Element& element, const Space& world, float max_radius)
     return "position hors du monde ou non finie";
   }
   if (!(element.radius >= 0.0F && element.radius <= max_radius)) {
-    return "rayon indéfini, négatif ou supérieur à rayon_max";
+    return "rayon indéfini, négatif ou supérieur à max_radius";
   }
   return nullptr;
 }
@@ -274,10 +274,10 @@ SpatialIndex::SpatialIndex(Space world, SpatialIndexSettings settings)
     : space_{world}, settings_{settings} {
   if (!is_finite_and_nonnegative(settings.max_range) ||
       !is_finite_and_nonnegative(settings.max_radius)) {
-    reject("portee_max et rayon_max doivent être finis, positifs ou nuls");
+    reject("max_range et max_radius doivent être finis, positifs ou nuls");
   }
   if (!std::isfinite(settings.cell_size) || settings.cell_size <= 0.0F) {
-    reject("taille_cellule doit être finie et strictement positive");
+    reject("cell_size doit être finie et strictement positive");
   }
   // ADR-0046. En double : la somme en float pourrait s'arrondir sous la limite.
   const float side = std::min(world.size().x, world.size().y);
@@ -350,7 +350,7 @@ void SpatialIndex::rebuild(std::span<const Element> elements) {
 
 void SpatialIndex::check_range(float range) const {
   if (!is_finite_and_nonnegative(range) || range > settings_.max_range) {
-    reject("portée indéfinie, négative ou supérieure à portee_max");
+    reject("portée indéfinie, négative ou supérieure à max_range");
   }
 }
 

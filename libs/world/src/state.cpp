@@ -21,10 +21,10 @@ namespace {
 
 /// Dans l'ordre de l'énumération Parameter.
 constexpr std::array<Domain, 4> domains{{
-    {"vitesse_max", &Parameters::max_speed, 1'000'000.0},
+    {"max_speed", &Parameters::max_speed, 1'000'000.0},
     {"agitation", &Parameters::agitation, 1.0},
-    {"portee_echange", &Parameters::exchange_range, 1'000'000.0},
-    {"part_echangee", &Parameters::exchange_fraction, 1.0},
+    {"exchange_range", &Parameters::exchange_range, 1'000'000.0},
+    {"exchange_fraction", &Parameters::exchange_fraction, 1.0},
 }};
 
 [[noreturn]] void reject(const std::string& reason) {
@@ -47,8 +47,8 @@ const Setup& require_valid(const Setup& setup) {
              " ; il faut un nombre de 0 à " + std::to_string(domain.maximum));
     }
   }
-  require_valid_energy("energie_totale", setup.total_energy);
-  require_valid_energy("energie_max_initiale", setup.max_initial_energy);
+  require_valid_energy("total_energy", setup.total_energy);
+  require_valid_energy("max_initial_energy", setup.max_initial_energy);
   // Le réservoir paie les particules du départ : cette limite, qui ne dépend pas des tirages,
   // garantit qu'il peut toutes les payer.
   if (static_cast<double>(setup.particle_count) * setup.max_initial_energy > setup.total_energy) {

@@ -134,14 +134,14 @@ struct Response {
 /// des mondes différents sont indépendants.
 ///
 /// Mesures, si un registre est donné (metrics) ; elles ne changent ni l'état, ni le hash.
-///   - Séries : `energie_totale` (J), réservoir et particules ; `energie_reservoir` (J) ;
-///     `particules` (1), leur nombre ; `particules_hors_monde` (1), toujours 0 si le mouvement est
+///   - Séries : `total_energy` (J), réservoir et particules ; `reservoir_energy` (J) ;
+///     `particles` (1), leur nombre ; `particles_outside_world` (1), toujours 0 si le mouvement est
 ///     juste. Une mesure à chaque pas de mouvement, avant tout système et après les commandes de
 ///     cet instant.
 ///     L'énergie totale se somme par lots de 256 particules, dans l'ordre des identifiants, à
 ///     partir du réservoir (sched::Context::sum_chunks). La mesure de l'instant T se fait dans le
 ///     pas qui commence à T : elle manque encore après advance_to(T).
-///   - Événements, à l'instant de la modification : `ajout` et `retrait`, de champs `energie` (J),
+///   - Événements, à l'instant de la modification : `added` et `removed`, de champs `energy` (J),
 ///     `x` et `y` (m). Ni les particules du départ, ni les refus n'en produisent.
 ///
 /// Après une erreur autre que std::invalid_argument, à la construction comme ensuite (mémoire

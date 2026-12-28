@@ -58,8 +58,8 @@ core::StepNumber Context::substep(std::uint64_t index) const {
 void Context::require_loops_allowed() const {
   if (!loops_allowed_) {
     throw std::logic_error(
-        "alife::sched, contexte : aucune boucle par lots dans la phase resoudre, qui est "
-        "séquentielle ; la lancer dans preparer ou dans appliquer");
+        "alife::sched, contexte : aucune boucle par lots dans la phase resolve, qui est "
+        "séquentielle ; la lancer dans prepare ou dans apply");
   }
 }
 

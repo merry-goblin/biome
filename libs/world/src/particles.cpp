@@ -49,16 +49,16 @@ class ParticleWorld::Impl {
 ParticleWorld::Impl::Impl(const Setup& world_setup, std::size_t thread_count,
                           metrics::Registry* registry)
     : state{world_setup}, movement{state}, exchange{state}, scheduler{thread_count} {
-  scheduler.add({.name = "mouvement",
+  scheduler.add({.name = "movement",
                  .period = state.setup.movement_period,
                  .priority = 10,
                  .usages = {core::Usage::Movement}},
                 movement);
-  scheduler.add({.name = "echange", .period = state.setup.exchange_period, .priority = 20},
+  scheduler.add({.name = "exchange", .period = state.setup.exchange_period, .priority = 20},
                 exchange);
   if (registry != nullptr) {
     measurement.emplace(state, *registry);
-    scheduler.add({.name = "mesure",
+    scheduler.add({.name = "measurement",
                    .period = state.setup.movement_period,
                    .priority = std::numeric_limits<int>::min()},
                   *measurement);

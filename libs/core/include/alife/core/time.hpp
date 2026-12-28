@@ -115,7 +115,7 @@ class Instant {
 
 constexpr Step::Step(std::int64_t count) : microseconds_{count} {
   if (count < 1) {
-    throw std::invalid_argument("Pas : la durée doit être d'au moins une microseconde");
+    throw std::invalid_argument("Step : la durée doit être d'au moins une microseconde");
   }
 }
 

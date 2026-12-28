@@ -10,11 +10,11 @@
 //   export_csv(registry, runs_directory / scenario_name / seed);
 //
 // Fichiers produits :
-//   serie_<nom>.csv       une ligne par fenêtre : debut_us,fin_us,nombre,moyenne,minimum,maximum
-//   evenements_<nom>.csv  une ligne par événement : t_us,entite, puis les champs
-//   schema.csv            une ligne par colonne des autres fichiers :
-//                         fichier,colonne,type,unite,description
-//                         où type vaut « entier » ou « reel »
+//   series_<nom>.csv  une ligne par fenêtre : start_us,end_us,count,mean,minimum,maximum
+//   events_<nom>.csv  une ligne par événement : t_us,entity, puis les champs
+//   schema.csv        une ligne par colonne des autres fichiers :
+//                     file,column,type,unit,description
+//                     où type vaut « integer » ou « real »
 //
 // Format : ASCII, virgules, lignes terminées par LF sur tous les systèmes, dernière comprise ; noms
 // des colonnes en première ligne ; ni guillemets, ni commentaires. Temps en microsecondes entières.

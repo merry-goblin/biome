@@ -19,12 +19,12 @@ namespace alife::scenario {
 
 /// Ce qu'un critère exige de chaque valeur mesurée x. Bornes comprises.
 enum class Condition : std::uint8_t {
-  AtLeast,  ///< « au_moins » : x >= value
-  AtMost,   ///< « au_plus » : x <= value
-  EqualTo,  ///< « constant_a » : |x - value| <= relative_tolerance * |value|
+  AtLeast,  ///< « at_least » : x >= value
+  AtMost,   ///< « at_most » : x <= value
+  EqualTo,  ///< « equal_to » : |x - value| <= relative_tolerance * |value|
 };
 
-/// Une exigence sur une série de metrics, jugée graine par graine (juger, execution.hpp).
+/// Une exigence sur une série de metrics, jugée graine par graine (evaluate, execution.hpp).
 struct Criterion {
   std::string metric{};  ///< nom de la série
   Condition condition{Condition::AtLeast};

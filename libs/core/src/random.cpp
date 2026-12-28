@@ -26,7 +26,7 @@ constexpr std::uint64_t stream_end = words_per_block << 32U;
 
 void check_step(StepNumber step) {
   if (step > Random::max_step) {
-    throw std::out_of_range("Aleatoire : numéro de pas supérieur à 2^48 - 1");
+    throw std::out_of_range("Random : numéro de pas supérieur à 2^48 - 1");
   }
 }
 
@@ -67,7 +67,7 @@ RandomStream& RandomStream::operator=(RandomStream&& source) noexcept {
 
 void RandomStream::require(std::uint64_t index, std::uint64_t count) {
   if (stream_end - index < count) {
-    throw std::overflow_error("FluxAleatoire : plus assez de mots dans le flux (épuisé)");
+    throw std::overflow_error("RandomStream : plus assez de mots dans le flux (épuisé)");
   }
 }
 
@@ -105,7 +105,7 @@ float RandomStream::uniformf() {
 // s'épuise pendant les rejets, elle est restée celle d'avant l'appel.
 std::uint32_t RandomStream::uniform_int(std::uint32_t bound) {
   if (bound == 0U) {
-    throw std::invalid_argument("FluxAleatoire::entier : la borne doit être au moins 1");
+    throw std::invalid_argument("RandomStream::uniform_int : la borne doit être au moins 1");
   }
   // 2^32 mod bound. « 0U - bound » et non « -bound » : avertissement C4146 de MSVC.
   const std::uint32_t threshold = (0U - bound) % bound;
@@ -122,7 +122,7 @@ std::uint32_t RandomStream::uniform_int(std::uint32_t bound) {
 
 bool RandomStream::bernoulli(double probability) {
   if (!(probability >= 0.0 && probability <= 1.0)) {  // forme qui refuse aussi NaN
-    throw std::invalid_argument("FluxAleatoire::bernoulli : probabilité hors de [0, 1]");
+    throw std::invalid_argument("RandomStream::bernoulli : probabilité hors de [0, 1]");
   }
   return uniform() < probability;
 }
@@ -130,10 +130,10 @@ bool RandomStream::bernoulli(double probability) {
 // Box-Muller, cosinus seul (fiche, question 6). 1 - u1 est exact et jamais nul : ln est fini.
 double RandomStream::normal(double mean, double standard_deviation) {
   if (!std::isfinite(mean)) {
-    throw std::invalid_argument("FluxAleatoire::normale : moyenne non finie");
+    throw std::invalid_argument("RandomStream::normal : moyenne non finie");
   }
   if (!std::isfinite(standard_deviation) || standard_deviation < 0.0) {
-    throw std::invalid_argument("FluxAleatoire::normale : écart-type négatif ou non fini");
+    throw std::invalid_argument("RandomStream::normal : écart-type négatif ou non fini");
   }
   require(position_, 4);
   const double u1 = uniform();
@@ -145,7 +145,7 @@ double RandomStream::normal(double mean, double standard_deviation) {
 // Inversion (Devroye 1986 ; fiche, question 6). « 0 - ln » et non « -ln » : jamais -0.
 double RandomStream::exponential(double rate) {
   if (!std::isfinite(rate) || rate <= 0.0) {
-    throw std::invalid_argument("FluxAleatoire::exponentielle : taux négatif, nul ou non fini");
+    throw std::invalid_argument("RandomStream::exponential : taux négatif, nul ou non fini");
   }
   return (0.0 - std::log(1.0 - uniform())) / rate;
 }
@@ -153,7 +153,7 @@ double RandomStream::exponential(double rate) {
 // Inversion séquentielle (Devroye 1986 ; fiche, question 7).
 std::uint32_t RandomStream::poisson(double mean) {
   if (!(mean >= 0.0 && mean <= max_poisson_mean)) {  // forme qui refuse aussi NaN
-    throw std::invalid_argument("FluxAleatoire::poisson : moyenne hors de [0, 10]");
+    throw std::invalid_argument("RandomStream::poisson : moyenne hors de [0, 10]");
   }
   const double u = uniform();
   double term = std::exp(-mean);
@@ -180,10 +180,10 @@ Random::Random(std::uint64_t seed) noexcept
 RandomStream Random::stream(EntityId entity, Usage usage, StepNumber step,
                             std::uint32_t first_block) const {
   if (entity == EntityId{}) {
-    throw std::invalid_argument("Aleatoire::flux : entité 0 (tirage du monde : flux_monde)");
+    throw std::invalid_argument("Random::stream : entité 0 (tirage du monde : world_stream)");
   }
   if (entity > max_entity) {
-    throw std::out_of_range("Aleatoire::flux : entité supérieure à 2^40 - 1");
+    throw std::out_of_range("Random::stream : entité supérieure à 2^40 - 1");
   }
   check_step(step);
   return RandomStream{key_, pack_counter(entity.value, usage, step, first_block)};

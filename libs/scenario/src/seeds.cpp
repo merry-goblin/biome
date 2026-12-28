@@ -23,7 +23,7 @@ namespace {
 
 namespace fs = std::filesystem;
 
-constexpr const char* seeds_key = "graines";
+constexpr const char* seeds_key = "seeds";
 
 /// Les graines écrites dans cette liste ; s'arrête à la première faute, une seule par clé.
 std::vector<std::uint64_t> read_list(Section& section, const toml::array& list) {
@@ -53,7 +53,7 @@ std::vector<std::uint64_t> read_list(Section& section, const toml::array& list) 
 /// Le dossier où est ce fichier, en chemin absolu et sans « .. » : on peut en remonter les parents.
 std::filesystem::path directory_of(const std::filesystem::path& path) {
   std::error_code error;
-  return std::filesystem::absolute(path.parent_path() / "graines", error)
+  return std::filesystem::absolute(path.parent_path() / "seeds", error)
       .lexically_normal()
       .parent_path();
 }
@@ -89,7 +89,7 @@ std::string blocker_of(const fs::path& path) {
 /// jeu du même nom d'un dossier parent aurait sans doute d'autres graines.
 Lookup find_seed_set(const std::string& name, fs::path directory) {
   while (true) {
-    const fs::path seeds_directory = directory / "graines";
+    const fs::path seeds_directory = directory / "seeds";
     std::error_code error;
     if (!is_absent(seeds_directory) &&
         fs::status(seeds_directory, error).type() == fs::file_type::not_found) {
@@ -153,7 +153,7 @@ std::vector<std::uint64_t> read_seeds(Section& header, const std::filesystem::pa
   const std::filesystem::path directory = directory_of(path);
   const Lookup seed_set = find_seed_set(*name, directory);
   if (seed_set.file.empty()) {
-    header.reject(seeds_key, "jeu introuvable ; cherché sous le nom graines/" + *name +
+    header.reject(seeds_key, "jeu introuvable ; cherché sous le nom seeds/" + *name +
                                  ".toml dans " + to_utf8(directory) +
                                  " et dans chacun de ses dossiers parents");
     return {};

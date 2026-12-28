@@ -18,7 +18,7 @@
 #include "alife/world/particles.hpp"
 #include "formatting.hpp"
 
-// rapport.md. Contrat : alife/headless/outputs.hpp. Mise en page pour Obsidian : un encadré
+// report.md. Contrat : alife/headless/outputs.hpp. Mise en page pour Obsidian : un encadré
 // (« callout ») pour le verdict, des tableaux ; lisible aussi comme un simple texte.
 
 namespace alife::headless {
@@ -29,7 +29,7 @@ std::string code(const std::string& name) {
   return "`" + name + "`";
 }
 
-/// « 3. `particules` » : le même critère d'un tableau à l'autre.
+/// « 3. `particles` » : le même critère d'un tableau à l'autre.
 std::string criterion_title(const scenario::Scenario& scenario, std::size_t index) {
   return std::to_string(index + 1) + ". " + code(scenario.criteria[index].metric);
 }
@@ -150,15 +150,15 @@ struct CommandText {
   static std::string name_of(world::Parameter parameter) {
     switch (parameter) {
       case world::Parameter::MaxSpeed:
-        return "vitesse_max_m_s";
+        return "max_speed_m_s";
       case world::Parameter::Agitation:
         return "agitation";
       case world::Parameter::ExchangeRange:
-        return "portee_echange_m";
+        return "exchange_range_m";
       case world::Parameter::ExchangeFraction:
         break;
     }
-    return "part_echangee";
+    return "exchange_fraction";
   }
 };
 

@@ -257,7 +257,7 @@ constexpr EcologicalDuration operator/(Energy e, Power p) noexcept {
 // (max)() entre parenthèses : pas d'expansion de la macro max de <windows.h> sans NOMINMAX.
 constexpr KFactor::KFactor(double number) : value_{number} {
   if (!(number > 0.0 && number <= (std::numeric_limits<double>::max)())) {
-    throw std::invalid_argument("FacteurK : K doit être un réel fini strictement positif");
+    throw std::invalid_argument("KFactor : K doit être un réel fini strictement positif");
   }
 }
 

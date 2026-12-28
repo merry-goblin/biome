@@ -14,7 +14,7 @@
 // complet : fiche de tranche « conception/07 Tranches/T0.10 - Séries, événements, export.md »,
 // section 1. Une série se crée par Registry::add_series (registry.hpp).
 //
-//   Series& energy = registry.add_series({.name = "energie_totale",
+//   Series& energy = registry.add_series({.name = "total_energy",
 //                                            .unit = "J",
 //                                            .description = "particules et reservoir",
 //                                            .period = core::Step{10'000}});

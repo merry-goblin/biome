@@ -32,28 +32,28 @@ std::string boolean_text(bool flag) {
 std::string name_of(scenario::Condition condition) {
   switch (condition) {
     case scenario::Condition::AtLeast:
-      return "au_moins";
+      return "at_least";
     case scenario::Condition::AtMost:
-      return "au_plus";
+      return "at_most";
     case scenario::Condition::EqualTo:
       break;
   }
-  return "constant_a";
+  return "equal_to";
 }
 
 std::string criterion_block(const scenario::Criterion& criterion,
                             const scenario::CriterionSummary& summary) {
-  std::string block = "\n[[criteres]]\nmetrique = \"" + criterion.metric + "\"\ncondition = \"" +
-                      name_of(criterion.condition) + "\"\nvaleur = " + real(criterion.value) + "\n";
+  std::string block = "\n[[criteria]]\nmetric = \"" + criterion.metric + "\"\ncondition = \"" +
+                      name_of(criterion.condition) + "\"\nvalue = " + real(criterion.value) + "\n";
   if (criterion.condition == scenario::Condition::EqualTo) {
-    block += "tolerance_relative = " + real(criterion.relative_tolerance) + "\n";
+    block += "relative_tolerance = " + real(criterion.relative_tolerance) + "\n";
   }
   if (criterion.time) {
-    block += "au_us = " + std::to_string(criterion.time->microseconds()) + "\n";
+    block += "at_us = " + std::to_string(criterion.time->microseconds()) + "\n";
   }
-  return block + "proportion_graines_min = " + real(criterion.min_seed_fraction) +
-         "\ngraines_reussies = " + std::to_string(summary.passed_seeds) +
-         "\nreussi = " + boolean_text(summary.passed) + "\n";
+  return block + "min_seed_fraction = " + real(criterion.min_seed_fraction) +
+         "\npassed_seeds = " + std::to_string(summary.passed_seeds) +
+         "\npassed = " + boolean_text(summary.passed) + "\n";
 }
 
 std::string seed_block(const scenario::SeedResult& result) {
@@ -64,9 +64,9 @@ std::string seed_block(const scenario::SeedResult& result) {
     passed_flags += separator + boolean_text(finding.passed);
     values += separator + (finding.worst ? real(finding.worst->value) : "nan");
   }
-  return "\n[[graines]]\ngraine = " + std::to_string(result.seed) + "\nhash = \"" +
-         format_hash(result.hash) + "\"\nrefus = " + std::to_string(result.rejections.size()) +
-         "\nreussis = [" + passed_flags + "]\nvaleurs = [" + values + "]\n";
+  return "\n[[seeds]]\nseed = " + std::to_string(result.seed) + "\nhash = \"" +
+         format_hash(result.hash) + "\"\nrejections = " + std::to_string(result.rejections.size()) +
+         "\npassed = [" + passed_flags + "]\nvalues = [" + values + "]\n";
 }
 
 }  // namespace
@@ -75,8 +75,8 @@ std::string verdict_text(const scenario::Scenario& scenario,
                          std::span<const scenario::SeedResult> results) {
   const scenario::Summary summary = summarize(scenario, results);
   std::string contents = "scenario = \"" + scenario.name +
-                         "\"\nreussi = " + boolean_text(summary.passed) +
-                         "\nduree_us = " + std::to_string(scenario.end.microseconds()) + "\n";
+                         "\"\npassed = " + boolean_text(summary.passed) +
+                         "\nduration_us = " + std::to_string(scenario.end.microseconds()) + "\n";
   for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
     contents += criterion_block(scenario.criteria[index], summary.criteria[index]);
   }

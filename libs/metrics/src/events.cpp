@@ -30,7 +30,7 @@ void check_field(const EventDefinition& definition, std::size_t index) {
   const std::string field_label = type_label + "champ « " + field.name + " » : ";
   check_text(field_label + "unité", field.unit);
   check_text(field_label + "description", field.description);
-  if (field.name == "t_us" || field.name == "entite") {
+  if (field.name == "t_us" || field.name == "entity") {
     reject(definition, "« " + field.name + " » est déjà une colonne de tout fichier d'événements");
   }
   for (std::size_t other = 0; other < index; ++other) {

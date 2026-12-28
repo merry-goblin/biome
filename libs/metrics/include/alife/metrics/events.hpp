@@ -15,9 +15,9 @@
 // se crée par Registry::add_event_log (registry.hpp).
 //
 //   EventLog& removals = registry.add_event_log(
-//       {.name = "retrait",
+//       {.name = "removed",
 //        .description = "particule retiree par une commande",
-//        .fields = {{.name = "energie", .unit = "J", .description = "rendue au reservoir"}}});
+//        .fields = {{.name = "energy", .unit = "J", .description = "rendue au reservoir"}}});
 //   removals.append(now, particle.id, {particle.energy.value()});
 //
 // Tous les événements sont gardés, contrairement aux mesures : en perdre rendrait faux un compte ou
@@ -54,7 +54,7 @@ class EventLog {
  public:
   /// Aucun événement. Lève std::invalid_argument si un nom, une unité ou une description n'a pas la
   /// forme demandée, si deux champs ont le même nom, ou si un champ s'appelle « t_us » ou
-  /// « entite », les deux premières colonnes de tout fichier d'événements.
+  /// « entity », les deux premières colonnes de tout fichier d'événements.
   explicit EventLog(EventDefinition event_definition);
 
   EventLog(const EventLog&) = delete;
@@ -75,7 +75,7 @@ class EventLog {
 
   [[nodiscard]] std::size_t count() const noexcept;
 
-  /// L'événement de ce rang, compté depuis 0. Lève std::out_of_range si rang >= count().
+  /// L'événement de ce rang, compté depuis 0. Lève std::out_of_range si index >= count().
   [[nodiscard]] Event event(std::size_t index) const;
 
  private:

@@ -26,7 +26,7 @@ struct Inspection {
 
 /// Le contenu d'un dossier de résultats, provisoire ou non, trié selon ce que ce programme écrit.
 struct Inventory {
-  /// verdict.toml d'abord, s'il y est ; puis rapport.md et les mesures de chaque graine.
+  /// verdict.toml d'abord, s'il y est ; puis report.md et les mesures de chaque graine.
   std::vector<std::filesystem::path> files{};
 
   /// Les dossiers nommés d'une graine.

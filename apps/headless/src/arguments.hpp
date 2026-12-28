@@ -21,7 +21,7 @@ struct Request {
 /// Lève RequestRejected.
 [[nodiscard]] Request parse_arguments(std::span<const char* const> arguments);
 
-/// Ce qu'affiche --aide.
+/// Ce qu'affiche --help.
 [[nodiscard]] std::string_view help_text();
 
 }  // namespace alife::headless

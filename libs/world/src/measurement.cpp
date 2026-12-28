@@ -33,7 +33,7 @@ constexpr std::size_t particles_per_chunk = 256;
 }
 
 std::vector<metrics::EventField> event_fields(const std::string& energy_meaning) {
-  return {{.name = "energie", .unit = "J", .description = energy_meaning},
+  return {{.name = "energy", .unit = "J", .description = energy_meaning},
           {.name = "x", .unit = "m", .description = "position"},
           {.name = "y", .unit = "m", .description = "position"}};
 }
@@ -49,26 +49,26 @@ void append(metrics::EventLog& events, core::Instant instant, const Particle& pa
 MeasurementSystem::Definitions MeasurementSystem::checked_definitions(
     const metrics::Registry& registry, core::Step sampling_period) {
   Definitions definitions{
-      .series_list = {{{.name = "energie_totale",
+      .series_list = {{{.name = "total_energy",
                         .unit = "J",
                         .description = "reservoir et particules",
                         .period = sampling_period},
-                       {.name = "energie_reservoir",
+                       {.name = "reservoir_energy",
                         .unit = "J",
                         .description = "energie disponible pour les ajouts",
                         .period = sampling_period},
-                       {.name = "particules",
+                       {.name = "particles",
                         .unit = "1",
                         .description = "nombre de particules",
                         .period = sampling_period},
-                       {.name = "particules_hors_monde",
+                       {.name = "particles_outside_world",
                         .unit = "1",
                         .description = "particules hors de l espace ; toujours 0",
                         .period = sampling_period}}},
-      .events = {{{.name = "ajout",
+      .events = {{{.name = "added",
                    .description = "particule ajoutee par une commande",
                    .fields = event_fields("payee par le reservoir")},
-                  {.name = "retrait",
+                  {.name = "removed",
                    .description = "particule retiree par une commande",
                    .fields = event_fields("rendue au reservoir")}}}};
   for (const metrics::SeriesDefinition& definition : definitions.series_list) {

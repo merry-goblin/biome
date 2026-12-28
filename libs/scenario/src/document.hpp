@@ -36,7 +36,7 @@ class ErrorList {
  public:
   explicit ErrorList(std::filesystem::path path);
 
-  /// `key` : son chemin entier, comme « monde.agitation ». `line` : voir Error::line.
+  /// `key` : son chemin entier, comme « world.agitation ». `line` : voir Error::line.
   void add_error(std::size_t line, std::string_view key, std::string_view reason);
 
   /// Ajoute celles-ci à la fin de `list`, par ligne croissante : toml++ parcourt une table par

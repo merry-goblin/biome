@@ -65,7 +65,7 @@ std::string make_digest(const scenario::Scenario& scenario,
   lines += "Résultats : " + to_utf8(directory);
   if (rejection_count > 0) {
     lines += " (événements refusés par le monde : " + std::to_string(rejection_count) +
-             ", voir rapport.md)";
+             ", voir report.md)";
   }
   return lines + "\nVERDICT " + (summary.passed ? "reussi" : "echoue") + "\n";
 }
@@ -84,7 +84,7 @@ int execute(std::span<const char* const> arguments, std::ostream& output, std::o
   try {
     const std::vector<scenario::SeedResult> results = run_all_seeds(
         scenario, directory.staging(), request.parallel_seeds, request.threads_per_seed);
-    directory.write_file("rapport.md", report_text(scenario, results, now()));
+    directory.write_file("report.md", report_text(scenario, results, now()));
     directory.write_file("verdict.toml", verdict_text(scenario, results));  // en dernier
     summary = summarize(scenario, results);
     digest = make_digest(scenario, results, summary, directory.final_path());

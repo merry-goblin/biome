@@ -139,11 +139,11 @@ struct Column {
   std::string description{};
 };
 
-constexpr std::string_view integer_type = "entier";
-constexpr std::string_view real_type = "reel";
+constexpr std::string_view integer_type = "integer";
+constexpr std::string_view real_type = "real";
 
 std::string file_name(const Series& series) {
-  return "serie_" + series.definition().name + ".csv";
+  return "series_" + series.definition().name + ".csv";
 }
 
 std::vector<Column> columns_of(const Series& series) {
@@ -151,10 +151,10 @@ std::vector<Column> columns_of(const Series& series) {
   std::string records = "nombre de mesures (au plus une toutes les ";
   append_integer(records, static_cast<std::uint64_t>(definition.period.microseconds()));
   records += " us)";
-  return {{"debut_us", integer_type, "us", "debut de la fenetre"},
-          {"fin_us", integer_type, "us", "fin de la fenetre (non comprise)"},
-          {"nombre", integer_type, "1", records},
-          {"moyenne", real_type, definition.unit, "moyenne : " + definition.description},
+  return {{"start_us", integer_type, "us", "debut de la fenetre"},
+          {"end_us", integer_type, "us", "fin de la fenetre (non comprise)"},
+          {"count", integer_type, "1", records},
+          {"mean", real_type, definition.unit, "moyenne : " + definition.description},
           {"minimum", real_type, definition.unit, "minimum : " + definition.description},
           {"maximum", real_type, definition.unit, "maximum : " + definition.description}};
 }
@@ -172,14 +172,14 @@ void write_rows(CsvFile& file, const Series& series) {
 }
 
 std::string file_name(const EventLog& events) {
-  return "evenements_" + events.definition().name + ".csv";
+  return "events_" + events.definition().name + ".csv";
 }
 
 std::vector<Column> columns_of(const EventLog& events) {
   const EventDefinition& definition = events.definition();
   std::vector<Column> columns{
       {"t_us", integer_type, "us", "date : " + definition.description},
-      {"entite", integer_type, "1", "identifiant de l'entite (0 : aucune)"}};
+      {"entity", integer_type, "1", "identifiant de l'entite (0 : aucune)"}};
   for (const EventField& field : definition.fields) {
     columns.push_back({field.name, real_type, field.unit, field.description});
   }
@@ -254,7 +254,7 @@ void describe(const Records& records, CsvFile& schema) {
 /// Écrit le schéma, sous le nom donné.
 void write_schema(const Registry& registry, const std::filesystem::path& path) {
   CsvFile schema{path};
-  for (const std::string_view name : {"fichier", "colonne", "type", "unite", "description"}) {
+  for (const std::string_view name : {"file", "column", "type", "unit", "description"}) {
     schema.write_text(name);
   }
   schema.end_line();

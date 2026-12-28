@@ -109,7 +109,7 @@ class Section {
   void reject_element(std::string_view key, std::size_t index, std::string_view reason);
 
   /// Une faute pour chaque clé que personne n'a demandée. `kind` : ce dont dépendent les clés
-  /// permises, s'il y a lieu (« retirer_particule »).
+  /// permises, s'il y a lieu (« remove_particle »).
   void reject_unknown_keys(std::string_view kind = {});
 
  private:

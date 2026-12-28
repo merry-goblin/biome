@@ -107,7 +107,7 @@ class Context {
   [[nodiscard]] std::uint64_t substep_count() const noexcept;
 
   /// Numéro du petit pas de ce rang, sur l'horloge fine : number() * N + index. C'est lui qui
-  /// indexe les tirages de la boucle fine. Lève std::out_of_range si rang >= substep_count().
+  /// indexe les tirages de la boucle fine. Lève std::out_of_range si index >= substep_count().
   [[nodiscard]] core::StepNumber substep(std::uint64_t index) const;
 
   // --- Boucles par lots ---

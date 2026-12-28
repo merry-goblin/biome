@@ -56,8 +56,8 @@ const fs::path& prepare(const fs::path& output) {
 void check_old(const fs::path& result, bool replace) {
   if (!replace) {
     throw RequestRejected(quote(result) +
-                          " existe déjà : ajouter --remplacer pour remplacer ce résultat, ou "
-                          "--sortie <dossier> pour écrire ailleurs");
+                          " existe déjà : ajouter --replace pour remplacer ce résultat, ou "
+                          "--output <dossier> pour écrire ailleurs");
   }
   const Inventory inventory = take_inventory(result);
   const bool is_a_directory =
@@ -78,7 +78,7 @@ void check_old(const fs::path& result, bool replace) {
     throw RequestRejected(quote(result) +
                           " n'est pas un résultat complet de ce programme (un dossier, avec son "
                           "verdict.toml) : il n'est pas remplacé ; le déplacer, ou écrire ailleurs "
-                          "avec --sortie <dossier>");
+                          "avec --output <dossier>");
   }
 }
 
@@ -138,7 +138,7 @@ StagingDirectory::~StagingDirectory() {
 ResultDirectory::ResultDirectory(const std::filesystem::path& output, const std::string& name,
                                  bool replace)
     : final_path_{output / name},
-      old_{output / (name + ".ancien")},
+      old_{output / (name + ".old")},
       staging_{prepare(output) / (name + ".tmp")} {
   // Le verrou est pris : aucune autre exécution ne peut plus publier ce résultat. L'inverse,
   // regarder puis prendre, laisserait écraser celui d'une exécution qui finirait entre les deux.

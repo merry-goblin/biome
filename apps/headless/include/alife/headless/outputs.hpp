@@ -17,12 +17,11 @@ namespace alife::headless {
 
 /// Contenu de verdict.toml, pour les programmes. TOML 1.0, en ASCII. Clés dans cet ordre, une ligne
 /// vide avant chaque [[…]], aucun commentaire :
-///   scenario, reussi, duree_us ;
-///   un [[criteres]] par critère : metrique, condition, valeur, tolerance_relative (constant_a
-///     seulement), au_us (critère daté seulement), proportion_graines_min, graines_reussies,
-///     reussi ;
-///   un [[graines]] par résultat, dans leur ordre : graine, hash, refus (nombre d'événements
-///     refusés), reussis et valeurs (un élément par critère ; valeurs : la plus défavorable,
+///   scenario, passed, duration_us ;
+///   un [[criteria]] par critère : metric, condition, value, relative_tolerance (equal_to
+///     seulement), at_us (critère daté seulement), min_seed_fraction, passed_seeds, passed ;
+///   un [[seeds]] par résultat, dans leur ordre : seed, hash, rejections (nombre d'événements
+///     refusés), passed et values (un élément par critère ; values : la plus défavorable,
 ///     Finding::worst, ou nan s'il n'y a pas eu de mesure).
 ///
 /// Un réel s'écrit comme dans les CSV de metrics (std::to_chars, chars_format::general ; nan, inf,
@@ -33,7 +32,7 @@ namespace alife::headless {
 [[nodiscard]] std::string verdict_text(const scenario::Scenario& scenario,
                                        std::span<const scenario::SeedResult> results);
 
-/// Contenu de rapport.md, pour un humain : du Markdown en français, en UTF-8. Le verdict, un
+/// Contenu de report.md, pour un humain : du Markdown en français, en UTF-8. Le verdict, un
 /// tableau des critères, un tableau des graines (hash, valeur la plus défavorable de chaque
 /// critère et sa date), puis la liste des événements refusés, s'il y en a, avec leur raison. Si la
 /// simulation est longue, une date est celle du début d'une fenêtre de mesures (Finding::worst) :

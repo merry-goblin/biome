@@ -31,7 +31,7 @@ NeuralDuration to_seconds(std::int64_t microseconds) noexcept {
 
 Instant operator+(Instant instant, Step step) {
   if (instant.microseconds() > max_microseconds - step.microseconds()) {
-    throw std::overflow_error("Instant + Pas : résultat supérieur à 2^63 - 1 microsecondes");
+    throw std::overflow_error("Instant + Step : résultat supérieur à 2^63 - 1 microsecondes");
   }
   return Instant{instant.microseconds() + step.microseconds()};
 }
@@ -44,7 +44,7 @@ StepNumber step_number(Instant instant, Step period) noexcept {
 // dans un entier signé.
 Instant step_start(StepNumber number, Step period) {
   if (number.value > static_cast<std::uint64_t>(max_microseconds / period.microseconds())) {
-    throw std::overflow_error("debut_pas : début supérieur à 2^63 - 1 microsecondes");
+    throw std::overflow_error("step_start : début supérieur à 2^63 - 1 microsecondes");
   }
   return Instant{static_cast<std::int64_t>(number.value) * period.microseconds()};
 }
@@ -63,11 +63,11 @@ Step to_step(NeuralDuration duration) {
   // infini est trop longue, pas dépourvue de sens.
   if (!std::isfinite(duration.value()) || count < 0.5) {
     throw std::invalid_argument(
-        "vers_pas : la durée doit être finie et faire au moins une microseconde");
+        "to_step : la durée doit être finie et faire au moins une microseconde");
   }
   // « >= 2^63 » et non « > 2^63 - 1 » : converti en double, 2^63 - 1 vaut 2^63 (question 6).
   if (count >= 0x1p63) {
-    throw std::overflow_error("vers_pas : durée supérieure à 2^63 - 1 microsecondes");
+    throw std::overflow_error("to_step : durée supérieure à 2^63 - 1 microsecondes");
   }
   // llround et non lround, dont le résultat n'a que 32 bits sous Windows ; ni la partie entière de
   // x + 0,5, fausse pour 2^52 + 1 (question 6).

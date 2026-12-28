@@ -39,7 +39,7 @@ constexpr IntegerDomain allowed_number{1, (std::numeric_limits<std::int64_t>::ma
                                        "doit être au moins 1 : les particules sont numérotées à "
                                        "partir de 1"};
 
-/// Un réglage du monde : une clé de `monde`, et une valeur de `evenements.parametre`.
+/// Un réglage du monde : une clé de `world`, et une valeur de `events.parameter`.
 struct ParameterSpec {
   std::string_view key{};
   world::Parameter parameter{};
@@ -48,19 +48,19 @@ struct ParameterSpec {
 };
 
 constexpr std::array<ParameterSpec, 4> parameter_specs{{
-    {"vitesse_max_m_s", world::Parameter::MaxSpeed, &world::Parameters::max_speed,
+    {"max_speed_m_s", world::Parameter::MaxSpeed, &world::Parameters::max_speed,
      zero_to_one_million},
     {"agitation", world::Parameter::Agitation, &world::Parameters::agitation, zero_to_one},
-    {"portee_echange_m", world::Parameter::ExchangeRange, &world::Parameters::exchange_range,
+    {"exchange_range_m", world::Parameter::ExchangeRange, &world::Parameters::exchange_range,
      zero_to_one_million},
-    {"part_echangee", world::Parameter::ExchangeFraction, &world::Parameters::exchange_fraction,
+    {"exchange_fraction", world::Parameter::ExchangeFraction, &world::Parameters::exchange_fraction,
      zero_to_one},
 }};
 
 std::optional<spatial::Space> read_space(Section& world) {
-  constexpr std::array<std::string_view, 2> topologies{"tore", "murs"};
-  const auto size = world.pair("taille_m", allowed_side, "[largeur, hauteur]");
-  const auto topology = world.choice("topologie", topologies, 0);
+  constexpr std::array<std::string_view, 2> topologies{"torus", "walls"};
+  const auto size = world.pair("size_m", allowed_side, "[largeur, hauteur]");
+  const auto topology = world.choice("topology", topologies, 0);
   if (!size || !topology) {
     return std::nullopt;
   }
@@ -79,20 +79,20 @@ std::optional<core::Step> read_period(Section& world, std::string_view key,
 /// Lit la section, si elle est écrite, dans `setup`. `total_energy` est vide si elle est
 /// refusée.
 void read_population(Section& root, std::optional<double> total_energy, world::Setup& setup) {
-  std::optional<Section> population = root.section("population_initiale", false);
+  std::optional<Section> population = root.section("initial_population", false);
   if (!population) {
     return;
   }
-  const std::optional<std::int64_t> count = population->integer("nombre", allowed_count);
-  const std::optional<double> max_each = population->real("energie_max_j", allowed_energy);
+  const std::optional<std::int64_t> count = population->integer("count", allowed_count);
+  const std::optional<double> max_each = population->real("max_energy_j", allowed_energy);
   population->reject_unknown_keys();
   if (!count || !max_each) {
     return;
   }
   // Le même calcul que world, arrondi compris : 3 particules de 0,1 J dépassent 0,3 J.
   if (total_energy && static_cast<double>(*count) * *max_each > *total_energy) {
-    population->reject("energie_max_j",
-                       "nombre × energie_max_j ne doit pas dépasser monde.energie_totale_j, soit " +
+    population->reject("max_energy_j",
+                       "count × max_energy_j ne doit pas dépasser world.total_energy_j, soit " +
                            std::to_string(*count) + " × " + format_real(*max_each) + " pour " +
                            format_real(*total_energy) + " J");
     return;
@@ -137,8 +137,9 @@ std::optional<core::Vec2<float>> read_position(Section& event,
 std::optional<command::Command> read_addition(Section& event,
                                               const std::optional<spatial::Space>& space) {
   const auto position = read_position(event, space);
-  const auto velocity = event.pair("vitesse_m_s", allowed_velocity, "[x, y]", std::array{0.0, 0.0});
-  const std::optional<double> energy = event.real("energie_j", allowed_energy);
+  const auto velocity =
+      event.pair("velocity_m_s", allowed_velocity, "[x, y]", std::array{0.0, 0.0});
+  const std::optional<double> energy = event.real("energy_j", allowed_energy);
   if (!position || !velocity || !energy) {
     return std::nullopt;
   }
@@ -149,7 +150,7 @@ std::optional<command::Command> read_addition(Section& event,
 }
 
 std::optional<command::Command> read_removal(Section& event) {
-  const std::optional<std::int64_t> number = event.integer("particule", allowed_number);
+  const std::optional<std::int64_t> number = event.integer("particle", allowed_number);
   if (!number) {
     return std::nullopt;
   }
@@ -162,10 +163,10 @@ std::optional<command::Command> read_parameter_change(Section& event) {
   for (const ParameterSpec& spec : parameter_specs) {
     keys.push_back(spec.key);
   }
-  const std::optional<std::size_t> index = event.choice("parametre", keys);
+  const std::optional<std::size_t> index = event.choice("parameter", keys);
   // Les bornes de la valeur dépendent du paramètre : s'il est refusé, il reste qu'elle est finie.
   const std::optional<double> value =
-      event.real("valeur", index ? parameter_specs.at(*index).domain : finite_number);
+      event.real("value", index ? parameter_specs.at(*index).domain : finite_number);
   if (!index || !value) {
     return std::nullopt;
   }
@@ -179,16 +180,16 @@ ParsedSetup read_setup(Section& world, Section& root) {
   const spatial::Space fallback{{1.0F, 1.0F}, spatial::Topology::Torus};
   ParsedSetup parsed{.setup = {.space = space.value_or(fallback)}, .space = space};
 
-  const std::optional<double> total_energy = world.real("energie_totale_j", allowed_energy);
+  const std::optional<double> total_energy = world.real("total_energy_j", allowed_energy);
   parsed.setup.total_energy = core::Energy{total_energy.value_or(0.0)};
   for (const ParameterSpec& spec : parameter_specs) {
     double& value = parsed.setup.parameters.*(spec.field);
     value = world.real(spec.key, spec.domain, value).value_or(value);
   }
-  parsed.movement_period = read_period(world, "periode_mouvement_s", parsed.setup.movement_period);
+  parsed.movement_period = read_period(world, "movement_period_s", parsed.setup.movement_period);
   parsed.setup.movement_period = parsed.movement_period.value_or(parsed.setup.movement_period);
   parsed.setup.exchange_period =
-      read_period(world, "periode_echange_s", parsed.setup.exchange_period)
+      read_period(world, "exchange_period_s", parsed.setup.exchange_period)
           .value_or(parsed.setup.exchange_period);
   world.reject_unknown_keys();
 
@@ -198,8 +199,8 @@ ParsedSetup read_setup(Section& world, Section& root) {
 
 std::optional<command::Command> read_command(Section& event,
                                              const std::optional<spatial::Space>& space) {
-  constexpr std::array<std::string_view, 3> types{"ajouter_particule", "retirer_particule",
-                                                  "modifier_parametre"};
+  constexpr std::array<std::string_view, 3> types{"add_particle", "remove_particle",
+                                                  "set_parameter"};
   const std::optional<std::size_t> type = event.choice("type", types);
   if (!type) {
     return std::nullopt;  // rien ne dit quelles autres clés sont permises

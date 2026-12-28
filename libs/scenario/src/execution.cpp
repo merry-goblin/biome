@@ -67,8 +67,7 @@ std::vector<const metrics::Series*> evaluated_series(const Scenario& scenario,
   for (const Criterion& criterion : scenario.criteria) {
     const metrics::Series* const series = registry.series(criterion.metric);
     if (series == nullptr) {
-      throw std::invalid_argument("executer_graine : ce monde ne mesure pas « " + criterion.metric +
-                                  " »");
+      throw std::invalid_argument("run_seed : ce monde ne mesure pas « " + criterion.metric + " »");
     }
     series_list.push_back(series);
   }
@@ -165,13 +164,13 @@ SeedResult run_seed(const Scenario& scenario, std::uint64_t seed, std::size_t th
 
 Summary summarize(const Scenario& scenario, std::span<const SeedResult> results) {
   if (results.empty()) {
-    throw std::invalid_argument("dresser_bilan : aucun résultat");
+    throw std::invalid_argument("summarize : aucun résultat");
   }
   Summary summary{.criteria = std::vector<CriterionSummary>(scenario.criteria.size()),
                   .passed = true};
   for (const SeedResult& result : results) {
     if (result.findings.size() != scenario.criteria.size()) {
-      throw std::invalid_argument("dresser_bilan : la graine " + std::to_string(result.seed) +
+      throw std::invalid_argument("summarize : la graine " + std::to_string(result.seed) +
                                   " n'a pas un constat par critère");
     }
     for (std::size_t index = 0; index < summary.criteria.size(); ++index) {

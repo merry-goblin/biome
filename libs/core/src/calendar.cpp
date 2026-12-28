@@ -28,11 +28,11 @@ Calendar::Calendar() : Calendar{Step{240'000'000}, 24} {}
 Calendar::Calendar(Step duration, std::int64_t days)
     : day_duration_{duration}, days_per_year_{days} {
   if (duration > real_day) {
-    throw std::invalid_argument("Calendrier : un jour ne peut pas durer plus de 86 400 secondes");
+    throw std::invalid_argument("Calendar : un jour ne peut pas durer plus de 86 400 secondes");
   }
   if (days < 1 || days % seasons_per_year != 0) {
     throw std::invalid_argument(
-        "Calendrier : le nombre de jours par an doit être un multiple de 4 strictement positif");
+        "Calendar : le nombre de jours par an doit être un multiple de 4 strictement positif");
   }
 }
 
@@ -64,10 +64,10 @@ Date Calendar::date(Instant instant) const noexcept {
 
 Instant Calendar::day_start(std::int64_t number) const {
   if (number < 0) {
-    throw std::invalid_argument("Calendrier::debut_jour : numéro de jour négatif");
+    throw std::invalid_argument("Calendar::day_start : numéro de jour négatif");
   }
   if (number > (std::numeric_limits<std::int64_t>::max)() / day_duration_.microseconds()) {
-    throw std::overflow_error("Calendrier::debut_jour : début supérieur à 2^63 - 1 microsecondes");
+    throw std::overflow_error("Calendar::day_start : début supérieur à 2^63 - 1 microsecondes");
   }
   return Instant{number * day_duration_.microseconds()};
 }

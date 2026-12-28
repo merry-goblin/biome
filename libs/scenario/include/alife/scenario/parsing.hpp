@@ -28,12 +28,12 @@ struct Error {
 
   /// Comptée depuis 1. Celle de la clé en cause, ou de l'élément en cause dans une liste ; pour une
   /// clé absente, celle de l'en-tête de sa section. 0 : le fichier entier (fichier introuvable,
-  /// section absente, aucun critère, jeu de graines sans la clé `graines`).
+  /// section absente, aucun critère, jeu de graines sans la clé `seeds`).
   std::size_t line{0};
 
   /// En français. Commence par le chemin de la clé, puis « : » entre deux espaces :
-  /// « monde.agitation : doit aller de 0 à 1 (lu : 2) ». Pas de rang pour un événement ou un
-  /// critère, la ligne suffit : « criteres.valeur : … ». Une erreur de syntaxe commence par
+  /// « world.agitation : doit aller de 0 à 1 (lu : 2) ». Pas de rang pour un événement ou un
+  /// critère, la ligne suffit : « criteria.value : … ». Une erreur de syntaxe commence par
   /// « TOML mal formé : », une erreur de fichier par « fichier : ».
   std::string message{};
 };
@@ -53,13 +53,13 @@ class ScenarioRejected : public std::runtime_error {
   /// égale, ordre libre), puis celles du jeu de graines, de même.
   ///
   /// Une faute n'en fait pas apparaître d'autres : ce qui dépend d'une valeur absente ou refusée
-  /// n'est pas contrôlé. Ainsi, sans `duree_s` juste, aucune date n'est comparée à la fin ; sans
-  /// `monde.type` connu, rien de ce qu'il décide n'est regardé (le reste de `monde`,
-  /// `population_initiale`, `evenements`, le nom des métriques) ; sans `evenements.type` connu, le
+  /// n'est pas contrôlé. Ainsi, sans `duration_s` juste, aucune date n'est comparée à la fin ; sans
+  /// `world.type` connu, rien de ce qu'il décide n'est regardé (le reste de `world`,
+  /// `initial_population`, `events`, le nom des métriques) ; sans `events.type` connu, le
   /// reste de l'événement non plus, sauf sa date.
   ///
   /// Une exception : le nom d'une clé facultative, mal écrit. La clé inconnue est une faute, et la
-  /// vraie garde sa valeur par défaut, avec laquelle le reste est jugé. `topologi = "murs"` laisse
+  /// vraie garde sa valeur par défaut, avec laquelle le reste est jugé. `topolgy = "walls"` laisse
   /// ainsi un tore, où une particule posée sur le côté du monde est une seconde faute. La première
   /// corrigée, l'autre disparaît.
   [[nodiscard]] const std::vector<Error>& errors() const noexcept;
@@ -71,11 +71,11 @@ class ScenarioRejected : public std::runtime_error {
 /// Le scénario que contient ce texte, comme s'il était lu dans le fichier `path`. Ce fichier
 /// n'est pas ouvert : son chemin sert aux messages, et à trouver le jeu de graines.
 ///
-/// `graines = "<nom>"` désigne le fichier `graines/<nom>.toml`, cherché dans le dossier de
+/// `seeds = "<nom>"` désigne le fichier `seeds/<nom>.toml`, cherché dans le dossier de
 /// `path` (depuis le dossier courant, si ce chemin est relatif), puis dans chaque dossier
 /// parent ; le premier trouvé est le bon. On ne remonte d'un dossier que si le fichier en est
 /// absent : s'il s'y trouve quelque chose de ce nom qui ne peut pas être lu (accès refusé, lien
-/// sans cible, dossier), c'est une faute de la clé `graines`, et aucun autre jeu n'est pris à sa
+/// sans cible, dossier), c'est une faute de la clé `seeds`, et aucun autre jeu n'est pris à sa
 /// place. Avec une liste écrite dans le scénario, aucun fichier n'est ouvert.
 ///
 /// Lève ScenarioRejected.

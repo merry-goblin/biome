@@ -131,7 +131,7 @@ class Scheduler::Impl {
   /// Refuse les appels faits depuis un système, ou après une erreur.
   void require_idle() const {
     if (state == State::Advancing) {
-      reject_timing("ajouter et avancer_jusqua sont refusés depuis un système");
+      reject_timing("add et advance_to sont refusés depuis un système");
     }
     if (state == State::StoppedByError) {
       reject_timing("arrêté par l'erreur d'un système, à l'instant " +

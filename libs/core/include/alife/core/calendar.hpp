@@ -108,7 +108,7 @@ class Calendar {
 // macro max de <windows.h> sans NOMINMAX.
 constexpr AnnualFactor::AnnualFactor(double number) : value_{number} {
   if (!(number > 0.0 && number <= (std::numeric_limits<double>::max)())) {
-    throw std::invalid_argument("FacteurAnnuel : f_an doit être un réel fini strictement positif");
+    throw std::invalid_argument("AnnualFactor : f_an doit être un réel fini strictement positif");
   }
 }
 

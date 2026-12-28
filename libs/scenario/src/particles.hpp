@@ -26,7 +26,7 @@ struct ParsedSetup {
   std::optional<core::Step> movement_period{};
 };
 
-/// Lit la section `monde`, dont le type est déjà lu, et, dans le fichier, `population_initiale`.
+/// Lit la section `world`, dont le type est déjà lu, et, dans le fichier, `initial_population`.
 [[nodiscard]] ParsedSetup read_setup(Section& world, Section& root);
 
 /// Lit la commande d'un événement, dont la date est déjà lue ; puis refuse toute autre clé. Vide si

@@ -36,7 +36,7 @@ namespace {
 
 std::string all_lines(const std::vector<Error>& list) {
   if (list.empty()) {
-    throw std::invalid_argument("ScenarioRefuse : il faut au moins une faute");
+    throw std::invalid_argument("ScenarioRejected : il faut au moins une faute");
   }
   std::string lines;
   for (const Error& error : list) {
@@ -53,18 +53,18 @@ std::optional<core::Instant> read_time(Section& block, std::string_view key,
     return std::nullopt;
   }
   if (end && *time > end->microseconds()) {
-    block.reject(key, "est après la fin du scénario, scenario.duree_s = " +
+    block.reject(key, "est après la fin du scénario, scenario.duration_s = " +
                           format_seconds(end->microseconds()));
     return std::nullopt;
   }
   return core::Instant{*time};
 }
 
-/// Lit `monde` et `population_initiale`. Vide si le type du monde n'est pas connu : rien de ce
+/// Lit `world` et `initial_population`. Vide si le type du monde n'est pas connu : rien de ce
 /// qu'il décide n'est alors regardé.
 std::optional<ParsedSetup> read_world(Section& root) {
-  constexpr std::array<std::string_view, 1> types{"particules"};
-  std::optional<Section> world = root.section("monde", true);
+  constexpr std::array<std::string_view, 1> types{"particles"};
+  std::optional<Section> world = root.section("world", true);
   if (!world || !world->choice("type", types)) {
     return std::nullopt;
   }
@@ -85,13 +85,13 @@ Header read_header(Section& root, const std::filesystem::path& path,
   if (!section) {
     return parsed;
   }
-  parsed.name = section->file_name("nom").value_or("");
+  parsed.name = section->file_name("name").value_or("");
   if (const std::optional<std::int64_t> duration =
-          section->microseconds("duree_s", allowed_duration)) {
+          section->microseconds("duration_s", allowed_duration)) {
     if (period && *duration % period->microseconds() != 0) {
-      section->reject("duree_s", "doit être un multiple de monde.periode_mouvement_s, " +
-                                     format_seconds(period->microseconds()) +
-                                     ", car l'état final est mesuré");
+      section->reject("duration_s", "doit être un multiple de world.movement_period_s, " +
+                                        format_seconds(period->microseconds()) +
+                                        ", car l'état final est mesuré");
     } else {
       parsed.end = core::Instant{*duration};
     }
@@ -104,8 +104,8 @@ Header read_header(Section& root, const std::filesystem::path& path,
 std::vector<Event> read_events(Section& root, const std::optional<spatial::Space>& space,
                                std::optional<core::Instant> end) {
   std::vector<Event> events;
-  for (Section& block : root.blocks("evenements", false)) {
-    const std::optional<core::Instant> time = read_time(block, "date_s", end);
+  for (Section& block : root.blocks("events", false)) {
+    const std::optional<core::Instant> time = read_time(block, "time_s", end);
     const std::optional<command::Command> command = read_command(block, space);
     if (time && command) {
       events.push_back({*time, *command});
@@ -117,19 +117,19 @@ std::vector<Event> read_events(Section& root, const std::optional<spatial::Space
 /// `series_list` : celles que mesure le monde ; aucune si on ne le connaît pas.
 Criterion read_criterion(Section& block, const std::vector<metrics::SeriesDefinition>& series_list,
                          bool period_known, std::optional<core::Instant> end) {
-  constexpr std::array<std::string_view, 3> conditions{"au_moins", "au_plus", "constant_a"};
+  constexpr std::array<std::string_view, 3> conditions{"at_least", "at_most", "equal_to"};
   Criterion criterion;
 
   const metrics::SeriesDefinition* series = nullptr;
   if (series_list.empty()) {
-    static_cast<void>(block.require("metrique"));
+    static_cast<void>(block.require("metric"));
   } else {
     std::vector<std::string_view> names;
     names.reserve(series_list.size());
     for (const metrics::SeriesDefinition& item : series_list) {
       names.push_back(item.name);
     }
-    if (const std::optional<std::size_t> index = block.choice("metrique", names)) {
+    if (const std::optional<std::size_t> index = block.choice("metric", names)) {
       series = &series_list.at(*index);
       criterion.metric = series->name;
     }
@@ -140,26 +140,26 @@ Criterion read_criterion(Section& block, const std::vector<metrics::SeriesDefini
     criterion.condition = std::array{Condition::AtLeast, Condition::AtMost, Condition::EqualTo}.at(
         *condition);  // dans l'ordre de `conditions`
   }
-  criterion.value = block.real("valeur", finite_number).value_or(0.0);
+  criterion.value = block.real("value", finite_number).value_or(0.0);
   if (condition && criterion.condition != Condition::EqualTo &&
-      block.contains("tolerance_relative")) {
-    block.reject("tolerance_relative", "n'a de sens qu'avec la condition constant_a");
+      block.contains("relative_tolerance")) {
+    block.reject("relative_tolerance", "n'a de sens qu'avec la condition equal_to");
   } else {
-    criterion.relative_tolerance = block.real("tolerance_relative", zero_to_one, 0.0).value_or(0.0);
+    criterion.relative_tolerance = block.real("relative_tolerance", zero_to_one, 0.0).value_or(0.0);
   }
 
-  if (block.contains("au_s")) {
-    criterion.time = read_time(block, "au_s", end);
+  if (block.contains("at_s")) {
+    criterion.time = read_time(block, "at_s", end);
     if (criterion.time && series != nullptr && period_known &&
         criterion.time->microseconds() % series->period.microseconds() != 0) {
-      block.reject("au_s", "n'est pas la date d'une mesure ; " + series->name +
+      block.reject("at_s", "n'est pas la date d'une mesure ; " + series->name +
                                " se mesure toutes les " +
                                format_seconds(series->period.microseconds()));
     }
   }
 
   constexpr Domain proportion{just_above_zero, 1.0, "doit être plus grande que 0, et 1 au plus"};
-  criterion.min_seed_fraction = block.real("proportion_graines_min", proportion, 1.0).value_or(1.0);
+  criterion.min_seed_fraction = block.real("min_seed_fraction", proportion, 1.0).value_or(1.0);
   block.reject_unknown_keys();
   return criterion;
 }
@@ -170,7 +170,7 @@ std::vector<Criterion> read_criteria(Section& root, const std::optional<ParsedSe
       world ? recorded_series(*world) : std::vector<metrics::SeriesDefinition>{};
   const bool period_known = world && world->movement_period;
   std::vector<Criterion> criteria;
-  for (Section& block : root.blocks("criteres", true)) {
+  for (Section& block : root.blocks("criteria", true)) {
     criteria.push_back(read_criterion(block, series_list, period_known, end));
   }
   return criteria;
@@ -180,8 +180,7 @@ std::vector<Criterion> read_criteria(Section& root, const std::optional<ParsedSe
 /// juste que si aucune faute n'est notée.
 std::optional<Scenario> read_root(Section& root, const std::filesystem::path& path,
                                   std::vector<Error>& seed_set_errors) {
-  for (const char* const key :
-       {"scenario", "monde", "population_initiale", "evenements", "criteres"}) {
+  for (const char* const key : {"scenario", "world", "initial_population", "events", "criteria"}) {
     root.mark_known(key);
   }
   const std::optional<ParsedSetup> world = read_world(root);

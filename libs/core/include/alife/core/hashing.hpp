@@ -49,7 +49,7 @@ concept Hashable = (std::integral<T> && sizeof(T) <= sizeof(std::uint64_t)) ||
 /// (exception : une fois sur 2^64) : deux suites de même longueur et de mêmes types qui diffèrent
 /// par plusieurs valeurs (deux valeurs échangées, par exemple), ou deux suites de longueurs
 /// différentes, ont des hash différents. Entre types différents, le hash peut être le même : voir
-/// ajouter. Aucune protection contre une collision fabriquée exprès.
+/// add. Aucune protection contre une collision fabriquée exprès.
 ///
 /// Construction, figée : la changer change tous les hash de référence (T0.13). Calcul sur 64 bits
 /// non signés, modulo 2^64, avec g = 0x9E3779B97F4A7C15 :

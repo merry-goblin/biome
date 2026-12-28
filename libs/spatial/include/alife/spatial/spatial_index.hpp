@@ -105,7 +105,7 @@ class SpatialIndex {
   void disk(core::Vec2<float> center, float radius, Filter filter,
             std::vector<Result>& output) const;
 
-  /// Les k premiers éléments dans l'ordre des résultats, distance au CENTRE comme pour disque, sans
+  /// Les k premiers éléments dans l'ordre des résultats, distance au CENTRE comme pour disk, sans
   /// limite de portée ; tous ceux que le filtre retient s'il y en a moins de k. k quelconque, 0
   /// compris (sortie vide). Un filtre qui ne retient presque rien fait parcourir tout le monde.
   void k_nearest(core::Vec2<float> center, std::size_t k, Filter filter,

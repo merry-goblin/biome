@@ -67,8 +67,9 @@ bool is_seed_name(const std::string& name) {
 }
 
 /// Ce que metrics::export_csv écrit pour une graine : « schema.csv », d'abord sous un nom
-/// provisoire, « serie_<nom>.csv » et « evenements_<nom>.csv », où <nom> est un nom simple de
-/// metrics. Plus étroit que « serie_*.csv » : « serie_particules - Copie.csv » est à l'utilisateur.
+/// provisoire, « series_<nom>.csv » et « events_<nom>.csv », où <nom> est un nom simple de
+/// metrics. Plus étroit que « series_*.csv » : « series_particles - Copie.csv » est à
+/// l'utilisateur.
 bool is_csv_name(std::string_view name) {
   constexpr std::string_view extension = ".csv";
   if (name == "schema.csv" || name == "schema.csv.tmp") {
@@ -78,7 +79,7 @@ bool is_csv_name(std::string_view name) {
     return false;
   }
   name.remove_suffix(extension.size());
-  for (const std::string_view start : {"serie_", "evenements_"}) {
+  for (const std::string_view start : {"series_", "events_"}) {
     if (name.starts_with(start)) {
       name.remove_prefix(start.size());
       return !name.empty() && std::ranges::all_of(name, [](char c) {
@@ -158,7 +159,7 @@ Inventory take_inventory(const std::filesystem::path& directory) {
     const std::string name = ascii_name(path);
     if (type == fs::file_type::regular && name == "verdict.toml") {
       inventory.files.insert(inventory.files.begin(), path);
-    } else if (type == fs::file_type::regular && name == "rapport.md") {
+    } else if (type == fs::file_type::regular && name == "report.md") {
       inventory.files.push_back(path);
     } else if (type == fs::file_type::directory && is_seed_name(name)) {
       inventory.seeds.push_back(path);

@@ -10,7 +10,7 @@
 
 namespace alife::scenario {
 
-/// Les graines que désigne `scenario.graines` : une liste, ou le nom d'un jeu, dont le fichier se
+/// Les graines que désigne `scenario.seeds` : une liste, ou le nom d'un jeu, dont le fichier se
 /// cherche à partir de `path`, celui du scénario (parse_scenario, parsing.hpp). Les fautes du
 /// fichier de jeu s'ajoutent à `seed_set_errors`, les autres à celles de la section.
 [[nodiscard]] std::vector<std::uint64_t> read_seeds(Section& header,

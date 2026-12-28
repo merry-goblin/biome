@@ -35,7 +35,7 @@ IdGenerator& IdGenerator::operator=(IdGenerator&& source) noexcept {
 
 EntityId IdGenerator::next() {
   if (last_ == exhausted) {
-    throw std::overflow_error("GenerateurIds : plus aucun identifiant disponible (épuisé)");
+    throw std::overflow_error("IdGenerator : plus aucun identifiant disponible (épuisé)");
   }
   ++last_;
   return EntityId{last_};
