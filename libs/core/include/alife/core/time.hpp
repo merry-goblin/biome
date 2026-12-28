@@ -80,8 +80,8 @@ class Instant {
 /// l'instant par la période. L'instant est le début d'un pas si et seulement si
 /// step_start(step_number(instant, period), period) == instant.
 ///
-/// Le résultat peut dépasser Random::max_step (2^48 - 1) : après 2 230 ans avec une période de
-/// 250 µs. C'est Random::stream qui le refuse, pas cette fonction.
+/// Le résultat peut dépasser Random::max_step_number (2^48 - 1) : après 2 230 ans avec une période
+/// de 250 µs. C'est Random::stream qui le refuse, pas cette fonction.
 [[nodiscard]] StepNumber step_number(Instant instant, Step period) noexcept;
 
 /// Instant où commence ce pas : number * period. Lève std::overflow_error si le résultat dépasse

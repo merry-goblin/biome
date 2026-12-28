@@ -46,8 +46,8 @@ constexpr double gigantic = 1e100;
 /// petits, les nombres perdent des chiffres (« dénormalisés »).
 constexpr double just_below_zero = -2.2250738585072014e-308;
 
-double just_after(double count) {
-  return std::nextafter(count, infinity);
+double just_after(double number) {
+  return std::nextafter(number, infinity);
 }
 
 bool is_accepted(const std::vector<Replacement>& replacements) {
@@ -132,9 +132,9 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bou
                                           8.0, 8.0000000001, 8.0000009536743164};
     for (const Topology topology : {Topology::Torus, Topology::Walls}) {
       for (const double coordinate : coordinates) {
-        for (const bool x_span : {true, false}) {
-          const double x = x_span ? coordinate : 1.0;
-          const double y = x_span ? 1.0 : coordinate;
+        for (const bool on_x : {true, false}) {
+          const double x = on_x ? coordinate : 1.0;
+          const double y = on_x ? 1.0 : coordinate;
           const bool torus = topology == Topology::Torus;
           INFO((torus ? "tore, " : "murs, ") << to_text(x) << " ; " << to_text(y));
           ParticleWorld world{empty_world(topology), 1};
@@ -271,8 +271,8 @@ TEST_CASE("C4 T12 - bornes de chaque cle", "[scenario][bounds][C4]") {
        {std::string{"-7"}, std::string{"9007199254740993"}, std::string{"-9007199254740995"},
         std::string{"9223372036854775807"}}) {
     INFO(integer);
-    const auto parsed = [&](const std::string& count) {
-      return parsed_lines(scenario_with({{23, "value = " + count}}));
+    const auto parsed = [&](const std::string& number) {
+      return parsed_lines(scenario_with({{23, "value = " + number}}));
     };
     CHECK(errors_in(scenario_with({{23, "value = " + integer}})) == Lines{});
     CHECK(parsed(integer) == parsed(integer + ".0"));

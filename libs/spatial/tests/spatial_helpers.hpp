@@ -69,10 +69,10 @@ inline bool same_bits(Vec2<float> a, Vec2<float> b) {
 
 // --- Affichage ----------------------------------------------------------------------------------
 
-inline std::string to_text(float count) {
+inline std::string to_text(float number) {
   std::ostringstream stream;
   stream.precision(std::numeric_limits<float>::max_digits10);
-  stream << count;
+  stream << number;
   return stream.str();
 }
 

@@ -214,7 +214,7 @@ TEST_CASE("C3 T07 - numero au dela du maximum des flux", "[core][time][C3]") {
   constexpr Instant first_rejected{70'368'744'177'664'000};
 
   const StepNumber accepted = step_number(last_accepted, period);
-  CHECK(accepted == Random::max_step);
+  CHECK(accepted == Random::max_step_number);
   CHECK_NOTHROW(random.stream(EntityId{1}, Usage::Test, accepted));
 
   for (const Instant instant : {first_rejected, Instant{max_int}}) {

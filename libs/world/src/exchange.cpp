@@ -89,11 +89,11 @@ void ExchangeSystem::prepare(const sched::Context& context) {
   // particule entourée de donner plus qu'elle n'a.
   context.for_each_chunk(chunks, [&](const sched::Chunk& chunk) {
     for (Transfer& transfer : slots_[chunk.number].transfers) {
-      const std::size_t neighbors =
+      const std::size_t neighbor_count =
           std::max(neighbor_counts_[transfer.index_i], neighbor_counts_[transfer.index_j]);
       transfer.amount = exchange_fraction *
                         (particles[transfer.index_i].energy - particles[transfer.index_j].energy) /
-                        (1.0 + static_cast<double>(neighbors));
+                        (1.0 + static_cast<double>(neighbor_count));
     }
   });
 }

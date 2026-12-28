@@ -66,11 +66,11 @@ class Pool {
   /// pour cela que d'autres dorment sur la même condition.
   std::vector<std::condition_variable> wakeups_;
 
-  std::condition_variable all_left_;  ///< active_workers_ est tombé à 0 ; seul l'appelant y dort
-  Loop* loop_{};                      ///< la boucle à partager ; valable si open_places_ > 0
-  std::size_t open_places_{};         ///< entrées encore permises
-  std::size_t active_workers_{};      ///< ouvriers entrés et pas encore sortis
-  bool stopping_{};                   ///< les ouvriers doivent finir
+  std::condition_variable all_exited_;  ///< active_workers_ est tombé à 0 ; seul l'appelant y dort
+  Loop* loop_{};                        ///< la boucle à partager ; valable si open_places_ > 0
+  std::size_t open_places_{};           ///< entrées encore permises
+  std::size_t active_workers_{};        ///< ouvriers entrés et pas encore sortis
+  bool stopping_{};                     ///< les ouvriers doivent finir
 
   bool loop_running_{};  ///< vrai pendant toute boucle, même d'un seul lot
 

@@ -25,7 +25,7 @@ constexpr std::uint64_t words_per_block = 4;
 constexpr std::uint64_t stream_end = words_per_block << 32U;
 
 void check_step(StepNumber step) {
-  if (step > Random::max_step) {
+  if (step > Random::max_step_number) {
     throw std::out_of_range("Random : numéro de pas supérieur à 2^48 - 1");
   }
 }

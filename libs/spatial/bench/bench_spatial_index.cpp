@@ -117,11 +117,11 @@ TEST_CASE("1000 disques de 5 m", "[spatial][spatial_index][C17]") {
   }
   CACHEGRIND_STOP_INSTRUMENTATION;
 
-  std::size_t expected_values = 0;
+  std::size_t expected_count = 0;
   for (std::size_t i = 0; i < disk_count; ++i) {
-    expected_values += count_in_disk(elements, elements[i].position, 5.0F);
+    expected_count += count_in_disk(elements, elements[i].position, 5.0F);
   }
-  CHECK(found_count == expected_values);
+  CHECK(found_count == expected_count);
 }
 
 TEST_CASE("10 reconstructions", "[spatial][spatial_index][C17]") {

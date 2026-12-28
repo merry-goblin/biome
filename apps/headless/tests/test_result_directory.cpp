@@ -36,7 +36,7 @@ namespace fs = std::filesystem;
 using namespace alife::headless::tests;
 using alife::headless::code_error;
 using alife::headless::code_passed;
-using alife::headless::code_request;
+using alife::headless::code_rejected;
 
 /// Un dossier de sortie, et de quoi y lancer un scénario nommé « essai ».
 class TestBench {
@@ -96,7 +96,7 @@ TEST_CASE("C14 T12 - remplacer seulement sur demande", "[headless][result_direct
   // Sans le demander : refusé, rapport et sa date compris.
   const Contents before = contents_of(bench.output());
   const Outcome rejection = bench.execute("second", false);
-  CHECK(rejection.code == code_request);
+  CHECK(rejection.code == code_rejected);
   CHECK(rejection.output == "");
   CHECK(rejection.errors.find("essai") != std::string::npos);
   CHECK(difference(contents_of(bench.output()), before) == "");
@@ -190,7 +190,7 @@ TEST_CASE("C14 T12 - rien d etranger n est efface", "[headless][result_directory
     obstacle.put(where / "essai");
     const Contents before = contents_of(where);
     const Outcome outcome = bench.run_into(where, "second", true);
-    CHECK(outcome.code == code_request);
+    CHECK(outcome.code == code_rejected);
     CHECK(outcome.output == "");
     CHECK(outcome.errors.find(obstacle.intruder) != std::string::npos);
     CHECK(difference(contents_of(where), before) == "");
@@ -214,7 +214,7 @@ TEST_CASE("C14 T12 - six executions en meme temps", "[headless][result_directory
 
   /// Combien de commandes ont rendu chaque code.
   struct Tally {
-    std::size_t passed_counts{};
+    std::size_t passed_count{};
     std::size_t rejected{};
     std::size_t others{};
   };
@@ -234,9 +234,9 @@ TEST_CASE("C14 T12 - six executions en meme temps", "[headless][result_directory
           try {
             for (bool last = false;;) {
               const int code = bench.run_into(where, "premier", replace).code;
-              tally.passed_counts += code == code_passed ? 1U : 0U;
-              tally.rejected += code == code_request ? 1U : 0U;
-              tally.others += code != code_passed && code != code_request ? 1U : 0U;
+              tally.passed_count += code == code_passed ? 1U : 0U;
+              tally.rejected += code == code_rejected ? 1U : 0U;
+              tally.others += code != code_passed && code != code_rejected ? 1U : 0U;
               if (last) {
                 break;
               }
@@ -250,7 +250,7 @@ TEST_CASE("C14 T12 - six executions en meme temps", "[headless][result_directory
     }
     Tally total;
     for (const Tally& tally : tallies) {
-      total.passed_counts += tally.passed_counts;
+      total.passed_count += tally.passed_count;
       total.rejected += tally.rejected;
       total.others += tally.others;
     }
@@ -261,13 +261,13 @@ TEST_CASE("C14 T12 - six executions en meme temps", "[headless][result_directory
     const fs::path where = bench.output() / std::to_string(round);
     // Vers un dossier neuf : une seule écrit, toutes les autres sont refusées.
     const Tally fresh_runs = run_together(where, false);
-    CHECK(fresh_runs.passed_counts == 1);
+    CHECK(fresh_runs.passed_count == 1);
     CHECK(fresh_runs.rejected >= execution_count);
     CHECK(fresh_runs.others == 0);
     CHECK(difference(result_in(where / "essai"), first) == "");
     // En remplaçant, plusieurs peuvent réussir, l'une après l'autre ; jamais mélangées.
     const Tally next_runs = run_together(where, true);
-    CHECK(next_runs.passed_counts >= 1);
+    CHECK(next_runs.passed_count >= 1);
     CHECK(next_runs.others == 0);
     CHECK(difference(result_in(where / "essai"), first) == "");
     CHECK(std::distance(fs::directory_iterator{where}, fs::directory_iterator{}) == 1);
@@ -317,7 +317,7 @@ TEST_CASE("C14 T12 - renommage impossible sans rien perdre", "[headless][result_
         }
         finished = true;
       }
-      const bool too_early = outcome.code == code_request;
+      const bool too_early = outcome.code == code_rejected;
       const bool too_late = result_in(bench.result()) == fresh;
       if (too_early || too_late) {
         continue;
@@ -621,7 +621,7 @@ TEST_CASE("C14 T12 - refus sans fin", "[headless][result_directory][C14]") {
     CHECK(aftermath.names == Lines{"essai", "essai.old"});
     CHECK(difference(aftermath.attempt, second) == "");
     // L'exécution suivante le rappelle, au lieu de tout mélanger.
-    CHECK(aftermath.next.code == code_request);
+    CHECK(aftermath.next.code == code_rejected);
     CHECK(aftermath.next.errors.find("essai.old") != std::string::npos);
   }
 }

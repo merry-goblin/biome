@@ -67,9 +67,9 @@ Error error_from(const Call& call) {
 // --- Journal en clair ---------------------------------------------------------------------------
 
 template <class Number>
-std::string to_text(Number count) {
+std::string to_text(Number number) {
   std::array<char, 40> buffer{};
-  const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), count);
+  const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), number);
   return {buffer.data(), end.ptr};
 }
 

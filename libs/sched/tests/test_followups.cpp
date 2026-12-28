@@ -78,13 +78,13 @@ TEST_CASE("C13 T10 - moins de lots que de threads", "[sched][followups][C13]") {
   constexpr std::array<TestCase, 5> table{{{3, 2}, {8, 2}, {8, 3}, {8, 7}, {16, 9}}};
   for (const TestCase& test_case : table) {
     INFO(test_case.chunks << " lots, " << test_case.thread_count << " threads");
-    int passed_counts = 0;
+    int passed_count = 0;
     run_in_phase(test_case.thread_count, [&](const Context& context) {
-      while (passed_counts < 3 && all_together(context, test_case.chunks)) {
-        ++passed_counts;
+      while (passed_count < 3 && all_together(context, test_case.chunks)) {
+        ++passed_count;
       }
     });
-    CHECK(passed_counts == 3);
+    CHECK(passed_count == 3);
   }
 }
 

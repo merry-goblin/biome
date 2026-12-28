@@ -70,32 +70,32 @@ struct Cell {
   friend bool operator==(const Cell&, const Cell&) = default;
 };
 
-Cell integer(std::uint64_t count) {
-  return {true, count};
+Cell integer(std::uint64_t number) {
+  return {true, number};
 }
 
-Cell real(double count) {
-  return {false, std::bit_cast<std::uint64_t>(std::isnan(count) ? positive_nan : count)};
+Cell real(double number) {
+  return {false, std::bit_cast<std::uint64_t>(std::isnan(number) ? positive_nan : number)};
 }
 
 /// Relit tout le champ : « 1,5 » se lirait 1 sans erreur, en s'arrêtant à la virgule.
 template <class Number>
-bool read_back(std::string_view field, Number& count) {
+bool read_back(std::string_view field, Number& number) {
   const char* const end = field.data() + field.size();
-  const auto parsed = std::from_chars(field.data(), end, count);
+  const auto parsed = std::from_chars(field.data(), end, number);
   return parsed.ec == std::errc{} && parsed.ptr == end;
 }
 
 bool read_back(std::string_view field, std::string_view type, Cell& value) {
   if (type == "integer") {
-    std::uint64_t count = 0;
-    const bool parsed = read_back(field, count);
-    value = integer(count);
+    std::uint64_t number = 0;
+    const bool parsed = read_back(field, number);
+    value = integer(number);
     return parsed;
   }
-  double count = 0.0;
-  const bool parsed = type == "real" && read_back(field, count);
-  value = real(count);
+  double number = 0.0;
+  const bool parsed = type == "real" && read_back(field, number);
+  value = real(number);
   return parsed;
 }
 

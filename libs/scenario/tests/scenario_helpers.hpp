@@ -57,14 +57,14 @@ using Lines = std::vector<std::string>;
 /// Nombre écrit avec assez de chiffres pour être relu au bit près : « -0 » n'est pas « 0 ». Tous
 /// les NaN s'écrivent « nan ».
 template <class Number>
-std::string to_text(Number count) {
+std::string to_text(Number number) {
   if constexpr (std::floating_point<Number>) {
-    if (std::isnan(count)) {
+    if (std::isnan(number)) {
       return "nan";
     }
   }
   std::array<char, 40> buffer{};
-  const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), count);
+  const auto end = std::to_chars(buffer.data(), buffer.data() + buffer.size(), number);
   return {buffer.data(), end.ptr};
 }
 
