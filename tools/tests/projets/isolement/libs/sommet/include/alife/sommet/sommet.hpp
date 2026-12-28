@@ -3,6 +3,6 @@
 
 namespace alife::sommet {
 
-int triple_valeur();
+int triple_value();
 
 }  // namespace alife::sommet

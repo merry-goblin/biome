@@ -3,7 +3,7 @@
 
 namespace alife::hasard {
 
-inline long long identite(long long x) {
+inline long long identity(long long x) {
   return x;
 }
 

@@ -5,8 +5,8 @@
 
 namespace alife::entetes {
 
-inline double quart(double x) {
-  return alife::calcul::moitie(alife::calcul::moitie(x));
+inline double quarter(double x) {
+  return alife::calcul::half(alife::calcul::half(x));
 }
 
 }  // namespace alife::entetes

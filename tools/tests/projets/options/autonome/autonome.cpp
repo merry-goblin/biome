@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-int autonome_valeur();
+int standalone_value();
 
-int autonome_valeur() {
+int standalone_value() {
   return 7;
 }

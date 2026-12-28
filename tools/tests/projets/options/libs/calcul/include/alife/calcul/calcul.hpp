@@ -3,6 +3,6 @@
 
 namespace alife::calcul {
 
-double moitie(double x);
+double half(double x);
 
 }  // namespace alife::calcul

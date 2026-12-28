@@ -10,12 +10,12 @@
 namespace alife::haut {
 
 #if defined(ESSAI_INCLURE_PRIVE)
-int double_valeur() {
+int double_value() {
   return 2 * (alife::bas::detail::base() + 1);
 }
 #else
-int double_valeur() {
-  return 2 * alife::bas::valeur();
+int double_value() {
+  return 2 * alife::bas::value();
 }
 #endif
 

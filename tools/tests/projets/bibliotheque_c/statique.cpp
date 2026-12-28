@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-int essai_statique_valeur();
+int static_trial_value();
 
-int essai_statique_valeur() {
+int static_trial_value() {
   return 3;
 }

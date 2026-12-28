@@ -33,10 +33,10 @@ include(Catch)
 enable_testing()
 
 # RapidCheck « trouvé » : cibles importées vides, sans find_package.
-foreach(_essai_cible IN LISTS ESSAI_RAPIDCHECK)
-  add_library(${_essai_cible} INTERFACE IMPORTED)
+foreach(_trial_target IN LISTS ESSAI_RAPIDCHECK)
+  add_library(${_trial_target} INTERFACE IMPORTED)
 endforeach()
 
-foreach(_essai_dossier IN LISTS ESSAI_BRIQUES)
-  add_subdirectory(libs/${_essai_dossier})
+foreach(_trial_directory IN LISTS ESSAI_BRIQUES)
+  add_subdirectory(libs/${_trial_directory})
 endforeach()

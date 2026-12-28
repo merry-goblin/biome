@@ -24,13 +24,13 @@ list(APPEND CMAKE_MODULE_PATH "${BIOME_RACINE}/cmake")
 include(AlifeOptions)
 include(AlifeBrick)
 
-set(_essai_compteur 0)
+set(_trial_counter 0)
 
 # declarer(<arguments de alife_add_brick>...)
-macro(declarer)
-  math(EXPR _essai_compteur "${_essai_compteur} + 1")
+macro(declare)
+  math(EXPR _trial_counter "${_trial_counter} + 1")
   set(ESSAI_ARGUMENTS ${ARGV})
-  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/brique" "briques/${_essai_compteur}")
+  add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/brique" "briques/${_trial_counter}")
 endmacro()
 
 include("${CMAKE_CURRENT_SOURCE_DIR}/cas/${ESSAI_CAS}.cmake")

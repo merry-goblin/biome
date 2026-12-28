@@ -3,6 +3,6 @@
 
 namespace alife::haut {
 
-int double_valeur();
+int double_value();
 
 }  // namespace alife::haut

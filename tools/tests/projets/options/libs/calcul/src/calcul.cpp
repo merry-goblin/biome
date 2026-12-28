@@ -3,7 +3,7 @@
 
 namespace alife::calcul {
 
-double moitie(double x) {
+double half(double x) {
   return x / 2.0;
 }
 

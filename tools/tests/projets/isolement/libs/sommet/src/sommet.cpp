@@ -11,12 +11,12 @@
 namespace alife::sommet {
 
 #if defined(ESSAI_INCLURE_PRIVE)
-int triple_valeur() {
-  return alife::haut::double_valeur() + alife::bas::detail::base() + 1;
+int triple_value() {
+  return alife::haut::double_value() + alife::bas::detail::base() + 1;
 }
 #else
-int triple_valeur() {
-  return alife::haut::double_valeur() + alife::bas::valeur();
+int triple_value() {
+  return alife::haut::double_value() + alife::bas::value();
 }
 #endif
 

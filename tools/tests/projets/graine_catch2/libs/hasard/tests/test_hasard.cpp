@@ -12,16 +12,16 @@
 namespace {
 
 // Valeur de RC_PARAMS reçue par l'exécutable de tests (vide si absente).
-const char* parametres_rapidcheck() {
+const char* rapidcheck_params() {
 #if defined(_MSC_VER)
 #pragma warning(push)
 #pragma warning(disable : 4996)
 #endif
-  const char* valeur = std::getenv("RC_PARAMS");
+  const char* value = std::getenv("RC_PARAMS");
 #if defined(_MSC_VER)
 #pragma warning(pop)
 #endif
-  return valeur != nullptr ? valeur : "";
+  return value != nullptr ? value : "";
 }
 
 }  // namespace
@@ -29,16 +29,16 @@ const char* parametres_rapidcheck() {
 // Le générateur aléatoire de Catch2 tire ses valeurs de la graine interne de
 // Catch2 (--rng-seed) : chaque valeur tirée est écrite sur une ligne.
 TEST_CASE("tirages premier cas", "[hasard]") {
-  const long long tirage = GENERATE(take(12, random(0LL, 999999999999LL)));
-  std::cout << "RC_PARAMS=[" << parametres_rapidcheck() << "]\n";
-  std::cout << "TIRAGE_A " << alife::hasard::identite(tirage) << '\n';
+  const long long draw = GENERATE(take(12, random(0LL, 999999999999LL)));
+  std::cout << "RC_PARAMS=[" << rapidcheck_params() << "]\n";
+  std::cout << "TIRAGE_A " << alife::hasard::identity(draw) << '\n';
   std::cout.flush();
-  CHECK(alife::hasard::identite(tirage) == tirage);
+  CHECK(alife::hasard::identity(draw) == draw);
 }
 
 TEST_CASE("tirages second cas", "[hasard]") {
-  const long long tirage = GENERATE(take(12, random(-999999999999LL, 0LL)));
-  std::cout << "TIRAGE_B " << alife::hasard::identite(tirage) << '\n';
+  const long long draw = GENERATE(take(12, random(-999999999999LL, 0LL)));
+  std::cout << "TIRAGE_B " << alife::hasard::identity(draw) << '\n';
   std::cout.flush();
-  CHECK(alife::hasard::identite(tirage) == tirage);
+  CHECK(alife::hasard::identity(draw) == draw);
 }

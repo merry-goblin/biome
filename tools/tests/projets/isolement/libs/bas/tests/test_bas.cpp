@@ -7,5 +7,5 @@
 #include "alife/bas/valeur.hpp"
 
 TEST_CASE("bas donne sa valeur", "[bas]") {
-  CHECK(alife::bas::valeur() == 42);
+  CHECK(alife::bas::value() == 42);
 }

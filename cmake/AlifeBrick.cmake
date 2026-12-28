@@ -77,145 +77,145 @@ set(BIOME_GRAINE_CATCH2 "20261209" CACHE STRING
 # à `borne`, zéros de tête admis) et écrit sa forme décimale normalisée dans
 # `sortie`. Graine invalide : refus à la configuration plutôt qu'à l'exécution
 # des tests. `borne_texte` est la borne telle qu'écrite dans le message.
-function(_alife_graine_normalisee variable borne borne_texte sortie)
-  set(valeur "${${variable}}")
+function(_alife_normalized_seed variable limit limit_text output)
+  set(value "${${variable}}")
   # Une seule correspondance (REGEX MATCH) : `0*` gourmand laisse au moins un
   # chiffre au groupe, qui ne commence donc par 0 que s'il vaut 0. Une
   # substitution (REGEX REPLACE "^0+([0-9])") se répéterait sur la chaîne.
-  if(NOT valeur MATCHES "^0*([0-9]+)$")
+  if(NOT value MATCHES "^0*([0-9]+)$")
     message(FATAL_ERROR
-      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${valeur} ») "
-      "doit être un entier décimal de 0 à ${borne}.")
+      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${value} ») "
+      "doit être un entier décimal de 0 à ${limit}.")
   endif()
-  set(chiffres "${CMAKE_MATCH_1}")
-  string(LENGTH "${chiffres}" longueur)
-  string(LENGTH "${borne}" longueur_borne)
+  set(digits "${CMAKE_MATCH_1}")
+  string(LENGTH "${digits}" length)
+  string(LENGTH "${limit}" limit_length)
   # Même nombre de chiffres, sans zéro de tête : l'ordre des chaînes est celui
   # des nombres.
-  if(longueur GREATER longueur_borne
-     OR (longueur EQUAL longueur_borne AND chiffres STRGREATER borne))
+  if(length GREATER limit_length
+     OR (length EQUAL limit_length AND digits STRGREATER limit))
     message(FATAL_ERROR
-      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${valeur} ») "
-      "dépasse ${borne} (${borne_texte}).")
+      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${value} ») "
+      "dépasse ${limit} (${limit_text}).")
   endif()
-  set(${sortie} "${chiffres}" PARENT_SCOPE)
+  set(${output} "${digits}" PARENT_SCOPE)
 endfunction()
 
 # Graines des deux bibliothèques, sous leur forme normalisée (`sortie_rapidcheck`,
 # `sortie_catch2`).
-function(_alife_graines sortie_rapidcheck sortie_catch2)
-  _alife_graine_normalisee(BIOME_GRAINE_RAPIDCHECK "18446744073709551615" "2^64 - 1" rapidcheck)
-  _alife_graine_normalisee(BIOME_GRAINE_CATCH2 "4294967295" "2^32 - 1" catch2)
-  set(${sortie_rapidcheck} "${rapidcheck}" PARENT_SCOPE)
-  set(${sortie_catch2} "${catch2}" PARENT_SCOPE)
+function(_alife_seeds rapidcheck_output catch2_output)
+  _alife_normalized_seed(BIOME_GRAINE_RAPIDCHECK "18446744073709551615" "2^64 - 1" rapidcheck)
+  _alife_normalized_seed(BIOME_GRAINE_CATCH2 "4294967295" "2^32 - 1" catch2)
+  set(${rapidcheck_output} "${rapidcheck}" PARENT_SCOPE)
+  set(${catch2_output} "${catch2}" PARENT_SCOPE)
 endfunction()
 
 # Vérification à l'inclusion du module (le résultat est recalculé par
 # alife_add_brick, qui peut être appelée depuis un autre dossier).
-_alife_graines(_alife_graine_rapidcheck _alife_graine_catch2)
-unset(_alife_graine_rapidcheck)
-unset(_alife_graine_catch2)
+_alife_seeds(_alife_rapidcheck_seed _alife_catch2_seed)
+unset(_alife_rapidcheck_seed)
+unset(_alife_catch2_seed)
 
-function(alife_add_brick nom)
+function(alife_add_brick name)
   cmake_parse_arguments(PARSE_ARGV 1 ARG "" "COUCHE;DELAI_TESTS" "DEPENDS")
 
   # 1. Arguments inconnus.
   if(ARG_UNPARSED_ARGUMENTS)
-    list(JOIN ARG_UNPARSED_ARGUMENTS " " inconnus)
+    list(JOIN ARG_UNPARSED_ARGUMENTS " " unknown)
     message(FATAL_ERROR
-      "alife_add_brick(${nom}) [ALIFE-ARGUMENTS] : arguments inconnus : ${inconnus}.")
+      "alife_add_brick(${name}) [ALIFE-ARGUMENTS] : arguments inconnus : ${unknown}.")
   endif()
 
   # 2. Couche absente ou hors de 0 à 4.
   if(NOT DEFINED ARG_COUCHE OR NOT ARG_COUCHE MATCHES "^[0-4]$")
     message(FATAL_ERROR
-      "alife_add_brick(${nom}) [ALIFE-COUCHE-INVALIDE] : COUCHE doit valoir 0, 1, 2, 3 ou 4.")
+      "alife_add_brick(${name}) [ALIFE-COUCHE-INVALIDE] : COUCHE doit valoir 0, 1, 2, 3 ou 4.")
   endif()
 
   # 3. Délai des tests hors de 1 à 600. La présence du mot-clé se lit dans ARGN :
   # sans valeur, ou avec une valeur vide (politique CMP0174 ancienne), il laisse
   # ARG_DELAI_TESTS non définie, comme s'il était absent.
-  set(delai_tests 60)
+  set(test_timeout 60)
   if("DELAI_TESTS" IN_LIST ARGN)
-    set(delai_tests "${ARG_DELAI_TESTS}")
+    set(test_timeout "${ARG_DELAI_TESTS}")
   endif()
-  if(NOT delai_tests MATCHES "^[1-9][0-9]*$" OR delai_tests GREATER 600)
+  if(NOT test_timeout MATCHES "^[1-9][0-9]*$" OR test_timeout GREATER 600)
     message(FATAL_ERROR
-      "alife_add_brick(${nom}) [ALIFE-DELAI] : DELAI_TESTS (« ${delai_tests} ») doit être un "
+      "alife_add_brick(${name}) [ALIFE-DELAI] : DELAI_TESTS (« ${test_timeout} ») doit être un "
       "nombre entier de secondes de 1 à 600, sans zéro de tête.")
   endif()
 
   # 4. Doublon.
-  get_property(deja_declaree GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${nom} SET)
-  if(deja_declaree)
+  get_property(already_declared GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${name} SET)
+  if(already_declared)
     message(FATAL_ERROR
-      "alife_add_brick(${nom}) [ALIFE-DOUBLON] : la brique ${nom} est déjà déclarée.")
+      "alife_add_brick(${name}) [ALIFE-DOUBLON] : la brique ${name} est déjà déclarée.")
   endif()
 
   # 5 et 6, dépendance par dépendance : déclarée avant, couche inférieure ou égale.
   foreach(dep IN LISTS ARG_DEPENDS)
-    get_property(dep_declaree GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${dep} SET)
-    if(NOT dep_declaree)
+    get_property(dep_declared GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${dep} SET)
+    if(NOT dep_declared)
       message(FATAL_ERROR
-        "alife_add_brick(${nom}) [ALIFE-DEP-INCONNUE] : ${dep} n'est pas une brique déclarée "
-        "avant ${nom} ; la déclarer plus haut dans libs/CMakeLists.txt, ou corriger son nom.")
+        "alife_add_brick(${name}) [ALIFE-DEP-INCONNUE] : ${dep} n'est pas une brique déclarée "
+        "avant ${name} ; la déclarer plus haut dans libs/CMakeLists.txt, ou corriger son nom.")
     endif()
-    get_property(couche_dep GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${dep})
-    if(couche_dep GREATER ARG_COUCHE)
+    get_property(dep_layer GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${dep})
+    if(dep_layer GREATER ARG_COUCHE)
       message(FATAL_ERROR
-        "alife_add_brick(${nom}) [ALIFE-COUCHE] : ${nom} (couche ${ARG_COUCHE}) ne peut pas "
-        "dépendre de ${dep} (couche ${couche_dep}) ; une brique ne dépend que de briques de "
+        "alife_add_brick(${name}) [ALIFE-COUCHE] : ${name} (couche ${ARG_COUCHE}) ne peut pas "
+        "dépendre de ${dep} (couche ${dep_layer}) ; une brique ne dépend que de briques de "
         "couche inférieure ou égale.")
     endif()
   endforeach()
 
-  set(cible alife_${nom})
+  set(target alife_${name})
   file(GLOB_RECURSE sources CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
 
   if(sources)
-    add_library(${cible} STATIC ${sources})
-    target_include_directories(${cible}
+    add_library(${target} STATIC ${sources})
+    target_include_directories(${target}
       PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"
       PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
-    set(portee PUBLIC)
+    set(visibility PUBLIC)
   else()
-    add_library(${cible} INTERFACE)
-    target_include_directories(${cible} INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-    set(portee INTERFACE)
+    add_library(${target} INTERFACE)
+    target_include_directories(${target} INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    set(visibility INTERFACE)
   endif()
-  add_library(alife::${nom} ALIAS ${cible})
-  target_compile_features(${cible} ${portee} cxx_std_20)
+  add_library(alife::${name} ALIAS ${target})
+  target_compile_features(${target} ${visibility} cxx_std_20)
 
   foreach(dep IN LISTS ARG_DEPENDS)
-    target_link_libraries(${cible} ${portee} alife::${dep})
+    target_link_libraries(${target} ${visibility} alife::${dep})
   endforeach()
 
-  set_property(GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${nom} ${ARG_COUCHE})
-  set_property(GLOBAL APPEND PROPERTY ALIFE_BRICKS ${nom})
+  set_property(GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${name} ${ARG_COUCHE})
+  set_property(GLOBAL APPEND PROPERTY ALIFE_BRICKS ${name})
 
   # Tests : Catch2, RapidCheck et son intégration Catch2 (<rapidcheck/catch.h>).
   file(GLOB_RECURSE tests CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/*.cpp")
   if(BIOME_BUILD_TESTS AND tests)
-    _alife_cibles_rapidcheck(${nom} rapidcheck_cibles)
-    _alife_graines(graine_rapidcheck graine_catch2)
-    add_executable(${cible}_tests ${tests})
-    target_link_libraries(${cible}_tests PRIVATE
-      alife::${nom} Catch2::Catch2WithMain ${rapidcheck_cibles})
-    catch_discover_tests(${cible}_tests
-      TEST_PREFIX "${nom}:"
+    _alife_rapidcheck_targets(${name} rapidcheck_targets)
+    _alife_seeds(rapidcheck_seed catch2_seed)
+    add_executable(${target}_tests ${tests})
+    target_link_libraries(${target}_tests PRIVATE
+      alife::${name} Catch2::Catch2WithMain ${rapidcheck_targets})
+    catch_discover_tests(${target}_tests
+      TEST_PREFIX "${name}:"
       DISCOVERY_MODE PRE_TEST
-      EXTRA_ARGS --rng-seed=${graine_catch2}
+      EXTRA_ARGS --rng-seed=${catch2_seed}
       PROPERTIES
-        ENVIRONMENT "RC_PARAMS=seed=${graine_rapidcheck}"
-        TIMEOUT ${delai_tests})
+        ENVIRONMENT "RC_PARAMS=seed=${rapidcheck_seed}"
+        TIMEOUT ${test_timeout})
   endif()
 
   # Benchmarks
-  file(GLOB_RECURSE benchs CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bench/*.cpp")
-  if(BIOME_BUILD_BENCHMARKS AND benchs)
-    add_executable(${cible}_bench ${benchs})
-    target_link_libraries(${cible}_bench PRIVATE alife::${nom} Catch2::Catch2WithMain)
+  file(GLOB_RECURSE benchmarks CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/bench/*.cpp")
+  if(BIOME_BUILD_BENCHMARKS AND benchmarks)
+    add_executable(${target}_bench ${benchmarks})
+    target_link_libraries(${target}_bench PRIVATE alife::${name} Catch2::Catch2WithMain)
   endif()
 endfunction()
 
@@ -225,25 +225,25 @@ endfunction()
 # L'intégration Catch2 est obligatoire (T0.14, interface A2) : son absence
 # arrête la configuration au lieu d'être tolérée en silence. `nom` est le nom
 # de la brique, cité dans le message.
-function(_alife_cibles_rapidcheck nom sortie)
-  set(cibles "")
+function(_alife_rapidcheck_targets name output)
+  set(targets "")
   if(TARGET rapidcheck)
-    list(APPEND cibles rapidcheck)
+    list(APPEND targets rapidcheck)
   elseif(TARGET rapidcheck::rapidcheck)
-    list(APPEND cibles rapidcheck::rapidcheck)
+    list(APPEND targets rapidcheck::rapidcheck)
   else()
     message(FATAL_ERROR
       "alife_add_brick : RapidCheck introuvable ; le projet doit appeler "
       "find_package(rapidcheck CONFIG REQUIRED) avant de déclarer une brique qui a des tests.")
   endif()
   if(TARGET rapidcheck_catch)
-    list(APPEND cibles rapidcheck_catch)
+    list(APPEND targets rapidcheck_catch)
   elseif(TARGET rapidcheck::rapidcheck_catch)
-    list(APPEND cibles rapidcheck::rapidcheck_catch)
+    list(APPEND targets rapidcheck::rapidcheck_catch)
   else()
     message(FATAL_ERROR
-      "alife_add_brick(${nom}) [ALIFE-RAPIDCHECK-CATCH] : intégration Catch2 de RapidCheck "
+      "alife_add_brick(${name}) [ALIFE-RAPIDCHECK-CATCH] : intégration Catch2 de RapidCheck "
       "introuvable (cible rapidcheck_catch) ; installer RapidCheck avec son intégration Catch2.")
   endif()
-  set(${sortie} ${cibles} PARENT_SCOPE)
+  set(${output} ${targets} PARENT_SCOPE)
 endfunction()

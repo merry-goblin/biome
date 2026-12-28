@@ -3,6 +3,6 @@
 
 namespace alife::bas {
 
-int valeur();
+int value();
 
 }  // namespace alife::bas
