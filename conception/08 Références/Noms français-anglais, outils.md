@@ -9,7 +9,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 - **retrouver un nom** cité par une fiche fermée, un ADR, le journal ou un audit, qui gardent les noms de leur époque ;
 - **prouver** que le renommage n'a changé que des noms : `sandbox/rename/rename_tools.py` et `prove_tools.py` la lisent telle quelle. Elle ne se modifie donc plus à la main ; ces scripts partent à la clôture de T0.19, la table reste.
 
-**En chiffres** : 1230 noms Python, dont 1035 changent ; 195 étaient déjà bons ; 55 se traduisent de plusieurs façons selon l'endroit ; 97 arrivent à un nom que porte aussi un autre. 109 noms de CMake, 64 de C++, 83 fichiers et dossiers.
+**En chiffres** : 1230 noms Python, dont 1035 changent ; 195 étaient déjà bons ; 56 se traduisent de plusieurs façons selon l'endroit ; 96 arrivent à un nom que porte aussi un autre. 109 noms de CMake, 64 de C++, 83 fichiers et dossiers.
 
 **Comment lire les tables de noms**
 - *Ancien* : le nom d'avant. `arguments.depot` : seulement le `depot` écrit après `arguments.`, ou déclaré dans une classe de ce nom ; `.porte` : après un point, quel que soit ce qui le précède ; `Mesure(scenario` : argument nommé d'un appel de `Mesure`.
@@ -356,12 +356,12 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `DATE_FIXE` | `FIXED_DATE` |  | interne |  |
 | `debug` | `debug` |  | interne |  |
 | `debut` | `start` |  | interne | fusion : même sens que depart |
-| `debut` | `log_start` | `tools/campaign.py::_run` | interne | fusion : même sens que debut_du_journal |
+| `debut` | `start_position` | `tools/campaign.py::_run` | interne |  |
 | `debut` | `beginning` | `tools/campaign.py::_threads_text` | interne |  |
 | `debut` | `verdict_start` | `tools/tests/test_campagne.py::PureFunctions` | interne |  |
 | `debut` | `beginning` | `tools/tests/test_campagne.py::PureFunctions.test_C9_lignes_refusees` | interne |  |
 | `debut` | `beginning` | `tools/tests/test_mesure_instructions.py` | interne |  |
-| `debut_du_journal` | `log_start` |  | interne | fusion : même sens que debut |
+| `debut_du_journal` | `log_start` |  | interne |  |
 | `_decider` | `_decide` |  | interne |  |
 | `decider` | `decide` |  | interne |  |
 | `Decision` | `Decision` |  | interne |  |
@@ -1046,6 +1046,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `profondeur` | `depth` |  | interne |  |
 | `PROGRAMME` | `PROGRAM` |  | interne |  |
 | `programme` | `program` |  | interne |  |
+| `programme` | `program_index` | `tools/hooks/guard_paths.py::_recursive_search_in_segment` | interne |  |
 | `programmes` | `programs` |  | interne |  |
 | `PROGRAMMES_GREP` | `GREP_PROGRAMS` |  | interne |  |
 | `PROGRAMMES_RECURSIFS` | `RECURSIVE_PROGRAMS` |  | interne |  |
@@ -1726,6 +1727,7 @@ Ce qui se tape, se lit dans un fichier ou se cite dans la CI, et n'est donc pas 
 | colonnes `compilateur`, `scenario`, `threads`, `meilleur_ms`, `median_ms` | `compiler`, inchangées, `best_ms`, inchangée |
 | valeurs `oui`, `non` | `yes`, `no` |
 | mesures d'instructions, clés JSON `comptes`, `echecs` | `counts`, `failures` |
+| dossier temporaire `biome-campagne-…` | `biome-campaign-…` |
 
 **CMake, variables d'environnement, étiquettes et codes d'erreur**
 

@@ -152,7 +152,7 @@ def _failure_reason(res: subprocess.CompletedProcess[bytes]) -> str:
 
 
 def case_names(program: Sequence[str]) -> list[str]:
-    """Noms des cas d'un benchmark, dans l'ordre donné par ``<programme> --list-tests --verbosity quiet`` (un par ligne).
+    """Noms des cas d'un benchmark, dans l'ordre donné par ``<program> --list-tests --verbosity quiet`` (un par ligne).
 
     Lève ``MeasurementError`` si le programme ne se lance pas, si son code de sortie
     n'est pas nul ou s'il ne donne aucun nom.
@@ -173,7 +173,7 @@ def measure_case(valgrind: Sequence[str], program: Sequence[str], name: str) -> 
     """Instructions de la zone mesurée d'un seul cas.
 
     Lance ``<valgrind> --tool=cachegrind --cache-sim=no --instr-at-start=no
-    --cachegrind-out-file=<fichier temporaire> <programme> <nom>``, puis lit le
+    --cachegrind-out-file=<fichier temporaire> <program> <name>``, puis lit le
     fichier avec ``read_count``. Lève ``MeasurementError`` si le nom contient autre
     chose que des lettres et chiffres ASCII, des espaces, ``_`` et ``-`` (Catch2
     lirait les autres signes comme un filtre), si le code de sortie n'est pas nul

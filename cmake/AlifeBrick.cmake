@@ -74,9 +74,9 @@ set(BIOME_CATCH2_SEED "20261209" CACHE STRING
   "Graine fixe interne de Catch2 pour tous les tests (entier de 0 à 2^32 - 1)")
 
 # Vérifie la graine contenue dans la variable `variable` (entier décimal de 0
-# à `borne`, zéros de tête admis) et écrit sa forme décimale normalisée dans
-# `sortie`. Graine invalide : refus à la configuration plutôt qu'à l'exécution
-# des tests. `borne_texte` est la borne telle qu'écrite dans le message.
+# à `limit`, zéros de tête admis) et écrit sa forme décimale normalisée dans
+# `output`. Graine invalide : refus à la configuration plutôt qu'à l'exécution
+# des tests. `limit_text` est la borne telle qu'écrite dans le message.
 function(_alife_normalized_seed variable limit limit_text output)
   set(value "${${variable}}")
   # Une seule correspondance (REGEX MATCH) : `0*` gourmand laisse au moins un
@@ -101,8 +101,8 @@ function(_alife_normalized_seed variable limit limit_text output)
   set(${output} "${digits}" PARENT_SCOPE)
 endfunction()
 
-# Graines des deux bibliothèques, sous leur forme normalisée (`sortie_rapidcheck`,
-# `sortie_catch2`).
+# Graines des deux bibliothèques, sous leur forme normalisée (`rapidcheck_output`,
+# `catch2_output`).
 function(_alife_seeds rapidcheck_output catch2_output)
   _alife_normalized_seed(BIOME_RAPIDCHECK_SEED "18446744073709551615" "2^64 - 1" rapidcheck)
   _alife_normalized_seed(BIOME_CATCH2_SEED "4294967295" "2^32 - 1" catch2)
@@ -223,7 +223,7 @@ endfunction()
 # exporte `rapidcheck` et `rapidcheck_catch` (sans espace de noms) ; les noms
 # avec espace de noms sont acceptés au cas où un port les fournirait.
 # L'intégration Catch2 est obligatoire (T0.14, interface A2) : son absence
-# arrête la configuration au lieu d'être tolérée en silence. `nom` est le nom
+# arrête la configuration au lieu d'être tolérée en silence. `name` est le nom
 # de la brique, cité dans le message.
 function(_alife_rapidcheck_targets name output)
   set(targets "")

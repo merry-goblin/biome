@@ -109,7 +109,7 @@ python tools/measure_instructions.py measure --build DOSSIER --output FICHIER_JS
 python tools/measure_instructions.py compare --base FICHIER_JSON --head FICHIER_JSON [--threshold POURCENT]
 ```
 
-Contrat complet : en-tête du script, et `conception/07 Tranches/T0.8 - Index spatial et topologie.md`, section 1 (interfaces B, M, G). `measure` demande Valgrind 3.22 ou plus, donc Linux ; `comparer` marche partout.
+Contrat complet : en-tête du script, et `conception/07 Tranches/T0.8 - Index spatial et topologie.md`, section 1 (interfaces B, M, G). `measure` demande Valgrind 3.22 ou plus, donc Linux ; `compare` marche partout.
 
 - `measure` : lance un par un, sous Cachegrind, les cas de chaque benchmark construit (`libs/<brique>/alife_<brique>_bench`, option `-DBIOME_BUILD_BENCHMARKS=ON`) et compte les instructions de leur zone mesurée. Une ligne `COMPTE <brique>:<cas> : <instructions>` ou `NON MESURE <brique>:<cas> : <raison>` par cas (`<brique>:*` si la liste des cas ne s'obtient pas). Code 0 même si des cas n'ont pas été mesurés : c'est `compare` qui juge. Un cas est refusé si le programme échoue, dépasse 600 s ou compte moins d'un million d'instructions (zone vide, ou calcul supprimé par le compilateur). Si le programme a échoué, la raison donne son code de sortie et la dernière ligne qu'il a écrite, sans compter le bilan de Catch2 : le plus souvent, le message de l'exception ou les valeurs comparées.
 - `compare` : une ligne par cas, dans l'ordre des noms, puis `OK …` (code 0) ou `ECHEC …` (code 1).

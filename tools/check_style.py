@@ -15,7 +15,7 @@ Ligne de commande ::
   ``<outil> --dry-run --Werror`` (défaut ``clang-format``) sur tous les
   fichiers C++ suivis par git, hors ``sandbox/`` ; une ligne
   ``FORMAT <chemin>`` par fichier non conforme.
-- ``inclusions`` : signale toute directive ``#include`` qui contourne
+- ``includes`` : signale toute directive ``#include`` qui contourne
   l'isolement des briques (chemin relatif avec ``..``, segment ``src``,
   chemin absolu) dans les fichiers C++ suivis sous ``libs/`` et ``apps/`` ;
   une ligne ``INCLUSION <chemin>:<ligne> <fichier inclus>`` par cas.

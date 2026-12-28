@@ -435,7 +435,7 @@ def read_file(repository: Path, revision: str, path: str) -> str | None:
 def changes(repository: Path, since: str, until: str) -> list[tuple[str, str]]:
     """Fichiers qui diffèrent entre deux révisions, en couples ``(status, path)``.
 
-    Équivaut à ``git diff --name-status --no-renames <depuis> <jusqua>`` :
+    Équivaut à ``git diff --name-status --no-renames <since> <until>`` :
     un renommage compte comme une suppression et un ajout. Compare des états,
     pas un historique : un fichier modifié puis restauré à l'identique
     n'apparaît pas. Les chemins accentués ou avec espaces sont rendus tels

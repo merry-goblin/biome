@@ -980,10 +980,10 @@ def _recursive_search_in_segment(linked_tokens: list[tuple[str, bool]]) -> tuple
     ``None`` (voir ``_recursive_search``)."""
     tokens = [token for token, _ in linked_tokens]
 
-    def is_implicit(program: int) -> bool:
+    def is_implicit(program_index: int) -> bool:
         # Dossier ou fichier explicite (jugé par la règle R1) : un jeton autre que le programme
         # lui-même contient un séparateur. Le chemin du programme (/usr/bin/grep) ne compte pas.
-        return not any("/" in token or "\\" in token for k, token in enumerate(tokens) if k != program)
+        return not any("/" in token or "\\" in token for k, token in enumerate(tokens) if k != program_index)
 
     names = [_base_name(token) for token in tokens]
     for index, name in enumerate(names):
@@ -1214,7 +1214,7 @@ def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
     """
     try:
         return _decide(role, hook_input, root)
-    except Exception as exc:  # noqa: BLE001 - refus par défaut, decider ne lève jamais
+    except Exception as exc:  # noqa: BLE001 - refus par défaut, decide ne lève jamais
         tool = hook_input.get("tool_name") if isinstance(hook_input, dict) else None
         return _rejection(role, tool, "-", f"erreur interne du blocage ({type(exc).__name__})")
 

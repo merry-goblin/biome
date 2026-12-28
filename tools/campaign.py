@@ -189,12 +189,13 @@ def build_commands(
     Sans preset : CMake choisit lui-même le Visual Studio le plus récent, comme vcpkg, si bien que la même commande
     convient à Visual Studio 2022 et 2026 (fiche « Compiler sous Windows avec Visual Studio 2026 », RC1 et RC2).
 
-    - Configurer : ``--fresh`` (rien ne reste d'un autre compilateur), ``-S <depot>``, ``-B <depot>/build/campaign``,
+    - Configurer : ``--fresh`` (rien ne reste d'un autre compilateur), ``-S <repository>``,
+      ``-B <repository>/build/campaign``,
       ``-DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake`` avec des « / »,
       ``-DBIOME_BUILD_TESTS=OFF``, ``-DBIOME_WERROR=OFF`` (un avertissement nouveau d'un compilateur plus récent que
       celui de la CI ne doit pas empêcher de mesurer) ; sous Windows ``-A x64``, ailleurs
       ``-DCMAKE_BUILD_TYPE=Release``.
-    - Compiler : ``--build <depot>/build/campaign --config Release --parallel``.
+    - Compiler : ``--build <repository>/build/campaign --config Release --parallel``.
 
     Chaque option est un élément de la liste, ou deux pour ``-S``, ``-B``, ``-A`` et ``--config``.
     """
@@ -211,7 +212,7 @@ def build_commands(
 def compiler_name(build: Path) -> str:
     """Nom et version du compilateur, « MSVC 19.44.35230.0 » ou « Clang 18.1.3 ».
 
-    Lus dans ``<construction>/CMakeFiles/<version de CMake>/CMakeCXXCompiler.cmake`` (``CMAKE_CXX_COMPILER_ID`` et
+    Lus dans ``<build>/CMakeFiles/<version de CMake>/CMakeCXXCompiler.cmake`` (``CMAKE_CXX_COMPILER_ID`` et
     ``CMAKE_CXX_COMPILER_VERSION``) ; « inconnu » si le fichier ou l'une des deux lignes manque.
     """
     for file in build.glob("CMakeFiles/*/CMakeCXXCompiler.cmake"):  # un seul : « --fresh » efface les autres
@@ -350,17 +351,19 @@ def find_previous_history(output: Path, repository: Path) -> Path | None:
     """L'ancien historique à reprendre pour une campagne qui écrit dans ``output``, ou ``None``.
 
     - ``<output>/history.csv`` existe : ``None``, sans rien chercher d'autre. (H1)
-    - Sinon, le premier de ces deux fichiers qui existe : ``<output>/historique.csv`` ; puis, seulement si ``output`` est
-      le dossier par défaut (``<repository>/runs/campaigns``), ``<repository>/runs/campagnes/historique.csv``. (H2)
+    - Sinon, le premier de ces deux fichiers qui existe : ``<output>/historique.csv`` ; puis, seulement si ``output``
+      est le dossier par défaut (``<repository>/runs/campaigns``), ``<repository>/runs/campagnes/historique.csv``. (H2)
     - Aucun des deux : ``None``.
 
     Regarde seulement quels fichiers existent. Ce qu'en fait l'étape « historique » :
 
-    - les lignes reprises, puis celles de la campagne, vont dans ``history.csv``, écrit d'un seul coup par ``_replace`` ;
-      l'ancien fichier n'est jamais modifié, déplacé ni effacé (H4, H5) ;
+    - les lignes reprises, puis celles de la campagne, vont dans ``history.csv``, écrit d'un seul coup par
+      ``_replace`` ; l'ancien fichier n'est jamais modifié, déplacé ni effacé (H4, H5) ;
     - un ancien fichier vide ou illisible est un point à regarder, qui le nomme : code 1, et ``history.csv`` n'est pas
       créé (H6) ;
-    - les lignes reprises comptent comme les autres : référence, ralentissement, dernières campagnes (H7).
+    - les lignes reprises comptent comme les autres : référence, ralentissement, dernières campagnes (H7) ;
+    - ``history.csv`` vide ou illisible : le point à regarder dit que le renommer ouvre une série neuve ; si l'un des
+      deux anciens fichiers de H2 existe, il le nomme et dit de le renommer aussi, sinon il serait repris (H8).
     """
     raise NotImplementedError("reprise de l'historique : T0.19, après la porte")
 
@@ -414,7 +417,7 @@ def _run(command: Sequence[str], log: BinaryIO, directory: Path, capture_respons
         if log.read(1) != b"\n":
             log.write(b"\n")
     log.write(f"$ {shlex.join(command)}\n".encode("utf-8", errors="replace"))
-    log_start = log.tell()
+    start_position = log.tell()
     response = b""
     timed_out = False
     start = time.perf_counter()
@@ -432,7 +435,7 @@ def _run(command: Sequence[str], log: BinaryIO, directory: Path, capture_respons
         code, reason = None, f"programme impossible à lancer ({_reason(exc)}) : {Path(command[0]).as_posix()}"
     duration = time.perf_counter() - start
     log.write(response)
-    log.seek(log_start)
+    log.seek(start_position)
     return _Outcome(code, timed_out, reason, log.read(), response, duration)
 
 
@@ -760,7 +763,7 @@ def _measure_speed(campaign: _Campaign) -> bool:
     for round_number in range(1, campaign.rounds + 1):
         campaign.announce(f"vitesse, tour {round_number} sur {campaign.rounds}")
         for count in counts:
-            with tempfile.TemporaryDirectory(prefix="biome-campagne-", ignore_cleanup_errors=True) as outputs:
+            with tempfile.TemporaryDirectory(prefix="biome-campaign-", ignore_cleanup_errors=True) as outputs:
                 outcome = campaign.run([*campaign.program, "run", file, "--output", outputs, "--threads", "1",
                                         "--threads-per-seed", str(count)])
                 result = _find_result(Path(outputs)) if outcome.code == 0 else None
