@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: critères remplis le 2026-12-28 ; T0.18 livrée et T0.19 à faire avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
+statut: critères remplis le 2026-12-28 ; T0.18 terminée, T0.19 en cours avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -471,7 +471,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.18 Noms en anglais : le C++ et les formats
-> [!success] Livrée le 2026-12-28 (commit `042a275`), PR à ouvrir
+> [!success] Terminée le 2026-12-28 (PR #17, porte 3, commit de fusion `ce199cd`)
 > Fiche : [[T0.18 - Noms en anglais, C++ et formats]]. Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
 
 **But.** Donner des noms anglais à tout le code C++ et aux formats, sans changer un seul calcul, avant que le palier 1 n'ajoute du code.
@@ -489,9 +489,9 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **La série de vitesse** a pour clé le nom du scénario (`vitesse_foule`) : le changer en commencerait une autre.
 
 **Critères d'acceptation du renommage**
-- [ ] Les 20 états de référence sont les mêmes, sous Linux et sous Windows. *Constaté sous Linux ; Windows attend la CI de la PR.*
+- [x] Les 20 états de référence sont les mêmes, sous Linux et sous Windows. *Constaté sur la PR #17.*
 - [x] Les dix comptes d'instructions sont les mêmes (Linux ; `integrite` les recompare sur la PR, entre la porte et la tête).
-- [ ] Les 396 tests passent, sous le même nom. *Constaté sous Linux (396 en `debug` ; 358 en `release`, `asan`, `tsan`) ; Windows attend la CI de la PR.*
+- [x] Les 396 tests passent, sous le même nom. *Constaté sur la PR #17 (396 sous Linux ; 391 sous Windows, où cinq tests n'existent pas).*
 - [x] Plus aucun nom français dans le code C++ ni dans les formats, hors les exceptions écrites dans la fiche (quatorze fichiers nommés d'après un test) et `rendez_vous`, dans le vérificateur du pool (dette R4, pour T0.19).
 
 Les autres critères sont fixés par l'architecte dans la fiche de tranche.
@@ -501,8 +501,8 @@ Les autres critères sont fixés par l'architecte dans la fiche de tranche.
 ---
 
 ## T0.19 Noms en anglais : les outils
-> [!info] À ouvrir, après T0.18
-> Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
+> [!info] En cours, ouverte le 2026-12-28
+> Fiche : [[T0.19 - Noms en anglais, les outils]]. Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
 
 **But.** La même chose pour `tools/` : environ 12 700 lignes de Python, dont 9 000 de tests. Séparée de T0.18, parce que ces outils la contrôlent.
 
@@ -515,7 +515,7 @@ Les autres critères sont fixés par l'architecte dans la fiche de tranche.
 - `tools/` en entier : de `tools/campagne.py`, T0.18 n'a changé que ce qu'il lit de `biome-headless` (son option `--sortie`, son `rapport.md` et `historique.csv` restent).
 - Les chemins d'exemple devenus faux dans trois modules de `tools/tests/` (`scenarios/p0/particules.toml`, `scenarios/graines/`).
 - **Supprimer `sandbox/rename/`** à la clôture ; la table reste.
-- Dette de la revue, à traiter **avant sa porte**, tant que les scripts de preuve existent (destination à confirmer par Alexandre à la porte 3 de T0.18) : R3 (homonymes locaux mal traduits, dans des tests et un banc) et R4 (sept noms qui se lisent mal, dont `rendez_vous`).
+- Dette de la revue, à traiter **avant sa porte**, tant que les scripts de preuve existent (destination confirmée par Alexandre à la porte 3 de T0.18) : R3 (homonymes locaux mal traduits, dans des tests et un banc) et R4 (sept noms qui se lisent mal, dont `rendez_vous`).
 
 **À traiter à la spécification**
 - Les noms des scripts et leurs options sont cités par `.github/workflows/ci.yml`, `.claude/`, `CLAUDE.md` et CMake : fichiers à déposer par Alexandre, essai à blanc des blocages.
