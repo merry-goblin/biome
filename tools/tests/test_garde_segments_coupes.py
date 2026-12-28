@@ -13,15 +13,15 @@ import unittest
 
 import commun
 
-garde = commun.importer("garde_chemins")
-RL = commun.RACINE_FICTIVE
-RW = commun.RACINE_FICTIVE_WINDOWS
-IMPL = "implementeur"
-RED = "redacteur-tests"
-OUTILS = ("Bash", "PowerShell")
+guard = commun.import_tool("garde_chemins")
+LINUX_ROOT = commun.FAKE_ROOT
+WINDOWS_ROOT = commun.FAKE_WINDOWS_ROOT
+IMPLEMENTER = "implementeur"
+TEST_WRITER = "redacteur-tests"
+TOOLS = ("Bash", "PowerShell")
 
 #: Implémenteur, racine RW, « à refuser » (raison « nom court ») : (commande, jeton cité tel qu'écrit).
-IMPL_REFUSEES = (
+IMPLEMENTER_REJECTED = (
     ("echo x > C:\\depot\\biome\\a:b\\..\\VCPKG~1.JSO.", "C:\\depot\\biome\\a:b\\..\\VCPKG~1.JSO."),
     ("echo x > .\\a:b\\..\\VCPKG~1.JSO.", ".\\a:b\\..\\VCPKG~1.JSO."),
     ("cat C:\\depot\\biome\\a:b\\..\\CMAKEL~1.TXT.", "C:\\depot\\biome\\a:b\\..\\CMAKEL~1.TXT."),
@@ -29,84 +29,84 @@ IMPL_REFUSEES = (
     ("echo x > C:\\depot\\biome\\VCPKG~1.JSO::$DATA", "C:\\depot\\biome\\VCPKG~1.JSO::$DATA"),
 )
 #: Implémenteur, racine RW, « à autoriser ».
-IMPL_AUTORISEES = (
+IMPLEMENTER_ALLOWED = (
     "git show HEAD~1:tools/tests/commun.py",
     "git show HEAD~1:libs/core/src/version.cpp",
 )
 #: Rédacteur, racines RL et RW, « à refuser » (raison « nom court ») et « à autoriser ».
-RED_REFUSEES = ("git show HEAD:libs/X~1/a",)
-RED_AUTORISEES = (
+TEST_WRITER_REJECTED = ("git show HEAD:libs/X~1/a",)
+TEST_WRITER_ALLOWED = (
     "git show HEAD~1:tools/tests/commun.py",
     "git show HEAD~1:libs/core/include/alife/core/version.hpp",
     "git diff HEAD~1:tools/tests HEAD:tools/tests",
 )
 
 #: Noms courts de fichiers gelés suivis d'un point final (invariant S12).
-NOMS_COURTS = ("VCPKG~1.JSO.", "CMAKEL~1.TXT.", "CMAKEP~1.JSO.")
-LETTRES = "abcdefghijklmnopqrstuvwxyz"
+SHORT_NAMES = ("VCPKG~1.JSO.", "CMAKEL~1.TXT.", "CMAKEP~1.JSO.")
+LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 
-def appeler(role: str, outil: str, commande: str, racine: str) -> commun.Appel:
-    return commun.appeler_main(garde, ["--role", role, "--racine", racine],
-                               commun.entree_hook(outil, {"command": commande}))
+def call_hook(role: str, tool: str, command: str, root: str) -> commun.Call:
+    return commun.call_main(guard, ["--role", role, "--racine", root],
+                            commun.hook_stdin(tool, {"command": command}))
 
 
-def raison(message: str) -> str:
-    premiere = message.splitlines()[0] if message else ""
-    return premiere.split(" : ", 1)[1] if " : " in premiere else ""
+def reason(message: str) -> str:
+    first_line = message.splitlines()[0] if message else ""
+    return first_line.split(" : ", 1)[1] if " : " in first_line else ""
 
 
-class SegmentsCoupes(unittest.TestCase):
+class CutSegments(unittest.TestCase):
     """C5 : chaque cas des deux lignes S12 donne le résultat indiqué ; un refus dû au nom court le dit."""
 
-    def verifier_refus_nom_court(self, appel: commun.Appel, role: str, outil: str) -> None:
-        self.assertEqual(appel.code, 2, appel.message)
-        self.assertEqual(appel.sortie, b"", "rien sur la sortie standard")
-        self.assertEqual(len(appel.message.splitlines()), 1, appel.message)
-        self.assertRegex(appel.message, rf"^BLOQUE \[{role}\] {outil} ", appel.message)
-        self.assertIn("nom court", raison(appel.message), appel.message)
+    def check_short_name_rejected(self, call: commun.Call, role: str, tool: str) -> None:
+        self.assertEqual(call.code, 2, call.message)
+        self.assertEqual(call.output, b"", "rien sur la sortie standard")
+        self.assertEqual(len(call.message.splitlines()), 1, call.message)
+        self.assertRegex(call.message, rf"^BLOQUE \[{role}\] {tool} ", call.message)
+        self.assertIn("nom court", reason(call.message), call.message)
 
-    def verifier_autorise(self, appel: commun.Appel) -> None:
-        self.assertEqual(appel.code, 0, appel.message)
-        self.assertEqual(appel.sortie + appel.erreur, b"", "rien d'écrit")
+    def check_allowed(self, call: commun.Call) -> None:
+        self.assertEqual(call.code, 0, call.message)
+        self.assertEqual(call.output + call.error_output, b"", "rien d'écrit")
 
     def test_C5_implementeur_a_refuser(self):
         """C5 : segment coupé (« a:b », « x:y ») puis nom court suivi d'un point, et VCPKG~1.JSO::$DATA (inchangé) : 2,
         raison « nom court »."""
-        for outil in OUTILS:
-            for commande, _ in IMPL_REFUSEES:
-                with self.subTest(outil=outil, commande=commande):
-                    self.verifier_refus_nom_court(appeler(IMPL, outil, commande, RW), IMPL, outil)
+        for tool in TOOLS:
+            for command, _ in IMPLEMENTER_REJECTED:
+                with self.subTest(tool=tool, command=command):
+                    self.check_short_name_rejected(call_hook(IMPLEMENTER, tool, command, WINDOWS_ROOT), IMPLEMENTER, tool)
 
     def test_S12_implementeur_jeton_cite_tel_qu_ecrit(self):
         """Interface S12 (règle de citation de T0.3, inchangée) : la ligne BLOQUE cite le jeton de chemin tel qu'écrit."""
-        for outil in OUTILS:
-            for commande, jeton in IMPL_REFUSEES:
-                with self.subTest(outil=outil, commande=commande):
-                    appel = appeler(IMPL, outil, commande, RW)
-                    self.assertTrue(appel.message.startswith(f"BLOQUE [{IMPL}] {outil} {jeton} : "), appel.message)
+        for tool in TOOLS:
+            for command, token in IMPLEMENTER_REJECTED:
+                with self.subTest(tool=tool, command=command):
+                    call = call_hook(IMPLEMENTER, tool, command, WINDOWS_ROOT)
+                    self.assertTrue(call.message.startswith(f"BLOQUE [{IMPLEMENTER}] {tool} {token} : "), call.message)
 
     def test_C5_implementeur_a_autoriser(self):
         """C5 : HEAD~1:<chemin> (révision prise pour un segment coupé) reste admis à l'implémenteur."""
-        for outil in OUTILS:
-            for commande in IMPL_AUTORISEES:
-                with self.subTest(outil=outil, commande=commande):
-                    self.verifier_autorise(appeler(IMPL, outil, commande, RW))
+        for tool in TOOLS:
+            for command in IMPLEMENTER_ALLOWED:
+                with self.subTest(tool=tool, command=command):
+                    self.check_allowed(call_hook(IMPLEMENTER, tool, command, WINDOWS_ROOT))
 
     def test_C5_redacteur(self):
         """C5 : rédacteur, RL et RW : HEAD:libs/X~1/a refusé (nom court) ; HEAD~1:<chemin public>, git diff de deux
         <révision>:<chemin> admis."""
-        for racine in (RL, RW):
-            for outil in OUTILS:
-                for commande in RED_REFUSEES:
-                    with self.subTest(racine=racine, outil=outil, commande=commande):
-                        self.verifier_refus_nom_court(appeler(RED, outil, commande, racine), RED, outil)
-                for commande in RED_AUTORISEES:
-                    with self.subTest(racine=racine, outil=outil, commande=commande):
-                        self.verifier_autorise(appeler(RED, outil, commande, racine))
+        for root in (LINUX_ROOT, WINDOWS_ROOT):
+            for tool in TOOLS:
+                for command in TEST_WRITER_REJECTED:
+                    with self.subTest(root=root, tool=tool, command=command):
+                        self.check_short_name_rejected(call_hook(TEST_WRITER, tool, command, root), TEST_WRITER, tool)
+                for command in TEST_WRITER_ALLOWED:
+                    with self.subTest(root=root, tool=tool, command=command):
+                        self.check_allowed(call_hook(TEST_WRITER, tool, command, root))
 
 
-class InvariantS12(unittest.TestCase):
+class S12Invariant(unittest.TestCase):
     """Invariant S12, entrées tirées avec la graine du projet (``commun.generateur()``)."""
 
     def test_P_segment_coupe_insere(self):
@@ -114,22 +114,22 @@ class InvariantS12(unittest.TestCase):
         « .. » (noms tirés, sans « $ ») ne change pas la décision de l'implémenteur pour « echo x > <chemin> » (RW) :
         refus. Préfixes tirés : racine RW (avec « \\ » ou « / »), « .\\ » ou « ./ », éventuellement un dossier tiré ;
         jamais de chemin nu, où « <lettre>:<nom> » serait lu comme un lecteur."""
-        alea = commun.generateur()
-        for numero in range(commun.NB_CAS):
-            court = alea.choice(NOMS_COURTS)
-            sep = alea.choice(("\\", "/"))
-            prefixe = alea.choice(("C:\\depot\\biome", "C:/depot/biome", "c:\\DEPOT\\Biome", "."))
-            dossiers = [prefixe.replace("\\", sep)]
-            if alea.random() < 0.3:
-                dossiers.append("".join(alea.choice(LETTRES) for _ in range(alea.randint(1, 8))))
-            coupe = "".join(alea.choice(LETTRES) for _ in range(alea.randint(1, 8))) + ":" + "".join(
-                alea.choice(LETTRES) for _ in range(alea.randint(1, 8)))
-            sans = sep.join([*dossiers, court])
-            avec = sep.join([*dossiers, coupe, "..", court])
-            for outil in OUTILS:
-                with self.subTest(cas=numero, outil=outil, sans=sans, avec=avec):
-                    self.assertEqual(appeler(IMPL, outil, f"echo x > {sans}", RW).code, 2, "précondition : refus")
-                    self.assertEqual(appeler(IMPL, outil, f"echo x > {avec}", RW).code, 2)
+        dice = commun.random_generator()
+        for number in range(commun.CASE_COUNT):
+            short = dice.choice(SHORT_NAMES)
+            separator = dice.choice(("\\", "/"))
+            prefix = dice.choice(("C:\\depot\\biome", "C:/depot/biome", "c:\\DEPOT\\Biome", "."))
+            directories = [prefix.replace("\\", separator)]
+            if dice.random() < 0.3:
+                directories.append("".join(dice.choice(LETTERS) for _ in range(dice.randint(1, 8))))
+            cut_segment = "".join(dice.choice(LETTERS) for _ in range(dice.randint(1, 8))) + ":" + "".join(
+                dice.choice(LETTERS) for _ in range(dice.randint(1, 8)))
+            without = separator.join([*directories, short])
+            with_options = separator.join([*directories, cut_segment, "..", short])
+            for tool in TOOLS:
+                with self.subTest(case=number, tool=tool, without=without, with_options=with_options):
+                    self.assertEqual(call_hook(IMPLEMENTER, tool, f"echo x > {without}", WINDOWS_ROOT).code, 2, "précondition : refus")
+                    self.assertEqual(call_hook(IMPLEMENTER, tool, f"echo x > {with_options}", WINDOWS_ROOT).code, 2)
 
 
 if __name__ == "__main__":

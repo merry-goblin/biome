@@ -45,45 +45,45 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 #: Un compte plus petit est refusé : zone vide, ou calcul supprimé par le compilateur.
-PLANCHER = 1_000_000
+FLOOR = 1_000_000
 
 #: Hausse tolérée, en pour cent, si ``--seuil`` est absent.
-SEUIL = 10
+THRESHOLD = 10
 
 #: Durée accordée à chaque cas, en secondes.
-DELAI = 600
+TIMEOUT = 600
 
-CODE_CONFORME = 0
-CODE_MANQUEMENT = 1
-CODE_ERREUR = 2
+CODE_PASSED = 0
+CODE_FAILED = 1
+CODE_ERROR = 2
 
 
-class ErreurConfiguration(Exception):
+class ConfigurationError(Exception):
     """Erreur d'usage ou d'environnement : le script sort avec le code 2."""
 
 
-class ErreurMesure(Exception):
+class MeasurementError(Exception):
     """Un cas n'a pas pu être mesuré ; le message en donne la raison, sur une ligne."""
 
 
 @dataclass(frozen=True)
-class Mesures:
+class Measurements:
     """Mesures d'une construction. ``comptes`` : instructions de chaque cas mesuré ; ``echecs`` : raison pour chaque
     cas qui n'a pas pu l'être. Un nom n'est jamais dans les deux."""
 
-    comptes: dict[str, int] = field(default_factory=dict)
-    echecs: dict[str, str] = field(default_factory=dict)
+    counts: dict[str, int] = field(default_factory=dict)
+    failures: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
 class Verdict:
     """Résultat de ``comparer`` : lignes à afficher, la dernière étant ``OK …`` ou ``ECHEC …``."""
 
-    lignes: tuple[str, ...]
-    conforme: bool
+    lines: tuple[str, ...]
+    passed: bool
 
 
-def lire_compte(texte: str) -> int:
+def read_count(text: str) -> int:
     """Nombre d'instructions lu dans un fichier de sortie de Cachegrind.
 
     La ligne ``events:`` donne les noms des événements, la ligne ``summary:``
@@ -92,83 +92,83 @@ def lire_compte(texte: str) -> int:
     leurs longueurs diffèrent, si ``Ir`` est absent, si son total n'est pas un
     entier, ou s'il est inférieur à ``PLANCHER``.
     """
-    lignes = {}
-    for cle in ("events", "summary"):
-        trouvee = re.search(rf"^{cle}:(.*)$", texte, re.M)
-        if trouvee is None:
-            raise ErreurMesure(f"ligne « {cle}: » absente du fichier de Cachegrind")
-        lignes[cle] = trouvee.group(1).split()
-    evenements, totaux = lignes["events"], lignes["summary"]
-    if len(evenements) != len(totaux) or "Ir" not in evenements:
-        raise ErreurMesure(f"fichier de Cachegrind incohérent : événements {evenements}, totaux {totaux}")
-    total = totaux[evenements.index("Ir")]
+    lines = {}
+    for key in ("events", "summary"):
+        found = re.search(rf"^{key}:(.*)$", text, re.M)
+        if found is None:
+            raise MeasurementError(f"ligne « {key}: » absente du fichier de Cachegrind")
+        lines[key] = found.group(1).split()
+    events, totals = lines["events"], lines["summary"]
+    if len(events) != len(totals) or "Ir" not in events:
+        raise MeasurementError(f"fichier de Cachegrind incohérent : événements {events}, totaux {totals}")
+    total = totals[events.index("Ir")]
     if not re.fullmatch(r"[0-9]+", total):
-        raise ErreurMesure(f"total illisible : « {total} »")
-    if int(total) < PLANCHER:
-        raise ErreurMesure(f"{total} instructions, moins que le plancher de {PLANCHER} : zone vide ou calcul supprimé")
+        raise MeasurementError(f"total illisible : « {total} »")
+    if int(total) < FLOOR:
+        raise MeasurementError(f"{total} instructions, moins que le plancher de {FLOOR} : zone vide ou calcul supprimé")
     return int(total)
 
 
-def programmes(build: Path) -> list[tuple[str, list[str]]]:
+def programs(build: Path) -> list[tuple[str, list[str]]]:
     """Benchmarks construits dans ``build``, triés par nom de brique : couples ``(brique, commande)``.
 
     Un benchmark est un fichier ``libs/<brique>/alife_<brique>_bench`` (ou
     ``….exe``) ; la commande ne contient que son chemin. Lève
     ``ErreurConfiguration`` s'il n'y en a aucun.
     """
-    trouves = []
-    for dossier in sorted((build / "libs").glob("*")):
-        nom = f"alife_{dossier.name}_bench"
-        chemin = next((c for c in (dossier / nom, dossier / f"{nom}.exe") if c.is_file()), None)
-        if chemin is not None:
-            trouves.append((dossier.name, [str(chemin)]))
-    if not trouves:
-        raise ErreurConfiguration(f"aucun benchmark construit dans {build} (option -DBIOME_BUILD_BENCHMARKS=ON)")
-    return trouves
+    found = []
+    for directory in sorted((build / "libs").glob("*")):
+        name = f"alife_{directory.name}_bench"
+        path = next((c for c in (directory / name, directory / f"{name}.exe") if c.is_file()), None)
+        if path is not None:
+            found.append((directory.name, [str(path)]))
+    if not found:
+        raise ConfigurationError(f"aucun benchmark construit dans {build} (option -DBIOME_BUILD_BENCHMARKS=ON)")
+    return found
 
 
-def _lancer(commande: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
+def _run(command: Sequence[str]) -> subprocess.CompletedProcess[bytes]:
     """Lance une commande, sorties capturées. Laisse passer ``OSError`` ; ``ErreurMesure`` après ``DELAI`` secondes."""
     try:
-        return subprocess.run(commande, stdin=subprocess.DEVNULL, capture_output=True, timeout=DELAI, check=False)
+        return subprocess.run(command, stdin=subprocess.DEVNULL, capture_output=True, timeout=TIMEOUT, check=False)
     except subprocess.TimeoutExpired as exc:
-        raise ErreurMesure(f"arrêté au bout de {DELAI} s") from exc
+        raise MeasurementError(f"arrêté au bout de {TIMEOUT} s") from exc
 
 
-def _echec(res: subprocess.CompletedProcess[bytes]) -> str:
+def _failure_reason(res: subprocess.CompletedProcess[bytes]) -> str:
     """Raison, sur une ligne : code de sortie, puis dernière ligne écrite par le programme, s'il y en a une.
 
     Lue sur la sortie standard, où écrit Catch2, à défaut sur la sortie d'erreur. Ne comptent ni le bilan de Catch2
     (après une ligne de « = »), qui est le même pour tous les échecs, ni les lignes de Valgrind (``==<pid>==``).
     """
-    raison = f"code de sortie {res.returncode}"
-    for sortie in (res.stdout, res.stderr):
-        texte = re.split(r"^={20,}\s*$", sortie.decode("utf-8", errors="replace"), maxsplit=1, flags=re.M)[0]
-        lignes = [" ".join(ligne.split()) for ligne in texte.splitlines() if not re.match(r"==\d+==", ligne)]
-        if any(lignes):
-            return f"{raison}, dernière ligne : « {[ligne for ligne in lignes if ligne][-1][:200]} »"
-    return raison
+    reason = f"code de sortie {res.returncode}"
+    for output in (res.stdout, res.stderr):
+        text = re.split(r"^={20,}\s*$", output.decode("utf-8", errors="replace"), maxsplit=1, flags=re.M)[0]
+        lines = [" ".join(line.split()) for line in text.splitlines() if not re.match(r"==\d+==", line)]
+        if any(lines):
+            return f"{reason}, dernière ligne : « {[line for line in lines if line][-1][:200]} »"
+    return reason
 
 
-def noms_des_cas(programme: Sequence[str]) -> list[str]:
+def case_names(program: Sequence[str]) -> list[str]:
     """Noms des cas d'un benchmark, dans l'ordre donné par ``<programme> --list-tests --verbosity quiet`` (un par ligne).
 
     Lève ``ErreurMesure`` si le programme ne se lance pas, si son code de sortie
     n'est pas nul ou s'il ne donne aucun nom.
     """
     try:
-        res = _lancer([*programme, "--list-tests", "--verbosity", "quiet"])
+        res = _run([*program, "--list-tests", "--verbosity", "quiet"])
     except OSError as exc:
-        raise ErreurMesure(f"le benchmark ne se lance pas : {exc.strerror or exc}") from exc
+        raise MeasurementError(f"le benchmark ne se lance pas : {exc.strerror or exc}") from exc
     if res.returncode != 0:
-        raise ErreurMesure(f"liste des cas : {_echec(res)}")
-    noms = [ligne.strip() for ligne in res.stdout.decode("utf-8", errors="replace").splitlines() if ligne.strip()]
-    if not noms:
-        raise ErreurMesure("liste des cas vide")
-    return noms
+        raise MeasurementError(f"liste des cas : {_failure_reason(res)}")
+    names = [line.strip() for line in res.stdout.decode("utf-8", errors="replace").splitlines() if line.strip()]
+    if not names:
+        raise MeasurementError("liste des cas vide")
+    return names
 
 
-def mesurer_cas(valgrind: Sequence[str], programme: Sequence[str], nom: str) -> int:
+def measure_case(valgrind: Sequence[str], program: Sequence[str], name: str) -> int:
     """Instructions de la zone mesurée d'un seul cas.
 
     Lance ``<valgrind> --tool=cachegrind --cache-sim=no --instr-at-start=no
@@ -180,44 +180,44 @@ def mesurer_cas(valgrind: Sequence[str], programme: Sequence[str], nom: str) -> 
     refusé, ou après ``DELAI`` secondes. Lève ``ErreurConfiguration`` si Valgrind
     ne se lance pas.
     """
-    if not re.fullmatch(r"[A-Za-z0-9 _-]+", nom):
-        raise ErreurMesure("nom refusé : lettres et chiffres ASCII, espaces, « _ » et « - » seulement")
-    with tempfile.TemporaryDirectory(prefix="biome-instructions-") as dossier:
-        fichier = Path(dossier) / "cachegrind.out"
+    if not re.fullmatch(r"[A-Za-z0-9 _-]+", name):
+        raise MeasurementError("nom refusé : lettres et chiffres ASCII, espaces, « _ » et « - » seulement")
+    with tempfile.TemporaryDirectory(prefix="biome-instructions-") as directory:
+        file = Path(directory) / "cachegrind.out"
         try:
-            res = _lancer([*valgrind, "--tool=cachegrind", "--cache-sim=no", "--instr-at-start=no",
-                           f"--cachegrind-out-file={fichier}", *programme, nom])
+            res = _run([*valgrind, "--tool=cachegrind", "--cache-sim=no", "--instr-at-start=no",
+                        f"--cachegrind-out-file={file}", *program, name])
         except OSError as exc:
-            raise ErreurConfiguration(f"Valgrind ne se lance pas ({valgrind[0]}) : {exc.strerror or exc}") from exc
+            raise ConfigurationError(f"Valgrind ne se lance pas ({valgrind[0]}) : {exc.strerror or exc}") from exc
         # À vérifier d'abord : un programme qui plante laisse quand même un fichier, avec un petit total.
         if res.returncode != 0:
-            raise ErreurMesure(_echec(res))
+            raise MeasurementError(_failure_reason(res))
         try:
-            texte = fichier.read_text(encoding="utf-8", errors="replace")
+            text = file.read_text(encoding="utf-8", errors="replace")
         except OSError as exc:
-            raise ErreurMesure(f"fichier de Cachegrind illisible : {exc.strerror or exc}") from exc
-    return lire_compte(texte)
+            raise MeasurementError(f"fichier de Cachegrind illisible : {exc.strerror or exc}") from exc
+    return read_count(text)
 
 
-def mesurer(valgrind: Sequence[str], benchmarks: Iterable[tuple[str, Sequence[str]]]) -> Mesures:
+def measure(valgrind: Sequence[str], benchmarks: Iterable[tuple[str, Sequence[str]]]) -> Measurements:
     """Mesure chaque cas de chaque benchmark. Une ``ErreurMesure`` est notée dans ``echecs`` et n'arrête rien ; si la
     liste des cas elle-même échoue, elle l'est sous le nom ``<brique>:*``."""
-    mesures = Mesures()
-    for brique, programme in benchmarks:
+    measurements = Measurements()
+    for brick, program in benchmarks:
         try:
-            noms = noms_des_cas(programme)
-        except ErreurMesure as exc:
-            mesures.echecs[f"{brique}:*"] = str(exc)
+            names = case_names(program)
+        except MeasurementError as exc:
+            measurements.failures[f"{brick}:*"] = str(exc)
             continue
-        for nom in noms:
+        for name in names:
             try:
-                mesures.comptes[f"{brique}:{nom}"] = mesurer_cas(valgrind, programme, nom)
-            except ErreurMesure as exc:
-                mesures.echecs[f"{brique}:{nom}"] = str(exc)
-    return mesures
+                measurements.counts[f"{brick}:{name}"] = measure_case(valgrind, program, name)
+            except MeasurementError as exc:
+                measurements.failures[f"{brick}:{name}"] = str(exc)
+    return measurements
 
 
-def comparer(base: Mesures, tete: Mesures, seuil: int = SEUIL) -> Verdict:
+def compare(base: Measurements, head: Measurements, threshold: int = THRESHOLD) -> Verdict:
     """Juge ``tete`` par rapport à ``base``. Une ligne par nom, dans l'ordre des noms, qui commence par :
 
     - ``NON MESURE`` : le nom est dans ``tete.echecs`` ; manquement ;
@@ -232,116 +232,118 @@ def comparer(base: Mesures, tete: Mesures, seuil: int = SEUIL) -> Verdict:
     ``HAUSSE`` et ``MESURE`` donnent les deux comptes et l'écart en pour cent ; ``SANS BASE`` donne le compte. Si aucun
     nom n'est à la fois dans ``base.comptes`` et ``tete.comptes``, c'est aussi un manquement : rien n'a été comparé.
     """
-    lignes = []
-    manquements = 0
-    for nom in sorted({*base.comptes, *base.echecs, *tete.comptes, *tete.echecs}):
-        avant, apres = base.comptes.get(nom), tete.comptes.get(nom)
-        manquement = True
-        if nom in tete.echecs:
-            lignes.append(f"NON MESURE {nom} : {tete.echecs[nom]}")
-        elif apres is None:
-            lignes.append(f"DISPARU {nom}")
-        elif avant is None:
-            panne = f" (base non mesurée : {base.echecs[nom]})" if nom in base.echecs else ""
-            lignes.append(f"SANS BASE {nom} : {apres}{panne}")
-            manquement = False
+    lines = []
+    failed_count = 0
+    for name in sorted({*base.counts, *base.failures, *head.counts, *head.failures}):
+        before, after = base.counts.get(name), head.counts.get(name)
+        failed = True
+        if name in head.failures:
+            lines.append(f"NON MESURE {name} : {head.failures[name]}")
+        elif after is None:
+            lines.append(f"DISPARU {name}")
+        elif before is None:
+            base_failure = f" (base non mesurée : {base.failures[name]})" if name in base.failures else ""
+            lines.append(f"SANS BASE {name} : {after}{base_failure}")
+            failed = False
         else:
-            manquement = apres * 100 > avant * (100 + seuil)
-            ecart = f"{(apres - avant) * 100 / avant:+.2f}".replace(".", ",")
-            lignes.append(f"{'HAUSSE' if manquement else 'MESURE'} {nom} : {avant} -> {apres} ({ecart} %)")
-        manquements += manquement
-    compares = len(base.comptes.keys() & tete.comptes.keys())
-    if manquements:
-        lignes.append(f"ECHEC : {manquements} manquement(s), {compares} benchmark(s) comparé(s), "
-                      f"hausse tolérée {seuil} %")
-    elif compares == 0:
-        lignes.append("ECHEC : aucun benchmark à comparer")
+            failed = after * 100 > before * (100 + threshold)
+            difference = f"{(after - before) * 100 / before:+.2f}".replace(".", ",")
+            lines.append(f"{'HAUSSE' if failed else 'MESURE'} {name} : {before} -> {after} ({difference} %)")
+        failed_count += failed
+    compared_count = len(base.counts.keys() & head.counts.keys())
+    if failed_count:
+        lines.append(f"ECHEC : {failed_count} manquement(s), {compared_count} benchmark(s) comparé(s), "
+                     f"hausse tolérée {threshold} %")
+    elif compared_count == 0:
+        lines.append("ECHEC : aucun benchmark à comparer")
     else:
-        lignes.append(f"OK : {compares} benchmark(s) comparé(s), hausse tolérée {seuil} %")
-    return Verdict(tuple(lignes), conforme=manquements == 0 and compares > 0)
+        lines.append(f"OK : {compared_count} benchmark(s) comparé(s), hausse tolérée {threshold} %")
+    return Verdict(tuple(lines), passed=failed_count == 0 and compared_count > 0)
 
 
-def ecrire_mesures(mesures: Mesures) -> str:
+def measurements_text(measurements: Measurements) -> str:
     """Texte JSON : un objet à deux clés, ``comptes`` (nom → entier) et ``echecs`` (nom → raison)."""
-    return json.dumps({"comptes": mesures.comptes, "echecs": mesures.echecs}, ensure_ascii=False, indent=2) + "\n"
+    return json.dumps({"comptes": measurements.counts, "echecs": measurements.failures},
+                      ensure_ascii=False, indent=2) + "\n"
 
 
-def lire_mesures(texte: str) -> Mesures:
+def read_measurements(text: str) -> Measurements:
     """Inverse de ``ecrire_mesures``. Lève ``ErreurConfiguration`` si le texte n'a pas cette forme."""
     try:
-        objet = json.loads(texte)
+        data = json.loads(text)
     except ValueError as exc:
-        raise ErreurConfiguration(f"JSON mal formé : {exc}") from exc
-    if not isinstance(objet, dict) or objet.keys() != {"comptes", "echecs"}:
-        raise ErreurConfiguration("objet JSON à deux clés, « comptes » et « echecs », attendu")
-    comptes, echecs = objet["comptes"], objet["echecs"]
-    if not isinstance(comptes, dict) or not all(type(compte) is int and compte > 0 for compte in comptes.values()):
-        raise ErreurConfiguration("« comptes » : nombres entiers strictement positifs attendus")
-    if not isinstance(echecs, dict) or not all(isinstance(raison, str) for raison in echecs.values()):
-        raise ErreurConfiguration("« echecs » : textes attendus")
-    return Mesures(comptes, echecs)
+        raise ConfigurationError(f"JSON mal formé : {exc}") from exc
+    if not isinstance(data, dict) or data.keys() != {"comptes", "echecs"}:
+        raise ConfigurationError("objet JSON à deux clés, « comptes » et « echecs », attendu")
+    counts, failures = data["comptes"], data["echecs"]
+    if not isinstance(counts, dict) or not all(type(count) is int and count > 0 for count in counts.values()):
+        raise ConfigurationError("« comptes » : nombres entiers strictement positifs attendus")
+    if not isinstance(failures, dict) or not all(isinstance(reason, str) for reason in failures.values()):
+        raise ConfigurationError("« echecs » : textes attendus")
+    return Measurements(counts, failures)
 
 
-class _Analyseur(argparse.ArgumentParser):
+class _Parser(argparse.ArgumentParser):
     """Analyseur dont les erreurs donnent ``ERREUR …`` et le code 2, comme les autres erreurs d'usage."""
 
     def error(self, message: str):  # type: ignore[override]
-        raise ErreurConfiguration(f"arguments invalides : {message}")
+        raise ConfigurationError(f"arguments invalides : {message}")
 
 
-def _analyser_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
-    analyseur = _Analyseur(prog="mesurer_instructions.py", description="Coût des benchmarks en instructions (T0.8).")
-    sous = analyseur.add_subparsers(dest="sous_commande", required=True, metavar="{mesurer,comparer}")
-    commande = sous.add_parser("mesurer", help="compter les instructions de chaque benchmark d'une construction")
-    commande.add_argument("--build", required=True, type=Path, help="dossier de construction")
-    commande.add_argument("--sortie", required=True, type=Path, help="fichier JSON à écrire")
-    commande.add_argument("--valgrind", default="valgrind", help="exécutable de Valgrind (défaut : valgrind)")
-    commande = sous.add_parser("comparer", help="juger les mesures de la tête par rapport à celles de la base")
-    commande.add_argument("--base", required=True, type=Path, help="mesures du commit de la porte")
-    commande.add_argument("--tete", required=True, type=Path, help="mesures de la tête")
-    commande.add_argument("--seuil", type=int, default=SEUIL, help=f"hausse tolérée, en pour cent (défaut : {SEUIL})")
-    return analyseur.parse_args(argv)
+def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = _Parser(prog="mesurer_instructions.py", description="Coût des benchmarks en instructions (T0.8).")
+    subparsers = parser.add_subparsers(dest="sous_commande", required=True, metavar="{mesurer,comparer}")
+    subparser = subparsers.add_parser("mesurer", help="compter les instructions de chaque benchmark d'une construction")
+    subparser.add_argument("--build", required=True, type=Path, help="dossier de construction")
+    subparser.add_argument("--sortie", required=True, type=Path, help="fichier JSON à écrire")
+    subparser.add_argument("--valgrind", default="valgrind", help="exécutable de Valgrind (défaut : valgrind)")
+    subparser = subparsers.add_parser("comparer", help="juger les mesures de la tête par rapport à celles de la base")
+    subparser.add_argument("--base", required=True, type=Path, help="mesures du commit de la porte")
+    subparser.add_argument("--tete", required=True, type=Path, help="mesures de la tête")
+    subparser.add_argument("--seuil", type=int, default=THRESHOLD,
+                           help=f"hausse tolérée, en pour cent (défaut : {THRESHOLD})")
+    return parser.parse_args(argv)
 
 
-def _commande_mesurer(arguments: argparse.Namespace) -> int:
-    mesures = mesurer([arguments.valgrind], programmes(arguments.build))
-    for nom, compte in sorted(mesures.comptes.items()):
-        print(f"COMPTE {nom} : {compte}")
-    for nom, raison in sorted(mesures.echecs.items()):
-        print(f"NON MESURE {nom} : {raison}")
+def _measure_command(arguments: argparse.Namespace) -> int:
+    measurements = measure([arguments.valgrind], programs(arguments.build))
+    for name, count in sorted(measurements.counts.items()):
+        print(f"COMPTE {name} : {count}")
+    for name, reason in sorted(measurements.failures.items()):
+        print(f"NON MESURE {name} : {reason}")
     try:
-        arguments.sortie.write_text(ecrire_mesures(mesures), encoding="utf-8")
+        arguments.sortie.write_text(measurements_text(measurements), encoding="utf-8")
     except OSError as exc:
-        raise ErreurConfiguration(f"écriture impossible : {arguments.sortie} ({exc.strerror or exc})") from exc
-    return CODE_CONFORME
+        raise ConfigurationError(f"écriture impossible : {arguments.sortie} ({exc.strerror or exc})") from exc
+    return CODE_PASSED
 
 
-def _lire_fichier(chemin: Path) -> Mesures:
+def _read_file(path: Path) -> Measurements:
     try:
-        return lire_mesures(chemin.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, ErreurConfiguration) as exc:
-        raise ErreurConfiguration(f"fichier illisible ou mal formé : {chemin} ({exc})") from exc
+        return read_measurements(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, ConfigurationError) as exc:
+        raise ConfigurationError(f"fichier illisible ou mal formé : {path} ({exc})") from exc
 
 
-def _commande_comparer(arguments: argparse.Namespace) -> int:
-    verdict = comparer(_lire_fichier(arguments.base), _lire_fichier(arguments.tete), arguments.seuil)
-    for ligne in verdict.lignes:
-        print(ligne)
-    return CODE_CONFORME if verdict.conforme else CODE_MANQUEMENT
+def _compare_command(arguments: argparse.Namespace) -> int:
+    verdict = compare(_read_file(arguments.base), _read_file(arguments.tete), arguments.seuil)
+    for line in verdict.lines:
+        print(line)
+    return CODE_PASSED if verdict.passed else CODE_FAILED
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Ligne de commande décrite en tête du module ; renvoie le code de sortie."""
-    for flux in (sys.stdout, sys.stderr):
-        flux.reconfigure(encoding="utf-8", errors="backslashreplace")  # type: ignore[union-attr]
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(encoding="utf-8", errors="backslashreplace")  # type: ignore[union-attr]
     try:
-        arguments = _analyser_arguments(argv)
+        arguments = _parse_arguments(argv)
         if arguments.sous_commande == "mesurer":
-            return _commande_mesurer(arguments)
-        return _commande_comparer(arguments)
-    except ErreurConfiguration as exc:
+            return _measure_command(arguments)
+        return _compare_command(arguments)
+    except ConfigurationError as exc:
         print(f"ERREUR {exc}", file=sys.stderr)
-        return CODE_ERREUR
+        return CODE_ERROR
 
 
 if __name__ == "__main__":

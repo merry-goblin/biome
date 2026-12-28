@@ -32,32 +32,32 @@ sys.dont_write_bytecode = True
 
 # Les messages d'échec peuvent contenir des caractères hors de la page de code
 # de la console (Windows) : on les échappe au lieu de planter.
-for _flux in (sys.stdout, sys.stderr):
+for _stream in (sys.stdout, sys.stderr):
     try:
-        _flux.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
+        _stream.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
     except (AttributeError, ValueError):
         pass
 
 
-def _env(nom: str, defaut: str = "") -> str:
-    valeur = os.environ.get(nom, "")
-    return valeur if valeur else defaut
+def _env(name: str, default: str = "") -> str:
+    value = os.environ.get(name, "")
+    return value if value else default
 
 
 #: Racine des sources du dépôt.
-RACINE = Path(_env("BIOME_TEST_RACINE", str(Path(__file__).resolve().parents[2]))).resolve()
+ROOT = Path(_env("BIOME_TEST_RACINE", str(Path(__file__).resolve().parents[2]))).resolve()
 #: Dossier des scripts testés.
-DOSSIER_OUTILS = RACINE / "tools"
+TOOLS_DIRECTORY = ROOT / "tools"
 #: Dossier des tests (projets CMake de test et données).
-DOSSIER_TESTS = RACINE / "tools" / "tests"
+TESTS_DIRECTORY = ROOT / "tools" / "tests"
 #: Dossier de travail, sous le dossier de build.
-TRAVAIL = Path(_env("BIOME_TEST_TRAVAIL", str(RACINE / "build" / "tests-outils"))).resolve()
+WORK_DIRECTORY = Path(_env("BIOME_TEST_TRAVAIL", str(ROOT / "build" / "tests-outils"))).resolve()
 
 CMAKE = _env("BIOME_TEST_CMAKE", "cmake")
 CTEST = _env("BIOME_TEST_CTEST", "ctest")
 GIT = _env("BIOME_TEST_GIT", "git")
-GENERATEUR = _env("BIOME_TEST_GENERATEUR")
-PLATEFORME = _env("BIOME_TEST_PLATEFORME")
+GENERATOR = _env("BIOME_TEST_GENERATEUR")
+PLATFORM = _env("BIOME_TEST_PLATEFORME")
 TOOLSET = _env("BIOME_TEST_TOOLSET")
 INSTANCE = _env("BIOME_TEST_INSTANCE")
 MAKE = _env("BIOME_TEST_MAKE")
@@ -65,59 +65,59 @@ CXX = _env("BIOME_TEST_CXX")
 CXX_ID = _env("BIOME_TEST_CXX_ID")
 CXX_FRONTEND = _env("BIOME_TEST_CXX_FRONTEND")
 CONFIGURATION = _env("BIOME_TEST_CONFIGURATION", "Debug")
-VCPKG_INSTALLE = _env("BIOME_TEST_VCPKG_INSTALLE")
+VCPKG_INSTALLED = _env("BIOME_TEST_VCPKG_INSTALLE")
 PREFIXES: list[str] = [p for p in _env("BIOME_TEST_PREFIXES").split(";") if p]
-if VCPKG_INSTALLE and VCPKG_INSTALLE not in PREFIXES:
-    PREFIXES.insert(0, VCPKG_INSTALLE)
+if VCPKG_INSTALLED and VCPKG_INSTALLED not in PREFIXES:
+    PREFIXES.insert(0, VCPKG_INSTALLED)
 CLANG_FORMAT = _env("BIOME_TEST_CLANG_FORMAT")
 
 #: Graine fixe du projet (ADR-0010) : toutes les entrées générées en dépendent.
-GRAINE = int(_env("BIOME_TEST_GRAINE", "20261209"))
+SEED = int(_env("BIOME_TEST_GRAINE", "20261209"))
 #: Nombre de cas par propriété.
-NB_CAS = 100
+CASE_COUNT = 100
 
 #: Identité des dépôts git de test (aucune adresse personnelle).
-IDENTITE_GIT: tuple[str, ...] = (
+GIT_IDENTITY: tuple[str, ...] = (
     "-c", "user.name=garde-fous",
     "-c", "user.email=garde-fous@example.invalid",
 )
 #: Date fixe des commits de test : les dépôts ne dépendent pas de l'horloge.
-DATE_FIXE = "2026-12-09T12:00:00+00:00"
+FIXED_DATE = "2026-12-09T12:00:00+00:00"
 
 
-def generateur() -> random.Random:
+def random_generator() -> random.Random:
     """Générateur pseudo-aléatoire à graine fixe, neuf à chaque appel."""
-    return random.Random(GRAINE)
+    return random.Random(SEED)
 
 
-def est_msvc() -> bool:
+def is_msvc() -> bool:
     """Le compilateur principal est-il MSVC (ou de syntaxe MSVC) ?"""
     return CXX_ID == "MSVC" or CXX_FRONTEND == "MSVC"
 
 
-def generateur_multi_config() -> bool:
-    return GENERATEUR.startswith("Visual Studio") or GENERATEUR in ("Xcode", "Ninja Multi-Config")
+def is_multi_config_generator() -> bool:
+    return GENERATOR.startswith("Visual Studio") or GENERATOR in ("Xcode", "Ninja Multi-Config")
 
 
 # ---------------------------------------------------------------------------
 # Import des scripts testés
 # ---------------------------------------------------------------------------
 
-def _preparer_import() -> None:
-    for dossier in (DOSSIER_OUTILS, DOSSIER_OUTILS / "hooks"):
-        if str(dossier) not in sys.path:
-            sys.path.insert(0, str(dossier))
+def _prepare_import() -> None:
+    for directory in (TOOLS_DIRECTORY, TOOLS_DIRECTORY / "hooks"):
+        if str(directory) not in sys.path:
+            sys.path.insert(0, str(directory))
 
 
-def importer(nom: str):
+def import_tool(name: str):
     """Importe ``check_porte2``, ``garde_chemins`` ou ``verifier_style`` depuis les sources."""
-    _preparer_import()
-    return __import__(nom)
+    _prepare_import()
+    return __import__(name)
 
 
-def script(nom: str) -> Path:
+def script(name: str) -> Path:
     """Chemin d'un script testé : ``check_porte2``, ``verifier_style`` ou ``hooks/garde_chemins``."""
-    return DOSSIER_OUTILS / f"{nom}.py"
+    return TOOLS_DIRECTORY / f"{name}.py"
 
 
 # ---------------------------------------------------------------------------
@@ -125,139 +125,139 @@ def script(nom: str) -> Path:
 # ---------------------------------------------------------------------------
 
 @dataclass
-class Resultat:
+class Result:
     """Résultat d'un processus : code et sorties en octets."""
 
     code: int
-    sortie_octets: bytes
-    erreur_octets: bytes
-    commande: Sequence[str]
+    output_bytes: bytes
+    error_bytes: bytes
+    command: Sequence[str]
 
     @property
-    def sortie(self) -> str:
-        return self.sortie_octets.decode("utf-8", errors="replace")
+    def output(self) -> str:
+        return self.output_bytes.decode("utf-8", errors="replace")
 
     @property
-    def erreur(self) -> str:
-        return self.erreur_octets.decode("utf-8", errors="replace")
+    def error_output(self) -> str:
+        return self.error_bytes.decode("utf-8", errors="replace")
 
     @property
-    def tout(self) -> str:
-        return self.sortie + "\n" + self.erreur
+    def all_output(self) -> str:
+        return self.output + "\n" + self.error_output
 
-    def resume(self, limite: int = 6000) -> str:
-        texte = f"commande : {list(self.commande)}\ncode : {self.code}\n--- sortie ---\n{self.sortie}\n--- erreur ---\n{self.erreur}"
-        return texte if len(texte) <= limite else texte[:limite // 2] + "\n[…]\n" + texte[-limite // 2:]
+    def summary(self, limit: int = 6000) -> str:
+        text = f"commande : {list(self.command)}\ncode : {self.code}\n--- sortie ---\n{self.output}\n--- erreur ---\n{self.error_output}"
+        return text if len(text) <= limit else text[:limit // 2] + "\n[…]\n" + text[-limit // 2:]
 
 
-def _config_git_vide() -> Path:
+def _empty_git_config() -> Path:
     """Fichier de configuration git global vide : la configuration personnelle n'influe pas sur les tests."""
-    chemin = TRAVAIL / "gitconfig-vide"
-    if not chemin.exists():
-        chemin.parent.mkdir(parents=True, exist_ok=True)
-        chemin.write_bytes(b"")
-    return chemin
+    path = WORK_DIRECTORY / "gitconfig-vide"
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"")
+    return path
 
 
-def environnement(supplement: Mapping[str, str] | None = None, retirer: Sequence[str] = ()) -> dict[str, str]:
+def environment(extra: Mapping[str, str] | None = None, removed: Sequence[str] = ()) -> dict[str, str]:
     """Environnement des processus lancés : celui des tests, stabilisé pour git."""
     env = dict(os.environ)
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["GIT_CONFIG_NOSYSTEM"] = "1"
-    env["GIT_CONFIG_GLOBAL"] = str(_config_git_vide())
-    env["GIT_AUTHOR_DATE"] = DATE_FIXE
-    env["GIT_COMMITTER_DATE"] = DATE_FIXE
+    env["GIT_CONFIG_GLOBAL"] = str(_empty_git_config())
+    env["GIT_AUTHOR_DATE"] = FIXED_DATE
+    env["GIT_COMMITTER_DATE"] = FIXED_DATE
     env["GIT_TERMINAL_PROMPT"] = "0"
     env.pop("RC_PARAMS", None)
-    for nom in retirer:
-        env.pop(nom, None)
-    if supplement:
-        env.update(supplement)
+    for name in removed:
+        env.pop(name, None)
+    if extra:
+        env.update(extra)
     return env
 
 
-def executer(commande: Sequence[str | os.PathLike[str]], *, cwd: Path | None = None,
-             entree: bytes | None = None, env: Mapping[str, str] | None = None,
-             delai: float = 900) -> Resultat:
+def execute(command: Sequence[str | os.PathLike[str]], *, cwd: Path | None = None,
+            stdin: bytes | None = None, env: Mapping[str, str] | None = None,
+            timeout: float = 900) -> Result:
     """Lance un processus et renvoie son code et ses sorties (octets)."""
-    args = [str(a) for a in commande]
-    proc = subprocess.run(
-        args, cwd=str(cwd) if cwd else None, input=entree if entree is not None else b"",
+    args = [str(a) for a in command]
+    process = subprocess.run(
+        args, cwd=str(cwd) if cwd else None, input=stdin if stdin is not None else b"",
         stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        env=dict(env) if env is not None else environnement(), timeout=delai, check=False)
-    return Resultat(proc.returncode, proc.stdout, proc.stderr, args)
+        env=dict(env) if env is not None else environment(), timeout=timeout, check=False)
+    return Result(process.returncode, process.stdout, process.stderr, args)
 
 
-def lancer_python(script_py: Path, *args: str, cwd: Path | None = None, entree: bytes | None = None,
-                  env: Mapping[str, str] | None = None) -> Resultat:
+def run_python(script_path: Path, *args: str, cwd: Path | None = None, stdin: bytes | None = None,
+               env: Mapping[str, str] | None = None) -> Result:
     """Lance un script Python avec l'interpréteur des tests, sans écrire de ``__pycache__``."""
-    return executer([sys.executable, "-B", str(script_py), *args], cwd=cwd, entree=entree, env=env,
-                    delai=300)
+    return execute([sys.executable, "-B", str(script_path), *args], cwd=cwd, stdin=stdin, env=env,
+                   timeout=300)
 
 
 # ---------------------------------------------------------------------------
 # Dossiers de travail
 # ---------------------------------------------------------------------------
 
-def _rendre_inscriptible(fonction, chemin, _info) -> None:  # pragma: no cover - Windows
-    os.chmod(chemin, stat.S_IWRITE)
-    fonction(chemin)
+def _make_writable(function, path, _info) -> None:  # pragma: no cover - Windows
+    os.chmod(path, stat.S_IWRITE)
+    function(path)
 
 
-def supprimer(dossier: Path) -> None:
+def remove(directory: Path) -> None:
     """Supprime un dossier, y compris les fichiers en lecture seule (objets git sous Windows)."""
-    if not dossier.exists():
+    if not directory.exists():
         return
     if sys.version_info >= (3, 12):
-        shutil.rmtree(dossier, onexc=_rendre_inscriptible)
+        shutil.rmtree(directory, onexc=_make_writable)
     else:  # pragma: no cover - Python 3.10 et 3.11
-        shutil.rmtree(dossier, onerror=_rendre_inscriptible)
+        shutil.rmtree(directory, onerror=_make_writable)
 
 
-def dossier_neuf(*parties: str) -> Path:
+def fresh_directory(*parts: str) -> Path:
     """Dossier vide sous le dossier de travail (supprimé s'il existait)."""
-    dossier = TRAVAIL.joinpath(*parties)
-    supprimer(dossier)
-    dossier.mkdir(parents=True)
-    return dossier
+    directory = WORK_DIRECTORY.joinpath(*parts)
+    remove(directory)
+    directory.mkdir(parents=True)
+    return directory
 
 
-def ecrire(dossier: Path, fichiers: Mapping[str, str | bytes]) -> None:
+def write_files(directory: Path, files: Mapping[str, str | bytes]) -> None:
     """Écrit des fichiers (chemins relatifs, ``/``) ; texte en UTF-8 avec fins de ligne ``\\n``."""
-    for relatif, contenu in fichiers.items():
-        chemin = dossier.joinpath(*relatif.split("/"))
-        chemin.parent.mkdir(parents=True, exist_ok=True)
-        if isinstance(contenu, bytes):
-            chemin.write_bytes(contenu)
+    for relative_path, content in files.items():
+        path = directory.joinpath(*relative_path.split("/"))
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if isinstance(content, bytes):
+            path.write_bytes(content)
         else:
-            chemin.write_bytes(contenu.encode("utf-8"))
+            path.write_bytes(content.encode("utf-8"))
 
 
 # ---------------------------------------------------------------------------
 # Dépôts git de test
 # ---------------------------------------------------------------------------
 
-class DepotGit:
+class GitRepository:
     """Dépôt git de test, sous le dossier de travail."""
 
-    def __init__(self, dossier: Path, branche_initiale: str = "main") -> None:
-        self.dossier = dossier
-        self.git("init", "-q", "-b", branche_initiale)
+    def __init__(self, directory: Path, initial_branch: str = "main") -> None:
+        self.directory = directory
+        self.git("init", "-q", "-b", initial_branch)
         self.git("config", "core.autocrlf", "false")
         self.git("config", "core.quotepath", "true")
         self.git("config", "commit.gpgsign", "false")
 
     def git(self, *args: str) -> str:
-        res = executer([GIT, *IDENTITE_GIT, *args], cwd=self.dossier, delai=120)
+        res = execute([GIT, *GIT_IDENTITY, *args], cwd=self.directory, timeout=120)
         if res.code != 0:
-            raise AssertionError("commande git de préparation en échec\n" + res.resume())
-        return res.sortie
+            raise AssertionError("commande git de préparation en échec\n" + res.summary())
+        return res.output
 
-    def ecrire(self, fichiers: Mapping[str, str | bytes]) -> None:
-        ecrire(self.dossier, fichiers)
+    def write_files(self, files: Mapping[str, str | bytes]) -> None:
+        write_files(self.directory, files)
 
-    def supprimer_fichier(self, relatif: str) -> None:
-        self.dossier.joinpath(*relatif.split("/")).unlink()
+    def remove_file(self, relative_path: str) -> None:
+        self.directory.joinpath(*relative_path.split("/")).unlink()
 
     def commit(self, message: str) -> str:
         """Indexe tout l'arbre de travail, committe et renvoie le hash complet."""
@@ -268,72 +268,72 @@ class DepotGit:
     def hash(self, revision: str) -> str:
         return self.git("rev-parse", "--verify", revision + "^{commit}").strip()
 
-    def basculer(self, branche: str, creer: bool = False) -> None:
-        if creer:
-            self.git("checkout", "-q", "-b", branche)
+    def switch(self, branch: str, create: bool = False) -> None:
+        if create:
+            self.git("checkout", "-q", "-b", branch)
         else:
-            self.git("checkout", "-q", branche)
+            self.git("checkout", "-q", branch)
 
 
 # ---------------------------------------------------------------------------
 # Projets CMake de test
 # ---------------------------------------------------------------------------
 
-def projet_source(nom: str) -> Path:
+def project_source(name: str) -> Path:
     """Dossier d'un projet CMake de test versionné (``tools/tests/projets/<nom>``)."""
-    return DOSSIER_TESTS / "projets" / nom
+    return TESTS_DIRECTORY / "projets" / name
 
 
-class ProjetCMake:
+class CMakeProject:
     """Projet CMake de test, configuré et compilé avec les outils de la compilation principale."""
 
     def __init__(self, source: Path, build: Path) -> None:
         self.source = source
         self.build = build
 
-    def configurer(self, definitions: Mapping[str, str] | None = None) -> Resultat:
-        commande: list[str] = [CMAKE, "-S", str(self.source), "-B", str(self.build)]
-        if GENERATEUR:
-            commande += ["-G", GENERATEUR]
-        if PLATEFORME:
-            commande += ["-A", PLATEFORME]
+    def configure(self, definitions: Mapping[str, str] | None = None) -> Result:
+        command: list[str] = [CMAKE, "-S", str(self.source), "-B", str(self.build)]
+        if GENERATOR:
+            command += ["-G", GENERATOR]
+        if PLATFORM:
+            command += ["-A", PLATFORM]
         if TOOLSET:
-            commande += ["-T", TOOLSET]
+            command += ["-T", TOOLSET]
         if INSTANCE:
-            commande.append(f"-DCMAKE_GENERATOR_INSTANCE={INSTANCE}")
-        if MAKE and not GENERATEUR.startswith("Visual Studio"):
-            commande.append(f"-DCMAKE_MAKE_PROGRAM={MAKE}")
-        if CXX and not GENERATEUR.startswith("Visual Studio"):
-            commande.append(f"-DCMAKE_CXX_COMPILER={CXX}")
-        if not generateur_multi_config():
-            commande.append(f"-DCMAKE_BUILD_TYPE={CONFIGURATION}")
-        commande.append(f"-DBIOME_RACINE={RACINE.as_posix()}")
+            command.append(f"-DCMAKE_GENERATOR_INSTANCE={INSTANCE}")
+        if MAKE and not GENERATOR.startswith("Visual Studio"):
+            command.append(f"-DCMAKE_MAKE_PROGRAM={MAKE}")
+        if CXX and not GENERATOR.startswith("Visual Studio"):
+            command.append(f"-DCMAKE_CXX_COMPILER={CXX}")
+        if not is_multi_config_generator():
+            command.append(f"-DCMAKE_BUILD_TYPE={CONFIGURATION}")
+        command.append(f"-DBIOME_RACINE={ROOT.as_posix()}")
         if PREFIXES:
-            commande.append("-DCMAKE_PREFIX_PATH=" + ";".join(Path(p).as_posix() for p in PREFIXES))
-        for nom, valeur in (definitions or {}).items():
-            commande.append(f"-D{nom}={valeur}")
-        return executer(commande, env=environnement(retirer=("CMAKE_GENERATOR", "CMAKE_BUILD_TYPE")))
+            command.append("-DCMAKE_PREFIX_PATH=" + ";".join(Path(p).as_posix() for p in PREFIXES))
+        for name, value in (definitions or {}).items():
+            command.append(f"-D{name}={value}")
+        return execute(command, env=environment(removed=("CMAKE_GENERATOR", "CMAKE_BUILD_TYPE")))
 
-    def compiler(self, cible: str | None = None) -> Resultat:
-        commande = [CMAKE, "--build", str(self.build), "--config", CONFIGURATION]
-        if cible:
-            commande += ["--target", cible]
-        return executer(commande)
+    def compile(self, target: str | None = None) -> Result:
+        command = [CMAKE, "--build", str(self.build), "--config", CONFIGURATION]
+        if target:
+            command += ["--target", target]
+        return execute(command)
 
-    def ctest(self, *args: str) -> Resultat:
-        return executer([CTEST, "--test-dir", str(self.build), "-C", CONFIGURATION, *args])
+    def ctest(self, *args: str) -> Result:
+        return execute([CTEST, "--test-dir", str(self.build), "-C", CONFIGURATION, *args])
 
     def cache(self) -> dict[str, tuple[str, str]]:
         """Entrées du cache : nom → (type, valeur)."""
-        entrees: dict[str, tuple[str, str]] = {}
-        texte = (self.build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
-        for ligne in texte.splitlines():
-            if not ligne or ligne.startswith(("#", "//")) or "=" not in ligne or ":" not in ligne.split("=", 1)[0]:
+        entries: dict[str, tuple[str, str]] = {}
+        text = (self.build / "CMakeCache.txt").read_text(encoding="utf-8", errors="replace")
+        for line in text.splitlines():
+            if not line or line.startswith(("#", "//")) or "=" not in line or ":" not in line.split("=", 1)[0]:
                 continue
-            gauche, valeur = ligne.split("=", 1)
-            nom, type_ = gauche.split(":", 1)
-            entrees[nom] = (type_, valeur)
-        return entrees
+            left, value = line.split("=", 1)
+            name, type_ = left.split(":", 1)
+            entries[name] = (type_, value)
+        return entries
 
 
 # ---------------------------------------------------------------------------
@@ -341,51 +341,51 @@ class ProjetCMake:
 # ---------------------------------------------------------------------------
 
 #: Racine fictive des tables de référence de l'interface E.
-RACINE_FICTIVE = "/depot/biome"
+FAKE_ROOT = "/depot/biome"
 #: La même racine, écrite comme sous Windows.
-RACINE_FICTIVE_WINDOWS = "C:\\depot\\biome"
+FAKE_WINDOWS_ROOT = "C:\\depot\\biome"
 
 
-def entree_hook(outil, entree_outil=None, cwd: str | None = None, **autres) -> bytes:
+def hook_stdin(tool, tool_input=None, cwd: str | None = None, **others) -> bytes:
     """Entrée JSON d'un hook PreToolUse, en octets UTF-8 (caractères non ASCII bruts)."""
-    objet: dict = {"session_id": "essai", "hook_event_name": "PreToolUse", "tool_name": outil}
-    if entree_outil is not None:
-        objet["tool_input"] = entree_outil
+    data: dict = {"session_id": "essai", "hook_event_name": "PreToolUse", "tool_name": tool}
+    if tool_input is not None:
+        data["tool_input"] = tool_input
     if cwd is not None:
-        objet["cwd"] = cwd
-    objet.update(autres)
-    return json.dumps(objet, ensure_ascii=False).encode("utf-8")
+        data["cwd"] = cwd
+    data.update(others)
+    return json.dumps(data, ensure_ascii=False).encode("utf-8")
 
 
 @dataclass
-class Appel:
+class Call:
     """Résultat d'un appel de ``garde_chemins.main`` dans le processus des tests."""
 
     code: int
-    sortie: bytes
-    erreur: bytes
+    output: bytes
+    error_output: bytes
 
     @property
     def message(self) -> str:
-        return self.erreur.decode("utf-8", errors="replace")
+        return self.error_output.decode("utf-8", errors="replace")
 
 
-def appeler_main(module, argv: Sequence[str], entree: bytes) -> Appel:
+def call_main(module, argv: Sequence[str], hook_stdin: bytes) -> Call:
     """Appelle ``module.main(argv, entree)`` en capturant les sorties standard et d'erreur (octets)."""
-    sortie, erreur = io.BytesIO(), io.BytesIO()
-    ancien_out, ancien_err = sys.stdout, sys.stderr
-    nouveau_out = io.TextIOWrapper(sortie, encoding="utf-8", write_through=True)
-    nouveau_err = io.TextIOWrapper(erreur, encoding="utf-8", write_through=True)
-    sys.stdout, sys.stderr = nouveau_out, nouveau_err
+    output, error_output = io.BytesIO(), io.BytesIO()
+    old_stdout, old_stderr = sys.stdout, sys.stderr
+    new_stdout = io.TextIOWrapper(output, encoding="utf-8", write_through=True)
+    new_stderr = io.TextIOWrapper(error_output, encoding="utf-8", write_through=True)
+    sys.stdout, sys.stderr = new_stdout, new_stderr
     try:
-        code = module.main(list(argv), entree)
+        code = module.main(list(argv), hook_stdin)
     finally:
         try:
-            nouveau_out.flush()
-            nouveau_err.flush()
+            new_stdout.flush()
+            new_stderr.flush()
         finally:
-            sys.stdout, sys.stderr = ancien_out, ancien_err
-    resultat = Appel(code, sortie.getvalue(), erreur.getvalue())
-    nouveau_out.detach()
-    nouveau_err.detach()
-    return resultat
+            sys.stdout, sys.stderr = old_stdout, old_stderr
+    result = Call(code, output.getvalue(), error_output.getvalue())
+    new_stdout.detach()
+    new_stderr.detach()
+    return result

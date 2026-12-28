@@ -23,194 +23,194 @@ import unittest
 
 import commun
 
-GRAINE_PAR_DEFAUT = "20261209"
+DEFAULT_SEED = "20261209"
 TEST_A = "hasard:tirages premier cas"
 TEST_B = "hasard:tirages second cas"
 #: Valeurs refusées à la configuration (C9), et refusées d'après la règle de A3 (vide, zéros de tête au-delà de la borne).
-INVALIDES = ("abc", "-1", "1.5", "0x10", "4294967296", "99999999999999999999999")
-INVALIDES_REGLE = ("", "004294967296", "12a")
+INVALID = ("abc", "-1", "1.5", "0x10", "4294967296", "99999999999999999999999")
+INVALID_BY_RULE = ("", "004294967296", "12a")
 #: Valeurs acceptées : (valeur donnée, graine normalisée attendue dans « Randomness seeded to: »).
-ACCEPTEES = (("0", "0"), ("4294967295", "4294967295"), ("0020261209", "20261209"))
-ACCEPTEES_REGLE = (("000", "0"), ("00004294967295", "4294967295"), ("012345", "12345"))
+ACCEPTED = (("0", "0"), ("4294967295", "4294967295"), ("0020261209", "20261209"))
+ACCEPTED_BY_RULE = (("000", "0"), ("00004294967295", "4294967295"), ("012345", "12345"))
 
-_projets: dict[str, commun.ProjetCMake] = {}
-_compiles: set[str] = set()
+_projects: dict[str, commun.CMakeProject] = {}
+_compiled: set[str] = set()
 #: Graine donnée à la dernière configuration réussie de la construction ``reglee``.
-_graine_reglee: list[str] = []
+_set_seed: list[str] = []
 
 
-def regex_exacte(nom: str) -> str:
-    return "^" + re.escape(nom) + "$"
+def exact_regex(name: str) -> str:
+    return "^" + re.escape(name) + "$"
 
 
-def projet_defaut() -> commun.ProjetCMake:
+def default_project() -> commun.CMakeProject:
     """Construction sans graine donnée (configurée et compilée une seule fois pour tout le module)."""
-    if "defaut" not in _projets:
-        p = commun.ProjetCMake(commun.projet_source("graine_catch2"), commun.dossier_neuf("graine_catch2", "defaut"))
-        res = p.configurer()
+    if "defaut" not in _projects:
+        p = commun.CMakeProject(commun.project_source("graine_catch2"), commun.fresh_directory("graine_catch2", "defaut"))
+        res = p.configure()
         if res.code != 0:
-            raise AssertionError("configuration en échec\n" + res.resume())
-        _projets["defaut"] = p
-    p = _projets["defaut"]
-    if "defaut" not in _compiles:
-        res = p.compiler()
+            raise AssertionError("configuration en échec\n" + res.summary())
+        _projects["defaut"] = p
+    p = _projects["defaut"]
+    if "defaut" not in _compiled:
+        res = p.compile()
         if res.code != 0:
-            raise AssertionError("compilation en échec\n" + res.resume())
-        _compiles.add("defaut")
+            raise AssertionError("compilation en échec\n" + res.summary())
+        _compiled.add("defaut")
     return p
 
 
-def projet_reglee(graine: str) -> commun.ProjetCMake:
+def project_with_seed(seed: str) -> commun.CMakeProject:
     """Construction ``reglee``, reconfigurée avec ``BIOME_GRAINE_CATCH2=<graine>`` (compilée à la première fois)."""
-    if "reglee" not in _projets:
-        _projets["reglee"] = commun.ProjetCMake(commun.projet_source("graine_catch2"),
-                                                commun.dossier_neuf("graine_catch2", "reglee"))
-    p = _projets["reglee"]
-    if _graine_reglee == [graine]:
+    if "reglee" not in _projects:
+        _projects["reglee"] = commun.CMakeProject(commun.project_source("graine_catch2"),
+                                                  commun.fresh_directory("graine_catch2", "reglee"))
+    p = _projects["reglee"]
+    if _set_seed == [seed]:
         return p
-    _graine_reglee.clear()
-    res = p.configurer({"BIOME_GRAINE_CATCH2": graine})
+    _set_seed.clear()
+    res = p.configure({"BIOME_GRAINE_CATCH2": seed})
     if res.code != 0:
-        raise AssertionError(f"configuration avec BIOME_GRAINE_CATCH2={graine!r} en échec\n" + res.resume())
-    res = p.compiler()
+        raise AssertionError(f"configuration avec BIOME_GRAINE_CATCH2={seed!r} en échec\n" + res.summary())
+    res = p.compile()
     if res.code != 0:
-        raise AssertionError("compilation en échec\n" + res.resume())
-    _graine_reglee.append(graine)
+        raise AssertionError("compilation en échec\n" + res.summary())
+    _set_seed.append(seed)
     return p
 
 
 class Execution:
     """Exécution d'un cas par ctest en mode bavard : graines affichées et valeurs tirées."""
 
-    def __init__(self, p: commun.ProjetCMake, test: str) -> None:
-        self.resultat = p.ctest("-V", "-R", regex_exacte(test))
-        sortie = self.resultat.sortie
-        self.graines = re.findall(r"Randomness seeded to: (\d+)", sortie)
-        self.tirages = [int(v) for v in re.findall(r"TIRAGE_[AB] (-?\d+)", sortie)]
-        self.rc_params = re.findall(r"RC_PARAMS=\[([^\]\r\n]*)\]", sortie)
+    def __init__(self, p: commun.CMakeProject, test: str) -> None:
+        self.result = p.ctest("-V", "-R", exact_regex(test))
+        output = self.result.output
+        self.seeds = re.findall(r"Randomness seeded to: (\d+)", output)
+        self.draws = [int(v) for v in re.findall(r"TIRAGE_[AB] (-?\d+)", output)]
+        self.rc_params = re.findall(r"RC_PARAMS=\[([^\]\r\n]*)\]", output)
 
 
-class GraineCatch2(unittest.TestCase):
+class Catch2Seed(unittest.TestCase):
     """C7 et C8 : graine par défaut, autre graine."""
 
-    def executer(self, p: commun.ProjetCMake, test: str) -> Execution:
+    def execute(self, p: commun.CMakeProject, test: str) -> Execution:
         execution = Execution(p, test)
-        self.assertEqual(execution.resultat.code, 0, execution.resultat.resume())
-        self.assertTrue(execution.tirages, "aucune valeur tirée écrite\n" + execution.resultat.resume())
+        self.assertEqual(execution.result.code, 0, execution.result.summary())
+        self.assertTrue(execution.draws, "aucune valeur tirée écrite\n" + execution.result.summary())
         return execution
 
     def test_A3_graine_par_defaut_en_cache(self):
         """Interface A3 : BIOME_GRAINE_CATCH2 est une variable de cache (chaîne) qui vaut 20261209 par défaut."""
-        cache = projet_defaut().cache()
+        cache = default_project().cache()
         self.assertIn("BIOME_GRAINE_CATCH2", cache)
-        self.assertEqual(cache["BIOME_GRAINE_CATCH2"], ("STRING", GRAINE_PAR_DEFAUT))
+        self.assertEqual(cache["BIOME_GRAINE_CATCH2"], ("STRING", DEFAULT_SEED))
 
     def test_C7_noms_des_tests_decouverts(self):
         """C7 : les tests découverts s'appellent <brique>:<cas>, avec la graine par défaut comme avec une autre graine."""
-        for nom, p in (("defaut", projet_defaut), ("12345", lambda: projet_reglee("12345"))):
-            with self.subTest(graine=nom):
+        for name, p in (("defaut", default_project), ("12345", lambda: project_with_seed("12345"))):
+            with self.subTest(seed=name):
                 res = p().ctest("--show-only=json-v1")
-                self.assertEqual(res.code, 0, res.resume())
-                noms = {t["name"] for t in json.loads(res.sortie)["tests"]}
-                self.assertEqual(noms, {TEST_A, TEST_B})
+                self.assertEqual(res.code, 0, res.summary())
+                names = {t["name"] for t in json.loads(res.output)["tests"]}
+                self.assertEqual(names, {TEST_A, TEST_B})
 
     def test_C7_graine_affichee(self):
         """C7 : la sortie de chaque cas (ctest -V), qui réussit, contient « Randomness seeded to: 20261209 »."""
         for test in (TEST_A, TEST_B):
             with self.subTest(test=test):
-                execution = self.executer(projet_defaut(), test)
-                self.assertEqual(execution.graines, [GRAINE_PAR_DEFAUT], execution.resultat.resume())
+                execution = self.execute(default_project(), test)
+                self.assertEqual(execution.seeds, [DEFAULT_SEED], execution.result.summary())
 
     def test_C7_memes_valeurs_a_chaque_execution(self):
         """C7 : deux exécutions par ctest donnent les mêmes valeurs tirées, pour chaque cas."""
         for test in (TEST_A, TEST_B):
             with self.subTest(test=test):
-                premiere = self.executer(projet_defaut(), test).tirages
-                seconde = self.executer(projet_defaut(), test).tirages
-                self.assertEqual(premiere, seconde)
+                first = self.execute(default_project(), test).draws
+                second = self.execute(default_project(), test).draws
+                self.assertEqual(first, second)
 
     def test_A3_graine_de_rapidcheck_inchangee(self):
         """Interface A3 : RC_PARAMS=seed=<BIOME_GRAINE_RAPIDCHECK> ne change pas, quelle que soit la graine de Catch2."""
-        for nom, p in (("defaut", projet_defaut), ("12345", lambda: projet_reglee("12345"))):
-            with self.subTest(graine=nom):
-                execution = self.executer(p(), TEST_A)
-                self.assertTrue(execution.rc_params, execution.resultat.resume())
-                for valeur in execution.rc_params:
-                    self.assertRegex(valeur, rf"(^|\s)seed={GRAINE_PAR_DEFAUT}(\s|$)")
+        for name, p in (("defaut", default_project), ("12345", lambda: project_with_seed("12345"))):
+            with self.subTest(seed=name):
+                execution = self.execute(p(), TEST_A)
+                self.assertTrue(execution.rc_params, execution.result.summary())
+                for value in execution.rc_params:
+                    self.assertRegex(value, rf"(^|\s)seed={DEFAULT_SEED}(\s|$)")
 
     def test_C8_autre_graine(self):
         """C8 : avec -DBIOME_GRAINE_CATCH2=12345, la sortie contient « Randomness seeded to: 12345 » et les valeurs
         diffèrent de celles de la graine par défaut ; elles sont stables d'une exécution à l'autre."""
         for test in (TEST_A, TEST_B):
             with self.subTest(test=test):
-                defaut = self.executer(projet_defaut(), test).tirages
-                autre = self.executer(projet_reglee("12345"), test)
-                self.assertEqual(autre.graines, ["12345"], autre.resultat.resume())
-                self.assertNotEqual(autre.tirages, defaut)
-                self.assertEqual(self.executer(projet_reglee("12345"), test).tirages, autre.tirages)
+                default = self.execute(default_project(), test).draws
+                other = self.execute(project_with_seed("12345"), test)
+                self.assertEqual(other.seeds, ["12345"], other.result.summary())
+                self.assertNotEqual(other.draws, default)
+                self.assertEqual(self.execute(project_with_seed("12345"), test).draws, other.draws)
 
 
-class GraineInvalideOuNormalisee(unittest.TestCase):
+class InvalidOrNormalizedSeed(unittest.TestCase):
     """C9 : valeurs refusées à la configuration, valeurs acceptées et graine normalisée."""
 
-    def verifier_refus(self, valeur: str, cas: str) -> None:
-        p = commun.ProjetCMake(commun.projet_source("graine_catch2"), commun.dossier_neuf("graine_catch2", cas))
-        res = p.configurer({"BIOME_GRAINE_CATCH2": valeur})
-        self.assertNotEqual(res.code, 0, "la configuration aurait dû échouer\n" + res.resume())
-        self.assertIn("ALIFE-GRAINE-INVALIDE", res.tout, res.resume())
-        self.assertIn("BIOME_GRAINE_CATCH2", res.tout, res.resume())
+    def check_rejected(self, value: str, case: str) -> None:
+        p = commun.CMakeProject(commun.project_source("graine_catch2"), commun.fresh_directory("graine_catch2", case))
+        res = p.configure({"BIOME_GRAINE_CATCH2": value})
+        self.assertNotEqual(res.code, 0, "la configuration aurait dû échouer\n" + res.summary())
+        self.assertIn("ALIFE-GRAINE-INVALIDE", res.all_output, res.summary())
+        self.assertIn("BIOME_GRAINE_CATCH2", res.all_output, res.summary())
 
-    def verifier_accepte(self, valeur: str, normalisee: str) -> None:
-        p = projet_reglee(valeur)
+    def check_accepted(self, value: str, normalized: str) -> None:
+        p = project_with_seed(value)
         for test in (TEST_A, TEST_B):
             execution = Execution(p, test)
-            self.assertEqual(execution.resultat.code, 0, execution.resultat.resume())
-            self.assertEqual(execution.graines, [normalisee], execution.resultat.resume())
+            self.assertEqual(execution.result.code, 0, execution.result.summary())
+            self.assertEqual(execution.seeds, [normalized], execution.result.summary())
 
     def test_C9_valeurs_invalides(self):
         """C9 : abc, -1, 1.5, 0x10, 4294967296, 99999999999999999999999 : configuration en échec, sortie avec
         ALIFE-GRAINE-INVALIDE et BIOME_GRAINE_CATCH2."""
-        for indice, valeur in enumerate(INVALIDES):
-            with self.subTest(valeur=valeur):
-                self.verifier_refus(valeur, f"invalide_{indice}")
+        for index, value in enumerate(INVALID):
+            with self.subTest(value=value):
+                self.check_rejected(value, f"invalide_{index}")
 
     def test_A3_valeurs_invalides_selon_la_regle(self):
         """Interface A3 : valeur vide, zéros de tête au-delà de la borne (004294967296), chiffres suivis d'une lettre :
         ce ne sont pas des entiers décimaux de 0 à 4294967295, configuration en échec."""
-        for indice, valeur in enumerate(INVALIDES_REGLE):
-            with self.subTest(valeur=valeur):
-                self.verifier_refus(valeur, f"invalide_regle_{indice}")
+        for index, value in enumerate(INVALID_BY_RULE):
+            with self.subTest(value=value):
+                self.check_rejected(value, f"invalide_regle_{index}")
 
     def test_C9_valeurs_acceptees(self):
         """C9 : 0, 4294967295 et 0020261209 sont acceptés ; les cas réussissent et affichent la graine normalisée
         (0, 4294967295, 20261209)."""
-        for valeur, normalisee in ACCEPTEES:
-            with self.subTest(valeur=valeur):
-                self.verifier_accepte(valeur, normalisee)
+        for value, normalized in ACCEPTED:
+            with self.subTest(value=value):
+                self.check_accepted(value, normalized)
 
     def test_A3_valeurs_acceptees_selon_la_regle(self):
         """Interface A3 : 000 (forme normalisée 0) et 00004294967295 (borne avec zéros de tête) sont acceptés ;
         avec 012345, la graine affichée est 12345, pas 5349 (lecture octale)."""
-        for valeur, normalisee in ACCEPTEES_REGLE:
-            with self.subTest(valeur=valeur):
-                self.verifier_accepte(valeur, normalisee)
+        for value, normalized in ACCEPTED_BY_RULE:
+            with self.subTest(value=value):
+                self.check_accepted(value, normalized)
 
     def test_C9_zeros_de_tete_memes_valeurs(self):
         """C9 : avec 0020261209, les tests réussissent, la sortie contient « Randomness seeded to: 20261209 » et les
         valeurs tirées sont celles de la graine par défaut ; avec 012345, « Randomness seeded to: 12345 »."""
         for test in (TEST_A, TEST_B):
-            with self.subTest(test=test, graine="0020261209"):
-                defaut = Execution(projet_defaut(), test)
-                zeros = Execution(projet_reglee("0020261209"), test)
-                self.assertEqual(zeros.resultat.code, 0, zeros.resultat.resume())
-                self.assertEqual(zeros.graines, [GRAINE_PAR_DEFAUT], zeros.resultat.resume())
-                self.assertTrue(zeros.tirages, zeros.resultat.resume())
-                self.assertEqual(zeros.tirages, defaut.tirages)
-            with self.subTest(test=test, graine="012345"):
-                octal = Execution(projet_reglee("012345"), test)
-                self.assertEqual(octal.resultat.code, 0, octal.resultat.resume())
-                self.assertEqual(octal.graines, ["12345"], octal.resultat.resume())
-                self.assertNotIn("Randomness seeded to: 5349", octal.resultat.sortie)
+            with self.subTest(test=test, seed="0020261209"):
+                default = Execution(default_project(), test)
+                zeros = Execution(project_with_seed("0020261209"), test)
+                self.assertEqual(zeros.result.code, 0, zeros.result.summary())
+                self.assertEqual(zeros.seeds, [DEFAULT_SEED], zeros.result.summary())
+                self.assertTrue(zeros.draws, zeros.result.summary())
+                self.assertEqual(zeros.draws, default.draws)
+            with self.subTest(test=test, seed="012345"):
+                octal = Execution(project_with_seed("012345"), test)
+                self.assertEqual(octal.result.code, 0, octal.result.summary())
+                self.assertEqual(octal.seeds, ["12345"], octal.result.summary())
+                self.assertNotIn("Randomness seeded to: 5349", octal.result.output)
 
 
 if __name__ == "__main__":

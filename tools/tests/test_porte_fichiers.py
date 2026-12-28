@@ -16,13 +16,13 @@ import unittest
 
 import commun
 
-cp = commun.importer("check_porte2")
+gate_tool = commun.import_tool("check_porte2")
 SCRIPT = commun.script("check_porte2")
 
-BRANCHE = "tranche/T9.1-essai"
-FICHE = "conception/07 Tranches/T9.1 - Essai.md"
+BRANCH = "tranche/T9.1-essai"
+NOTE = "conception/07 Tranches/T9.1 - Essai.md"
 
-ETAT_INITIAL = {
+INITIAL_STATE = {
     "CMakeLists.txt": "# SPDX-License-Identifier: MIT\nproject(essai)\n",
     "CMakePresets.json": "{\"version\": 6}\n",
     "vcpkg.json": "{\"name\": \"essai\"}\n",
@@ -40,79 +40,79 @@ ETAT_INITIAL = {
 }
 
 
-def texte_fiche(commit: str = "", exceptions: str = "") -> str:
+def note_text(commit: str = "", exemptions: str = "") -> str:
     """Fiche de tranche ; ``exceptions`` est le texte YAML qui suit ``porte2_exceptions:``."""
     return (
         "---\n"
         "tags: [tranche]\n"
         "tranche: T9.1\n"
         f"porte2_commit: {commit}\n"
-        f"porte2_exceptions:{exceptions}\n"
+        f"porte2_exceptions:{exemptions}\n"
         "porte3:\n"
         "---\n"
         "# T9.1 — Essai\n"
     )
 
 
-def exceptions_bloc(*motifs: str) -> str:
-    return "".join(f"\n  - {m}" for m in motifs)
+def block_exemptions(*patterns: str) -> str:
+    return "".join(f"\n  - {m}" for m in patterns)
 
 
-def exceptions_en_ligne(*motifs: str) -> str:
-    return " [" + ", ".join(f'"{m}"' for m in motifs) + "]"
+def inline_exemptions(*patterns: str) -> str:
+    return " [" + ", ".join(f'"{m}"' for m in patterns) + "]"
 
 
-class Porte:
+class GatedRepository:
     """Dépôt de test arrivé juste après le commit qui inscrit la porte dans la fiche."""
 
-    def __init__(self, nom: str, exceptions: str = "", inscrire: bool = True, commit_court: bool = False) -> None:
-        self.depot = commun.DepotGit(commun.dossier_neuf("porte_fichiers", nom))
-        self.depot.ecrire(ETAT_INITIAL)
-        self.initial = self.depot.commit("état initial")
-        self.depot.basculer(BRANCHE, creer=True)
-        self.depot.ecrire({FICHE: texte_fiche("", exceptions)})
-        self.porte = self.depot.commit("tests validés (porte)")
-        if inscrire:
-            valeur = self.porte[:10] if commit_court else self.porte
-            self.depot.ecrire({FICHE: texte_fiche(valeur, exceptions)})
-            self.depot.commit("porte inscrite dans la fiche")
+    def __init__(self, name: str, exemptions: str = "", register: bool = True, short_commit: bool = False) -> None:
+        self.repository = commun.GitRepository(commun.fresh_directory("porte_fichiers", name))
+        self.repository.write_files(INITIAL_STATE)
+        self.initial = self.repository.commit("état initial")
+        self.repository.switch(BRANCH, create=True)
+        self.repository.write_files({NOTE: note_text("", exemptions)})
+        self.gate = self.repository.commit("tests validés (porte)")
+        if register:
+            value = self.gate[:10] if short_commit else self.gate
+            self.repository.write_files({NOTE: note_text(value, exemptions)})
+            self.repository.commit("porte inscrite dans la fiche")
 
     @property
-    def dossier(self):
-        return self.depot.dossier
+    def directory(self):
+        return self.repository.directory
 
-    def changer(self, fichiers: dict[str, str] | None = None, supprimer: tuple[str, ...] = ()) -> str:
-        if fichiers:
-            self.depot.ecrire(fichiers)
-        for relatif in supprimer:
-            self.depot.supprimer_fichier(relatif)
-        return self.depot.commit("changement après la porte")
+    def change(self, files: dict[str, str] | None = None, to_remove: tuple[str, ...] = ()) -> str:
+        if files:
+            self.repository.write_files(files)
+        for relative_path in to_remove:
+            self.repository.remove_file(relative_path)
+        return self.repository.commit("changement après la porte")
 
-    def lancer(self, *args: str, cwd=None) -> commun.Resultat:
-        return commun.lancer_python(SCRIPT, *args, cwd=cwd or self.dossier)
+    def run(self, *args: str, cwd=None) -> commun.Result:
+        return commun.run_python(SCRIPT, *args, cwd=cwd or self.directory)
 
-    def fichiers(self, *args: str) -> commun.Resultat:
-        return self.lancer("fichiers", "--depot", str(self.dossier), *args)
+    def files(self, *args: str) -> commun.Result:
+        return self.run("fichiers", "--depot", str(self.directory), *args)
 
 
-def violations(res: commun.Resultat) -> list[tuple[str, str]]:
+def violations(res: commun.Result) -> list[tuple[str, str]]:
     """Lignes ``VIOLATION <statut> <chemin>`` de la sortie, dans l'ordre."""
-    resultat = []
-    for ligne in res.sortie.splitlines():
-        if ligne.startswith("VIOLATION "):
-            _, statut, chemin = ligne.rstrip("\r").split(" ", 2)
-            resultat.append((statut, chemin))
-    return resultat
+    result = []
+    for line in res.output.splitlines():
+        if line.startswith("VIOLATION "):
+            _, status, path = line.rstrip("\r").split(" ", 2)
+            result.append((status, path))
+    return result
 
 
-def lignes(res: commun.Resultat) -> list[str]:
-    return [ligne.rstrip("\r") for ligne in res.sortie.splitlines() if ligne.strip()]
+def output_lines(res: commun.Result) -> list[str]:
+    return [line.rstrip("\r") for line in res.output.splitlines() if line.strip()]
 
 
-class FichiersGelesDetectes(unittest.TestCase):
+class FrozenFilesDetected(unittest.TestCase):
     """C10 : tout changement d'un fichier gelé après la porte est détecté."""
 
-    CHANGEMENTS = (
+    CHANGES = (
         ("test modifié", {"libs/core/tests/test_version.cpp": "// test affaibli\n"}, (), [("M", "libs/core/tests/test_version.cpp")]),
         ("test ajouté", {"libs/core/tests/test_nouveau.cpp": "// nouveau\n"}, (), [("A", "libs/core/tests/test_nouveau.cpp")]),
         ("test supprimé", None, ("libs/core/tests/test_autre.cpp",), [("D", "libs/core/tests/test_autre.cpp")]),
@@ -126,299 +126,299 @@ class FichiersGelesDetectes(unittest.TestCase):
 
     def test_C10_chaque_changement_seul(self):
         """C10 : modifier, ajouter, supprimer un test, modifier CMakeLists.txt, .cmake, presets, vcpkg.json : code 1, chemin cité."""
-        for i, (nom, fichiers, supprimes, attendu) in enumerate(self.CHANGEMENTS):
-            with self.subTest(changement=nom):
-                porte = Porte(f"c10_{i}")
-                porte.changer(fichiers, supprimes)
-                res = porte.fichiers()
-                self.assertEqual(res.code, 1, res.resume())
-                self.assertEqual(violations(res), attendu, res.resume())
+        for i, (name, files, removed, expected) in enumerate(self.CHANGES):
+            with self.subTest(changement=name):
+                gated = GatedRepository(f"c10_{i}")
+                gated.change(files, removed)
+                res = gated.files()
+                self.assertEqual(res.code, 1, res.summary())
+                self.assertEqual(violations(res), expected, res.summary())
 
     def test_C10_renommage_d_un_test(self):
         """C10 : renommer un fichier de test : une suppression et un ajout, code 1."""
-        porte = Porte("c10_renommage")
-        porte.depot.git("mv", "libs/core/tests/test_autre.cpp", "libs/core/tests/test_renomme.cpp")
-        porte.depot.commit("renommage")
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
+        gated = GatedRepository("c10_renommage")
+        gated.repository.git("mv", "libs/core/tests/test_autre.cpp", "libs/core/tests/test_renomme.cpp")
+        gated.repository.commit("renommage")
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
         self.assertEqual(violations(res), [("D", "libs/core/tests/test_autre.cpp"),
-                                           ("A", "libs/core/tests/test_renomme.cpp")], res.resume())
+                                           ("A", "libs/core/tests/test_renomme.cpp")], res.summary())
 
     def test_C10_tous_les_changements_ensemble_tries(self):
         """C10 : tous les changements ensemble : chaque chemin cité, lignes triées par chemin."""
-        porte = Porte("c10_ensemble")
-        attendus: list[tuple[str, str]] = []
-        for _, fichiers, supprimes, attendu in self.CHANGEMENTS:
-            if fichiers:
-                porte.depot.ecrire(fichiers)
-            for relatif in supprimes:
-                porte.depot.supprimer_fichier(relatif)
-            attendus.extend(attendu)
-        porte.depot.ecrire({"libs/core/src/version.cpp": "// libre\n"})
-        porte.depot.commit("plusieurs changements")
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        trouves = violations(res)
-        self.assertEqual(sorted(trouves), sorted(attendus), res.resume())
-        self.assertEqual([c for _, c in trouves], sorted(c for _, c in trouves), "lignes non triées par chemin")
+        gated = GatedRepository("c10_ensemble")
+        all_expected: list[tuple[str, str]] = []
+        for _, files, removed, expected in self.CHANGES:
+            if files:
+                gated.repository.write_files(files)
+            for relative_path in removed:
+                gated.repository.remove_file(relative_path)
+            all_expected.extend(expected)
+        gated.repository.write_files({"libs/core/src/version.cpp": "// libre\n"})
+        gated.repository.commit("plusieurs changements")
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        found = violations(res)
+        self.assertEqual(sorted(found), sorted(all_expected), res.summary())
+        self.assertEqual([c for _, c in found], sorted(c for _, c in found), "lignes non triées par chemin")
 
     def test_C10_chemin_accentue_avec_espaces(self):
         """Interface D : un chemin accentué ou avec espaces est cité tel quel (UTF-8, sans guillemets)."""
-        porte = Porte("c10_accents")
-        chemin = "libs/core/tests/test données été.cpp"
-        porte.changer({chemin: "// test\n"})
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertEqual(violations(res), [("A", chemin)], res.resume())
+        gated = GatedRepository("c10_accents")
+        path = "libs/core/tests/test données été.cpp"
+        gated.change({path: "// test\n"})
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertEqual(violations(res), [("A", path)], res.summary())
 
     def test_C10_plusieurs_commits_apres_la_porte(self):
         """Interface D : on compare l'état de la porte à celui de la cible, quel que soit le nombre de commits."""
-        porte = Porte("c10_commits")
-        porte.changer({"README.md": "# un\n"})
-        porte.changer({"cmake/Autre.cmake": "# changé\n"})
-        porte.changer({"README.md": "# deux\n"})
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertEqual(violations(res), [("M", "cmake/Autre.cmake")], res.resume())
+        gated = GatedRepository("c10_commits")
+        gated.change({"README.md": "# un\n"})
+        gated.change({"cmake/Autre.cmake": "# changé\n"})
+        gated.change({"README.md": "# deux\n"})
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertEqual(violations(res), [("M", "cmake/Autre.cmake")], res.summary())
 
 
-class CeQuiResteLibre(unittest.TestCase):
+class WhatStaysUnfrozen(unittest.TestCase):
     """C11 : les changements hors du périmètre gelé passent."""
 
-    def verifier_ok(self, porte: Porte) -> None:
-        res = porte.fichiers()
-        self.assertEqual(res.code, 0, res.resume())
-        self.assertEqual(violations(res), [], res.resume())
-        self.assertTrue(any(ligne.startswith("OK") for ligne in lignes(res)), res.resume())
+    def check_ok(self, gated: GatedRepository) -> None:
+        res = gated.files()
+        self.assertEqual(res.code, 0, res.summary())
+        self.assertEqual(violations(res), [], res.summary())
+        self.assertTrue(any(line.startswith("OK") for line in output_lines(res)), res.summary())
 
     def test_C11_changements_libres(self):
         """C11 : modifier src/, un en-tête public, la fiche, ajouter un rapport de scénarios : code 0, ligne OK."""
-        cas = (
-            ("src", lambda porte: {"libs/core/src/version.cpp": "// changé\n"}),
-            ("en-tête public", lambda porte: {"libs/core/include/alife/core/version.hpp": "// changé\n"}),
-            ("fiche", lambda porte: {FICHE: texte_fiche(porte.porte) + "\n## 3. Implémentation\n"}),
-            ("rapport", lambda porte: {"scenarios/rapports/p0-2026-12-20.md": "# rapport\n"}),
+        cases = (
+            ("src", lambda gated: {"libs/core/src/version.cpp": "// changé\n"}),
+            ("en-tête public", lambda gated: {"libs/core/include/alife/core/version.hpp": "// changé\n"}),
+            ("fiche", lambda gated: {NOTE: note_text(gated.gate) + "\n## 3. Implémentation\n"}),
+            ("rapport", lambda gated: {"scenarios/rapports/p0-2026-12-20.md": "# rapport\n"}),
         )
-        for i, (nom, fichiers) in enumerate(cas):
-            with self.subTest(changement=nom):
-                porte = Porte(f"c11_{i}")
-                porte.changer(fichiers(porte))
-                self.verifier_ok(porte)
+        for i, (name, files) in enumerate(cases):
+            with self.subTest(changement=name):
+                gated = GatedRepository(f"c11_{i}")
+                gated.change(files(gated))
+                self.check_ok(gated)
 
     def test_C11_test_modifie_puis_restaure(self):
         """C11 : modifier puis restaurer à l'identique un fichier de test : code 0 (on compare des états)."""
-        porte = Porte("c11_restaure")
-        porte.changer({"libs/core/tests/test_version.cpp": "// affaibli\n"})
-        porte.changer({"libs/core/tests/test_version.cpp": ETAT_INITIAL["libs/core/tests/test_version.cpp"]})
-        self.verifier_ok(porte)
+        gated = GatedRepository("c11_restaure")
+        gated.change({"libs/core/tests/test_version.cpp": "// affaibli\n"})
+        gated.change({"libs/core/tests/test_version.cpp": INITIAL_STATE["libs/core/tests/test_version.cpp"]})
+        self.check_ok(gated)
 
     def test_C11_aucun_changement(self):
         """C11 : aucun commit après l'inscription de la porte : code 0."""
-        self.verifier_ok(Porte("c11_rien"))
+        self.check_ok(GatedRepository("c11_rien"))
 
 
-class Exceptions(unittest.TestCase):
+class Exemptions(unittest.TestCase):
     """C12 : exceptions déclarées dans la fiche au commit de la porte (interface H)."""
 
     def test_C12_exception_a_la_porte_bloc(self):
         """C12 : fichier gelé couvert par porte2_exceptions (liste en bloc) dans la fiche à la porte : code 0."""
-        porte = Porte("c12_bloc", exceptions_bloc("cmake/Module.cmake", "CMakeLists.txt"))
-        porte.changer({"cmake/Module.cmake": "# changé\n", "CMakeLists.txt": "# changé\n"})
-        res = porte.fichiers()
-        self.assertEqual(res.code, 0, res.resume())
+        gated = GatedRepository("c12_bloc", block_exemptions("cmake/Module.cmake", "CMakeLists.txt"))
+        gated.change({"cmake/Module.cmake": "# changé\n", "CMakeLists.txt": "# changé\n"})
+        res = gated.files()
+        self.assertEqual(res.code, 0, res.summary())
         self.assertEqual(violations(res), [])
 
     def test_C12_exception_a_la_porte_en_ligne_avec_motif(self):
         """Interface H : liste en ligne, motif entre guillemets : couvre les fichiers qu'il désigne, pas les autres."""
-        porte = Porte("c12_ligne", exceptions_en_ligne("cmake/*.cmake", "tools/outil.py"))
-        porte.changer({"cmake/Module.cmake": "# changé\n", "cmake/Autre.cmake": "# changé\n",
-                       "tools/outil.py": "# changé\n", "vcpkg.json": "{}\n"})
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertEqual(violations(res), [("M", "vcpkg.json")], res.resume())
+        gated = GatedRepository("c12_ligne", inline_exemptions("cmake/*.cmake", "tools/outil.py"))
+        gated.change({"cmake/Module.cmake": "# changé\n", "cmake/Autre.cmake": "# changé\n",
+                      "tools/outil.py": "# changé\n", "vcpkg.json": "{}\n"})
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertEqual(violations(res), [("M", "vcpkg.json")], res.summary())
 
     def test_C12_exception_ajoutee_apres_la_porte(self):
         """C12 : la même exception ajoutée à la fiche après la porte est sans effet : code 1."""
-        porte = Porte("c12_apres")
-        porte.changer({FICHE: texte_fiche(porte.porte, exceptions_bloc("cmake/Module.cmake")),
-                       "cmake/Module.cmake": "# changé\n"})
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertEqual(violations(res), [("M", "cmake/Module.cmake")], res.resume())
+        gated = GatedRepository("c12_apres")
+        gated.change({NOTE: note_text(gated.gate, block_exemptions("cmake/Module.cmake")),
+                      "cmake/Module.cmake": "# changé\n"})
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertEqual(violations(res), [("M", "cmake/Module.cmake")], res.summary())
 
     def test_C12_exception_sur_un_test_sans_effet(self):
         """C12 : une exception qui vise un fichier de test est sans effet : code 1."""
-        cas = (
-            ("test de brique", exceptions_bloc("libs/core/tests/test_version.cpp"),
+        cases = (
+            ("test de brique", block_exemptions("libs/core/tests/test_version.cpp"),
              {"libs/core/tests/test_version.cpp": "// affaibli\n"}, [("M", "libs/core/tests/test_version.cpp")]),
-            ("test d'outil", exceptions_bloc("tools/**"),
+            ("test d'outil", block_exemptions("tools/**"),
              {"tools/tests/test_x.py": "# affaibli\n", "tools/outil.py": "# changé\n"}, [("M", "tools/tests/test_x.py")]),
-            ("motif large", exceptions_en_ligne("**"),
+            ("motif large", inline_exemptions("**"),
              {"libs/core/tests/test_autre.cpp": "// affaibli\n", "cmake/Module.cmake": "# changé\n"},
              [("M", "libs/core/tests/test_autre.cpp")]),
         )
-        for i, (nom, exceptions, fichiers, attendu) in enumerate(cas):
-            with self.subTest(cas=nom):
-                porte = Porte(f"c12_test_{i}", exceptions)
-                porte.changer(fichiers)
-                res = porte.fichiers()
-                self.assertEqual(res.code, 1, res.resume())
-                self.assertEqual(violations(res), attendu, res.resume())
+        for i, (name, exemptions, files, expected) in enumerate(cases):
+            with self.subTest(case=name):
+                gated = GatedRepository(f"c12_test_{i}", exemptions)
+                gated.change(files)
+                res = gated.files()
+                self.assertEqual(res.code, 1, res.summary())
+                self.assertEqual(violations(res), expected, res.summary())
 
 
-class CasLimites(unittest.TestCase):
+class EdgeCases(unittest.TestCase):
     """C14 : cas limites du contrôle, sous-commande ``commit``, arguments."""
 
     def test_C14_branche_hors_tranche(self):
         """C14 : branche hors tranche : code 0 et SANS OBJET ; commit n'écrit rien."""
-        porte = Porte("c14_hors_tranche")
-        porte.depot.basculer("main")
-        res = porte.fichiers()
-        self.assertEqual(res.code, 0, res.resume())
-        self.assertTrue(lignes(res) and lignes(res)[0].startswith("SANS OBJET"), res.resume())
-        res = porte.lancer("commit", "--depot", str(porte.dossier))
-        self.assertEqual(res.code, 0, res.resume())
-        self.assertEqual(res.sortie.strip(), "", res.resume())
-        for branche in ("main", "exploration/E1-essai", "tranche/sans-identifiant"):
-            with self.subTest(branche=branche):
-                res = porte.fichiers("--branche", branche)
-                self.assertEqual(res.code, 0, res.resume())
-                self.assertTrue(lignes(res) and lignes(res)[0].startswith("SANS OBJET"), res.resume())
+        gated = GatedRepository("c14_hors_tranche")
+        gated.repository.switch("main")
+        res = gated.files()
+        self.assertEqual(res.code, 0, res.summary())
+        self.assertTrue(output_lines(res) and output_lines(res)[0].startswith("SANS OBJET"), res.summary())
+        res = gated.run("commit", "--depot", str(gated.directory))
+        self.assertEqual(res.code, 0, res.summary())
+        self.assertEqual(res.output.strip(), "", res.summary())
+        for branch in ("main", "exploration/E1-essai", "tranche/sans-identifiant"):
+            with self.subTest(branch=branch):
+                res = gated.files("--branche", branch)
+                self.assertEqual(res.code, 0, res.summary())
+                self.assertTrue(output_lines(res) and output_lines(res)[0].startswith("SANS OBJET"), res.summary())
 
     def test_C14_porte_absente_de_la_fiche(self):
         """C14 : branche de tranche dont la fiche n'a pas de porte2_commit (vide ou absent) : code 1, ECHEC."""
-        porte = Porte("c14_vide", inscrire=False)
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertTrue(any(ligne.startswith("ECHEC") for ligne in lignes(res)), res.resume())
-        porte.changer({FICHE: "---\ntags: [tranche]\ntranche: T9.1\n---\n# T9.1\n"})
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertTrue(any(ligne.startswith("ECHEC") for ligne in lignes(res)), res.resume())
-        res = porte.lancer("commit", "--depot", str(porte.dossier))
-        self.assertEqual(res.code, 1, res.resume())
+        gated = GatedRepository("c14_vide", register=False)
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertTrue(any(line.startswith("ECHEC") for line in output_lines(res)), res.summary())
+        gated.change({NOTE: "---\ntags: [tranche]\ntranche: T9.1\n---\n# T9.1\n"})
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertTrue(any(line.startswith("ECHEC") for line in output_lines(res)), res.summary())
+        res = gated.run("commit", "--depot", str(gated.directory))
+        self.assertEqual(res.code, 1, res.summary())
 
     def test_C14_porte_non_ancetre_de_la_cible(self):
         """C14 : commit de la porte qui n'est pas un ancêtre de la cible : code 1, ECHEC."""
-        porte = Porte("c14_non_ancetre", inscrire=False)
-        porte.depot.basculer("main")
-        porte.depot.ecrire({"README.md": "# ailleurs\n"})
-        ailleurs = porte.depot.commit("commit hors de la branche")
-        porte.depot.basculer(BRANCHE)
-        porte.changer({FICHE: texte_fiche(ailleurs)})
-        for sous_commande in ("fichiers", "commit"):
-            with self.subTest(sous_commande=sous_commande):
-                res = porte.lancer(sous_commande, "--depot", str(porte.dossier))
-                self.assertEqual(res.code, 1, res.resume())
-                self.assertTrue(any(ligne.startswith("ECHEC") for ligne in lignes(res)), res.resume())
+        gated = GatedRepository("c14_non_ancetre", register=False)
+        gated.repository.switch("main")
+        gated.repository.write_files({"README.md": "# ailleurs\n"})
+        elsewhere = gated.repository.commit("commit hors de la branche")
+        gated.repository.switch(BRANCH)
+        gated.change({NOTE: note_text(elsewhere)})
+        for subcommand in ("fichiers", "commit"):
+            with self.subTest(subcommand=subcommand):
+                res = gated.run(subcommand, "--depot", str(gated.directory))
+                self.assertEqual(res.code, 1, res.summary())
+                self.assertTrue(any(line.startswith("ECHEC") for line in output_lines(res)), res.summary())
 
     def test_C14_commit_inconnu(self):
         """C14 : porte2_commit qui ne désigne aucun commit, ou cible inconnue : code 2, ERREUR sur la sortie d'erreur."""
-        porte = Porte("c14_inconnu", inscrire=False)
-        porte.changer({FICHE: texte_fiche("deadbeef" * 5)})
-        res = porte.fichiers()
-        self.assertEqual(res.code, 2, res.resume())
-        self.assertTrue(res.erreur.lstrip().startswith("ERREUR"), res.resume())
-        porte2 = Porte("c14_cible_inconnue")
-        res = porte2.fichiers("--cible", "revision-inexistante")
-        self.assertEqual(res.code, 2, res.resume())
-        self.assertTrue(res.erreur.lstrip().startswith("ERREUR"), res.resume())
+        gated = GatedRepository("c14_inconnu", register=False)
+        gated.change({NOTE: note_text("deadbeef" * 5)})
+        res = gated.files()
+        self.assertEqual(res.code, 2, res.summary())
+        self.assertTrue(res.error_output.lstrip().startswith("ERREUR"), res.summary())
+        other_gated = GatedRepository("c14_cible_inconnue")
+        res = other_gated.files("--cible", "revision-inexistante")
+        self.assertEqual(res.code, 2, res.summary())
+        self.assertTrue(res.error_output.lstrip().startswith("ERREUR"), res.summary())
 
     def test_C14_fiche_introuvable_ou_ambigue(self):
         """C14 : fiche introuvable (branche sans fiche, --fiche inexistante) ou ambiguë : code 2, ERREUR."""
-        porte = Porte("c14_fiche")
-        cas = (("branche sans fiche", ("--branche", "tranche/T9.9-inconnue")),
-               ("--fiche inexistante", ("--fiche", "conception/07 Tranches/T9.9 - Absente.md")))
-        for nom, args in cas:
-            with self.subTest(cas=nom):
-                res = porte.fichiers(*args)
-                self.assertEqual(res.code, 2, res.resume())
-                self.assertTrue(res.erreur.lstrip().startswith("ERREUR"), res.resume())
-        porte.changer({"conception/07 Tranches/T9.1 - Doublon.md": texte_fiche(porte.porte)})
-        with self.subTest(cas="fiche ambiguë"):
-            res = porte.fichiers()
-            self.assertEqual(res.code, 2, res.resume())
-            self.assertTrue(res.erreur.lstrip().startswith("ERREUR"), res.resume())
+        gated = GatedRepository("c14_fiche")
+        cases = (("branche sans fiche", ("--branche", "tranche/T9.9-inconnue")),
+                 ("--fiche inexistante", ("--fiche", "conception/07 Tranches/T9.9 - Absente.md")))
+        for name, args in cases:
+            with self.subTest(case=name):
+                res = gated.files(*args)
+                self.assertEqual(res.code, 2, res.summary())
+                self.assertTrue(res.error_output.lstrip().startswith("ERREUR"), res.summary())
+        gated.change({"conception/07 Tranches/T9.1 - Doublon.md": note_text(gated.gate)})
+        with self.subTest(case="fiche ambiguë"):
+            res = gated.files()
+            self.assertEqual(res.code, 2, res.summary())
+            self.assertTrue(res.error_output.lstrip().startswith("ERREUR"), res.summary())
 
     def test_C14_commit_ecrit_le_hash_complet_seul(self):
         """C14 : commit écrit le hash complet de la porte, seul, même si la fiche donne un hash court."""
-        porte = Porte("c14_commit", commit_court=True)
-        res = porte.lancer("commit", "--depot", str(porte.dossier))
-        self.assertEqual(res.code, 0, res.resume())
-        self.assertEqual(res.sortie.split(), [porte.porte], res.resume())
-        self.assertRegex(porte.porte, r"^[0-9a-f]{40}$")
+        gated = GatedRepository("c14_commit", short_commit=True)
+        res = gated.run("commit", "--depot", str(gated.directory))
+        self.assertEqual(res.code, 0, res.summary())
+        self.assertEqual(res.output.split(), [gated.gate], res.summary())
+        self.assertRegex(gated.gate, r"^[0-9a-f]{40}$")
 
     def test_D_fiche_branche_et_cible_explicites(self):
         """Interface D : --fiche, --branche et --cible désignent la fiche et la révision contrôlée."""
-        porte = Porte("d_explicite")
-        tete = porte.changer({"libs/core/tests/test_version.cpp": "// affaibli\n"})
-        porte.depot.basculer("main")
-        attendu = [("M", "libs/core/tests/test_version.cpp")]
-        for nom, args in (("--fiche", ("--fiche", FICHE, "--cible", BRANCHE)),
-                          ("--branche", ("--branche", BRANCHE, "--cible", tete)),
-                          ("refs/heads/", ("--branche", "refs/heads/" + BRANCHE, "--cible", tete[:12]))):
-            with self.subTest(option=nom):
-                res = porte.fichiers(*args)
-                self.assertEqual(res.code, 1, res.resume())
-                self.assertEqual(violations(res), attendu, res.resume())
+        gated = GatedRepository("d_explicite")
+        head = gated.change({"libs/core/tests/test_version.cpp": "// affaibli\n"})
+        gated.repository.switch("main")
+        expected = [("M", "libs/core/tests/test_version.cpp")]
+        for name, args in (("--fiche", ("--fiche", NOTE, "--cible", BRANCH)),
+                           ("--branche", ("--branche", BRANCH, "--cible", head)),
+                           ("refs/heads/", ("--branche", "refs/heads/" + BRANCH, "--cible", head[:12]))):
+            with self.subTest(option=name):
+                res = gated.files(*args)
+                self.assertEqual(res.code, 1, res.summary())
+                self.assertEqual(violations(res), expected, res.summary())
         with self.subTest(option="commit avec --branche"):
-            res = porte.lancer("commit", "--depot", str(porte.dossier), "--branche", BRANCHE, "--cible", tete)
-            self.assertEqual(res.code, 0, res.resume())
-            self.assertEqual(res.sortie.split(), [porte.porte])
+            res = gated.run("commit", "--depot", str(gated.directory), "--branche", BRANCH, "--cible", head)
+            self.assertEqual(res.code, 0, res.summary())
+            self.assertEqual(res.output.split(), [gated.gate])
 
     def test_D_cible_anterieure_aux_changements(self):
         """Interface D : la cible est la révision contrôlée ; l'arbre de travail et HEAD n'en font pas partie."""
-        porte = Porte("d_cible")
-        avant = porte.depot.hash("HEAD")
-        porte.changer({"vcpkg.json": "{}\n"})
-        porte.depot.ecrire({"cmake/Module.cmake": "# non committé\n"})
-        res = porte.fichiers("--cible", avant)
-        self.assertEqual(res.code, 0, res.resume())
-        res = porte.fichiers()
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertEqual(violations(res), [("M", "vcpkg.json")], res.resume())
+        gated = GatedRepository("d_cible")
+        before = gated.repository.hash("HEAD")
+        gated.change({"vcpkg.json": "{}\n"})
+        gated.repository.write_files({"cmake/Module.cmake": "# non committé\n"})
+        res = gated.files("--cible", before)
+        self.assertEqual(res.code, 0, res.summary())
+        res = gated.files()
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertEqual(violations(res), [("M", "vcpkg.json")], res.summary())
 
     def test_D_depot_par_defaut_dossier_courant(self):
         """Interface D : sans --depot, le dépôt est le dossier courant."""
-        porte = Porte("d_courant")
-        porte.changer({"cmake/Module.cmake": "# changé\n"})
-        res = porte.lancer("fichiers", cwd=porte.dossier)
-        self.assertEqual(res.code, 1, res.resume())
-        self.assertEqual(violations(res), [("M", "cmake/Module.cmake")], res.resume())
+        gated = GatedRepository("d_courant")
+        gated.change({"cmake/Module.cmake": "# changé\n"})
+        res = gated.run("fichiers", cwd=gated.directory)
+        self.assertEqual(res.code, 1, res.summary())
+        self.assertEqual(violations(res), [("M", "cmake/Module.cmake")], res.summary())
 
     def test_D_erreurs_d_usage_et_d_environnement(self):
         """Interface D : arguments invalides, dossier qui n'est pas un dépôt, git absent : code 2, ERREUR."""
-        porte = Porte("d_erreurs")
-        pas_un_depot = commun.dossier_neuf("porte_fichiers", "pas_un_depot")
-        cas = (
+        gated = GatedRepository("d_erreurs")
+        not_a_repository = commun.fresh_directory("porte_fichiers", "pas_un_depot")
+        cases = (
             ("sans sous-commande", ()),
             ("sous-commande inconnue", ("inconnue",)),
-            ("--fiche et --branche ensemble", ("fichiers", "--depot", str(porte.dossier), "--fiche", FICHE,
-                                               "--branche", BRANCHE)),
-            ("option inconnue", ("fichiers", "--depot", str(porte.dossier), "--inconnue")),
-            ("pas un dépôt git", ("fichiers", "--depot", str(pas_un_depot), "--branche", BRANCHE)),
+            ("--fiche et --branche ensemble", ("fichiers", "--depot", str(gated.directory), "--fiche", NOTE,
+                                               "--branche", BRANCH)),
+            ("option inconnue", ("fichiers", "--depot", str(gated.directory), "--inconnue")),
+            ("pas un dépôt git", ("fichiers", "--depot", str(not_a_repository), "--branche", BRANCH)),
         )
         # git ne cherche pas de dépôt au-dessus du dossier de travail (qui est dans le build du dépôt Biome).
-        env = commun.environnement({"GIT_CEILING_DIRECTORIES": str(pas_un_depot.parent)})
-        for nom, args in cas:
-            with self.subTest(cas=nom):
-                res = commun.lancer_python(SCRIPT, *args, cwd=porte.dossier, env=env)
-                self.assertEqual(res.code, 2, res.resume())
-                self.assertIn("ERREUR", res.erreur, res.resume())
-        with self.subTest(cas="git absent"):
-            vide = commun.dossier_neuf("porte_fichiers", "path_vide")
-            env = commun.environnement({"PATH": str(vide)})
-            res = commun.lancer_python(SCRIPT, "fichiers", "--depot", str(porte.dossier), env=env)
-            self.assertEqual(res.code, 2, res.resume())
-            self.assertIn("ERREUR", res.erreur, res.resume())
+        env = commun.environment({"GIT_CEILING_DIRECTORIES": str(not_a_repository.parent)})
+        for name, args in cases:
+            with self.subTest(case=name):
+                res = commun.run_python(SCRIPT, *args, cwd=gated.directory, env=env)
+                self.assertEqual(res.code, 2, res.summary())
+                self.assertIn("ERREUR", res.error_output, res.summary())
+        with self.subTest(case="git absent"):
+            empty = commun.fresh_directory("porte_fichiers", "path_vide")
+            env = commun.environment({"PATH": str(empty)})
+            res = commun.run_python(SCRIPT, "fichiers", "--depot", str(gated.directory), env=env)
+            self.assertEqual(res.code, 2, res.summary())
+            self.assertIn("ERREUR", res.error_output, res.summary())
 
 
-class FonctionsPures(unittest.TestCase):
+class PureFunctions(unittest.TestCase):
     """Fonctions pures de lecture des fiches et de décision (docstrings de l'interface D)."""
 
     def test_D_identifiant_tranche(self):
         """Interface D : identifiant de tranche extrait du nom de branche, None pour une autre branche."""
-        cas = {
+        cases = {
             "tranche/T0.3-garde-fous": "T0.3",
             "refs/heads/tranche/T0.3-garde-fous": "T0.3",
             "tranche/T12.10-x": "T12.10",
@@ -431,117 +431,117 @@ class FonctionsPures(unittest.TestCase):
             "tranche/T0.3": None,
             "tranches/T0.3-x": None,
         }
-        for branche, attendu in cas.items():
-            with self.subTest(branche=branche):
-                self.assertEqual(cp.identifiant_tranche(branche), attendu)
+        for branch, expected in cases.items():
+            with self.subTest(branch=branch):
+                self.assertEqual(gate_tool.slice_id(branch), expected)
 
     def test_D_lire_champ(self):
         """Interface D : champ simple de l'en-tête ; "" s'il est vide, None s'il manque ou sans en-tête."""
-        fiche = "---\ntranche: T0.3\nporte2_commit: \"abc123\"\nvide:\nblancs:   \n---\n# Titre\napres: x\n"
-        self.assertEqual(cp.lire_champ(fiche, "tranche"), "T0.3")
-        self.assertEqual(cp.lire_champ(fiche, "porte2_commit"), "abc123")
-        self.assertEqual(cp.lire_champ(fiche, "vide"), "")
-        self.assertEqual(cp.lire_champ(fiche, "blancs"), "")
-        self.assertIsNone(cp.lire_champ(fiche, "absent"))
-        self.assertIsNone(cp.lire_champ(fiche, "apres"))
-        self.assertIsNone(cp.lire_champ("# Titre\nporte2_commit: abc\n", "porte2_commit"))
+        note = "---\ntranche: T0.3\nporte2_commit: \"abc123\"\nvide:\nblancs:   \n---\n# Titre\napres: x\n"
+        self.assertEqual(gate_tool.read_field(note, "tranche"), "T0.3")
+        self.assertEqual(gate_tool.read_field(note, "porte2_commit"), "abc123")
+        self.assertEqual(gate_tool.read_field(note, "vide"), "")
+        self.assertEqual(gate_tool.read_field(note, "blancs"), "")
+        self.assertIsNone(gate_tool.read_field(note, "absent"))
+        self.assertIsNone(gate_tool.read_field(note, "apres"))
+        self.assertIsNone(gate_tool.read_field("# Titre\nporte2_commit: abc\n", "porte2_commit"))
 
     def test_H_lire_liste(self):
         """Interface H : liste en ligne ou en bloc, guillemets retirés, champ vide ou absent : liste vide."""
-        en_tete_t03 = (
+        t03_front_matter = (
             "---\ntags: [tranche]\nporte2_commit:\nporte2_exceptions:\n  - CMakeLists.txt\n"
             "  - cmake/AlifeBrick.cmake\n  - \"*.md\"\n  - '.github/workflows/ci.yml'\nporte3:\n---\n# T\n")
-        self.assertEqual(cp.lire_liste(en_tete_t03, "porte2_exceptions"),
+        self.assertEqual(gate_tool.read_list(t03_front_matter, "porte2_exceptions"),
                          ["CMakeLists.txt", "cmake/AlifeBrick.cmake", "*.md", ".github/workflows/ci.yml"])
-        self.assertEqual(cp.lire_liste(en_tete_t03, "tags"), ["tranche"])
-        en_ligne = "---\nporte2_exceptions: [cmake/x.cmake, \"tools/**\" ,  'vcpkg.json']\n---\n"
-        self.assertEqual(cp.lire_liste(en_ligne, "porte2_exceptions"), ["cmake/x.cmake", "tools/**", "vcpkg.json"])
-        self.assertEqual(cp.lire_liste("---\nporte2_exceptions:\nporte3:\n---\n", "porte2_exceptions"), [])
-        self.assertEqual(cp.lire_liste("---\nporte2_exceptions: []\n---\n", "porte2_exceptions"), [])
-        self.assertEqual(cp.lire_liste("---\nautre: x\n---\n", "porte2_exceptions"), [])
-        self.assertEqual(cp.lire_liste("# sans en-tête\n", "porte2_exceptions"), [])
+        self.assertEqual(gate_tool.read_list(t03_front_matter, "tags"), ["tranche"])
+        inline_items = "---\nporte2_exceptions: [cmake/x.cmake, \"tools/**\" ,  'vcpkg.json']\n---\n"
+        self.assertEqual(gate_tool.read_list(inline_items, "porte2_exceptions"), ["cmake/x.cmake", "tools/**", "vcpkg.json"])
+        self.assertEqual(gate_tool.read_list("---\nporte2_exceptions:\nporte3:\n---\n", "porte2_exceptions"), [])
+        self.assertEqual(gate_tool.read_list("---\nporte2_exceptions: []\n---\n", "porte2_exceptions"), [])
+        self.assertEqual(gate_tool.read_list("---\nautre: x\n---\n", "porte2_exceptions"), [])
+        self.assertEqual(gate_tool.read_list("# sans en-tête\n", "porte2_exceptions"), [])
 
     def test_D_verifier_fichiers_exemples(self):
         """Interface D : violations triées par chemin ; exceptions sans effet sur un test ; casse respectée."""
-        changements = [("M", "vcpkg.json"), ("A", "libs/core/tests/t.cpp"), ("M", "libs/core/src/a.cpp"),
-                       ("D", "cmake/Module.cmake"), ("M", "scenarios/rapports/r.md"), ("M", "LIBS/core/tests/t.cpp")]
-        self.assertEqual(cp.verifier_fichiers(changements, ["cmake/*.cmake", "libs/core/tests/t.cpp"]),
-                         [cp.Violation("A", "libs/core/tests/t.cpp"), cp.Violation("M", "vcpkg.json")])
-        self.assertEqual(cp.verifier_fichiers([], ["**"]), [])
+        changes = [("M", "vcpkg.json"), ("A", "libs/core/tests/t.cpp"), ("M", "libs/core/src/a.cpp"),
+                   ("D", "cmake/Module.cmake"), ("M", "scenarios/rapports/r.md"), ("M", "LIBS/core/tests/t.cpp")]
+        self.assertEqual(gate_tool.check_files(changes, ["cmake/*.cmake", "libs/core/tests/t.cpp"]),
+                         [gate_tool.Violation("A", "libs/core/tests/t.cpp"), gate_tool.Violation("M", "vcpkg.json")])
+        self.assertEqual(gate_tool.check_files([], ["**"]), [])
 
 
 # ---------------------------------------------------------------------------
 # Invariants de verifier_fichiers (propriétés)
 # ---------------------------------------------------------------------------
 
-CHEMINS = ("libs/core/tests/t.cpp", "libs/core/bench/b.cpp", "apps/a/tests/t.cpp", "tools/tests/test_y.py",
-           "tools/outil.py", "cmake/A.cmake", "libs/core/CMakeLists.txt", "CMakeLists.txt", "vcpkg.json",
-           "CMakePresets.json", ".github/workflows/ci.yml", ".claude/agents/x.md", "scenarios/p0/s.toml",
-           "scenarios/rapports/r.md", "libs/core/src/a.cpp", "libs/core/include/alife/core/a.hpp",
-           "README.md", "conception/x.md", "libs/x/y.cmake", ".clang-tidy")
-EXCEPTIONS = ("cmake/**", "**/CMakeLists.txt", "vcpkg.json", "tools/**", "libs/*/tests/**", "**", "*.json",
+PATHS = ("libs/core/tests/t.cpp", "libs/core/bench/b.cpp", "apps/a/tests/t.cpp", "tools/tests/test_y.py",
+         "tools/outil.py", "cmake/A.cmake", "libs/core/CMakeLists.txt", "CMakeLists.txt", "vcpkg.json",
+         "CMakePresets.json", ".github/workflows/ci.yml", ".claude/agents/x.md", "scenarios/p0/s.toml",
+         "scenarios/rapports/r.md", "libs/core/src/a.cpp", "libs/core/include/alife/core/a.hpp",
+         "README.md", "conception/x.md", "libs/x/y.cmake", ".clang-tidy")
+EXEMPTIONS = ("cmake/**", "**/CMakeLists.txt", "vcpkg.json", "tools/**", "libs/*/tests/**", "**", "*.json",
               ".github/**", "scenarios/p0/*", "libs/core/bench/b.cpp")
-STATUTS = ("A", "M", "D", "T")
+STATUSES = ("A", "M", "D", "T")
 
 
-def changements_aleatoires(alea) -> list[tuple[str, str]]:
-    chemins = alea.sample(CHEMINS, alea.randint(0, len(CHEMINS)))
-    return [(alea.choice(STATUTS), c) for c in chemins]
+def random_changes(dice) -> list[tuple[str, str]]:
+    paths = dice.sample(PATHS, dice.randint(0, len(PATHS)))
+    return [(dice.choice(STATUSES), c) for c in paths]
 
 
-class InvariantsVerifierFichiers(unittest.TestCase):
+class CheckFilesInvariants(unittest.TestCase):
     """Monotonie et cohérence de ``verifier_fichiers``."""
 
     def test_P_ajouter_une_exception_n_ajoute_aucune_violation(self):
         """Invariant : ajouter une exception n'ajoute jamais de violation."""
-        alea = commun.generateur()
-        for _ in range(commun.NB_CAS):
-            changements = changements_aleatoires(alea)
-            exceptions = alea.sample(EXCEPTIONS, alea.randint(0, 3))
-            en_plus = alea.choice(EXCEPTIONS)
-            avant = set(cp.verifier_fichiers(changements, exceptions))
-            apres = set(cp.verifier_fichiers(changements, exceptions + [en_plus]))
-            with self.subTest(changements=changements, exceptions=exceptions, en_plus=en_plus):
-                self.assertLessEqual(apres, avant)
+        dice = commun.random_generator()
+        for _ in range(commun.CASE_COUNT):
+            changes = random_changes(dice)
+            exemptions = dice.sample(EXEMPTIONS, dice.randint(0, 3))
+            extra = dice.choice(EXEMPTIONS)
+            before = set(gate_tool.check_files(changes, exemptions))
+            after = set(gate_tool.check_files(changes, exemptions + [extra]))
+            with self.subTest(changes=changes, exemptions=exemptions, extra=extra):
+                self.assertLessEqual(after, before)
 
     def test_P_retirer_un_changement_n_ajoute_aucune_violation(self):
         """Invariant : retirer un changement n'ajoute jamais de violation."""
-        alea = commun.generateur()
-        for _ in range(commun.NB_CAS):
-            changements = changements_aleatoires(alea)
-            if not changements:
+        dice = commun.random_generator()
+        for _ in range(commun.CASE_COUNT):
+            changes = random_changes(dice)
+            if not changes:
                 continue
-            exceptions = alea.sample(EXCEPTIONS, alea.randint(0, 3))
-            moins = list(changements)
-            del moins[alea.randrange(len(moins))]
-            with self.subTest(changements=changements, exceptions=exceptions):
-                self.assertLessEqual(set(cp.verifier_fichiers(moins, exceptions)),
-                                     set(cp.verifier_fichiers(changements, exceptions)))
+            exemptions = dice.sample(EXEMPTIONS, dice.randint(0, 3))
+            fewer_changes = list(changes)
+            del fewer_changes[dice.randrange(len(fewer_changes))]
+            with self.subTest(changes=changes, exemptions=exemptions):
+                self.assertLessEqual(set(gate_tool.check_files(fewer_changes, exemptions)),
+                                     set(gate_tool.check_files(changes, exemptions)))
 
     def test_P_violations_sur_chemins_geles_presents(self):
         """Invariant : chaque violation porte sur un chemin gelé présent dans les changements ; triées par chemin."""
-        alea = commun.generateur()
-        for _ in range(commun.NB_CAS):
-            changements = changements_aleatoires(alea)
-            exceptions = alea.sample(EXCEPTIONS, alea.randint(0, 3))
-            resultat = cp.verifier_fichiers(changements, exceptions)
-            with self.subTest(changements=changements, exceptions=exceptions):
-                for violation in resultat:
-                    self.assertIn((violation.statut, violation.chemin), changements)
-                    self.assertTrue(cp.est_protege(violation.chemin))
-                self.assertEqual([v.chemin for v in resultat], sorted(v.chemin for v in resultat))
+        dice = commun.random_generator()
+        for _ in range(commun.CASE_COUNT):
+            changes = random_changes(dice)
+            exemptions = dice.sample(EXEMPTIONS, dice.randint(0, 3))
+            result = gate_tool.check_files(changes, exemptions)
+            with self.subTest(changes=changes, exemptions=exemptions):
+                for violation in result:
+                    self.assertIn((violation.status, violation.path), changes)
+                    self.assertTrue(gate_tool.is_frozen(violation.path))
+                self.assertEqual([v.path for v in result], sorted(v.path for v in result))
 
     def test_P_violation_sur_un_test_subsiste(self):
         """Invariant : une violation sur un chemin de test subsiste quelles que soient les exceptions."""
-        alea = commun.generateur()
+        dice = commun.random_generator()
         tests = ("libs/core/tests/t.cpp", "libs/core/bench/b.cpp", "apps/a/tests/t.cpp", "tools/tests/test_y.py")
-        for _ in range(commun.NB_CAS):
-            changements = changements_aleatoires(alea)
-            exceptions = alea.sample(EXCEPTIONS, alea.randint(0, len(EXCEPTIONS)))
-            attendus = {(s, c) for s, c in changements if c in tests}
-            obtenus = {(v.statut, v.chemin) for v in cp.verifier_fichiers(changements, exceptions)}
-            with self.subTest(changements=changements, exceptions=exceptions):
-                self.assertLessEqual(attendus, obtenus)
+        for _ in range(commun.CASE_COUNT):
+            changes = random_changes(dice)
+            exemptions = dice.sample(EXEMPTIONS, dice.randint(0, len(EXEMPTIONS)))
+            expected = {(s, c) for s, c in changes if c in tests}
+            actual = {(v.status, v.path) for v in gate_tool.check_files(changes, exemptions)}
+            with self.subTest(changes=changes, exemptions=exemptions):
+                self.assertLessEqual(expected, actual)
 
 
 if __name__ == "__main__":

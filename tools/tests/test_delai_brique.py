@@ -15,33 +15,33 @@ import unittest
 
 import commun
 
-SCRIPT = commun.projet_source("delai") / "refus.cmake"
+SCRIPT = commun.project_source("delai") / "refus.cmake"
 
 
-def codes_presents(texte: str) -> list[str]:
-    return sorted(set(re.findall(r"\[(ALIFE-[A-Z-]+)\]", texte)))
+def codes_found(text: str) -> list[str]:
+    return sorted(set(re.findall(r"\[(ALIFE-[A-Z-]+)\]", text)))
 
 
-class DelaiParBrique(unittest.TestCase):
+class BrickTestTimeout(unittest.TestCase):
     """C3 : 60 secondes par défaut, de 1 à 600 sur demande, refus de toute autre valeur."""
 
     maxDiff = None
 
-    def verifier_code(self, arguments: tuple[str, ...], code: str) -> None:
+    def check_code(self, arguments: tuple[str, ...], code: str) -> None:
         """alife_add_brick(patiente <arguments>) s'arrête sur ce code, seul, et cite la brique."""
-        res = commun.executer([commun.CMAKE, f"-DBIOME_RACINE={commun.RACINE.as_posix()}",
-                               "-DESSAI_ARGUMENTS=" + ";".join(arguments), "-P", str(SCRIPT)])
-        appel = f"alife_add_brick(patiente {' '.join(arguments)})"
-        self.assertNotEqual(res.code, 0, f"{appel} aurait dû échouer\n" + res.resume())
-        self.assertEqual(codes_presents(res.tout), [code], f"{appel} : code attendu [{code}], seul\n" + res.resume())
-        self.assertRegex(res.tout, r"\bpatiente\b", f"{appel} : le nom de la brique manque\n" + res.resume())
+        res = commun.execute([commun.CMAKE, f"-DBIOME_RACINE={commun.ROOT.as_posix()}",
+                              "-DESSAI_ARGUMENTS=" + ";".join(arguments), "-P", str(SCRIPT)])
+        call = f"alife_add_brick(patiente {' '.join(arguments)})"
+        self.assertNotEqual(res.code, 0, f"{call} aurait dû échouer\n" + res.summary())
+        self.assertEqual(codes_found(res.all_output), [code], f"{call} : code attendu [{code}], seul\n" + res.summary())
+        self.assertRegex(res.all_output, r"\bpatiente\b", f"{call} : le nom de la brique manque\n" + res.summary())
 
     def test_C3_valeurs_refusees(self):
         """C3 : 0, -5, 1.5, abc, 060, 601, 1000 et le mot-clé sans valeur : ALIFE-DELAI et le nom de la brique, avant
         toute vérification suivante (la brique du script est aussi un doublon)."""
-        for valeur in ("0", "-5", "1.5", "abc", "060", "601", "1000", None):
-            with self.subTest(valeur=valeur or "(aucune)"):
-                self.verifier_code(("COUCHE", "0", "DELAI_TESTS") + ((valeur,) if valeur else ()), "ALIFE-DELAI")
+        for value in ("0", "-5", "1.5", "abc", "060", "601", "1000", None):
+            with self.subTest(value=value or "(aucune)"):
+                self.check_code(("COUCHE", "0", "DELAI_TESTS") + ((value,) if value else ()), "ALIFE-DELAI")
 
     def test_D_ordre_des_verifications(self):
         """Interface D : les arguments inconnus et la couche sont vérifiés avant le délai, le doublon après."""
@@ -52,25 +52,25 @@ class DelaiParBrique(unittest.TestCase):
             (("PRIORITE", "COUCHE", "0", "DELAI_TESTS", "0"), "ALIFE-ARGUMENTS"),
         ):
             with self.subTest(arguments=" ".join(arguments)):
-                self.verifier_code(arguments, code)
+                self.check_code(arguments, code)
 
     def test_C3_delais_transmis(self):
         """C3 : TIMEOUT 60 sans DELAI_TESTS, 120 avec DELAI_TESTS 120 ; 1 et 600 acceptés ; ENVIRONMENT conservé."""
-        build = commun.dossier_neuf("delai_brique", "projet")
-        res = commun.ProjetCMake(commun.projet_source("delai"), build).configurer()
+        build = commun.fresh_directory("delai_brique", "projet")
+        res = commun.CMakeProject(commun.project_source("delai"), build).configure()
         self.assertEqual(res.code, 0, "alife_add_brick n'accepte pas DELAI_TESTS 120, 1 ou 600 : "
-                         "la configuration a échoué\n" + res.resume())
-        proprietes: dict[str, dict[str, str]] = {}
-        for ligne in (build / "proprietes.txt").read_text(encoding="utf-8").splitlines():
-            cible, nom, valeur = ligne.split("|", 2)
-            proprietes.setdefault(cible, {})[nom] = valeur
-        self.assertEqual({cible: valeurs.get("TIMEOUT") for cible, valeurs in proprietes.items()},
+                         "la configuration a échoué\n" + res.summary())
+        properties: dict[str, dict[str, str]] = {}
+        for line in (build / "proprietes.txt").read_text(encoding="utf-8").splitlines():
+            target, name, value = line.split("|", 2)
+            properties.setdefault(target, {})[name] = value
+        self.assertEqual({target: values.get("TIMEOUT") for target, values in properties.items()},
                          {"alife_ordinaire_tests": "60", "alife_lente_tests": "120",
                           "alife_minimale_tests": "1", "alife_maximale_tests": "600"},
                          "propriété TIMEOUT transmise à catch_discover_tests pour chaque brique")
-        for cible, valeurs in proprietes.items():
-            with self.subTest(cible=cible):
-                self.assertRegex(valeurs.get("ENVIRONMENT", "(absente)"), r"^RC_PARAMS=seed=\d+$",
+        for target, values in properties.items():
+            with self.subTest(target=target):
+                self.assertRegex(values.get("ENVIRONMENT", "(absente)"), r"^RC_PARAMS=seed=\d+$",
                                  "la graine de RapidCheck n'est plus transmise")
 
 

@@ -20,109 +20,109 @@ import test_ci_windows
 import test_durees
 
 #: Condition admise pour chaque job ; un job absent de la table n'en a aucune.
-CONDITIONS_DE_JOB = {"integrite": ["github.event_name == 'pull_request'"]}
+JOB_CONDITIONS = {"integrite": ["github.event_name == 'pull_request'"]}
 #: Conditions d'étape admises dans tous les jobs (chaîne vide : pas de condition).
-CONDITIONS_COMMUNES = {"", "success() || failure()"}
+COMMON_CONDITIONS = {"", "success() || failure()"}
 #: Même chose après un échec, mais seulement si une étape précédente du job a réussi.
-APRES_UNE_ETAPE = re.compile(r"\(success\(\) \|\| failure\(\)\) && steps\.([\w-]+)\.outcome == 'success'")
-CONDITIONS_LINUX = {"matrix.preset == 'release'", "matrix.preset != 'release'"}
-CONDITION_PORTE = "steps.porte.outputs.commit != ''"
+AFTER_A_STEP = re.compile(r"\(success\(\) \|\| failure\(\)\) && steps\.([\w-]+)\.outcome == 'success'")
+LINUX_CONDITIONS = {"matrix.preset == 'release'", "matrix.preset != 'release'"}
+GATE_CONDITION = "steps.porte.outputs.commit != ''"
 #: Arguments de ctest dans le job integrite : la liste complète des tests, sans aucun filtre.
-LISTE_COMPLETE = (["--preset", "release", "--show-only=json-v1"], ["--show-only=json-v1", "--preset", "release"])
+FULL_LIST = (["--preset", "release", "--show-only=json-v1"], ["--show-only=json-v1", "--preset", "release"])
 
 
-def normaliser(condition: str) -> str:
+def normalize(condition: str) -> str:
     """Condition sans les espaces ni les ``${{ }}`` qui l'entourent."""
     condition = condition.strip()
-    entouree = re.fullmatch(r"\$\{\{(.*)\}\}", condition)
-    return entouree.group(1).strip() if entouree else condition
+    wrapped = re.fullmatch(r"\$\{\{(.*)\}\}", condition)
+    return wrapped.group(1).strip() if wrapped else condition
 
 
-def commandes(etape: str) -> list[str]:
+def commands(stage: str) -> list[str]:
     """Commandes de la clé ``run`` d'une étape, une par ligne ; une ligne coupée par ``\\`` est recollée."""
-    lignes = etape.splitlines()
-    for k, ligne in enumerate(lignes):
-        cle = re.match(r"^(\s*(?:-\s+)?)run\s*:\s*(.*)$", ligne)
-        if cle:
+    lines = stage.splitlines()
+    for k, line in enumerate(lines):
+        key = re.match(r"^(\s*(?:-\s+)?)run\s*:\s*(.*)$", line)
+        if key:
             break
     else:
         return []
-    suite: list[str] = []
-    for ligne in lignes[k + 1:]:
-        if ligne.strip() and len(ligne) - len(ligne.lstrip()) <= len(cle.group(1)):
+    following: list[str] = []
+    for line in lines[k + 1:]:
+        if line.strip() and len(line) - len(line.lstrip()) <= len(key.group(1)):
             break
-        if ligne.strip():
-            suite.append(ligne.strip())
-    if cle.group(2).startswith("|"):
-        return re.sub(r"\\\n", " ", "\n".join(suite)).splitlines()
-    return [" ".join([re.sub(r"^>[+-]?\s*$", "", cle.group(2)), *suite]).strip()]
+        if line.strip():
+            following.append(line.strip())
+    if key.group(2).startswith("|"):
+        return re.sub(r"\\\n", " ", "\n".join(following)).splitlines()
+    return [" ".join([re.sub(r"^>[+-]?\s*$", "", key.group(2)), *following]).strip()]
 
 
-def sans_redirection(arguments: list[str]) -> list[str]:
+def without_redirection(arguments: list[str]) -> list[str]:
     """Arguments d'une commande, sans ``> fichier``."""
-    reste: list[str] = []
-    suite = iter(arguments)
-    for argument in suite:
+    kept: list[str] = []
+    following = iter(arguments)
+    for argument in following:
         if argument == ">":
-            next(suite, "")
+            next(following, "")
         elif not argument.startswith(">"):
-            reste.append(argument)
-    return reste
+            kept.append(argument)
+    return kept
 
 
-def conditions_du_job(lignes: list[str]) -> list[str]:
+def job_conditions(lines: list[str]) -> list[str]:
     """Clés ``if`` au premier niveau d'un job (pas celles des étapes)."""
-    utiles = [ligne for ligne in lignes if ligne.strip()]
-    niveau = min((len(ligne) - len(ligne.lstrip()) for ligne in utiles), default=0)
-    trouves = [re.match(r"^(\s*)if\s*:(.*)$", ligne) for ligne in utiles]
-    return [normaliser(t.group(2)) for t in trouves if t and len(t.group(1)) == niveau]
+    useful = [line for line in lines if line.strip()]
+    level = min((len(line) - len(line.lstrip()) for line in useful), default=0)
+    found = [re.match(r"^(\s*)if\s*:(.*)$", line) for line in useful]
+    return [normalize(t.group(2)) for t in found if t and len(t.group(1)) == level]
 
 
-def condition_admise(condition: str, job: str, precedentes: set[str]) -> bool:
+def is_allowed_condition(condition: str, job: str, previous_ids: set[str]) -> bool:
     """La condition d'une étape est-elle prévue par l'interface W ? ``precedentes`` : identifiants des étapes déjà
     passées dans ce job."""
-    if condition in CONDITIONS_COMMUNES:
+    if condition in COMMON_CONDITIONS:
         return True
-    apres = APRES_UNE_ETAPE.fullmatch(condition)
-    if apres:
-        return apres.group(1) in precedentes
+    after = AFTER_A_STEP.fullmatch(condition)
+    if after:
+        return after.group(1) in previous_ids
     if job == "linux":
-        return condition in CONDITIONS_LINUX
-    return job == "integrite" and condition == CONDITION_PORTE and "porte" in precedentes
+        return condition in LINUX_CONDITIONS
+    return job == "integrite" and condition == GATE_CONDITION and "porte" in previous_ids
 
 
-def defauts_conditions(texte: str) -> list[str]:
+def condition_defects(text: str) -> list[str]:
     """Manquements du workflow à l'interface W ; liste vide si conforme."""
-    propre = test_ci_windows.sans_commentaires(texte)
-    defauts = [f"continue-on-error interdit : {ligne.strip()}" for ligne in propre.splitlines()
-               if "continue-on-error" in ligne]
-    listes_completes = 0
-    trouves = test_ci.jobs(propre)
-    for job, lignes in trouves.items():
-        attendues = CONDITIONS_DE_JOB.get(job, [])
-        if conditions_du_job(lignes) != attendues:
-            defauts.append(f"job {job} : conditions {conditions_du_job(lignes)} au lieu de {attendues}")
-        precedentes: set[str] = set()
-        for etape in test_ci_windows.etapes(lignes):
-            condition = normaliser(test_ci_windows.condition(etape))
-            if not condition_admise(condition, job, precedentes):
-                defauts.append(f"job {job} : condition d'étape non prévue « {condition} »")
-            precedentes |= set(re.findall(r"^\s*(?:-\s+)?id\s*:\s*([\w-]+)\s*$", etape, flags=re.M))
-            for commande in commandes(etape):
-                if "||" in commande or re.search(r"\bset\s+\+(\w*e|o\s+errexit)", commande):
-                    defauts.append(f"job {job} : échec avalé par « {commande} »")
+    clean = test_ci_windows.without_comments(text)
+    defects = [f"continue-on-error interdit : {line.strip()}" for line in clean.splitlines()
+               if "continue-on-error" in line]
+    full_list_count = 0
+    found = test_ci.jobs(clean)
+    for job, lines in found.items():
+        expected = JOB_CONDITIONS.get(job, [])
+        if job_conditions(lines) != expected:
+            defects.append(f"job {job} : conditions {job_conditions(lines)} au lieu de {expected}")
+        previous_ids: set[str] = set()
+        for stage in test_ci_windows.steps(lines):
+            condition = normalize(test_ci_windows.condition(stage))
+            if not is_allowed_condition(condition, job, previous_ids):
+                defects.append(f"job {job} : condition d'étape non prévue « {condition} »")
+            previous_ids |= set(re.findall(r"^\s*(?:-\s+)?id\s*:\s*([\w-]+)\s*$", stage, flags=re.M))
+            for command in commands(stage):
+                if "||" in command or re.search(r"\bset\s+\+(\w*e|o\s+errexit)", command):
+                    defects.append(f"job {job} : échec avalé par « {command} »")
             if job == "integrite":
-                for arguments in map(sans_redirection, test_durees.appels_ctest(etape, "")):
-                    listes_completes += arguments in LISTE_COMPLETE
-                    if arguments not in LISTE_COMPLETE:
-                        defauts.append(f"job integrite : ctest {arguments} au lieu de {LISTE_COMPLETE[0]}")
-    if not listes_completes:
-        defauts.append("job integrite : aucune liste complète des tests")
-    return defauts
+                for arguments in map(without_redirection, test_durees.ctest_calls(stage, "")):
+                    full_list_count += arguments in FULL_LIST
+                    if arguments not in FULL_LIST:
+                        defects.append(f"job integrite : ctest {arguments} au lieu de {FULL_LIST[0]}")
+    if not full_list_count:
+        defects.append("job integrite : aucune liste complète des tests")
+    return defects
 
 
 #: Étapes du job integrite, avec la mesure du coût des benchmarks (interface G de T0.8).
-ETAPES_INTEGRITE = """\
+INTEGRITY_STEPS = """\
       - uses: actions/checkout@{hash} # v4.2.2
       - name: Commit de la porte
         id: porte
@@ -161,9 +161,9 @@ ETAPES_INTEGRITE = """\
 
 #: Workflow conforme aux interfaces W et G : celui de ``outils:durees``, avec les conditions Debug du dépôt et les
 #: étapes ci-dessus. Employé aussi par ``outils:mesure_instructions`` (C19).
-CI_CONFORME = re.sub(
-    r"(  integrite:\n.*?    steps:\n).*", lambda debut: debut.group(1) + ETAPES_INTEGRITE,
-    test_durees.CI_CONFORME.replace(
+VALID_CI = re.sub(
+    r"(  integrite:\n.*?    steps:\n).*", lambda start: start.group(1) + INTEGRITY_STEPS,
+    test_durees.VALID_CI.replace(
         "      - name: Configuration (Debug)\n", "      - name: Configuration (Debug)\n        id: cfg\n").replace(
         "if: ${{ !cancelled() && steps.cfg.outcome == 'success' }}",
         "if: ${{ (success() || failure()) && steps.cfg.outcome == 'success' }}").replace(
@@ -171,75 +171,75 @@ CI_CONFORME = re.sub(
     flags=re.S)
 
 
-class ConditionsCI(unittest.TestCase):
+class CiConditions(unittest.TestCase):
     """C20 : les étapes de contrôle de la CI tournent, et un échec y reste un échec."""
 
     def test_C20_workflow_du_depot(self):
         """C20 : conditions du workflow du dépôt toutes prévues par l'interface W, aucun continue-on-error, aucun
         échec avalé, liste complète des tests dans le job integrite."""
-        defauts = defauts_conditions(test_ci.CHEMIN_CI.read_text(encoding="utf-8"))
-        self.assertEqual(defauts, [], "\n".join(defauts))
+        defects = condition_defects(test_ci.CI_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(defects, [], "\n".join(defects))
 
     def test_C20_controle_du_controle(self):
         """Contrôle de la vérification : le workflow conforme passe (et passe aussi outils:ci, outils:ci_windows et
         outils:durees), de même que deux écritures équivalentes ; chaque variante fautive est détectée."""
-        self.assertEqual(defauts_conditions(CI_CONFORME), [])
-        for fonction, arguments in ((test_ci.defauts_ci, (test_ci.BASELINE_EXEMPLE,)), (test_ci.defauts_jobs, ()),
-                                    (test_ci_windows.defauts_windows, ()), (test_durees.defauts_etapes, ())):
-            self.assertEqual(fonction(CI_CONFORME, *arguments), [], fonction.__name__)
+        self.assertEqual(condition_defects(VALID_CI), [])
+        for function, arguments in ((test_ci.ci_defects, (test_ci.EXAMPLE_BASELINE,)), (test_ci.job_defects, ()),
+                                    (test_ci_windows.windows_defects, ()), (test_durees.step_defects, ())):
+            self.assertEqual(function(VALID_CI, *arguments), [], function.__name__)
 
-        def remplacer(ancien: str, nouveau: str) -> str:
-            self.assertIn(ancien, CI_CONFORME)
-            return CI_CONFORME.replace(ancien, nouveau, 1)
+        def replace_once(old: str, new: str) -> str:
+            self.assertIn(old, VALID_CI)
+            return VALID_CI.replace(old, new, 1)
 
-        for nom, texte in (
-            ("accolades", remplacer("if: matrix.preset == 'release'", "if: ${{matrix.preset == 'release'}}")),
-            ("autre ordre", remplacer("ctest --preset release --show-only=json-v1 > ",
-                                      "ctest --show-only=json-v1 --preset release >")),
+        for name, text in (
+            ("accolades", replace_once("if: matrix.preset == 'release'", "if: ${{matrix.preset == 'release'}}")),
+            ("autre ordre", replace_once("ctest --preset release --show-only=json-v1 > ",
+                                         "ctest --show-only=json-v1 --preset release >")),
         ):
-            with self.subTest(admis=nom):
-                self.assertEqual(defauts_conditions(texte), [])
+            with self.subTest(admis=name):
+                self.assertEqual(condition_defects(text), [])
 
         debug = "if: success() || failure()"
-        apres = "steps.cfg.outcome == 'success' }}"
-        liste = "ctest --preset release --show-only=json-v1"
-        porte = "if: " + CONDITION_PORTE
-        etape_windows = "      - name: Tests (Release)\n"
-        etape_linux = "      - name: Avec\n"
-        fautes = {
-            "Debug en failure()": remplacer(debug, "if: failure()"),
-            "Debug en always()": remplacer(debug, "if: always()"),
-            "&& false": remplacer(debug, debug + " && false"),
-            "outcome == 'failure'": remplacer(apres, apres.replace("success", "failure")),
-            "identifiant inconnu": remplacer(apres, apres.replace("cfg", "configuration")),
-            "identifiant d'une étape suivante": remplacer("        id: cfg\n", "").replace(
+        after = "steps.cfg.outcome == 'success' }}"
+        list_command = "ctest --preset release --show-only=json-v1"
+        gate = "if: " + GATE_CONDITION
+        windows_step = "      - name: Tests (Release)\n"
+        linux_step = "      - name: Avec\n"
+        faulty = {
+            "Debug en failure()": replace_once(debug, "if: failure()"),
+            "Debug en always()": replace_once(debug, "if: always()"),
+            "&& false": replace_once(debug, debug + " && false"),
+            "outcome == 'failure'": replace_once(after, after.replace("success", "failure")),
+            "identifiant inconnu": replace_once(after, after.replace("cfg", "configuration")),
+            "identifiant d'une étape suivante": replace_once("        id: cfg\n", "").replace(
                 "      - name: Tests (Debug)\n", "      - name: Tests (Debug)\n        id: cfg\n"),
-            "condition sur plusieurs lignes": remplacer(debug, "if: >-\n          failure()"),
-            "condition ajoutée": remplacer(etape_windows, etape_windows + "        if: false\n"),
-            "condition de matrice hors de linux": remplacer(
-                etape_windows, etape_windows + "        if: matrix.preset == 'release'\n"),
-            "autre preset": remplacer("if: matrix.preset == 'release'", "if: matrix.preset == 'debug'"),
-            "continue-on-error sous Windows": remplacer(etape_windows, etape_windows + "        continue-on-error: true\n"),
-            "continue-on-error sous Linux": remplacer(etape_linux, etape_linux + "        continue-on-error: true\n"),
-            "continue-on-error au niveau du job": remplacer(
+            "condition sur plusieurs lignes": replace_once(debug, "if: >-\n          failure()"),
+            "condition ajoutée": replace_once(windows_step, windows_step + "        if: false\n"),
+            "condition de matrice hors de linux": replace_once(
+                windows_step, windows_step + "        if: matrix.preset == 'release'\n"),
+            "autre preset": replace_once("if: matrix.preset == 'release'", "if: matrix.preset == 'debug'"),
+            "continue-on-error sous Windows": replace_once(windows_step, windows_step + "        continue-on-error: true\n"),
+            "continue-on-error sous Linux": replace_once(linux_step, linux_step + "        continue-on-error: true\n"),
+            "continue-on-error au niveau du job": replace_once(
                 "    runs-on: windows-2022\n", "    runs-on: windows-2022\n    continue-on-error: true\n"),
-            "job windows sauté": remplacer("    runs-on: windows-2022\n", "    runs-on: windows-2022\n    if: false\n"),
-            "job integrite toujours lancé": remplacer("    if: github.event_name == 'pull_request'\n", ""),
-            "job integrite sauté": remplacer("== 'pull_request'", "== 'pull_request' && false"),
-            "étape porte absente": remplacer("        id: porte\n", ""),
-            "condition de la porte inversée": remplacer(porte, porte.replace("!=", "==")),
-            "--label-exclude avec une espace": remplacer(liste, liste + " --label-exclude outils"),
-            "--label-exclude avec =": remplacer(liste, liste + " --label-exclude=outils"),
-            "-LE": remplacer(liste, liste + " -LE outils"),
-            "liste des tests absente": remplacer(liste, "echo"),
-            "|| true": remplacer("run: ctest --preset win-release -LE '^outils$'",
-                                 "run: ctest --preset win-release -LE '^outils$' || true"),
-            "set +e": remplacer("          for arbre in", "          set +e\n          for arbre in"),
+            "job windows sauté": replace_once("    runs-on: windows-2022\n", "    runs-on: windows-2022\n    if: false\n"),
+            "job integrite toujours lancé": replace_once("    if: github.event_name == 'pull_request'\n", ""),
+            "job integrite sauté": replace_once("== 'pull_request'", "== 'pull_request' && false"),
+            "étape porte absente": replace_once("        id: porte\n", ""),
+            "condition de la porte inversée": replace_once(gate, gate.replace("!=", "==")),
+            "--label-exclude avec une espace": replace_once(list_command, list_command + " --label-exclude outils"),
+            "--label-exclude avec =": replace_once(list_command, list_command + " --label-exclude=outils"),
+            "-LE": replace_once(list_command, list_command + " -LE outils"),
+            "liste des tests absente": replace_once(list_command, "echo"),
+            "|| true": replace_once("run: ctest --preset win-release -LE '^outils$'",
+                                    "run: ctest --preset win-release -LE '^outils$' || true"),
+            "set +e": replace_once("          for arbre in", "          set +e\n          for arbre in"),
         }
-        for nom, texte in fautes.items():
-            with self.subTest(faute=nom):
-                self.assertNotEqual(texte, CI_CONFORME, "variante identique au workflow conforme")
-                self.assertNotEqual(defauts_conditions(texte), [])
+        for name, text in faulty.items():
+            with self.subTest(faute=name):
+                self.assertNotEqual(text, VALID_CI, "variante identique au workflow conforme")
+                self.assertNotEqual(condition_defects(text), [])
 
 
 if __name__ == "__main__":

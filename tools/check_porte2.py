@@ -40,7 +40,7 @@ from pathlib import Path
 #: couvre un caractère autre que ``/`` ; tout autre caractère est littéral.
 #: Cette liste est la seule définition du périmètre : les blocages d'agents
 #: (``tools/hooks/garde_chemins.py``) l'importent.
-MOTIFS_PROTEGES: tuple[str, ...] = (
+FROZEN_PATTERNS: tuple[str, ...] = (
     "libs/*/tests/**",
     "libs/*/bench/**",
     "apps/*/tests/**",
@@ -59,11 +59,11 @@ MOTIFS_PROTEGES: tuple[str, ...] = (
 )
 
 #: Chemins qui restent libres bien qu'un motif protégé les couvre.
-MOTIFS_NON_PROTEGES: tuple[str, ...] = ("scenarios/rapports/**",)
+UNFROZEN_PATTERNS: tuple[str, ...] = ("scenarios/rapports/**",)
 
 #: Chemins protégés qu'aucune exception de la fiche ne peut couvrir : les
 #: tests (dont les benchmarks) ne sont jamais des exceptions (ADR-0041).
-MOTIFS_SANS_EXCEPTION: tuple[str, ...] = (
+NEVER_EXEMPT_PATTERNS: tuple[str, ...] = (
     "libs/*/tests/**",
     "libs/*/bench/**",
     "apps/*/tests/**",
@@ -71,18 +71,18 @@ MOTIFS_SANS_EXCEPTION: tuple[str, ...] = (
 )
 
 #: Dossier des fiches de tranche, relatif à la racine du dépôt.
-DOSSIER_FICHES = "conception/07 Tranches"
+NOTES_DIRECTORY = "conception/07 Tranches"
 
 #: Champs de l'en-tête (frontmatter) des fiches lus par le contrôle.
-CHAMP_COMMIT = "porte2_commit"
-CHAMP_EXCEPTIONS = "porte2_exceptions"
+COMMIT_FIELD = "porte2_commit"
+EXEMPTIONS_FIELD = "porte2_exceptions"
 
-CODE_CONFORME = 0
-CODE_MANQUEMENT = 1
-CODE_ERREUR = 2
+CODE_PASSED = 0
+CODE_FAILED = 1
+CODE_ERROR = 2
 
 
-class ErreurConfiguration(Exception):
+class ConfigurationError(Exception):
     """Erreur d'usage ou d'environnement : le script sort avec le code 2.
 
     Exemples : arguments invalides, ``git`` introuvable, dossier qui n'est pas
@@ -100,12 +100,12 @@ class Violation:
     ``chemin`` : relatif à la racine du dépôt, séparateur ``/``.
     """
 
-    statut: str
-    chemin: str
+    status: str
+    path: str
 
 
 @dataclass(frozen=True)
-class ComparaisonTests:
+class TestComparison:
     """Résultat de la comparaison de deux listes de tests découverts.
 
     ``disparus`` : noms présents à la porte et absents de la liste courante,
@@ -115,63 +115,63 @@ class ComparaisonTests:
     ``disparus`` est vide.
     """
 
-    disparus: tuple[str, ...]
-    nouveaux: tuple[str, ...]
-    nb_porte: int
-    nb_courant: int
+    missing: tuple[str, ...]
+    added: tuple[str, ...]
+    gate_count: int
+    head_count: int
 
 
 #: Branche de tranche : ``tranche/T<palier>.<n>-<nom>``, éventuellement préfixée de ``refs/heads/``.
-_MOTIF_BRANCHE = re.compile(r"(?:refs/heads/)?tranche/(T\d+\.\d+)-.+", re.S)
+_BRANCH_PATTERN = re.compile(r"(?:refs/heads/)?tranche/(T\d+\.\d+)-.+", re.S)
 
 
-def _segments(chemin_normalise: str) -> tuple[str, ...]:
-    return tuple(chemin_normalise.split("/")) if chemin_normalise else ()
+def _split_segments(normalized_path: str) -> tuple[str, ...]:
+    return tuple(normalized_path.split("/")) if normalized_path else ()
 
 
 @functools.lru_cache(maxsize=1024)
-def _regex_segment(morceau: str) -> re.Pattern[str]:
+def _segment_regex(piece: str) -> re.Pattern[str]:
     """Expression d'un morceau de motif limité à un segment : ``*`` et ``?`` sans ``/``."""
-    traduction = "".join(
-        "[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c) for c in morceau
+    translation = "".join(
+        "[^/]*" if c == "*" else "[^/]" if c == "?" else re.escape(c) for c in piece
     )
-    return re.compile(traduction, re.S)
+    return re.compile(translation, re.S)
 
 
 @functools.lru_cache(maxsize=4096)
-def _correspond_segments(segments: tuple[str, ...], morceaux: tuple[str, ...]) -> bool:
+def _segments_match(segments: tuple[str, ...], pieces: tuple[str, ...]) -> bool:
     """Correspondance entière, segment par segment ; ``**`` couvre zéro segment ou plus."""
-    if not morceaux:
+    if not pieces:
         return not segments
-    tete, reste = morceaux[0], morceaux[1:]
-    if tete == "**":
-        return any(_correspond_segments(segments[i:], reste) for i in range(len(segments) + 1))
+    first, rest = pieces[0], pieces[1:]
+    if first == "**":
+        return any(_segments_match(segments[i:], rest) for i in range(len(segments) + 1))
     return (
         bool(segments)
-        and _regex_segment(tete).fullmatch(segments[0]) is not None
-        and _correspond_segments(segments[1:], reste)
+        and _segment_regex(first).fullmatch(segments[0]) is not None
+        and _segments_match(segments[1:], rest)
     )
 
 
-def _en_tete(texte_fiche: str) -> list[str] | None:
+def _front_matter(note_text: str) -> list[str] | None:
     """Lignes de l'en-tête (entre la première ligne ``---`` et la suivante), ou ``None``."""
-    lignes = texte_fiche.lstrip("﻿").splitlines()
-    if not lignes or lignes[0].strip() != "---":
+    lines = note_text.lstrip("﻿").splitlines()
+    if not lines or lines[0].strip() != "---":
         return None
-    for indice in range(1, len(lignes)):
-        if lignes[indice].strip() == "---":
-            return lignes[1:indice]
+    for index in range(1, len(lines)):
+        if lines[index].strip() == "---":
+            return lines[1:index]
     return None
 
 
-def _valeur_yaml(brute: str) -> str:
+def _yaml_value(raw: str) -> str:
     """Valeur scalaire YAML simple : blancs, commentaire final et guillemets retirés."""
-    valeur = brute.strip()
-    if len(valeur) >= 2 and valeur[0] == valeur[-1] and valeur[0] in "\"'":
-        return valeur[1:-1]
-    if valeur.startswith("#"):
+    value = raw.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+        return value[1:-1]
+    if value.startswith("#"):
         return ""
-    return re.split(r"\s#", valeur, maxsplit=1)[0].strip()
+    return re.split(r"\s#", value, maxsplit=1)[0].strip()
 
 
 # ---------------------------------------------------------------------------
@@ -179,7 +179,7 @@ def _valeur_yaml(brute: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def normaliser_chemin(chemin: str) -> str:
+def normalize_path(path: str) -> str:
     """Met un chemin relatif sous forme normale, de façon purement textuelle.
 
     Remplace ``\\`` par ``/``, fusionne les ``/`` successifs, supprime les
@@ -192,7 +192,7 @@ def normaliser_chemin(chemin: str) -> str:
     ``"libs\\core\\tests\\t.cpp"`` → ``"libs/core/tests/t.cpp"``.
     """
     segments: list[str] = []
-    for segment in chemin.replace("\\", "/").split("/"):
+    for segment in path.replace("\\", "/").split("/"):
         if segment in ("", "."):
             continue
         if segment == ".." and segments and segments[-1] != "..":
@@ -202,7 +202,7 @@ def normaliser_chemin(chemin: str) -> str:
     return "/".join(segments)
 
 
-def correspond(chemin: str, motif: str, *, ignorer_casse: bool = False) -> bool:
+def matches(path: str, pattern: str, *, ignore_case: bool = False) -> bool:
     """Indique si le chemin, une fois normalisé, correspond entièrement au motif.
 
     Syntaxe du motif : voir ``MOTIFS_PROTEGES``. La correspondance porte sur
@@ -211,15 +211,15 @@ def correspond(chemin: str, motif: str, *, ignorer_casse: bool = False) -> bool:
     (``scenarios/**`` correspond à ``scenarios``). Avec ``ignorer_casse``, la
     comparaison ignore la casse.
     """
-    segments = _segments(normaliser_chemin(chemin))
-    morceaux = tuple(m for m in motif.replace("\\", "/").split("/") if m not in ("", "."))
-    if ignorer_casse:
+    segments = _split_segments(normalize_path(path))
+    pieces = tuple(m for m in pattern.replace("\\", "/").split("/") if m not in ("", "."))
+    if ignore_case:
         segments = tuple(s.lower() for s in segments)
-        morceaux = tuple(m.lower() for m in morceaux)
-    return _correspond_segments(segments, morceaux)
+        pieces = tuple(m.lower() for m in pieces)
+    return _segments_match(segments, pieces)
 
 
-def est_protege(chemin: str, *, ignorer_casse: bool = False) -> bool:
+def is_frozen(path: str, *, ignore_case: bool = False) -> bool:
     """Indique si un chemin relatif à la racine appartient au périmètre gelé.
 
     Vrai si le chemin normalisé correspond à au moins un motif de
@@ -227,12 +227,12 @@ def est_protege(chemin: str, *, ignorer_casse: bool = False) -> bool:
     ``ignorer_casse`` sert aux blocages d'agents (Windows) ; le contrôle de la
     CI compare des chemins git, sensibles à la casse.
     """
-    return any(correspond(chemin, m, ignorer_casse=ignorer_casse) for m in MOTIFS_PROTEGES) and not any(
-        correspond(chemin, m, ignorer_casse=ignorer_casse) for m in MOTIFS_NON_PROTEGES
+    return any(matches(path, m, ignore_case=ignore_case) for m in FROZEN_PATTERNS) and not any(
+        matches(path, m, ignore_case=ignore_case) for m in UNFROZEN_PATTERNS
     )
 
 
-def identifiant_tranche(branche: str) -> str | None:
+def slice_id(branch: str) -> str | None:
     """Extrait l'identifiant de tranche d'un nom de branche.
 
     ``"tranche/T0.3-garde-fous"`` et ``"refs/heads/tranche/T0.3-garde-fous"``
@@ -240,11 +240,11 @@ def identifiant_tranche(branche: str) -> str | None:
     ``exploration/E1-x``, ``tranche/sans-identifiant``) donne ``None``.
     Forme reconnue : ``tranche/T<entier>.<entier>-<au moins un caractère>``.
     """
-    trouve = _MOTIF_BRANCHE.fullmatch(branche)
-    return trouve.group(1) if trouve else None
+    found = _BRANCH_PATTERN.fullmatch(branch)
+    return found.group(1) if found else None
 
 
-def lire_champ(texte_fiche: str, champ: str) -> str | None:
+def read_field(note_text: str, field: str) -> str | None:
     """Lit un champ simple de l'en-tête (frontmatter) d'une fiche.
 
     L'en-tête est délimité par une première ligne ``---`` et la ligne ``---``
@@ -252,17 +252,17 @@ def lire_champ(texte_fiche: str, champ: str) -> str | None:
     le champ est présent mais vide ; ``None`` si le champ ou l'en-tête est
     absent.
     """
-    lignes = _en_tete(texte_fiche)
-    if lignes is None:
+    lines = _front_matter(note_text)
+    if lines is None:
         return None
-    for ligne in lignes:
-        trouve = re.match(rf"^{re.escape(champ)}\s*:(.*)$", ligne)
-        if trouve:
-            return _valeur_yaml(trouve.group(1))
+    for line in lines:
+        found = re.match(rf"^{re.escape(field)}\s*:(.*)$", line)
+        if found:
+            return _yaml_value(found.group(1))
     return None
 
 
-def lire_liste(texte_fiche: str, champ: str) -> list[str]:
+def read_list(note_text: str, field: str) -> list[str]:
     """Lit un champ liste de l'en-tête d'une fiche, dans l'ordre.
 
     Deux écritures YAML sont acceptées : en ligne (``champ: [a, "b"]``) ou en
@@ -270,39 +270,39 @@ def lire_liste(texte_fiche: str, champ: str) -> list[str]:
     espaces et des guillemets qui les entourent ; ils ne contiennent pas de
     virgule. Champ absent ou vide : liste vide.
     """
-    lignes = _en_tete(texte_fiche)
-    if lignes is None:
+    lines = _front_matter(note_text)
+    if lines is None:
         return []
-    for indice, ligne in enumerate(lignes):
-        trouve = re.match(rf"^{re.escape(champ)}\s*:(.*)$", ligne)
-        if not trouve:
+    for index, line in enumerate(lines):
+        found = re.match(rf"^{re.escape(field)}\s*:(.*)$", line)
+        if not found:
             continue
-        reste = trouve.group(1).strip()
-        if reste.startswith("["):
-            fin = reste.rfind("]")
-            contenu = reste[1:fin] if fin > 0 else reste[1:]
-            en_ligne = (_valeur_yaml(e) for e in contenu.split(","))
-            return [e for e in en_ligne if e]
-        valeur = _valeur_yaml(reste)
-        if valeur:
+        rest = found.group(1).strip()
+        if rest.startswith("["):
+            end = rest.rfind("]")
+            content = rest[1:end] if end > 0 else rest[1:]
+            inline_items = (_yaml_value(e) for e in content.split(","))
+            return [e for e in inline_items if e]
+        value = _yaml_value(rest)
+        if value:
             # Valeur scalaire : une liste d'un élément.
-            return [valeur]
-        elements: list[str] = []
-        for suite in lignes[indice + 1:]:
-            if not suite.strip() or suite.lstrip().startswith("#"):
+            return [value]
+        items: list[str] = []
+        for next_line in lines[index + 1:]:
+            if not next_line.strip() or next_line.lstrip().startswith("#"):
                 continue
-            element = re.match(r"^\s*-(?:\s+(.*))?$", suite)
-            if not element:
+            item = re.match(r"^\s*-(?:\s+(.*))?$", next_line)
+            if not item:
                 break
-            valeur = _valeur_yaml(element.group(1) or "")
-            if valeur:
-                elements.append(valeur)
-        return elements
+            value = _yaml_value(item.group(1) or "")
+            if value:
+                items.append(value)
+        return items
     return []
 
 
-def verifier_fichiers(
-    changements: Iterable[tuple[str, str]], exceptions: Iterable[str]
+def check_files(
+    changes: Iterable[tuple[str, str]], exemptions: Iterable[str]
 ) -> list[Violation]:
     """Retient les changements interdits depuis la porte.
 
@@ -314,19 +314,19 @@ def verifier_fichiers(
     aucune exception. Une exception est sans effet sur un chemin couvert par
     ``MOTIFS_SANS_EXCEPTION`` : un test modifié reste toujours une violation.
     """
-    motifs_exception = list(exceptions)
+    exemption_patterns = list(exemptions)
     violations = []
-    for statut, chemin in changements:
-        if not est_protege(chemin):
+    for status, path in changes:
+        if not is_frozen(path):
             continue
-        sans_exception = any(correspond(chemin, m) for m in MOTIFS_SANS_EXCEPTION)
-        if not sans_exception and any(correspond(chemin, m) for m in motifs_exception):
+        never_exempt = any(matches(path, m) for m in NEVER_EXEMPT_PATTERNS)
+        if not never_exempt and any(matches(path, m) for m in exemption_patterns):
             continue
-        violations.append(Violation(statut, chemin))
-    return sorted(set(violations), key=lambda v: (v.chemin, v.statut))
+        violations.append(Violation(status, path))
+    return sorted(set(violations), key=lambda v: (v.path, v.status))
 
 
-def lire_tests_ctest(texte_json: str) -> set[str]:
+def read_ctest_tests(json_text: str) -> set[str]:
     """Extrait les noms des tests de la sortie de ``ctest --show-only=json-v1``.
 
     Le texte est un objet JSON dont la clé ``tests`` est une liste d'objets
@@ -335,31 +335,31 @@ def lire_tests_ctest(texte_json: str) -> set[str]:
     si un élément n'a pas de ``name`` textuel.
     """
     try:
-        donnees = json.loads(texte_json)
+        data = json.loads(json_text)
     except (ValueError, RecursionError) as exc:
-        raise ErreurConfiguration(f"liste de tests illisible (JSON invalide) : {exc}") from exc
-    if not isinstance(donnees, dict) or not isinstance(donnees.get("tests"), list):
-        raise ErreurConfiguration("liste de tests illisible : clé « tests » absente ou qui n'est pas une liste")
-    noms = set()
-    for test in donnees["tests"]:
+        raise ConfigurationError(f"liste de tests illisible (JSON invalide) : {exc}") from exc
+    if not isinstance(data, dict) or not isinstance(data.get("tests"), list):
+        raise ConfigurationError("liste de tests illisible : clé « tests » absente ou qui n'est pas une liste")
+    names = set()
+    for test in data["tests"]:
         if not isinstance(test, dict) or not isinstance(test.get("name"), str):
-            raise ErreurConfiguration("liste de tests illisible : un test n'a pas de « name » textuel")
-        noms.add(test["name"])
-    return noms
+            raise ConfigurationError("liste de tests illisible : un test n'a pas de « name » textuel")
+        names.add(test["name"])
+    return names
 
 
-def comparer_tests(porte: Iterable[str], courant: Iterable[str]) -> ComparaisonTests:
+def compare_tests(gate: Iterable[str], head: Iterable[str]) -> TestComparison:
     """Compare les noms de tests découverts au commit de la porte et maintenant.
 
     L'ordre et les doublons des entrées sont sans effet. Voir
     ``ComparaisonTests``.
     """
-    noms_porte, noms_courant = set(porte), set(courant)
-    return ComparaisonTests(
-        disparus=tuple(sorted(noms_porte - noms_courant)),
-        nouveaux=tuple(sorted(noms_courant - noms_porte)),
-        nb_porte=len(noms_porte),
-        nb_courant=len(noms_courant),
+    gate_names, head_names = set(gate), set(head)
+    return TestComparison(
+        missing=tuple(sorted(gate_names - head_names)),
+        added=tuple(sorted(head_names - gate_names)),
+        gate_count=len(gate_names),
+        head_count=len(head_names),
     )
 
 
@@ -368,71 +368,71 @@ def comparer_tests(porte: Iterable[str], courant: Iterable[str]) -> ComparaisonT
 # ---------------------------------------------------------------------------
 
 
-def revision_complete(depot: Path, revision: str) -> str:
+def full_revision(repository: Path, revision: str) -> str:
     """Résout une révision (hash court ou long, branche, ``HEAD``) en hash complet.
 
     Lève ``ErreurConfiguration`` si la révision ne désigne pas un commit.
     """
     if not revision or revision.startswith("-"):
-        raise ErreurConfiguration(f"révision invalide : « {revision} »")
-    res = _git(depot, "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}")
+        raise ConfigurationError(f"révision invalide : « {revision} »")
+    res = _git(repository, "rev-parse", "--verify", "--quiet", f"{revision}^{{commit}}")
     if res.returncode != 0:
-        raise ErreurConfiguration(f"révision inconnue : « {revision} » (dans {depot})")
+        raise ConfigurationError(f"révision inconnue : « {revision} » (dans {repository})")
     return res.stdout.strip()
 
 
-def est_ancetre(depot: Path, ancetre: str, descendant: str) -> bool:
+def is_ancestor(repository: Path, ancestor: str, descendant: str) -> bool:
     """Indique si ``ancetre`` est un ancêtre de ``descendant`` (ou le même commit)."""
-    res = _git(depot, "merge-base", "--is-ancestor", ancetre, descendant)
+    res = _git(repository, "merge-base", "--is-ancestor", ancestor, descendant)
     if res.returncode in (0, 1):
         return res.returncode == 0
-    raise ErreurConfiguration(f"git merge-base a échoué : {res.stderr.strip()}")
+    raise ConfigurationError(f"git merge-base a échoué : {res.stderr.strip()}")
 
 
-def branche_courante(depot: Path) -> str:
+def current_branch(repository: Path) -> str:
     """Nom de la branche extraite dans le dépôt (``""`` si HEAD est détachée)."""
-    res = _git(depot, "symbolic-ref", "--quiet", "--short", "HEAD")
+    res = _git(repository, "symbolic-ref", "--quiet", "--short", "HEAD")
     if res.returncode == 0:
         return res.stdout.strip()
     if res.returncode == 1:
         return ""
-    raise ErreurConfiguration(f"branche courante illisible : {res.stderr.strip()}")
+    raise ConfigurationError(f"branche courante illisible : {res.stderr.strip()}")
 
 
-def trouver_fiche(depot: Path, revision: str, identifiant: str) -> str:
+def find_note(repository: Path, revision: str, identifier: str) -> str:
     """Chemin, à la révision donnée, de la fiche de la tranche ``identifiant``.
 
     Cherche dans ``DOSSIER_FICHES`` le fichier dont le nom commence par
     ``f"{identifiant} - "`` et finit par ``.md``. Lève
     ``ErreurConfiguration`` s'il n'y en a aucun ou plusieurs.
     """
-    res = _git(depot, "ls-tree", "-z", "--name-only", revision, "--", DOSSIER_FICHES + "/")
+    res = _git(repository, "ls-tree", "-z", "--name-only", revision, "--", NOTES_DIRECTORY + "/")
     if res.returncode != 0:
-        raise ErreurConfiguration(f"liste des fiches illisible à la révision {revision} : {res.stderr.strip()}")
-    trouvees = sorted(
-        chemin
-        for chemin in res.stdout.split("\0")
-        if chemin
-        and chemin.rsplit("/", 1)[-1].startswith(f"{identifiant} - ")
-        and chemin.endswith(".md")
+        raise ConfigurationError(f"liste des fiches illisible à la révision {revision} : {res.stderr.strip()}")
+    found = sorted(
+        path
+        for path in res.stdout.split("\0")
+        if path
+        and path.rsplit("/", 1)[-1].startswith(f"{identifier} - ")
+        and path.endswith(".md")
     )
-    if not trouvees:
-        raise ErreurConfiguration(f"fiche de la tranche {identifiant} introuvable dans « {DOSSIER_FICHES} »")
-    if len(trouvees) > 1:
-        raise ErreurConfiguration(f"fiche de la tranche {identifiant} ambiguë : {', '.join(trouvees)}")
-    return trouvees[0]
+    if not found:
+        raise ConfigurationError(f"fiche de la tranche {identifier} introuvable dans « {NOTES_DIRECTORY} »")
+    if len(found) > 1:
+        raise ConfigurationError(f"fiche de la tranche {identifier} ambiguë : {', '.join(found)}")
+    return found[0]
 
 
-def lire_fichier(depot: Path, revision: str, chemin: str) -> str | None:
+def read_file(repository: Path, revision: str, path: str) -> str | None:
     """Contenu (UTF-8) d'un fichier à une révision, ou ``None`` s'il n'y existe pas."""
-    res = _git(depot, "cat-file", "blob", f"{revision}:{chemin}")
+    res = _git(repository, "cat-file", "blob", f"{revision}:{path}")
     if res.returncode == 0:
         return res.stdout
-    revision_complete(depot, revision)  # révision inconnue : ErreurConfiguration
+    full_revision(repository, revision)  # révision inconnue : ErreurConfiguration
     return None
 
 
-def changements(depot: Path, depuis: str, jusqua: str) -> list[tuple[str, str]]:
+def changes(repository: Path, since: str, until: str) -> list[tuple[str, str]]:
     """Fichiers qui diffèrent entre deux révisions, en couples ``(statut, chemin)``.
 
     Équivaut à ``git diff --name-status --no-renames <depuis> <jusqua>`` :
@@ -441,36 +441,36 @@ def changements(depot: Path, depuis: str, jusqua: str) -> list[tuple[str, str]]:
     n'apparaît pas. Les chemins accentués ou avec espaces sont rendus tels
     quels (pas de guillemets ni d'échappement octal).
     """
-    res = _git(depot, "diff", "--name-status", "--no-renames", "--no-relative", "--no-ext-diff", "-z",
-               depuis, jusqua, "--")
+    res = _git(repository, "diff", "--name-status", "--no-renames", "--no-relative", "--no-ext-diff", "-z",
+               since, until, "--")
     if res.returncode != 0:
-        raise ErreurConfiguration(f"git diff a échoué : {res.stderr.strip()}")
-    champs = res.stdout.split("\0")
-    if champs and champs[-1] == "":
-        champs.pop()
-    if len(champs) % 2:
-        raise ErreurConfiguration("sortie de git diff inattendue")
-    return [(champs[i], champs[i + 1]) for i in range(0, len(champs), 2)]
+        raise ConfigurationError(f"git diff a échoué : {res.stderr.strip()}")
+    fields = res.stdout.split("\0")
+    if fields and fields[-1] == "":
+        fields.pop()
+    if len(fields) % 2:
+        raise ConfigurationError("sortie de git diff inattendue")
+    return [(fields[i], fields[i + 1]) for i in range(0, len(fields), 2)]
 
 
-def _git(depot: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+def _git(repository: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
     """Lance git dans le dépôt (lecture seule) ; sorties décodées en UTF-8."""
-    commande = ["git", "-c", "core.quotepath=false", "-C", str(depot), *arguments]
+    command = ["git", "-c", "core.quotepath=false", "-C", str(repository), *arguments]
     try:
         return subprocess.run(
-            commande, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
             encoding="utf-8", errors="replace", check=False)
     except FileNotFoundError as exc:
-        raise ErreurConfiguration("git introuvable (absent du PATH)") from exc
+        raise ConfigurationError("git introuvable (absent du PATH)") from exc
     except OSError as exc:
-        raise ErreurConfiguration(f"git ne peut pas être lancé : {exc}") from exc
+        raise ConfigurationError(f"git ne peut pas être lancé : {exc}") from exc
 
 
-def _verifier_depot(depot: Path) -> None:
-    if not depot.is_dir():
-        raise ErreurConfiguration(f"dossier introuvable : {depot}")
-    if _git(depot, "rev-parse", "--git-dir").returncode != 0:
-        raise ErreurConfiguration(f"{depot} n'est pas un dépôt git")
+def _check_repository(repository: Path) -> None:
+    if not repository.is_dir():
+        raise ConfigurationError(f"dossier introuvable : {repository}")
+    if _git(repository, "rev-parse", "--git-dir").returncode != 0:
+        raise ConfigurationError(f"{repository} n'est pas un dépôt git")
 
 
 # ---------------------------------------------------------------------------
@@ -478,133 +478,134 @@ def _verifier_depot(depot: Path) -> None:
 # ---------------------------------------------------------------------------
 
 
-class _Analyseur(argparse.ArgumentParser):
+class _Parser(argparse.ArgumentParser):
     """Analyseur dont les erreurs donnent ``ERREUR …`` et le code 2, comme les autres erreurs d'usage."""
 
     def error(self, message: str):  # type: ignore[override]
-        raise ErreurConfiguration(f"arguments invalides : {message}")
+        raise ConfigurationError(f"arguments invalides : {message}")
 
 
-def _analyser_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
-    analyseur = _Analyseur(prog="check_porte2.py", description="Contrôle d'intégrité de la porte (T0.3).")
-    sous = analyseur.add_subparsers(dest="sous_commande", required=True, metavar="{fichiers,commit,tests}")
-    for nom, aide in (("fichiers", "fichiers gelés changés depuis la porte"),
-                      ("commit", "hash complet du commit de la porte")):
-        commande = sous.add_parser(nom, help=aide)
-        commande.add_argument("--depot", default=".", help="racine du dépôt (défaut : dossier courant)")
-        choix = commande.add_mutually_exclusive_group()
-        choix.add_argument("--fiche", help="chemin de la fiche, relatif au dépôt")
-        choix.add_argument("--branche", help="branche dont on déduit la tranche")
-        commande.add_argument("--cible", default="HEAD", help="révision contrôlée (défaut : HEAD)")
-    tests = sous.add_parser("tests", help="tests découverts à la porte absents de la liste courante")
-    tests.add_argument("--porte", required=True, help="sortie de ctest --show-only=json-v1 au commit de la porte")
-    tests.add_argument("--courant", required=True, help="sortie de ctest --show-only=json-v1 de la tête")
-    return analyseur.parse_args(None if argv is None else list(argv))
+def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
+    parser = _Parser(prog="check_porte2.py", description="Contrôle d'intégrité de la porte (T0.3).")
+    subparsers = parser.add_subparsers(dest="sous_commande", required=True, metavar="{fichiers,commit,tests}")
+    for name, help_text in (("fichiers", "fichiers gelés changés depuis la porte"),
+                            ("commit", "hash complet du commit de la porte")):
+        subparser = subparsers.add_parser(name, help=help_text)
+        subparser.add_argument("--depot", default=".", help="racine du dépôt (défaut : dossier courant)")
+        choice = subparser.add_mutually_exclusive_group()
+        choice.add_argument("--fiche", help="chemin de la fiche, relatif au dépôt")
+        choice.add_argument("--branche", help="branche dont on déduit la tranche")
+        subparser.add_argument("--cible", default="HEAD", help="révision contrôlée (défaut : HEAD)")
+    tests_parser = subparsers.add_parser("tests", help="tests découverts à la porte absents de la liste courante")
+    tests_parser.add_argument("--porte", required=True,
+                              help="sortie de ctest --show-only=json-v1 au commit de la porte")
+    tests_parser.add_argument("--courant", required=True, help="sortie de ctest --show-only=json-v1 de la tête")
+    return parser.parse_args(None if argv is None else list(argv))
 
 
-def _flux_en_utf8() -> None:
+def _use_utf8_streams() -> None:
     """Sorties en UTF-8 quelle que soit la page de code de la console (Windows)."""
-    for flux in (sys.stdout, sys.stderr):
+    for stream in (sys.stdout, sys.stderr):
         try:
-            flux.reconfigure(encoding="utf-8", errors="backslashreplace")  # type: ignore[union-attr]
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")  # type: ignore[union-attr]
         except (AttributeError, ValueError, OSError):
             pass
 
 
-def _ecrire(ligne: str) -> None:
-    print(ligne, flush=True)
+def _write_line(line: str) -> None:
+    print(line, flush=True)
 
 
-def _erreur(message: str) -> None:
+def _write_error(message: str) -> None:
     print(f"ERREUR {message}", file=sys.stderr, flush=True)
 
 
-def _commande_porte(arguments: argparse.Namespace) -> int:
+def _gate_command(arguments: argparse.Namespace) -> int:
     """Sous-commandes ``fichiers`` et ``commit``."""
-    depot = Path(arguments.depot)
-    _verifier_depot(depot)
-    ecrire_commit = arguments.sous_commande == "commit"
+    repository = Path(arguments.depot)
+    _check_repository(repository)
+    print_commit = arguments.sous_commande == "commit"
 
-    identifiant: str | None = None
+    identifier: str | None = None
     if arguments.fiche is not None:
-        fiche = normaliser_chemin(arguments.fiche)
+        note = normalize_path(arguments.fiche)
     else:
-        branche = arguments.branche
-        if branche is None:
-            branche = branche_courante(depot)
-            if not branche:
-                raise ErreurConfiguration("HEAD détachée : préciser la branche (--branche) ou la fiche (--fiche)")
-        identifiant = identifiant_tranche(branche)
-        if identifiant is None:
-            if not ecrire_commit:
-                _ecrire(f"SANS OBJET : « {branche} » n'est pas une branche de tranche (tranche/T<p>.<n>-<nom>)")
-            return CODE_CONFORME
-        fiche = ""
+        branch = arguments.branche
+        if branch is None:
+            branch = current_branch(repository)
+            if not branch:
+                raise ConfigurationError("HEAD détachée : préciser la branche (--branche) ou la fiche (--fiche)")
+        identifier = slice_id(branch)
+        if identifier is None:
+            if not print_commit:
+                _write_line(f"SANS OBJET : « {branch} » n'est pas une branche de tranche (tranche/T<p>.<n>-<nom>)")
+            return CODE_PASSED
+        note = ""
 
-    cible = revision_complete(depot, arguments.cible)
-    if identifiant is not None:
-        fiche = trouver_fiche(depot, cible, identifiant)
-    texte = lire_fichier(depot, cible, fiche)
-    if texte is None:
-        raise ErreurConfiguration(f"fiche introuvable à la révision {cible[:12]} : {fiche}")
+    head = full_revision(repository, arguments.cible)
+    if identifier is not None:
+        note = find_note(repository, head, identifier)
+    text = read_file(repository, head, note)
+    if text is None:
+        raise ConfigurationError(f"fiche introuvable à la révision {head[:12]} : {note}")
 
-    valeur = lire_champ(texte, CHAMP_COMMIT)
-    if not valeur:
-        _ecrire(f"ECHEC : champ {CHAMP_COMMIT} vide ou absent dans « {fiche} » (porte non inscrite)")
-        return CODE_MANQUEMENT
-    if not re.fullmatch(r"[0-9a-fA-F]{4,64}", valeur):
-        _ecrire(f"ECHEC : {CHAMP_COMMIT} (« {valeur} ») n'est pas un hash de commit")
-        return CODE_MANQUEMENT
-    porte = revision_complete(depot, valeur)
-    if not est_ancetre(depot, porte, cible):
-        _ecrire(f"ECHEC : le commit de la porte {porte} n'est pas un ancêtre de la cible {cible}")
-        return CODE_MANQUEMENT
-    if ecrire_commit:
-        _ecrire(porte)
-        return CODE_CONFORME
+    value = read_field(text, COMMIT_FIELD)
+    if not value:
+        _write_line(f"ECHEC : champ {COMMIT_FIELD} vide ou absent dans « {note} » (porte non inscrite)")
+        return CODE_FAILED
+    if not re.fullmatch(r"[0-9a-fA-F]{4,64}", value):
+        _write_line(f"ECHEC : {COMMIT_FIELD} (« {value} ») n'est pas un hash de commit")
+        return CODE_FAILED
+    gate = full_revision(repository, value)
+    if not is_ancestor(repository, gate, head):
+        _write_line(f"ECHEC : le commit de la porte {gate} n'est pas un ancêtre de la cible {head}")
+        return CODE_FAILED
+    if print_commit:
+        _write_line(gate)
+        return CODE_PASSED
 
-    texte_porte = lire_fichier(depot, porte, fiche)
-    exceptions = lire_liste(texte_porte, CHAMP_EXCEPTIONS) if texte_porte is not None else []
-    violations = verifier_fichiers(changements(depot, porte, cible), exceptions)
+    gate_text = read_file(repository, gate, note)
+    exemptions = read_list(gate_text, EXEMPTIONS_FIELD) if gate_text is not None else []
+    violations = check_files(changes(repository, gate, head), exemptions)
     for violation in violations:
-        _ecrire(f"VIOLATION {violation.statut} {violation.chemin}")
+        _write_line(f"VIOLATION {violation.status} {violation.path}")
     if violations:
-        _ecrire(f"ECHEC : {len(violations)} fichier(s) gelé(s) changé(s) depuis la porte {porte[:12]} "
-                f"sans exception valable (fiche « {fiche} »)")
-        return CODE_MANQUEMENT
-    _ecrire(f"OK : aucun fichier gelé changé depuis la porte {porte[:12]} (cible {cible[:12]} ; "
-            f"{len(exceptions)} exception(s) déclarée(s) à la porte)")
-    return CODE_CONFORME
+        _write_line(f"ECHEC : {len(violations)} fichier(s) gelé(s) changé(s) depuis la porte {gate[:12]} "
+                    f"sans exception valable (fiche « {note} »)")
+        return CODE_FAILED
+    _write_line(f"OK : aucun fichier gelé changé depuis la porte {gate[:12]} (cible {head[:12]} ; "
+                f"{len(exemptions)} exception(s) déclarée(s) à la porte)")
+    return CODE_PASSED
 
 
-def _lire_liste_json(chemin: str) -> set[str]:
+def _read_tests_file(path: str) -> set[str]:
     try:
-        octets = Path(chemin).read_bytes()
+        data = Path(path).read_bytes()
     except OSError as exc:
-        raise ErreurConfiguration(f"fichier illisible : {chemin} ({exc.strerror or exc})") from exc
+        raise ConfigurationError(f"fichier illisible : {path} ({exc.strerror or exc})") from exc
     try:
-        texte = octets.decode("utf-8-sig")
+        text = data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
-        raise ErreurConfiguration(f"fichier qui n'est pas en UTF-8 : {chemin}") from exc
+        raise ConfigurationError(f"fichier qui n'est pas en UTF-8 : {path}") from exc
     try:
-        return lire_tests_ctest(texte)
-    except ErreurConfiguration as exc:
-        raise ErreurConfiguration(f"{chemin} : {exc}") from exc
+        return read_ctest_tests(text)
+    except ConfigurationError as exc:
+        raise ConfigurationError(f"{path} : {exc}") from exc
 
 
-def _commande_tests(arguments: argparse.Namespace) -> int:
+def _tests_command(arguments: argparse.Namespace) -> int:
     """Sous-commande ``tests``. Avant-dernière ligne : ``NOMBRES porte=<n> courant=<m>``."""
-    comparaison = comparer_tests(_lire_liste_json(arguments.porte), _lire_liste_json(arguments.courant))
-    for nom in comparaison.disparus:
-        _ecrire(f"DISPARU {nom}")
-    for nom in comparaison.nouveaux:
-        _ecrire(f"NOUVEAU {nom}")
-    _ecrire(f"NOMBRES porte={comparaison.nb_porte} courant={comparaison.nb_courant}")
-    if comparaison.disparus:
-        _ecrire(f"ECHEC : {len(comparaison.disparus)} test(s) découvert(s) à la porte absent(s) de la liste courante")
-        return CODE_MANQUEMENT
-    _ecrire(f"OK : aucun test disparu ({len(comparaison.nouveaux)} nouveau(x))")
-    return CODE_CONFORME
+    comparison = compare_tests(_read_tests_file(arguments.porte), _read_tests_file(arguments.courant))
+    for name in comparison.missing:
+        _write_line(f"DISPARU {name}")
+    for name in comparison.added:
+        _write_line(f"NOUVEAU {name}")
+    _write_line(f"NOMBRES porte={comparison.gate_count} courant={comparison.head_count}")
+    if comparison.missing:
+        _write_line(f"ECHEC : {len(comparison.missing)} test(s) découvert(s) à la porte absent(s) de la liste courante")
+        return CODE_FAILED
+    _write_line(f"OK : aucun test disparu ({len(comparison.added)} nouveau(x))")
+    return CODE_PASSED
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -632,18 +633,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     nouveau (information), une ligne donnant les deux nombres ; code 1 si un
     test a disparu, 0 sinon, 2 si un fichier est illisible.
     """
-    _flux_en_utf8()
+    _use_utf8_streams()
     try:
-        arguments = _analyser_arguments(argv)
+        arguments = _parse_arguments(argv)
         if arguments.sous_commande == "tests":
-            return _commande_tests(arguments)
-        return _commande_porte(arguments)
-    except ErreurConfiguration as exc:
-        _erreur(str(exc))
-        return CODE_ERREUR
+            return _tests_command(arguments)
+        return _gate_command(arguments)
+    except ConfigurationError as exc:
+        _write_error(str(exc))
+        return CODE_ERROR
     except OSError as exc:
-        _erreur(f"accès impossible : {exc}")
-        return CODE_ERREUR
+        _write_error(f"accès impossible : {exc}")
+        return CODE_ERROR
 
 
 if __name__ == "__main__":

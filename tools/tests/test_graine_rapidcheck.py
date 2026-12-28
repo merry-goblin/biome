@@ -26,77 +26,77 @@ import unittest
 
 import commun
 
-TEST_VALEURS = "alea:valeurs generees"
-TEST_ECHEC = "alea:propriete en echec"
+VALUES_TEST = "alea:valeurs generees"
+FAILING_TEST = "alea:propriete en echec"
 #: C17 : valeurs refusées (zéros de tête, au-delà de 2^64 - 1).
-REFUSEES = ("020000000000000000000", "018446744073709551616", "0000018446744073709551616")
+REJECTED = ("020000000000000000000", "018446744073709551616", "0000018446744073709551616")
 #: C17 : valeurs acceptées → forme normalisée attendue dans RC_PARAMS et dans la sortie de l'échec.
-ACCEPTEES = (("0012345", "12345"), ("000", "0"), ("018446744073709551615", "18446744073709551615"))
+ACCEPTED = (("0012345", "12345"), ("000", "0"), ("018446744073709551615", "18446744073709551615"))
 
-_projet: list[commun.ProjetCMake] = []
-_graine: list[str] = []
-
-
-def regex_exacte(nom: str) -> str:
-    return "^" + re.escape(nom) + "$"
+_project: list[commun.CMakeProject] = []
+_seed: list[str] = []
 
 
-def projet_accepte(valeur: str) -> commun.ProjetCMake:
+def exact_regex(name: str) -> str:
+    return "^" + re.escape(name) + "$"
+
+
+def accepted_project(value: str) -> commun.CMakeProject:
     """Construction ``acceptee``, reconfigurée avec la valeur donnée (compilée à la première fois)."""
-    if not _projet:
-        _projet.append(commun.ProjetCMake(commun.projet_source("graine"),
-                                          commun.dossier_neuf("graine_rapidcheck", "acceptee")))
-    p = _projet[0]
-    if _graine == [valeur]:
+    if not _project:
+        _project.append(commun.CMakeProject(commun.project_source("graine"),
+                                            commun.fresh_directory("graine_rapidcheck", "acceptee")))
+    p = _project[0]
+    if _seed == [value]:
         return p
-    _graine.clear()
-    res = p.configurer({"BIOME_GRAINE_RAPIDCHECK": valeur})
+    _seed.clear()
+    res = p.configure({"BIOME_GRAINE_RAPIDCHECK": value})
     if res.code != 0:
-        raise AssertionError(f"configuration avec BIOME_GRAINE_RAPIDCHECK={valeur!r} en échec\n" + res.resume())
-    res = p.compiler()
+        raise AssertionError(f"configuration avec BIOME_GRAINE_RAPIDCHECK={value!r} en échec\n" + res.summary())
+    res = p.compile()
     if res.code != 0:
-        raise AssertionError("compilation en échec\n" + res.resume())
-    _graine.append(valeur)
+        raise AssertionError("compilation en échec\n" + res.summary())
+    _seed.append(value)
     return p
 
 
-class GraineRapidCheckZerosDeTete(unittest.TestCase):
+class RapidCheckSeedLeadingZeros(unittest.TestCase):
     """C17 : bornes jugées sur la forme normalisée ; graine transmise et affichée sans zéros de tête."""
 
     def test_C17_valeurs_refusees(self):
         """C17 : 020000000000000000000, 018446744073709551616 et 0000018446744073709551616 (au-delà de 2^64 - 1, écrits
         avec des zéros de tête) : configuration en échec, sortie avec ALIFE-GRAINE-INVALIDE et BIOME_GRAINE_RAPIDCHECK."""
-        for indice, valeur in enumerate(REFUSEES):
-            with self.subTest(valeur=valeur):
-                p = commun.ProjetCMake(commun.projet_source("graine"),
-                                       commun.dossier_neuf("graine_rapidcheck", f"refusee_{indice}"))
-                res = p.configurer({"BIOME_GRAINE_RAPIDCHECK": valeur})
-                self.assertNotEqual(res.code, 0, "la configuration aurait dû échouer\n" + res.resume())
-                self.assertIn("ALIFE-GRAINE-INVALIDE", res.tout, res.resume())
-                self.assertIn("BIOME_GRAINE_RAPIDCHECK", res.tout, res.resume())
+        for index, value in enumerate(REJECTED):
+            with self.subTest(value=value):
+                p = commun.CMakeProject(commun.project_source("graine"),
+                                        commun.fresh_directory("graine_rapidcheck", f"refusee_{index}"))
+                res = p.configure({"BIOME_GRAINE_RAPIDCHECK": value})
+                self.assertNotEqual(res.code, 0, "la configuration aurait dû échouer\n" + res.summary())
+                self.assertIn("ALIFE-GRAINE-INVALIDE", res.all_output, res.summary())
+                self.assertIn("BIOME_GRAINE_RAPIDCHECK", res.all_output, res.summary())
 
     def test_C17_valeurs_acceptees_graine_transmise(self):
         """C17 et interface A4 : 0012345, 000 et 018446744073709551615 sont acceptés ; les tests de la brique reçoivent
         RC_PARAMS=seed=12345, seed=0 et seed=18446744073709551615 (forme normalisée), et la propriété qui réussit
         réussit."""
-        for valeur, normalisee in ACCEPTEES:
-            with self.subTest(valeur=valeur):
-                res = projet_accepte(valeur).ctest("-V", "-R", regex_exacte(TEST_VALEURS))
-                self.assertEqual(res.code, 0, res.resume())
-                trouve = re.search(r"RC_PARAMS=\[([^\]\r\n]*)\]", res.sortie)
-                self.assertIsNotNone(trouve, res.resume())
-                assert trouve is not None
-                self.assertRegex(trouve.group(1), rf"(^|\s)seed={normalisee}(\s|$)", res.resume())
+        for value, normalized in ACCEPTED:
+            with self.subTest(value=value):
+                res = accepted_project(value).ctest("-V", "-R", exact_regex(VALUES_TEST))
+                self.assertEqual(res.code, 0, res.summary())
+                found = re.search(r"RC_PARAMS=\[([^\]\r\n]*)\]", res.output)
+                self.assertIsNotNone(found, res.summary())
+                assert found is not None
+                self.assertRegex(found.group(1), rf"(^|\s)seed={normalized}(\s|$)", res.summary())
 
     def test_C17_graine_affichee_sans_zeros_de_tete(self):
         """C17 : avec 0012345, la sortie de la propriété en échec contient seed=12345 ; avec 000, seed=0 (jamais la
         valeur écrite avec ses zéros de tête)."""
-        for valeur, normalisee in ACCEPTEES[:2]:
-            with self.subTest(valeur=valeur):
-                res = projet_accepte(valeur).ctest("--output-on-failure", "-R", regex_exacte(TEST_ECHEC))
-                self.assertNotEqual(res.code, 0, "la propriété en échec aurait dû échouer\n" + res.resume())
-                self.assertRegex(res.tout, rf"seed={normalisee}(?!\d)", res.resume())
-                self.assertNotIn(f"seed={valeur}", res.tout, res.resume())
+        for value, normalized in ACCEPTED[:2]:
+            with self.subTest(value=value):
+                res = accepted_project(value).ctest("--output-on-failure", "-R", exact_regex(FAILING_TEST))
+                self.assertNotEqual(res.code, 0, "la propriété en échec aurait dû échouer\n" + res.summary())
+                self.assertRegex(res.all_output, rf"seed={normalized}(?!\d)", res.summary())
+                self.assertNotIn(f"seed={value}", res.all_output, res.summary())
 
 
 if __name__ == "__main__":

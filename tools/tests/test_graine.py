@@ -19,105 +19,105 @@ import unittest
 
 import commun
 
-GRAINE_PAR_DEFAUT = "20261209"
-AUTRE_GRAINE = "12345"
-TEST_VALEURS = "alea:valeurs generees"
-TEST_ECHEC = "alea:propriete en echec"
+DEFAULT_SEED = "20261209"
+OTHER_SEED = "12345"
+VALUES_TEST = "alea:valeurs generees"
+FAILING_TEST = "alea:propriete en echec"
 
-_projets: dict[str, commun.ProjetCMake] = {}
-_echecs: dict[str, str] = {}
+_projects: dict[str, commun.CMakeProject] = {}
+_failures: dict[str, str] = {}
 
 
-def projet(graine: str | None) -> commun.ProjetCMake:
+def project(seed: str | None) -> commun.CMakeProject:
     """Projet configuré et compilé (une seule fois par graine pour tout le module)."""
-    cle = graine or "defaut"
-    if cle in _echecs:
-        raise AssertionError(_echecs[cle])
-    if cle not in _projets:
-        build = commun.dossier_neuf("graine", cle)
-        p = commun.ProjetCMake(commun.projet_source("graine"), build)
-        definitions = {"BIOME_GRAINE_RAPIDCHECK": graine} if graine else None
-        res = p.configurer(definitions)
+    key = seed or "defaut"
+    if key in _failures:
+        raise AssertionError(_failures[key])
+    if key not in _projects:
+        build = commun.fresh_directory("graine", key)
+        p = commun.CMakeProject(commun.project_source("graine"), build)
+        definitions = {"BIOME_GRAINE_RAPIDCHECK": seed} if seed else None
+        res = p.configure(definitions)
         if res.code == 0:
-            res_compilation = p.compiler()
-            if res_compilation.code != 0:
-                _echecs[cle] = "compilation en échec\n" + res_compilation.resume()
+            build_result = p.compile()
+            if build_result.code != 0:
+                _failures[key] = "compilation en échec\n" + build_result.summary()
         else:
-            _echecs[cle] = "configuration en échec\n" + res.resume()
-        if cle in _echecs:
-            raise AssertionError(_echecs[cle])
-        _projets[cle] = p
-    return _projets[cle]
+            _failures[key] = "configuration en échec\n" + res.summary()
+        if key in _failures:
+            raise AssertionError(_failures[key])
+        _projects[key] = p
+    return _projects[key]
 
 
-def regex_exacte(nom: str) -> str:
-    return "^" + re.escape(nom) + "$"
+def exact_regex(name: str) -> str:
+    return "^" + re.escape(name) + "$"
 
 
-def valeurs(p: commun.ProjetCMake) -> list[int]:
-    res = p.ctest("-V", "-R", regex_exacte(TEST_VALEURS))
+def drawn_values(p: commun.CMakeProject) -> list[int]:
+    res = p.ctest("-V", "-R", exact_regex(VALUES_TEST))
     if res.code != 0:
-        raise AssertionError("le test de propriétés qui réussit a échoué\n" + res.resume())
-    return [int(v) for v in re.findall(r"VALEUR (-?\d+)", res.sortie)]
+        raise AssertionError("le test de propriétés qui réussit a échoué\n" + res.summary())
+    return [int(v) for v in re.findall(r"VALEUR (-?\d+)", res.output)]
 
 
-class GraineFixe(unittest.TestCase):
+class FixedSeed(unittest.TestCase):
     """Mêmes cas tirés à chaque exécution, graine affichée en cas d'échec."""
 
     def test_A_graine_par_defaut_en_cache(self):
         """Interface A : BIOME_GRAINE_RAPIDCHECK est une variable de cache (chaîne) qui vaut 20261209 par défaut."""
-        cache = projet(None).cache()
+        cache = project(None).cache()
         self.assertIn("BIOME_GRAINE_RAPIDCHECK", cache)
-        type_, valeur = cache["BIOME_GRAINE_RAPIDCHECK"]
-        self.assertEqual(valeur, GRAINE_PAR_DEFAUT)
+        type_, value = cache["BIOME_GRAINE_RAPIDCHECK"]
+        self.assertEqual(value, DEFAULT_SEED)
         self.assertEqual(type_, "STRING")
 
     def test_A_un_test_ctest_par_cas_catch2(self):
         """Interface A : chaque cas Catch2 devient un test ctest nommé <brique>:<nom du cas>."""
-        res = projet(None).ctest("--show-only=json-v1")
-        self.assertEqual(res.code, 0, res.resume())
-        noms = {t["name"] for t in json.loads(res.sortie)["tests"]}
-        self.assertEqual(noms, {TEST_VALEURS, TEST_ECHEC})
+        res = project(None).ctest("--show-only=json-v1")
+        self.assertEqual(res.code, 0, res.summary())
+        names = {t["name"] for t in json.loads(res.output)["tests"]}
+        self.assertEqual(names, {VALUES_TEST, FAILING_TEST})
 
     def test_A_variable_RC_PARAMS_des_tests(self):
         """Interface A : les tests de la brique sont exécutés avec RC_PARAMS=seed=<BIOME_GRAINE_RAPIDCHECK>."""
-        for graine in (None, AUTRE_GRAINE):
-            with self.subTest(graine=graine):
-                res = projet(graine).ctest("-V", "-R", regex_exacte(TEST_VALEURS))
-                self.assertEqual(res.code, 0, res.resume())
-                match = re.search(r"RC_PARAMS=\[([^\]\r\n]*)\]", res.sortie)
-                self.assertIsNotNone(match, res.resume())
+        for seed in (None, OTHER_SEED):
+            with self.subTest(seed=seed):
+                res = project(seed).ctest("-V", "-R", exact_regex(VALUES_TEST))
+                self.assertEqual(res.code, 0, res.summary())
+                match = re.search(r"RC_PARAMS=\[([^\]\r\n]*)\]", res.output)
+                self.assertIsNotNone(match, res.summary())
                 assert match is not None
-                self.assertRegex(match.group(1), rf"(^|\s)seed={graine or GRAINE_PAR_DEFAUT}(\s|$)")
+                self.assertRegex(match.group(1), rf"(^|\s)seed={seed or DEFAULT_SEED}(\s|$)")
 
     def test_C7_memes_cas_a_chaque_execution(self):
         """C7 : deux exécutions par ctest produisent la même suite de valeurs, non vide."""
-        p = projet(None)
-        premiere = valeurs(p)
-        seconde = valeurs(p)
-        self.assertTrue(premiere, "aucune valeur écrite par la propriété")
-        self.assertEqual(premiere, seconde)
+        p = project(None)
+        first = drawn_values(p)
+        second = drawn_values(p)
+        self.assertTrue(first, "aucune valeur écrite par la propriété")
+        self.assertEqual(first, second)
 
     def test_C7_autre_graine_autres_cas(self):
         """C7 : avec une autre BIOME_GRAINE_RAPIDCHECK à la configuration, la suite diffère."""
-        defaut = valeurs(projet(None))
-        autre = valeurs(projet(AUTRE_GRAINE))
-        self.assertTrue(defaut)
-        self.assertTrue(autre)
-        self.assertEqual(autre, valeurs(projet(AUTRE_GRAINE)), "la suite doit aussi être stable avec l'autre graine")
-        self.assertNotEqual(defaut, autre)
+        default = drawn_values(project(None))
+        other = drawn_values(project(OTHER_SEED))
+        self.assertTrue(default)
+        self.assertTrue(other)
+        self.assertEqual(other, drawn_values(project(OTHER_SEED)), "la suite doit aussi être stable avec l'autre graine")
+        self.assertNotEqual(default, other)
 
     def test_C8_graine_affichee_en_cas_d_echec(self):
         """C8 : un test de propriétés en échec, lancé par ctest, affiche seed=20261209."""
-        res = projet(None).ctest("--output-on-failure", "-R", regex_exacte(TEST_ECHEC))
-        self.assertNotEqual(res.code, 0, "la propriété en échec aurait dû échouer\n" + res.resume())
-        self.assertRegex(res.tout, r"seed=20261209(?!\d)", res.resume())
+        res = project(None).ctest("--output-on-failure", "-R", exact_regex(FAILING_TEST))
+        self.assertNotEqual(res.code, 0, "la propriété en échec aurait dû échouer\n" + res.summary())
+        self.assertRegex(res.all_output, r"seed=20261209(?!\d)", res.summary())
 
     def test_C8_graine_affichee_suit_la_configuration(self):
         """Interface A : avec une autre graine, la sortie de l'échec contient seed=<cette graine>."""
-        res = projet(AUTRE_GRAINE).ctest("--output-on-failure", "-R", regex_exacte(TEST_ECHEC))
-        self.assertNotEqual(res.code, 0, res.resume())
-        self.assertRegex(res.tout, rf"seed={AUTRE_GRAINE}(?!\d)", res.resume())
+        res = project(OTHER_SEED).ctest("--output-on-failure", "-R", exact_regex(FAILING_TEST))
+        self.assertNotEqual(res.code, 0, res.summary())
+        self.assertRegex(res.all_output, rf"seed={OTHER_SEED}(?!\d)", res.summary())
 
 
 if __name__ == "__main__":

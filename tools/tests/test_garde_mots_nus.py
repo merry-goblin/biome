@@ -16,15 +16,15 @@ import unittest
 
 import commun
 
-garde = commun.importer("garde_chemins")
+guard = commun.import_tool("garde_chemins")
 ROLE = "implementeur"
-RL = commun.RACINE_FICTIVE
-RW = commun.RACINE_FICTIVE_WINDOWS
-OUTILS = ("Bash", "PowerShell")
-RACINES = (RL, RW)
+LINUX_ROOT = commun.FAKE_ROOT
+WINDOWS_ROOT = commun.FAKE_WINDOWS_ROOT
+TOOLS = ("Bash", "PowerShell")
+ROOTS = (LINUX_ROOT, WINDOWS_ROOT)
 
 #: Table S10 de ``jetons_de_chemin`` : commande → jetons examinés.
-TABLE_S10 = {
+S10_TABLE = {
     "Set-Content vcpkg.json. x": ["vcpkg.json."],
     "Set-Content vcpkg.json::$DATA x": ["vcpkg.json::$DATA"],
     "notepad CMakeLists.txt:$DATA": ["CMakeLists.txt:$DATA"],
@@ -39,7 +39,7 @@ TABLE_S10 = {
 
 #: Cas déduits de la règle S10 (forme sans fins : suffixe retiré à partir du premier « : » si ce qui le précède
 #: n'est pas vide, puis points et espaces finaux retirés ; casse ignorée).
-REGLE_S10 = {
+S10_RULE = {
     "type VCPKG.JSON.": ["VCPKG.JSON."],
     "type vcpkg.json:": ["vcpkg.json:"],
     "type CMakePresets.json.::$DATA": ["CMakePresets.json.::$DATA"],
@@ -51,7 +51,7 @@ REGLE_S10 = {
 }
 
 #: Blocage S10 « à refuser » : (commande, jeton cité tel qu'écrit).
-S10_REFUSEES = (
+S10_REJECTED = (
     ("Set-Content vcpkg.json. x", "vcpkg.json."),
     ("Set-Content vcpkg.json::$DATA x", "vcpkg.json::$DATA"),
     ("Set-Content CMakeLists.txt::$DATA x", "CMakeLists.txt::$DATA"),
@@ -59,7 +59,7 @@ S10_REFUSEES = (
     ("python -B -c \"open('vcpkg.json.','w')\"", "vcpkg.json."),
 )
 #: Blocage S10 « à autoriser ».
-S10_AUTORISEES = (
+S10_ALLOWED = (
     "Set-Content notes.txt. x",
     "ctest --preset debug -R \"^core:\"",
     "git show HEAD~1:libs/core/src/version.cpp",
@@ -67,106 +67,106 @@ S10_AUTORISEES = (
 )
 
 #: NOMS_EXAMINES (T0.3) ; « .cmake » est une fin de nom : un nom de base tiré le précède (voir l'invariant).
-NOMS_EXAMINES = ("CMakeLists.txt", "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json", ".clang-format",
-                 ".clang-tidy", ".cmake")
-LETTRES = "abcdefghijklmnopqrstuvwxyz"
+EXAMINED_NAMES = ("CMakeLists.txt", "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json", ".clang-format",
+                  ".clang-tidy", ".cmake")
+LETTERS = "abcdefghijklmnopqrstuvwxyz"
 
 
-def appeler(outil: str, commande: str, racine: str) -> commun.Appel:
-    return commun.appeler_main(garde, ["--role", ROLE, "--racine", racine],
-                               commun.entree_hook(outil, {"command": commande, "description": "essai"}))
+def call_hook(tool: str, command: str, root: str) -> commun.Call:
+    return commun.call_main(guard, ["--role", ROLE, "--racine", root],
+                            commun.hook_stdin(tool, {"command": command, "description": "essai"}))
 
 
-def nom(alea) -> str:
-    return "".join(alea.choice(LETTRES) for _ in range(alea.randint(1, 8)))
+def random_name(dice) -> str:
+    return "".join(dice.choice(LETTERS) for _ in range(dice.randint(1, 8)))
 
 
-def casse(alea, texte: str) -> str:
-    return "".join(c.upper() if alea.random() < 0.5 else c.lower() for c in texte)
+def random_case(dice, text: str) -> str:
+    return "".join(c.upper() if dice.random() < 0.5 else c.lower() for c in text)
 
 
-def fin(alea) -> str:
+def random_ending(dice) -> str:
     """Fin de segment Windows tirée parmi celles de l'invariant S10."""
-    sorte = alea.randrange(7)
-    if sorte == 0:
+    kind = dice.randrange(7)
+    if kind == 0:
         return "."
-    if sorte == 1:
+    if kind == 1:
         return ".."
-    if sorte == 2:
+    if kind == 2:
         return "::$DATA"
-    if sorte == 3:
+    if kind == 3:
         return ":$DATA"
-    if sorte == 4:
-        return ":" + nom(alea)
-    if sorte == 5:
-        return f":{nom(alea)}:$DATA"
+    if kind == 4:
+        return ":" + random_name(dice)
+    if kind == 5:
+        return f":{random_name(dice)}:$DATA"
     return ".::$DATA"
 
 
-class FonctionS10(unittest.TestCase):
+class S10Function(unittest.TestCase):
     """C3 : ``jetons_de_chemin``."""
 
     def test_C3_table_S10(self):
         """C3 : chaque entrée de la table S10 (point final, flux NTFS, suffixe nommé, casse, mot ordinaire, HEAD~1)."""
-        for commande, attendu in TABLE_S10.items():
-            with self.subTest(commande=commande):
-                self.assertEqual(garde.jetons_de_chemin(commande), attendu)
+        for command, expected in S10_TABLE.items():
+            with self.subTest(command=command):
+                self.assertEqual(guard.path_tokens(command), expected)
 
     def test_S10_regle_forme_sans_fins(self):
         """Interface S10 : autres fins (« : » final, « .::$DATA », « :<nom>:$DATA », points multiples, casse) ; un nom
         ordinaire avec une fin, ou un nom protégé suivi d'une extension, n'est pas examiné."""
-        for commande, attendu in REGLE_S10.items():
-            with self.subTest(commande=commande):
-                self.assertEqual(garde.jetons_de_chemin(commande), attendu)
+        for command, expected in S10_RULE.items():
+            with self.subTest(command=command):
+                self.assertEqual(guard.path_tokens(command), expected)
 
 
-class BlocageS10(unittest.TestCase):
+class S10Guard(unittest.TestCase):
     """C4 : blocage de l'implémenteur, racines RL et RW, Bash puis PowerShell."""
 
     def test_C4_a_refuser(self):
         """C4 : chaque commande S10 « à refuser » donne 2 et une seule ligne BLOQUE qui cite le jeton tel qu'écrit."""
-        for racine in RACINES:
-            for outil in OUTILS:
-                for commande, jeton in S10_REFUSEES:
-                    with self.subTest(racine=racine, outil=outil, commande=commande):
-                        appel = appeler(outil, commande, racine)
-                        self.assertEqual(appel.code, 2, appel.message)
-                        self.assertEqual(appel.sortie, b"", "rien sur la sortie standard")
-                        self.assertEqual(len(appel.message.splitlines()), 1, appel.message)
-                        self.assertTrue(appel.message.startswith(f"BLOQUE [{ROLE}] {outil} {jeton} : "),
-                                        appel.message)
+        for root in ROOTS:
+            for tool in TOOLS:
+                for command, token in S10_REJECTED:
+                    with self.subTest(root=root, tool=tool, command=command):
+                        call = call_hook(tool, command, root)
+                        self.assertEqual(call.code, 2, call.message)
+                        self.assertEqual(call.output, b"", "rien sur la sortie standard")
+                        self.assertEqual(len(call.message.splitlines()), 1, call.message)
+                        self.assertTrue(call.message.startswith(f"BLOQUE [{ROLE}] {tool} {token} : "),
+                                        call.message)
 
     def test_C4_a_autoriser(self):
         """C4 : chaque commande S10 « à autoriser » donne 0, rien d'écrit."""
-        for racine in RACINES:
-            for outil in OUTILS:
-                for commande in S10_AUTORISEES:
-                    with self.subTest(racine=racine, outil=outil, commande=commande):
-                        appel = appeler(outil, commande, racine)
-                        self.assertEqual(appel.code, 0, appel.message)
-                        self.assertEqual(appel.sortie + appel.erreur, b"", "rien d'écrit")
+        for root in ROOTS:
+            for tool in TOOLS:
+                for command in S10_ALLOWED:
+                    with self.subTest(root=root, tool=tool, command=command):
+                        call = call_hook(tool, command, root)
+                        self.assertEqual(call.code, 0, call.message)
+                        self.assertEqual(call.output + call.error_output, b"", "rien d'écrit")
 
 
-class InvariantS10(unittest.TestCase):
+class S10Invariant(unittest.TestCase):
     """Invariant S10, entrées tirées avec la graine du projet (``commun.generateur()``)."""
 
     def test_P_fins_d_un_mot_nu(self):
         """Pour chaque nom de NOMS_EXAMINES (casse tirée) et une fin tirée (., .., ::$DATA, :$DATA, :<nom>,
         :<nom>:$DATA, .::$DATA), le mot nu est examiné et « Set-Content <mot> x » est refusé à l'implémenteur
         (RL et RW, Bash et PowerShell). « .cmake » étant une fin de nom, il est précédé d'un nom de base tiré."""
-        alea = commun.generateur()
-        for numero in range(commun.NB_CAS):
-            protege = NOMS_EXAMINES[numero % len(NOMS_EXAMINES)]
-            if protege == ".cmake":
-                protege = nom(alea) + protege
-            mot = casse(alea, protege) + fin(alea)
-            commande = f"Set-Content {mot} x"
-            with self.subTest(cas=numero, commande=commande):
-                self.assertEqual(garde.jetons_de_chemin(commande), [mot])
-                for racine in RACINES:
-                    for outil in OUTILS:
-                        appel = appeler(outil, commande, racine)
-                        self.assertEqual(appel.code, 2, f"{racine} {outil} : {appel.message}")
+        dice = commun.random_generator()
+        for number in range(commun.CASE_COUNT):
+            frozen_name = EXAMINED_NAMES[number % len(EXAMINED_NAMES)]
+            if frozen_name == ".cmake":
+                frozen_name = random_name(dice) + frozen_name
+            word = random_case(dice, frozen_name) + random_ending(dice)
+            command = f"Set-Content {word} x"
+            with self.subTest(case=number, command=command):
+                self.assertEqual(guard.path_tokens(command), [word])
+                for root in ROOTS:
+                    for tool in TOOLS:
+                        call = call_hook(tool, command, root)
+                        self.assertEqual(call.code, 2, f"{root} {tool} : {call.message}")
 
 
 if __name__ == "__main__":

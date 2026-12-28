@@ -19,17 +19,17 @@ import unittest
 import commun
 
 ROLES = ("architecte", "chercheur", "redacteur-tests", "implementeur", "relecteur", "validateur", "greffier")
-ROLES_AVEC_HOOKS = ("implementeur", "redacteur-tests")
+ROLES_WITH_HOOKS = ("implementeur", "redacteur-tests")
 #: Rôles qui ont Bash dans leurs outils (rubrique T, ligne « règle commune ») ; en-têtes inchangés (C13).
-ROLES_AVEC_BASH = ("redacteur-tests", "implementeur", "relecteur", "validateur", "greffier")
-REGLE_GIT = "Tu ne modifies ni l'index ni l'historique git"
+ROLES_WITH_BASH = ("redacteur-tests", "implementeur", "relecteur", "validateur", "greffier")
+GIT_RULE = "Tu ne modifies ni l'index ni l'historique git"
 
-AGENTS = commun.RACINE / ".claude" / "agents"
-SKILL = commun.RACINE / ".claude" / "skills" / "tranche" / "SKILL.md"
-GABARIT = commun.RACINE / "conception" / "_gabarits" / "Gabarit tranche.md"
+AGENTS = commun.ROOT / ".claude" / "agents"
+SKILL = commun.ROOT / ".claude" / "skills" / "tranche" / "SKILL.md"
+TEMPLATE = commun.ROOT / "conception" / "_gabarits" / "Gabarit tranche.md"
 
 #: Marqueurs exacts de la rubrique T, par fichier (chemin relatif à la racine).
-MARQUEURS: dict[str, tuple[str, ...]] = {
+MARKERS: dict[str, tuple[str, ...]] = {
     ".claude/agents/architecte.md": ("réponses anticipées", "fiche de référence d'outil"),
     ".claude/agents/chercheur.md": ("fiche de référence d'outil", "non officiel", "date de consultation"),
     ".claude/agents/redacteur-tests.md": ("python tools/verifier_style.py format",
@@ -47,206 +47,206 @@ MARQUEURS: dict[str, tuple[str, ...]] = {
 }
 
 
-def nfc(texte: str) -> str:
-    return unicodedata.normalize("NFC", texte)
+def nfc(text: str) -> str:
+    return unicodedata.normalize("NFC", text)
 
 
-def lire(relatif: str) -> str:
-    return commun.RACINE.joinpath(*relatif.split("/")).read_text(encoding="utf-8")
+def read(relative_path: str) -> str:
+    return commun.ROOT.joinpath(*relative_path.split("/")).read_text(encoding="utf-8")
 
 
-def en_tete(texte: str) -> str | None:
+def is_header(text: str) -> str | None:
     """Texte entre la première ligne ``---`` (première ligne du fichier) et la ligne ``---`` suivante."""
-    lignes = texte.splitlines()
-    if not lignes or lignes[0].strip() != "---":
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
         return None
-    for i in range(1, len(lignes)):
-        if lignes[i].strip() == "---":
-            return "\n".join(lignes[1:i])
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            return "\n".join(lines[1:i])
     return None
 
 
-def valeur(entete: str, cle: str) -> str | None:
+def value_of(front_matter: str, key: str) -> str | None:
     """Valeur (sans guillemets) d'une clé de premier niveau de l'en-tête, ``None`` si la clé est absente."""
-    for ligne in entete.splitlines():
-        trouve = re.match(rf"^{re.escape(cle)}\s*:(.*)$", ligne)
-        if trouve:
-            return trouve.group(1).strip().strip("\"'").strip()
+    for line in front_matter.splitlines():
+        found = re.match(rf"^{re.escape(key)}\s*:(.*)$", line)
+        if found:
+            return found.group(1).strip().strip("\"'").strip()
     return None
 
 
-def outils_de(texte: str) -> list[str]:
+def tools_of(text: str) -> list[str]:
     """Outils de la ligne ``tools`` de l'en-tête (liste vide si absente)."""
-    entete = en_tete(texte) or ""
-    brut = valeur(entete, "tools") or ""
-    return [o.strip() for o in brut.strip("[]").split(",") if o.strip()]
+    front_matter = is_header(text) or ""
+    raw = value_of(front_matter, "tools") or ""
+    return [o.strip() for o in raw.strip("[]").split(",") if o.strip()]
 
 
-def defauts_structure_agent(texte: str, role: str) -> list[str]:
+def agent_structure_defects(text: str, role: str) -> list[str]:
     """Manquements au critère C13 pour une définition d'agent ; liste vide si conforme."""
-    entete = en_tete(texte)
-    if entete is None:
+    front_matter = is_header(text)
+    if front_matter is None:
         return ["en-tête YAML absent (premières lignes ---)"]
-    defauts: list[str] = []
-    if valeur(entete, "name") != role:
-        defauts.append(f"name: {role} absent")
-    if not valeur(entete, "description"):
-        defauts.append("description absente ou vide")
-    for cle in ("tools", "model"):
-        if valeur(entete, cle) is None:
-            defauts.append(f"clé {cle} absente")
-    interdits = valeur(entete, "disallowedTools")
-    if interdits is None or "Agent" not in [o.strip() for o in interdits.strip("[]").split(",")]:
-        defauts.append("disallowedTools ne contient pas Agent")
-    a_hooks = valeur(entete, "hooks") is not None
-    if a_hooks != (role in ROLES_AVEC_HOOKS):
-        defauts.append("clé hooks présente à tort" if a_hooks else "clé hooks absente")
-    return defauts
+    defects: list[str] = []
+    if value_of(front_matter, "name") != role:
+        defects.append(f"name: {role} absent")
+    if not value_of(front_matter, "description"):
+        defects.append("description absente ou vide")
+    for key in ("tools", "model"):
+        if value_of(front_matter, key) is None:
+            defects.append(f"clé {key} absente")
+    disallowed = value_of(front_matter, "disallowedTools")
+    if disallowed is None or "Agent" not in [o.strip() for o in disallowed.strip("[]").split(",")]:
+        defects.append("disallowedTools ne contient pas Agent")
+    has_hooks = value_of(front_matter, "hooks") is not None
+    if has_hooks != (role in ROLES_WITH_HOOKS):
+        defects.append("clé hooks présente à tort" if has_hooks else "clé hooks absente")
+    return defects
 
 
-def defauts_structure_skill(texte: str) -> list[str]:
+def skill_structure_defects(text: str) -> list[str]:
     """Manquements au critère C13 pour ``SKILL.md`` ; liste vide si conforme."""
-    entete = en_tete(texte)
-    if entete is None:
+    front_matter = is_header(text)
+    if front_matter is None:
         return ["en-tête YAML absent (premières lignes ---)"]
-    defauts: list[str] = []
-    if valeur(entete, "name") != "tranche":
-        defauts.append("name: tranche absent")
-    if valeur(entete, "disable-model-invocation") != "true":
-        defauts.append("disable-model-invocation: true absent")
-    return defauts
+    defects: list[str] = []
+    if value_of(front_matter, "name") != "tranche":
+        defects.append("name: tranche absent")
+    if value_of(front_matter, "disable-model-invocation") != "true":
+        defects.append("disable-model-invocation: true absent")
+    return defects
 
 
-def marqueurs_manquants(texte: str, marqueurs: tuple[str, ...]) -> list[str]:
+def missing_markers(text: str, markers: tuple[str, ...]) -> list[str]:
     """Marqueurs absents du texte (recherche exacte, sensible à la casse, après NFC)."""
-    contenu = nfc(texte)
-    return [m for m in marqueurs if nfc(m) not in contenu]
+    content = nfc(text)
+    return [m for m in markers if nfc(m) not in content]
 
 
-def defauts_marqueurs(relatif: str, texte: str) -> list[str]:
+def marker_defects(relative_path: str, text: str) -> list[str]:
     """Manquements au critère C14 pour un fichier : marqueurs de la rubrique T, et règle git commune pour un agent
     dont la ligne tools contient Bash."""
-    attendus = list(MARQUEURS.get(relatif, ()))
-    if relatif.startswith(".claude/agents/") and "Bash" in outils_de(texte):
-        attendus.append(REGLE_GIT)
-    return marqueurs_manquants(texte, tuple(attendus))
+    expected = list(MARKERS.get(relative_path, ()))
+    if relative_path.startswith(".claude/agents/") and "Bash" in tools_of(text):
+        expected.append(GIT_RULE)
+    return missing_markers(text, tuple(expected))
 
 
-def definition_synthetique(role: str, corps: str = "", outils: str = "Read, Grep, Glob, Write, Edit, Bash") -> str:
+def synthetic_definition(role: str, body: str = "", tools: str = "Read, Grep, Glob, Write, Edit, Bash") -> str:
     hooks = ""
-    if role in ROLES_AVEC_HOOKS:
+    if role in ROLES_WITH_HOOKS:
         hooks = ("hooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n"
                  f"          command: 'python \"${{CLAUDE_PROJECT_DIR}}/tools/hooks/garde_chemins.py\" --role {role}'\n"
                  "          onFailure: block\n")
-    return (f"---\nname: {role}\ndescription: Agent d'essai.\ntools: {outils}\ndisallowedTools: Agent\n"
-            f"model: opus\n{hooks}---\n\nTu es l'agent {role}.\n{corps}\n")
+    return (f"---\nname: {role}\ndescription: Agent d'essai.\ntools: {tools}\ndisallowedTools: Agent\n"
+            f"model: opus\n{hooks}---\n\nTu es l'agent {role}.\n{body}\n")
 
 
-class StructureDesDefinitions(unittest.TestCase):
+class DefinitionStructure(unittest.TestCase):
     """C13 : en-têtes des sept définitions d'agents et de SKILL.md."""
 
     def test_C13_definitions_du_depot(self):
         """C13 : name, description non vide, tools, model, disallowedTools avec Agent ; hooks seulement pour deux rôles."""
         for role in ROLES:
             with self.subTest(role=role):
-                defauts = defauts_structure_agent((AGENTS / f"{role}.md").read_text(encoding="utf-8"), role)
-                self.assertEqual(defauts, [], "\n".join(defauts))
+                defects = agent_structure_defects((AGENTS / f"{role}.md").read_text(encoding="utf-8"), role)
+                self.assertEqual(defects, [], "\n".join(defects))
 
     def test_C13_skill_du_depot(self):
         """C13 : SKILL.md a name: tranche et disable-model-invocation: true."""
-        defauts = defauts_structure_skill(SKILL.read_text(encoding="utf-8"))
-        self.assertEqual(defauts, [], "\n".join(defauts))
+        defects = skill_structure_defects(SKILL.read_text(encoding="utf-8"))
+        self.assertEqual(defects, [], "\n".join(defects))
 
     def test_C13_controle_du_controle(self):
         """Contrôle de la vérification C13 : un en-tête conforme passe, chaque manquement est détecté."""
         for role in ROLES:
-            conforme = definition_synthetique(role)
-            with self.subTest(role=role, cas="conforme"):
-                self.assertEqual(defauts_structure_agent(conforme, role), [])
-            fautes = {
-                "sans en-tête": conforme.replace("---\n", "", 1),
-                "autre nom": conforme.replace(f"name: {role}\n", "name: autre\n"),
-                "description vide": conforme.replace("description: Agent d'essai.\n", "description:\n"),
-                "sans tools": re.sub(r"^tools:.*\n", "", conforme, flags=re.M),
-                "sans model": conforme.replace("model: opus\n", ""),
-                "sans disallowedTools": conforme.replace("disallowedTools: Agent\n", ""),
-                "disallowedTools sans Agent": conforme.replace("disallowedTools: Agent\n", "disallowedTools: Write\n"),
-                "clé hors de l'en-tête": conforme.replace("model: opus\n", "", 1).replace(
+            passed = synthetic_definition(role)
+            with self.subTest(role=role, case="conforme"):
+                self.assertEqual(agent_structure_defects(passed, role), [])
+            faulty = {
+                "sans en-tête": passed.replace("---\n", "", 1),
+                "autre nom": passed.replace(f"name: {role}\n", "name: autre\n"),
+                "description vide": passed.replace("description: Agent d'essai.\n", "description:\n"),
+                "sans tools": re.sub(r"^tools:.*\n", "", passed, flags=re.M),
+                "sans model": passed.replace("model: opus\n", ""),
+                "sans disallowedTools": passed.replace("disallowedTools: Agent\n", ""),
+                "disallowedTools sans Agent": passed.replace("disallowedTools: Agent\n", "disallowedTools: Write\n"),
+                "clé hors de l'en-tête": passed.replace("model: opus\n", "", 1).replace(
                     "\nTu es", "\nmodel: opus\nTu es"),
             }
-            if role in ROLES_AVEC_HOOKS:
-                fautes["sans hooks"] = re.sub(r"hooks:\n(  .*\n)+", "", conforme, count=1)
+            if role in ROLES_WITH_HOOKS:
+                faulty["sans hooks"] = re.sub(r"hooks:\n(  .*\n)+", "", passed, count=1)
             else:
-                fautes["hooks à tort"] = conforme.replace("model: opus\n", "model: opus\nhooks:\n  Stop: []\n")
-            for nom, texte in fautes.items():
-                with self.subTest(role=role, faute=nom):
-                    self.assertNotEqual(texte, conforme)
-                    self.assertNotEqual(defauts_structure_agent(texte, role), [])
+                faulty["hooks à tort"] = passed.replace("model: opus\n", "model: opus\nhooks:\n  Stop: []\n")
+            for name, text in faulty.items():
+                with self.subTest(role=role, faute=name):
+                    self.assertNotEqual(text, passed)
+                    self.assertNotEqual(agent_structure_defects(text, role), [])
         skill = "---\nname: tranche\ndescription: Essai.\ndisable-model-invocation: true\n---\n\nCorps.\n"
-        self.assertEqual(defauts_structure_skill(skill), [])
-        for nom, texte in {"autre nom": skill.replace("name: tranche", "name: autre"),
+        self.assertEqual(skill_structure_defects(skill), [])
+        for name, text in {"autre nom": skill.replace("name: tranche", "name: autre"),
                            "invocation permise": skill.replace("invocation: true", "invocation: false"),
                            "sans la clé": skill.replace("disable-model-invocation: true\n", "")}.items():
-            with self.subTest(skill=nom):
-                self.assertNotEqual(defauts_structure_skill(texte), [])
+            with self.subTest(skill=name):
+                self.assertNotEqual(skill_structure_defects(text), [])
 
 
-class MarqueursDesTextes(unittest.TestCase):
+class TextMarkers(unittest.TestCase):
     """C14 : marqueurs exacts de la rubrique T."""
 
     def test_C14_marqueurs_des_fichiers_du_depot(self):
         """C14 : chaque fichier de la rubrique T contient chacun de ses marqueurs (et la règle git pour un agent avec Bash)."""
-        for relatif in MARQUEURS:
-            with self.subTest(fichier=relatif):
-                manquants = defauts_marqueurs(relatif, lire(relatif))
-                self.assertEqual(manquants, [], f"marqueurs absents de {relatif} : {manquants}")
+        for relative_path in MARKERS:
+            with self.subTest(file=relative_path):
+                missing = marker_defects(relative_path, read(relative_path))
+                self.assertEqual(missing, [], f"marqueurs absents de {relative_path} : {missing}")
 
     def test_C14_regle_git_des_agents_avec_bash(self):
         """C14 : chaque définition d'agent dont la ligne tools contient Bash contient la règle git commune ; ces agents
         sont exactement ceux de la rubrique T."""
-        avec_bash = [r for r in ROLES if "Bash" in outils_de((AGENTS / f"{r}.md").read_text(encoding="utf-8"))]
-        self.assertEqual(sorted(avec_bash), sorted(ROLES_AVEC_BASH))
-        for role in avec_bash:
+        with_bash = [r for r in ROLES if "Bash" in tools_of((AGENTS / f"{r}.md").read_text(encoding="utf-8"))]
+        self.assertEqual(sorted(with_bash), sorted(ROLES_WITH_BASH))
+        for role in with_bash:
             with self.subTest(role=role):
-                texte = (AGENTS / f"{role}.md").read_text(encoding="utf-8")
-                self.assertTrue(nfc(REGLE_GIT) in nfc(texte), f"« {REGLE_GIT} » absent de {role}.md")
+                text = (AGENTS / f"{role}.md").read_text(encoding="utf-8")
+                self.assertTrue(nfc(GIT_RULE) in nfc(text), f"« {GIT_RULE} » absent de {role}.md")
 
     def test_C14_controle_du_controle(self):
         """Contrôle de la vérification C14 : un texte conforme passe ; retirer un marqueur, changer sa casse ou son
         apostrophe le fait détecter ; la règle git n'est exigée que si tools contient Bash."""
-        for relatif, marqueurs in MARQUEURS.items():
-            corps = "\n".join(f"- {m}" for m in marqueurs)
-            if relatif.startswith(".claude/agents/"):
-                role = relatif.rsplit("/", 1)[1][:-3]
-                conforme = definition_synthetique(role, corps + "\n- " + REGLE_GIT + " (règle commune).")
+        for relative_path, markers in MARKERS.items():
+            body = "\n".join(f"- {m}" for m in markers)
+            if relative_path.startswith(".claude/agents/"):
+                role = relative_path.rsplit("/", 1)[1][:-3]
+                passed = synthetic_definition(role, body + "\n- " + GIT_RULE + " (règle commune).")
             else:
-                conforme = "---\nname: x\n---\n\n" + corps + "\n"
-            with self.subTest(fichier=relatif, cas="conforme"):
-                self.assertEqual(defauts_marqueurs(relatif, conforme), [])
-            with self.subTest(fichier=relatif, cas="conforme en NFD"):
-                self.assertEqual(defauts_marqueurs(relatif, unicodedata.normalize("NFD", conforme)), [])
-            for marqueur in marqueurs:
-                variantes = {"absent": conforme.replace(f"- {marqueur}\n", "- \n")}
-                if marqueur.lower() != marqueur:
-                    variantes["casse"] = conforme.replace(f"- {marqueur}\n", f"- {marqueur.lower()}\n")
+                passed = "---\nname: x\n---\n\n" + body + "\n"
+            with self.subTest(file=relative_path, case="conforme"):
+                self.assertEqual(marker_defects(relative_path, passed), [])
+            with self.subTest(file=relative_path, case="conforme en NFD"):
+                self.assertEqual(marker_defects(relative_path, unicodedata.normalize("NFD", passed)), [])
+            for marker in markers:
+                variants = {"absent": passed.replace(f"- {marker}\n", "- \n")}
+                if marker.lower() != marker:
+                    variants["casse"] = passed.replace(f"- {marker}\n", f"- {marker.lower()}\n")
                 else:
-                    variantes["casse"] = conforme.replace(f"- {marqueur}\n", f"- {marqueur.upper()}\n")
-                if "'" in marqueur:
-                    variantes["apostrophe courbe"] = conforme.replace(f"- {marqueur}\n",
-                                                                       f"- {marqueur.replace(chr(39), chr(8217))}\n")
-                for nom, texte in variantes.items():
-                    with self.subTest(fichier=relatif, marqueur=marqueur, variante=nom):
-                        self.assertNotEqual(texte, conforme)
+                    variants["casse"] = passed.replace(f"- {marker}\n", f"- {marker.upper()}\n")
+                if "'" in marker:
+                    variants["apostrophe courbe"] = passed.replace(f"- {marker}\n",
+                                                                    f"- {marker.replace(chr(39), chr(8217))}\n")
+                for name, text in variants.items():
+                    with self.subTest(file=relative_path, marker=marker, variant=name):
+                        self.assertNotEqual(text, passed)
                         # Un marqueur peut en contenir un autre : on vérifie que celui-ci est signalé.
-                        self.assertIn(marqueur, defauts_marqueurs(relatif, texte))
+                        self.assertIn(marker, marker_defects(relative_path, text))
         # Règle git commune : exigée avec Bash, pas sans.
-        sans_regle = definition_synthetique("relecteur", "\n".join(MARQUEURS[".claude/agents/relecteur.md"]))
-        self.assertEqual(defauts_marqueurs(".claude/agents/relecteur.md", sans_regle), [REGLE_GIT])
-        courbe = sans_regle + REGLE_GIT.replace("'", "’") + "\n"
-        self.assertEqual(defauts_marqueurs(".claude/agents/relecteur.md", courbe), [REGLE_GIT])
-        sans_bash = definition_synthetique("architecte", "\n".join(MARQUEURS[".claude/agents/architecte.md"]),
-                                           outils="Read, Grep, Glob, Write, Edit")
-        self.assertEqual(defauts_marqueurs(".claude/agents/architecte.md", sans_bash), [])
+        without_rule = synthetic_definition("relecteur", "\n".join(MARKERS[".claude/agents/relecteur.md"]))
+        self.assertEqual(marker_defects(".claude/agents/relecteur.md", without_rule), [GIT_RULE])
+        curly = without_rule + GIT_RULE.replace("'", "’") + "\n"
+        self.assertEqual(marker_defects(".claude/agents/relecteur.md", curly), [GIT_RULE])
+        without_bash = synthetic_definition("architecte", "\n".join(MARKERS[".claude/agents/architecte.md"]),
+                                            tools="Read, Grep, Glob, Write, Edit")
+        self.assertEqual(marker_defects(".claude/agents/architecte.md", without_bash), [])
 
 
 if __name__ == "__main__":

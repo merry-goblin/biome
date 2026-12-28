@@ -11,10 +11,10 @@ import unittest
 
 import commun
 
-cp = commun.importer("check_porte2")
+gate_tool = commun.import_tool("check_porte2")
 
 #: Table de C9 : chemins gelés.
-GELES = (
+FROZEN = (
     "libs/core/tests/test_version.cpp", "libs/core/tests/CMakeLists.txt", "libs/core/bench/b.cpp",
     "apps/headless/tests/t.cpp", "scenarios/p0/particules.toml", "scenarios/graines/reference_20.toml",
     "scenarios", "tools/check_porte2.py", "tools/tests/test_x.py", "tools/hooks/garde_chemins.py",
@@ -24,7 +24,7 @@ GELES = (
     ".claude/skills/tranche/SKILL.md", "./libs/core/src/../tests/t.cpp",
 )
 #: Table de C9 : chemins libres.
-LIBRES = (
+UNFROZEN = (
     "libs/core/src/version.cpp", "libs/core/src/tests_internes.cpp", "libs/testsuite/src/x.cpp",
     "libs/core/include/alife/core/version.hpp", "libs/core/README.md", "libs/core/CLAUDE.md",
     "conception/07 Tranches/T0.3 - Garde-fous.md", "scenarios/rapports/p0-2026-12-20.md", "README.md",
@@ -32,59 +32,59 @@ LIBRES = (
     "CMakeLists.txt.bak", "docs/cmake.md", "build/debug/libs/core/tests/x.cpp",
 )
 #: Table de C9 : gelés seulement avec ignorer_casse.
-GELES_AVEC_CASSE_IGNOREE = ("LIBS/Core/Tests/x.cpp", "cmakelists.txt", "Scenarios/p0/a.toml")
+FROZEN_IGNORING_CASE = ("LIBS/Core/Tests/x.cpp", "cmakelists.txt", "Scenarios/p0/a.toml")
 #: Table de C9 : gelé avec ou sans ignorer_casse (le « \\ » est toujours un séparateur).
-GELE_AVEC_ANTISLASH = "libs\\core\\tests\\x.cpp"
+FROZEN_WITH_BACKSLASH = "libs\\core\\tests\\x.cpp"
 
 
-def variante_casse(chemin: str) -> str:
+def case_variant(path: str) -> str:
     """Alterne majuscules et minuscules lettre par lettre."""
-    return "".join(c.upper() if i % 2 == 0 else c.lower() for i, c in enumerate(chemin))
+    return "".join(c.upper() if i % 2 == 0 else c.lower() for i, c in enumerate(path))
 
 
-class TablesC9(unittest.TestCase):
+class C9Tables(unittest.TestCase):
     """Table de C9 appliquée à ``est_protege``."""
 
     def test_C9_chemins_geles(self):
         """C9 : est_protege répond vrai pour chaque chemin de la table « gelés »."""
-        for chemin in GELES:
-            with self.subTest(chemin=chemin):
-                self.assertTrue(cp.est_protege(chemin))
+        for path in FROZEN:
+            with self.subTest(path=path):
+                self.assertTrue(gate_tool.is_frozen(path))
 
     def test_C9_chemins_libres(self):
         """C9 : est_protege répond faux pour chaque chemin de la table « libres »."""
-        for chemin in LIBRES:
-            with self.subTest(chemin=chemin):
-                self.assertFalse(cp.est_protege(chemin))
-                self.assertFalse(cp.est_protege(chemin, ignorer_casse=True))
+        for path in UNFROZEN:
+            with self.subTest(path=path):
+                self.assertFalse(gate_tool.is_frozen(path))
+                self.assertFalse(gate_tool.is_frozen(path, ignore_case=True))
 
     def test_C9_variantes_avec_ignorer_casse(self):
         """C9 : avec ignorer_casse, les variantes de casse et à « \\ » des chemins gelés sont gelées."""
-        for chemin in GELES:
-            for variante in (chemin.upper(), chemin.lower(), variante_casse(chemin), chemin.replace("/", "\\"),
-                             variante_casse(chemin).replace("/", "\\")):
-                with self.subTest(chemin=chemin, variante=variante):
-                    self.assertTrue(cp.est_protege(variante, ignorer_casse=True))
+        for path in FROZEN:
+            for variant in (path.upper(), path.lower(), case_variant(path), path.replace("/", "\\"),
+                            case_variant(path).replace("/", "\\")):
+                with self.subTest(path=path, variant=variant):
+                    self.assertTrue(gate_tool.is_frozen(variant, ignore_case=True))
 
     def test_C9_geles_seulement_avec_ignorer_casse(self):
         """C9 : LIBS/Core/Tests/x.cpp, cmakelists.txt, Scenarios/p0/a.toml : gelés avec ignorer_casse seulement."""
-        for chemin in GELES_AVEC_CASSE_IGNOREE:
-            with self.subTest(chemin=chemin):
-                self.assertFalse(cp.est_protege(chemin))
-                self.assertTrue(cp.est_protege(chemin, ignorer_casse=True))
+        for path in FROZEN_IGNORING_CASE:
+            with self.subTest(path=path):
+                self.assertFalse(gate_tool.is_frozen(path))
+                self.assertTrue(gate_tool.is_frozen(path, ignore_case=True))
 
     def test_C9_antislash_toujours_separateur(self):
         """C9 : libs\\core\\tests\\x.cpp est gelé avec ou sans ignorer_casse."""
-        self.assertTrue(cp.est_protege(GELE_AVEC_ANTISLASH))
-        self.assertTrue(cp.est_protege(GELE_AVEC_ANTISLASH, ignorer_casse=True))
+        self.assertTrue(gate_tool.is_frozen(FROZEN_WITH_BACKSLASH))
+        self.assertTrue(gate_tool.is_frozen(FROZEN_WITH_BACKSLASH, ignore_case=True))
 
 
-class NormalisationEtMotifs(unittest.TestCase):
+class NormalizationAndPatterns(unittest.TestCase):
     """Exemples des docstrings de ``normaliser_chemin`` et ``correspond`` (interface D)."""
 
     def test_D_normaliser_chemin_exemples(self):
         """Interface D : forme normale d'un chemin (séparateurs, « . », « .. », « / » final, racine)."""
-        exemples = {
+        examples = {
             "./libs//core/src/../tests/": "libs/core/tests",
             "libs\\core\\tests\\t.cpp": "libs/core/tests/t.cpp",
             "": "",
@@ -97,13 +97,13 @@ class NormalisationEtMotifs(unittest.TestCase):
             "Libs/Core": "Libs/Core",
             "conception/07 Tranches/T0.3 - Garde-fous.md": "conception/07 Tranches/T0.3 - Garde-fous.md",
         }
-        for entree, attendu in exemples.items():
-            with self.subTest(entree=entree):
-                self.assertEqual(cp.normaliser_chemin(entree), attendu)
+        for raw_path, expected in examples.items():
+            with self.subTest(raw_path=raw_path):
+                self.assertEqual(gate_tool.normalize_path(raw_path), expected)
 
     def test_D_correspond_syntaxe_des_motifs(self):
         """Interface D : « ** » couvre zéro segment ou plus, « * » et « ? » ne franchissent pas « / », ancrage à la racine."""
-        cas = (
+        cases = (
             ("libs/core/tests/x.cpp", "libs/*/tests/**", True),
             ("libs/core/tests", "libs/*/tests/**", True),
             ("build/debug/libs/core/tests/x", "libs/*/tests/**", False),
@@ -127,23 +127,23 @@ class NormalisationEtMotifs(unittest.TestCase):
             ("./libs/core/src/../tests/t.cpp", "libs/*/tests/**", True),
             ("libs\\core\\tests\\t.cpp", "libs/*/tests/**", True),
         )
-        for chemin, motif, attendu in cas:
-            with self.subTest(chemin=chemin, motif=motif):
-                self.assertEqual(cp.correspond(chemin, motif), attendu)
+        for path, pattern, expected in cases:
+            with self.subTest(path=path, pattern=pattern):
+                self.assertEqual(gate_tool.matches(path, pattern), expected)
 
     def test_D_correspond_ignorer_casse(self):
         """Interface D : avec ignorer_casse, la comparaison ignore la casse ; sinon elle la respecte."""
-        self.assertFalse(cp.correspond("LIBS/core/TESTS/x.cpp", "libs/*/tests/**"))
-        self.assertTrue(cp.correspond("LIBS/core/TESTS/x.cpp", "libs/*/tests/**", ignorer_casse=True))
+        self.assertFalse(gate_tool.matches("LIBS/core/TESTS/x.cpp", "libs/*/tests/**"))
+        self.assertTrue(gate_tool.matches("LIBS/core/TESTS/x.cpp", "libs/*/tests/**", ignore_case=True))
 
     def test_D_motifs_publies(self):
         """Interface D : périmètre gelé, exclusions et motifs sans exception tels que publiés (ADR-0041)."""
-        self.assertEqual(set(cp.MOTIFS_PROTEGES), {
+        self.assertEqual(set(gate_tool.FROZEN_PATTERNS), {
             "libs/*/tests/**", "libs/*/bench/**", "apps/*/tests/**", "scenarios/**", "tools/**", "cmake/**",
             "**/CMakeLists.txt", "**/*.cmake", "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json",
             ".clang-format", ".clang-tidy", ".github/**", ".claude/**"})
-        self.assertEqual(set(cp.MOTIFS_NON_PROTEGES), {"scenarios/rapports/**"})
-        self.assertEqual(set(cp.MOTIFS_SANS_EXCEPTION), {
+        self.assertEqual(set(gate_tool.UNFROZEN_PATTERNS), {"scenarios/rapports/**"})
+        self.assertEqual(set(gate_tool.NEVER_EXEMPT_PATTERNS), {
             "libs/*/tests/**", "libs/*/bench/**", "apps/*/tests/**", "tools/tests/**"})
 
 
@@ -154,73 +154,73 @@ class NormalisationEtMotifs(unittest.TestCase):
 SEGMENTS = ("libs", "apps", "core", "spatial", "tests", "src", "bench", "include", "cmake", "scenarios",
             "rapports", "tools", "hooks", ".github", ".claude", "CMakeLists.txt", "x.cmake", "a.cpp",
             "vcpkg.json", "CMakePresets.json", ".clang-format", "README.md", "p0", "sandbox", "build")
-MOTIFS_EN_PLUS = ("libs/*/src/**", "?ibs/**", "**/*.md", "*", "**", "libs/**/tests/*.cpp")
+EXTRA_PATTERNS = ("libs/*/src/**", "?ibs/**", "**/*.md", "*", "**", "libs/**/tests/*.cpp")
 
 
-def chemin_canonique(alea) -> str:
-    return "/".join(alea.choice(SEGMENTS) for _ in range(alea.randint(1, 5)))
+def canonical_path(dice) -> str:
+    return "/".join(dice.choice(SEGMENTS) for _ in range(dice.randint(1, 5)))
 
 
-def ecriture_equivalente(alea, chemin: str) -> str:
+def equivalent_spelling(dice, path: str) -> str:
     """Autre écriture du même chemin : « ./ » en tête, « // », « x/../ », « \\ » à la place de « / »."""
-    segments = chemin.split("/")
-    position = alea.randint(0, len(segments) - 1)
+    segments = path.split("/")
+    position = dice.randint(0, len(segments) - 1)
     segments.insert(position, "x/..")
-    resultat = "/".join(segments)
-    if alea.random() < 0.5:
-        resultat = "./" + resultat
-    if "/" in resultat and alea.random() < 0.5:
-        i = alea.choice([k for k, c in enumerate(resultat) if c == "/"])
-        resultat = resultat[:i] + "//" + resultat[i + 1:]
-    if alea.random() < 0.5:
-        resultat = "".join("\\" if c == "/" and alea.random() < 0.6 else c for c in resultat)
-    return resultat
+    result = "/".join(segments)
+    if dice.random() < 0.5:
+        result = "./" + result
+    if "/" in result and dice.random() < 0.5:
+        i = dice.choice([k for k, c in enumerate(result) if c == "/"])
+        result = result[:i] + "//" + result[i + 1:]
+    if dice.random() < 0.5:
+        result = "".join("\\" if c == "/" and dice.random() < 0.6 else c for c in result)
+    return result
 
 
-def casse_aleatoire(alea, chemin: str) -> str:
-    return "".join(c.upper() if alea.random() < 0.5 else c.lower() for c in chemin)
+def random_case(dice, path: str) -> str:
+    return "".join(c.upper() if dice.random() < 0.5 else c.lower() for c in path)
 
 
-class InvariantsNormalisation(unittest.TestCase):
+class NormalizationInvariants(unittest.TestCase):
     """Propriétés de ``normaliser_chemin``, ``correspond`` et ``est_protege``."""
 
     def test_P_normaliser_idempotente(self):
         """Invariant : normaliser_chemin est idempotente."""
-        alea = commun.generateur()
-        briques = SEGMENTS + (".", "..", "", "a b", "é")
-        for _ in range(commun.NB_CAS):
-            chemin = "".join(alea.choice(briques) + alea.choice(("/", "\\", "//")) for _ in range(alea.randint(0, 6)))
+        dice = commun.random_generator()
+        bricks = SEGMENTS + (".", "..", "", "a b", "é")
+        for _ in range(commun.CASE_COUNT):
+            path = "".join(dice.choice(bricks) + dice.choice(("/", "\\", "//")) for _ in range(dice.randint(0, 6)))
             # Cas exclu : chemin absolu (le contrat porte sur des chemins relatifs).
-            chemin = chemin.lstrip("/\\")
-            with self.subTest(chemin=chemin):
-                une_fois = cp.normaliser_chemin(chemin)
-                self.assertEqual(cp.normaliser_chemin(une_fois), une_fois)
+            path = path.lstrip("/\\")
+            with self.subTest(path=path):
+                once = gate_tool.normalize_path(path)
+                self.assertEqual(gate_tool.normalize_path(once), once)
 
     def test_P_ecritures_equivalentes_meme_resultat(self):
         """Invariant : est_protege et correspond donnent le même résultat pour des écritures équivalentes."""
-        alea = commun.generateur()
-        motifs = cp.MOTIFS_PROTEGES + MOTIFS_EN_PLUS
-        for _ in range(commun.NB_CAS):
-            chemin = chemin_canonique(alea)
-            autre = ecriture_equivalente(alea, chemin)
-            with self.subTest(chemin=chemin, autre=autre):
-                self.assertEqual(cp.normaliser_chemin(autre), cp.normaliser_chemin(chemin))
-                self.assertEqual(cp.est_protege(autre), cp.est_protege(chemin))
-                for motif in motifs:
-                    self.assertEqual(cp.correspond(autre, motif), cp.correspond(chemin, motif), motif)
+        dice = commun.random_generator()
+        patterns = gate_tool.FROZEN_PATTERNS + EXTRA_PATTERNS
+        for _ in range(commun.CASE_COUNT):
+            path = canonical_path(dice)
+            other = equivalent_spelling(dice, path)
+            with self.subTest(path=path, other=other):
+                self.assertEqual(gate_tool.normalize_path(other), gate_tool.normalize_path(path))
+                self.assertEqual(gate_tool.is_frozen(other), gate_tool.is_frozen(path))
+                for pattern in patterns:
+                    self.assertEqual(gate_tool.matches(other, pattern), gate_tool.matches(path, pattern), pattern)
 
     def test_P_variantes_de_casse_avec_ignorer_casse(self):
         """Invariant : avec ignorer_casse, toute variante de casse donne le même résultat."""
-        alea = commun.generateur()
-        motifs = cp.MOTIFS_PROTEGES + MOTIFS_EN_PLUS
-        for _ in range(commun.NB_CAS):
-            chemin = chemin_canonique(alea)
-            autre = casse_aleatoire(alea, chemin)
-            with self.subTest(chemin=chemin, autre=autre):
-                self.assertEqual(cp.est_protege(autre, ignorer_casse=True), cp.est_protege(chemin, ignorer_casse=True))
-                for motif in motifs:
-                    self.assertEqual(cp.correspond(autre, motif, ignorer_casse=True),
-                                     cp.correspond(chemin, motif, ignorer_casse=True), motif)
+        dice = commun.random_generator()
+        patterns = gate_tool.FROZEN_PATTERNS + EXTRA_PATTERNS
+        for _ in range(commun.CASE_COUNT):
+            path = canonical_path(dice)
+            other = random_case(dice, path)
+            with self.subTest(path=path, other=other):
+                self.assertEqual(gate_tool.is_frozen(other, ignore_case=True), gate_tool.is_frozen(path, ignore_case=True))
+                for pattern in patterns:
+                    self.assertEqual(gate_tool.matches(other, pattern, ignore_case=True),
+                                     gate_tool.matches(path, pattern, ignore_case=True), pattern)
 
 
 if __name__ == "__main__":

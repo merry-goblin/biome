@@ -73,30 +73,30 @@ from typing import Any
 # Pas de __pycache__ dans le dépôt à chaque appel d'outil (ni course entre hooks simultanés).
 sys.dont_write_bytecode = True
 # Forme résolue : sert seulement à importer check_porte2, pas à reconnaître le dépôt.
-_DOSSIER_OUTILS = Path(__file__).resolve().parent.parent
-if str(_DOSSIER_OUTILS) not in sys.path:
-    sys.path.insert(0, str(_DOSSIER_OUTILS))
+_TOOLS_DIRECTORY = Path(__file__).resolve().parent.parent
+if str(_TOOLS_DIRECTORY) not in sys.path:
+    sys.path.insert(0, str(_TOOLS_DIRECTORY))
 
 check_porte2: ModuleType | None
-_ERREUR_IMPORT: Exception | None
+_IMPORT_ERROR: Exception | None
 try:
     import check_porte2  # noqa: E402
-    _ERREUR_IMPORT = None
+    _IMPORT_ERROR = None
 except Exception as _exc:  # noqa: BLE001 - refus par défaut
     check_porte2 = None
-    _ERREUR_IMPORT = _exc
+    _IMPORT_ERROR = _exc
 
 #: Rôles reconnus (nom des définitions d'agents dans ``.claude/agents/``).
 ROLES: tuple[str, ...] = ("implementeur", "redacteur-tests")
 
 #: Sources privées des briques et des applications, illisibles pour le
 #: rédacteur de tests (même syntaxe que ``check_porte2.MOTIFS_PROTEGES``).
-MOTIFS_SOURCES: tuple[str, ...] = ("libs/*/src/**", "apps/*/src/**")
+SOURCE_PATTERNS: tuple[str, ...] = ("libs/*/src/**", "apps/*/src/**")
 
 #: Outils d'écriture et nom du champ de ``tool_input`` qui porte le chemin.
 #: MultiEdit n'existe plus dans Claude Code ; il reste traité comme Edit par
 #: prudence, sans critère d'acceptation qui le vise.
-OUTILS_ECRITURE: Mapping[str, str] = {
+WRITE_TOOLS: Mapping[str, str] = {
     "Write": "file_path",
     "Edit": "file_path",
     "MultiEdit": "file_path",
@@ -105,16 +105,16 @@ OUTILS_ECRITURE: Mapping[str, str] = {
 
 #: Outils qui exécutent une commande portée par le champ ``command`` :
 #: même traitement pour tous.
-OUTILS_COMMANDE: tuple[str, ...] = ("Bash", "PowerShell")
+COMMAND_TOOLS: tuple[str, ...] = ("Bash", "PowerShell")
 
 #: Outils toujours refusés aux deux rôles, quelle que soit leur entrée
 #: (Monitor : champ de commande non documenté).
-OUTILS_REFUSES: tuple[str, ...] = ("Monitor",)
+REJECTED_TOOLS: tuple[str, ...] = ("Monitor",)
 
 #: Noms de fichiers protégés qui font examiner un jeton de commande même
 #: sans séparateur de dossier (comparaison insensible à la casse, sur la fin
 #: du jeton).
-NOMS_EXAMINES: tuple[str, ...] = (
+EXAMINED_NAMES: tuple[str, ...] = (
     "CMakeLists.txt",
     "CMakePresets.json",
     "vcpkg.json",
@@ -126,10 +126,10 @@ NOMS_EXAMINES: tuple[str, ...] = (
 
 #: Interpréteurs dont l'argument suivant (le script lancé) n'est pas examiné.
 #: Sont reconnus aussi les noms avec version (``_INTERPRETEUR_AVEC_VERSION``).
-INTERPRETEURS: tuple[str, ...] = ("python", "python3", "py")
+INTERPRETERS: tuple[str, ...] = ("python", "python3", "py")
 
-CODE_AUTORISE = 0
-CODE_REFUSE = 2
+CODE_ALLOWED = 0
+CODE_REJECTED = 2
 
 
 @dataclass(frozen=True)
@@ -140,32 +140,32 @@ class Decision:
     ligne qui commence par ``BLOQUE``.
     """
 
-    autorise: bool
+    allowed: bool
     message: str = ""
 
 
 #: Séparateurs des jetons d'une commande (interface E) : blancs et ; | & < > ( ) ` ' " =.
-_SEPARATEURS_COMMANDE = re.compile(r"[\s;|&<>()`'\"=]+")
+_COMMAND_SEPARATORS = re.compile(r"[\s;|&<>()`'\"=]+")
 #: Un jeton : suite maximale de caractères qui ne sont pas des séparateurs (même découpage).
-_JETON_COMMANDE = re.compile(r"[^\s;|&<>()`'\"=]+")
+_COMMAND_TOKEN = re.compile(r"[^\s;|&<>()`'\"=]+")
 #: Segments d'une commande pour la recherche récursive implicite (T0.14, R3).
-_SEPARATEURS_SEGMENTS = re.compile(r"[;|&()`\r\n]")
-_NOMS_EXAMINES_MINUSCULES: tuple[str, ...] = tuple(n.lower() for n in NOMS_EXAMINES)
-_AUTORISE = Decision(True, "")
+_SEGMENT_SEPARATORS = re.compile(r"[;|&()`\r\n]")
+_LOWERCASE_EXAMINED_NAMES: tuple[str, ...] = tuple(n.lower() for n in EXAMINED_NAMES)
+_ALLOWED = Decision(True, "")
 
 # Options de l'interpréteur Python (T0.14, règle I1).
 #: Options simples, sautées sans être examinées : -B, -u, -I, -OO, -Bu…
-_OPTION_SIMPLE = re.compile(r"-[bBdEiIOPqRsSuv]+")
+_SIMPLE_OPTION = re.compile(r"-[bBdEiIOPqRsSuv]+")
 #: Option de version du lanceur Windows ``py`` : -3, -3.12, -3.12-64.
-_OPTION_VERSION_PY = re.compile(r"-[0-9]+(?:\.[0-9]+)?(?:-(?:32|64))?")
+_PY_VERSION_OPTION = re.compile(r"-[0-9]+(?:\.[0-9]+)?(?:-(?:32|64))?")
 #: Options -W et -X, éventuellement précédées d'options simples, argument collé (-Wignore) ou non (-W ignore).
-_OPTION_AVEC_ARGUMENT = re.compile(r"-[bBdEiIOPqRsSuv]*[WX](.*)")
+_OPTION_WITH_ARGUMENT = re.compile(r"-[bBdEiIOPqRsSuv]*[WX](.*)")
 
 #: Nom d'interpréteur avec version (consigne R5 après la revue de T0.14) : python3.12, pythonw3.12, python3…
-_INTERPRETEUR_AVEC_VERSION = re.compile(r"pythonw?[0-9]+(?:\.[0-9]+)?")
+_VERSIONED_INTERPRETER = re.compile(r"pythonw?[0-9]+(?:\.[0-9]+)?")
 
 #: Forme d'un nom court Windows (8.3) : 1 à 6 caractères, ~, chiffres, extension facultative de 0 à 3 caractères.
-_NOM_COURT = re.compile(r"[^~./\\]{1,6}~[0-9]+(?:\.[^.]{0,3})?")
+_SHORT_NAME = re.compile(r"[^~./\\]{1,6}~[0-9]+(?:\.[^.]{0,3})?")
 
 
 # ---------------------------------------------------------------------------
@@ -173,163 +173,164 @@ _NOM_COURT = re.compile(r"[^~./\\]{1,6}~[0-9]+(?:\.[^.]{0,3})?")
 # ---------------------------------------------------------------------------
 
 
-def _est_absolu(chemin: str) -> bool:
+def _is_absolute(path: str) -> bool:
     """Chemin absolu Linux (``/…``), Windows (``X:…``) ou réseau (``\\\\serveur\\…``)."""
-    return chemin.startswith(("/", "\\")) or re.match(r"[A-Za-z]:", chemin) is not None
+    return path.startswith(("/", "\\")) or re.match(r"[A-Za-z]:", path) is not None
 
 
-def _absolu(chemin: str, racine: tuple[str, tuple[str, ...]] | None = None
-            ) -> tuple[str, tuple[str, ...]] | None:
+def _split_absolute(path: str, root: tuple[str, tuple[str, ...]] | None = None
+                    ) -> tuple[str, tuple[str, ...]] | None:
     """Décompose un chemin absolu en (préfixe, segments normalisés) ; ``None`` s'il est relatif.
 
     Préfixe : ``/``, lettre de lecteur en minuscule suivie de ``:``, ou ``//serveur/partage``.
     Si la racine est un chemin Windows, ``/c/…`` (écriture de Git Bash) désigne ``c:/…``.
     Un ``..`` qui remonterait au-dessus du préfixe est sans effet, comme sur le disque.
     """
-    texte = chemin.replace("\\", "/")
-    lecteur = re.match(r"([A-Za-z]):", texte)
-    if lecteur:
-        prefixe, reste = lecteur.group(1).lower() + ":", texte[2:]
-    elif texte.startswith("//"):
-        morceaux = [m for m in texte[2:].split("/") if m]
-        prefixe, reste = "//" + "/".join(morceaux[:2]), "/".join(morceaux[2:])
-    elif texte.startswith("/"):
-        git_bash = re.match(r"/([A-Za-z])(?:/|$)", texte)
-        if git_bash and racine is not None and racine[0].endswith(":"):
-            prefixe, reste = git_bash.group(1).lower() + ":", texte[2:]
+    text = path.replace("\\", "/")
+    drive = re.match(r"([A-Za-z]):", text)
+    if drive:
+        prefix, rest = drive.group(1).lower() + ":", text[2:]
+    elif text.startswith("//"):
+        pieces = [m for m in text[2:].split("/") if m]
+        prefix, rest = "//" + "/".join(pieces[:2]), "/".join(pieces[2:])
+    elif text.startswith("/"):
+        git_bash = re.match(r"/([A-Za-z])(?:/|$)", text)
+        if git_bash and root is not None and root[0].endswith(":"):
+            prefix, rest = git_bash.group(1).lower() + ":", text[2:]
         else:
-            prefixe, reste = "/", texte
+            prefix, rest = "/", text
     else:
         return None
     assert check_porte2 is not None
-    segments = [s for s in check_porte2.normaliser_chemin(reste).split("/") if s]
+    segments = [s for s in check_porte2.normalize_path(rest).split("/") if s]
     while segments and segments[0] == "..":
         segments.pop(0)
-    return prefixe, tuple(segments)
+    return prefix, tuple(segments)
 
 
-def _joindre(base: str, chemin: str) -> str:
-    return base.rstrip("/\\") + "/" + chemin
+def _join(base: str, path: str) -> str:
+    return base.rstrip("/\\") + "/" + path
 
 
-def _propre(texte: Any) -> str:
+def _printable(text: Any) -> str:
     """Texte cité sur une seule ligne : caractères non imprimables échappés (``\\n``, surrogats…)."""
-    if not isinstance(texte, str):
+    if not isinstance(text, str):
         return "?"
-    morceaux = []
-    for caractere in texte:
-        if caractere == " " or caractere.isprintable():
-            morceaux.append(caractere)
-        elif ord(caractere) < 0x100:
-            morceaux.append(f"\\x{ord(caractere):02x}")
-        elif ord(caractere) < 0x10000:
-            morceaux.append(f"\\u{ord(caractere):04x}")
+    pieces = []
+    for character in text:
+        if character == " " or character.isprintable():
+            pieces.append(character)
+        elif ord(character) < 0x100:
+            pieces.append(f"\\x{ord(character):02x}")
+        elif ord(character) < 0x10000:
+            pieces.append(f"\\u{ord(character):04x}")
         else:
-            morceaux.append(f"\\U{ord(caractere):08x}")
-    return "".join(morceaux)
+            pieces.append(f"\\U{ord(character):08x}")
+    return "".join(pieces)
 
 
-def _refus(role: Any, outil: Any, cite: Any, raison: str) -> Decision:
+def _rejection(role: Any, tool: Any, quoted: Any, reason: str) -> Decision:
     """Décision de refus. Le chemin ou le jeton est cité tel que l'agent l'a écrit."""
-    role_texte = _propre(role) if isinstance(role, str) and role else "?"
-    outil_texte = _propre(outil) if isinstance(outil, str) and outil else "?"
-    cite_texte = _propre(cite) if isinstance(cite, str) and cite else "-"
-    return Decision(False, f"BLOQUE [{role_texte}] {outil_texte} {cite_texte} : {raison}")
+    role_text = _printable(role) if isinstance(role, str) and role else "?"
+    tool_text = _printable(tool) if isinstance(tool, str) and tool else "?"
+    quoted_text = _printable(quoted) if isinstance(quoted, str) and quoted else "-"
+    return Decision(False, f"BLOQUE [{role_text}] {tool_text} {quoted_text} : {reason}")
 
 
-def _ecrire_refus(message: str) -> None:
+def _write_rejection(message: str) -> None:
     """Écrit la ligne de refus en octets UTF-8 sur la sortie d'erreur ; ne lève jamais."""
     try:
-        octets = (message.rstrip("\n") + "\n").encode("utf-8", errors="backslashreplace")
-        flux = getattr(sys.stderr, "buffer", None)
-        if flux is not None:
+        data = (message.rstrip("\n") + "\n").encode("utf-8", errors="backslashreplace")
+        stream = getattr(sys.stderr, "buffer", None)
+        if stream is not None:
             sys.stderr.flush()
-            flux.write(octets)
-            flux.flush()
+            stream.write(data)
+            stream.flush()
         elif sys.stderr is not None:
-            sys.stderr.write(octets.decode("utf-8"))
+            sys.stderr.write(data.decode("utf-8"))
             sys.stderr.flush()
     except BaseException:  # noqa: BLE001 - le code 2 suffit à refuser
         pass
 
 
-def _est_gele(chemin: str) -> bool:
+def _is_frozen(path: str) -> bool:
     """Chemin relatif à la racine dans le périmètre gelé, casse ignorée (Windows)."""
     if check_porte2 is None:
         raise RuntimeError("check_porte2 indisponible")
-    return check_porte2.est_protege(chemin, ignorer_casse=True)
+    return check_porte2.is_frozen(path, ignore_case=True)
 
 
-def _decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
+def _decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
     """Corps de ``decider`` ; peut lever (``decider`` rattrape)."""
     if role not in ROLES:
-        return _refus(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})")
-    if not isinstance(entree, dict):
-        return _refus(role, None, None, "entrée illisible : ce n'est pas un objet JSON")
-    outil = entree.get("tool_name")
-    if not isinstance(outil, str):
-        return _refus(role, None, None, "entrée illisible : tool_name absent ou non textuel")
-    entree_outil = entree.get("tool_input")
-    if not isinstance(entree_outil, dict):
-        return _refus(role, outil, None, "entrée illisible : tool_input absent ou qui n'est pas un objet")
-    cwd = entree.get("cwd")
+        return _rejection(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})")
+    if not isinstance(hook_input, dict):
+        return _rejection(role, None, None, "entrée illisible : ce n'est pas un objet JSON")
+    tool = hook_input.get("tool_name")
+    if not isinstance(tool, str):
+        return _rejection(role, None, None, "entrée illisible : tool_name absent ou non textuel")
+    tool_input = hook_input.get("tool_input")
+    if not isinstance(tool_input, dict):
+        return _rejection(role, tool, None, "entrée illisible : tool_input absent ou qui n'est pas un objet")
+    cwd = hook_input.get("cwd")
     cwd = cwd if isinstance(cwd, str) and cwd else None
 
-    if outil in OUTILS_REFUSES:
-        return _refus(role, outil, None, f"outil toujours refusé à l'agent {role}")
+    if tool in REJECTED_TOOLS:
+        return _rejection(role, tool, None, f"outil toujours refusé à l'agent {role}")
 
     if role == "implementeur":
-        gele = "chemin du périmètre gelé après la porte (ADR-0041) ; la CI le vérifie"
-        if outil in OUTILS_ECRITURE:
-            return _examiner_chemin(role, outil, entree_outil, OUTILS_ECRITURE[outil], racine, cwd,
-                                    _est_gele, gele)
-        if outil in OUTILS_COMMANDE:
-            return _examiner_commande(role, outil, entree_outil, racine, cwd, _est_gele,
-                                      "la commande cite un " + gele)
-        return _AUTORISE
+        frozen_text = "chemin du périmètre gelé après la porte (ADR-0041) ; la CI le vérifie"
+        if tool in WRITE_TOOLS:
+            return _examine_path(role, tool, tool_input, WRITE_TOOLS[tool], root, cwd,
+                                 _is_frozen, frozen_text)
+        if tool in COMMAND_TOOLS:
+            return _examine_implementer_command(role, tool, tool_input, root, cwd, _is_frozen,
+                                                "la commande cite un " + frozen_text)
+        return _ALLOWED
 
     # redacteur-tests
-    prive = "sources privées d'une brique ou d'une application (libs/*/src, apps/*/src)"
-    if outil == "Read" or outil in OUTILS_ECRITURE:
-        champ = "file_path" if outil == "Read" else OUTILS_ECRITURE[outil]
-        return _examiner_chemin(role, outil, entree_outil, champ, racine, cwd, est_source, prive)
-    if outil == "Grep":
-        chemin = entree_outil.get("path")
-        if chemin is not None and not isinstance(chemin, str):
-            return _refus(role, outil, None, "entrée illisible : path non textuel")
-        if chemin:
-            cite, relatifs = chemin, _relatifs(chemin, racine, cwd)
+    private_text = "sources privées d'une brique ou d'une application (libs/*/src, apps/*/src)"
+    if tool == "Read" or tool in WRITE_TOOLS:
+        field = "file_path" if tool == "Read" else WRITE_TOOLS[tool]
+        return _examine_path(role, tool, tool_input, field, root, cwd, is_source, private_text)
+    if tool == "Grep":
+        path = tool_input.get("path")
+        if path is not None and not isinstance(path, str):
+            return _rejection(role, tool, None, "entrée illisible : path non textuel")
+        if path:
+            quoted, relative_paths = path, _relative_paths(path, root, cwd)
         elif cwd is not None:
-            cite, relatifs = cwd, _relatifs(cwd, racine)
+            quoted, relative_paths = cwd, _relative_paths(cwd, root)
         else:
-            cite, relatifs = _liste_racines(racine)[0], [""]
-        if any(_source_ou_ancetre(r) for r in relatifs):
-            return _refus(role, outil, cite,
-                          f"recherche qui atteint des {prive} ; viser un dossier précis (include/, tests/)")
+            quoted, relative_paths = _root_list(root)[0], [""]
+        if any(_is_source_or_ancestor(r) for r in relative_paths):
+            return _rejection(role, tool, quoted,
+                              f"recherche qui atteint des {private_text} ; viser un dossier précis (include/, tests/)")
         # W3 (b) : seulement pour le champ path (interface E2).
-        if chemin and _nom_court_dans(relatifs):
-            return _refus(role, outil, cite, _RAISON_NOM_COURT)
-        return _AUTORISE
-    if outil in OUTILS_COMMANDE:
-        return _examiner_commande_redacteur(role, outil, entree_outil, racine, cwd, prive)
-    return _AUTORISE
+        if path and _has_short_name(relative_paths):
+            return _rejection(role, tool, quoted, _SHORT_NAME_REASON)
+        return _ALLOWED
+    if tool in COMMAND_TOOLS:
+        return _examine_test_writer_command(role, tool, tool_input, root, cwd, private_text)
+    return _ALLOWED
 
 
 #: Raison d'un refus dû à un nom court Windows dans le dépôt (T0.14, règle W3 b).
-_RAISON_NOM_COURT = "nom court Windows dans le dépôt : écrire le chemin en entier"
+_SHORT_NAME_REASON = "nom court Windows dans le dépôt : écrire le chemin en entier"
 
 
-def _source_ou_ancetre(relatif: str) -> bool:
+def _is_source_or_ancestor(relative_path: str) -> bool:
     """Dossier ``src`` d'une brique ou d'une application, son contenu, ou l'un de ses ancêtres."""
-    return est_source(relatif) or est_ancetre_de_sources(relatif)
+    return is_source(relative_path) or is_source_ancestor(relative_path)
 
 
-def _nom_court_dans(relatifs: Sequence[str]) -> bool:
+def _has_short_name(relative_paths: Sequence[str]) -> bool:
     """Un des chemins ramenés au dépôt contient-il un segment en forme de nom court (règle W3 b) ?"""
-    return any(est_nom_court(segment) for relatif in relatifs for segment in relatif.split("/") if segment)
+    return any(is_short_name(segment)
+               for relative_path in relative_paths for segment in relative_path.split("/") if segment)
 
 
-def _suffixes_coupes(chemin: str) -> list[str]:
+def _cut_suffixes(path: str) -> list[str]:
     """Suffixes (depuis le ``:``) que le retrait des fins de segments couperait dans ``chemin`` (consigne R3).
 
     Même découpage que ``_sans_fins_de_segments``, après les préfixes et le
@@ -337,19 +338,19 @@ def _suffixes_coupes(chemin: str) -> list[str]:
     à part, segments autres que ``.`` et ``..`` dont la partie avant le
     premier ``:`` n'est pas vide.
     """
-    chemin = _forme_simple(chemin, False)
-    tete = chemin[:2] if re.match(r"[A-Za-z]:", chemin) else ""
+    path = _simple_form(path, False)
+    drive = path[:2] if re.match(r"[A-Za-z]:", path) else ""
     suffixes: list[str] = []
-    for segment in re.split(r"[\\/]", chemin[len(tete):]):
+    for segment in re.split(r"[\\/]", path[len(drive):]):
         if segment in ("", ".", ".."):
             continue
-        nom, deux_points, reste = segment.partition(":")
-        if deux_points and nom:
-            suffixes.append(":" + reste)
+        name, colon, rest = segment.partition(":")
+        if colon and name:
+            suffixes.append(":" + rest)
     return suffixes
 
 
-def _relatifs_nom_court(jeton: str, racine: str | Sequence[str], cwd: str | None = None) -> list[str]:
+def _short_name_paths(token: str, root: str | Sequence[str], cwd: str | None = None) -> list[str]:
     """Chemins ramenés au dépôt que la règle W3 (b) juge pour un jeton de commande (consigne R8, règle S12).
 
     Deux formes sont jugées (règle S12 de T0.15) : (1) la forme sans retrait
@@ -369,45 +370,45 @@ def _relatifs_nom_court(jeton: str, racine: str | Sequence[str], cwd: str | None
     est jugée en plus, comme en T0.14 (``VCPKG~1.JSO::$DATA`` reste refusé).
     Sans segment coupé, les formes (2) et complète sont les mêmes.
     """
-    formes: tuple[tuple[bool, bool], ...] = ((False, False), (True, True))
-    if any("$" in suffixe for suffixe in _suffixes_coupes(jeton)):
-        formes += ((True, False),)
-    return _relatifs(jeton, racine, cwd, formes=formes)
+    forms: tuple[tuple[bool, bool], ...] = ((False, False), (True, True))
+    if any("$" in suffix for suffix in _cut_suffixes(token)):
+        forms += ((True, False),)
+    return _relative_paths(token, root, cwd, forms=forms)
 
 
-def _examiner_chemin(role: str, outil: str, entree_outil: dict, champ: str, racine: str | Sequence[str],
-                     cwd: str | None, interdit, raison: str) -> Decision:
-    chemin = entree_outil.get(champ)
-    if not isinstance(chemin, str):
-        return _refus(role, outil, None, f"entrée illisible : {champ} absent ou non textuel")
-    relatifs = _relatifs(chemin, racine, cwd)
-    if any(interdit(relatif) for relatif in relatifs):
-        return _refus(role, outil, chemin, raison)
-    if _nom_court_dans(relatifs):
-        return _refus(role, outil, chemin, _RAISON_NOM_COURT)
-    return _AUTORISE
+def _examine_path(role: str, tool: str, tool_input: dict, field: str, root: str | Sequence[str],
+                  cwd: str | None, is_forbidden, reason: str) -> Decision:
+    path = tool_input.get(field)
+    if not isinstance(path, str):
+        return _rejection(role, tool, None, f"entrée illisible : {field} absent ou non textuel")
+    relative_paths = _relative_paths(path, root, cwd)
+    if any(is_forbidden(relative_path) for relative_path in relative_paths):
+        return _rejection(role, tool, path, reason)
+    if _has_short_name(relative_paths):
+        return _rejection(role, tool, path, _SHORT_NAME_REASON)
+    return _ALLOWED
 
 
-def _examiner_commande(role: str, outil: str, entree_outil: dict, racine: str | Sequence[str],
-                       cwd: str | None,
-                       interdit, raison: str) -> Decision:
+def _examine_implementer_command(role: str, tool: str, tool_input: dict, root: str | Sequence[str],
+                                 cwd: str | None,
+                                 is_forbidden, reason: str) -> Decision:
     """Commande de l'implémenteur : jetons de ``jetons_de_chemin`` (règles de T0.3, I1 et W3 b)."""
-    commande = entree_outil.get("command")
-    if not isinstance(commande, str):
-        return _refus(role, outil, None, "entrée illisible : command absent ou non textuel")
-    for jeton in jetons_de_chemin(commande):
-        relatifs = _relatifs(jeton, racine, cwd)
-        if any(interdit(relatif) for relatif in relatifs):
-            return _refus(role, outil, jeton, raison)
+    command = tool_input.get("command")
+    if not isinstance(command, str):
+        return _rejection(role, tool, None, "entrée illisible : command absent ou non textuel")
+    for token in path_tokens(command):
+        relative_paths = _relative_paths(token, root, cwd)
+        if any(is_forbidden(relative_path) for relative_path in relative_paths):
+            return _rejection(role, tool, token, reason)
         # W3 (b) : seulement pour un jeton qui contient un séparateur (pas pour un jeton nu comme HEAD~1),
         # sans la forme dont le retrait des fins de segments a coupé un « : » (consigne R8).
-        if ("/" in jeton or "\\" in jeton) and _nom_court_dans(_relatifs_nom_court(jeton, racine, cwd)):
-            return _refus(role, outil, jeton, _RAISON_NOM_COURT)
-    return _AUTORISE
+        if ("/" in token or "\\" in token) and _has_short_name(_short_name_paths(token, root, cwd)):
+            return _rejection(role, tool, token, _SHORT_NAME_REASON)
+    return _ALLOWED
 
 
-def _examiner_commande_redacteur(role: str, outil: str, entree_outil: dict, racine: str | Sequence[str],
-                                 cwd: str | None, prive: str) -> Decision:
+def _examine_test_writer_command(role: str, tool: str, tool_input: dict, root: str | Sequence[str],
+                                 cwd: str | None, private_text: str) -> Decision:
     """Commande du rédacteur de tests : règles R1, R2, W3 (b), puis R3 (T0.14, interface E2).
 
     Ordre d'évaluation (consigne 2 de la fiche) : les jetons dans l'ordre de la
@@ -416,139 +417,140 @@ def _examiner_commande_redacteur(role: str, outil: str, entree_outil: dict, raci
     ``BLOQUE`` cite le premier jeton en cause (pour R2, le jeton entier), à
     défaut le nom de la recherche.
     """
-    commande = entree_outil.get("command")
-    if not isinstance(commande, str):
-        return _refus(role, outil, None, "entrée illisible : command absent ou non textuel")
-    jeton_entier = ""
-    for jeton, deux_sens in jetons_du_redacteur(commande):
-        if deux_sens:
+    command = tool_input.get("command")
+    if not isinstance(command, str):
+        return _rejection(role, tool, None, "entrée illisible : command absent ou non textuel")
+    whole_token = ""
+    for token, both_bases in test_writer_tokens(command):
+        if both_bases:
             # R2 : partie qui suit « <révision>: », ramenée depuis la racine ET depuis le cwd ;
             # le jeton entier est cité.
-            cite = jeton_entier
-            relatifs = _relatifs(jeton, racine)
-            relatifs += [r for r in _relatifs(jeton, racine, cwd) if r not in relatifs]
-            courts = _relatifs_nom_court(jeton, racine)
-            courts += [r for r in _relatifs_nom_court(jeton, racine, cwd) if r not in courts]
-            raison = (f"ancienne version (<révision>:<chemin>) de {prive} ou d'un dossier qui les contient ; "
+            quoted = whole_token
+            relative_paths = _relative_paths(token, root)
+            relative_paths += [r for r in _relative_paths(token, root, cwd) if r not in relative_paths]
+            short_name_paths = _short_name_paths(token, root)
+            short_name_paths += [r for r in _short_name_paths(token, root, cwd) if r not in short_name_paths]
+            reason = (f"ancienne version (<révision>:<chemin>) de {private_text} ou d'un dossier qui les contient ; "
                       "viser un fichier précis hors de src/")
         else:
             # R1 : chaque jeton, ramené comme en T0.3 (cwd, à défaut la racine).
-            jeton_entier = cite = jeton
-            relatifs = _relatifs(jeton, racine, cwd)
-            courts = _relatifs_nom_court(jeton, racine, cwd)
-            if "" in relatifs:
+            whole_token = quoted = token
+            relative_paths = _relative_paths(token, root, cwd)
+            short_name_paths = _short_name_paths(token, root, cwd)
+            if "" in relative_paths:
                 # Consigne R11 : la racine elle-même est en cause (cd <racine>, git -C <racine>, « . »).
-                raison = (f"la commande cite la racine du dépôt, qui contient des {prive} ; "
+                reason = (f"la commande cite la racine du dépôt, qui contient des {private_text} ; "
                           "ne pas écrire la racine (cd <racine>, git -C <racine>, Set-Location <racine>) : "
                           "utiliser des chemins relatifs au dossier courant (libs/<brique>/include, ./tests)")
             else:
-                raison = (f"la commande vise des {prive} ou un dossier qui les contient ; "
+                reason = (f"la commande vise des {private_text} ou un dossier qui les contient ; "
                           "viser un dossier précis écrit avec un « / » (libs/<brique>/include, ./tests)")
-        if any(_source_ou_ancetre(r) for r in relatifs):
-            return _refus(role, outil, cite, raison)
+        if any(_is_source_or_ancestor(r) for r in relative_paths):
+            return _rejection(role, tool, quoted, reason)
         # W3 (b) : jeton qui contient un séparateur, et partie <révision>:<chemin> (consigne 8) ; sans la
         # forme dont le retrait des fins de segments a coupé un « : » (consigne R8).
-        if (deux_sens or "/" in jeton or "\\" in jeton) and _nom_court_dans(courts):
-            return _refus(role, outil, cite, _RAISON_NOM_COURT)
+        if (both_bases or "/" in token or "\\" in token) and _has_short_name(short_name_paths):
+            return _rejection(role, tool, quoted, _SHORT_NAME_REASON)
     # R3 : recherche récursive sans dossier précis, jugée sur le dossier courant (à défaut la racine) ;
     # git show, git diff et git log, qui ne se limitent pas au dossier courant, sont jugés depuis la racine.
-    trouve = _recherche_recursive(commande)
-    if trouve is not None:
-        recherche, depuis_racine, full_diff = trouve
-        relatifs = _relatifs(cwd, racine) if cwd is not None and not depuis_racine else [""]
-        if any(_source_ou_ancetre(r) for r in relatifs):
+    found = _recursive_search(command)
+    if found is not None:
+        search, from_root, full_diff = found
+        relative_paths = _relative_paths(cwd, root) if cwd is not None and not from_root else [""]
+        if any(_is_source_or_ancestor(r) for r in relative_paths):
             # S13 (T0.15) : ce conseil seulement si --full-diff suit la sous-commande en cause et qu'elle serait
             # explicite sans lui ; sinon, conseil général des sous-commandes de git.
             if full_diff:
-                conseil = "retirer --full-diff, qui affiche le diff entier des commits malgré « -- »"
-            elif recherche.startswith("git "):
-                conseil = ("écrire le dossier précis après « -- » (git diff origin/main -- libs/<brique>/tests/) "
-                           "ou viser un fichier par <révision>:<chemin>")
+                advice = "retirer --full-diff, qui affiche le diff entier des commits malgré « -- »"
+            elif search.startswith("git "):
+                advice = ("écrire le dossier précis après « -- » (git diff origin/main -- libs/<brique>/tests/) "
+                          "ou viser un fichier par <révision>:<chemin>")
             else:
-                conseil = "viser un dossier précis écrit avec un « / » (libs/<brique>/include, ./tests)"
-            return _refus(role, outil, recherche,
-                          f"recherche récursive sans dossier précis, qui peut atteindre des {prive} ; {conseil}")
-    return _AUTORISE
+                advice = "viser un dossier précis écrit avec un « / » (libs/<brique>/include, ./tests)"
+            return _rejection(role, tool, search,
+                              f"recherche récursive sans dossier précis, qui peut atteindre des {private_text} ; "
+                              f"{advice}")
+    return _ALLOWED
 
 
-def _analyser_arguments(argv: Sequence[str]) -> tuple[str | None, str | None, str | None]:
+def _parse_arguments(argv: Sequence[str]) -> tuple[str | None, str | None, str | None]:
     """(rôle, racine, erreur) ; pas d'aide en ligne : ``-h`` et ``--help`` sont inconnus."""
-    valeurs: dict[str, str] = {}
+    values: dict[str, str] = {}
     arguments = list(argv)
-    indice = 0
-    while indice < len(arguments):
-        argument = arguments[indice]
+    index = 0
+    while index < len(arguments):
+        argument = arguments[index]
         if not isinstance(argument, str):
             return None, None, "argument non textuel"
-        nom, egal, valeur = argument.partition("=")
-        if nom not in ("--role", "--racine"):
+        name, equals, value = argument.partition("=")
+        if name not in ("--role", "--racine"):
             return None, None, f"argument inconnu « {argument} »"
-        if not egal:
-            if indice + 1 >= len(arguments):
-                return None, None, f"{nom} sans valeur"
-            valeur = arguments[indice + 1]
-            indice += 1
-        if nom in valeurs:
-            return None, None, f"{nom} donné deux fois"
-        valeurs[nom] = valeur
-        indice += 1
-    if "--role" not in valeurs:
+        if not equals:
+            if index + 1 >= len(arguments):
+                return None, None, f"{name} sans valeur"
+            value = arguments[index + 1]
+            index += 1
+        if name in values:
+            return None, None, f"{name} donné deux fois"
+        values[name] = value
+        index += 1
+    if "--role" not in values:
         return None, None, "--role absent"
-    return valeurs["--role"], valeurs.get("--racine"), None
+    return values["--role"], values.get("--racine"), None
 
 
-def _main(argv: Sequence[str] | None, entree: bytes | None) -> int:
-    role, racine, erreur = _analyser_arguments(sys.argv[1:] if argv is None else argv)
-    if erreur is not None or role is None:
-        _ecrire_refus(f"BLOQUE [?] ? - : arguments invalides du blocage : {_propre(erreur)}")
-        return CODE_REFUSE
+def _main(argv: Sequence[str] | None, raw_input: bytes | None) -> int:
+    role, root, error = _parse_arguments(sys.argv[1:] if argv is None else argv)
+    if error is not None or role is None:
+        _write_rejection(f"BLOQUE [?] ? - : arguments invalides du blocage : {_printable(error)}")
+        return CODE_REJECTED
     if role not in ROLES:
-        _ecrire_refus(_refus(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})").message)
-        return CODE_REFUSE
-    if check_porte2 is None or _ERREUR_IMPORT is not None:
-        _ecrire_refus(_refus(role, None, None, "tools/check_porte2.py introuvable ou illisible "
-                                               f"({type(_ERREUR_IMPORT).__name__})").message)
-        return CODE_REFUSE
+        _write_rejection(_rejection(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})").message)
+        return CODE_REJECTED
+    if check_porte2 is None or _IMPORT_ERROR is not None:
+        _write_rejection(_rejection(role, None, None, "tools/check_porte2.py introuvable ou illisible "
+                                                      f"({type(_IMPORT_ERROR).__name__})").message)
+        return CODE_REJECTED
 
-    if entree is None:
-        flux = getattr(sys.stdin, "buffer", None)
-        entree = flux.read() if flux is not None else b""
+    if raw_input is None:
+        stream = getattr(sys.stdin, "buffer", None)
+        raw_input = stream.read() if stream is not None else b""
     try:
-        texte = bytes(entree).decode("utf-8")
+        text = bytes(raw_input).decode("utf-8")
     except UnicodeDecodeError:
-        _ecrire_refus(_refus(role, None, None, "entrée illisible : pas de l'UTF-8 valide").message)
-        return CODE_REFUSE
+        _write_rejection(_rejection(role, None, None, "entrée illisible : pas de l'UTF-8 valide").message)
+        return CODE_REJECTED
     try:
-        valeur = json.loads(texte)
+        value = json.loads(text)
     except (ValueError, RecursionError):
-        _ecrire_refus(_refus(role, None, None, "entrée illisible : pas du JSON").message)
-        return CODE_REFUSE
+        _write_rejection(_rejection(role, None, None, "entrée illisible : pas du JSON").message)
+        return CODE_REJECTED
 
-    decision = decider(role, valeur, racines_du_depot(racine))
-    if decision.autorise:
-        return CODE_AUTORISE
-    _ecrire_refus(decision.message)
-    return CODE_REFUSE
+    decision = decide(role, value, repository_roots(root))
+    if decision.allowed:
+        return CODE_ALLOWED
+    _write_rejection(decision.message)
+    return CODE_REJECTED
 
 
-def racine_par_defaut() -> str:
+def default_root() -> str:
     """Racine du dépôt déduite de l'emplacement du script (deux dossiers au-dessus)."""
     return str(Path(__file__).resolve().parent.parent.parent)
 
 
-def _formes(chemin: Path) -> list[str]:
+def _path_forms(path: Path) -> list[str]:
     """Forme telle quelle (rendue absolue) et forme résolue d'un chemin de la plateforme.
 
     Un chemin qui n'est pas absolu pour la plateforme (``C:\\…`` sous Linux) est
     gardé tel quel, sans résolution. Une erreur de résolution remonte : ``main``
     refuse alors l'appel.
     """
-    if not chemin.is_absolute():
-        return [str(chemin)]
-    return [str(chemin), str(chemin.resolve())]
+    if not path.is_absolute():
+        return [str(path)]
+    return [str(path), str(path.resolve())]
 
 
-def racines_du_depot(racine: str | None = None, environ: Mapping[str, str] | None = None) -> list[str]:
+def repository_roots(root: str | None = None, environ: Mapping[str, str] | None = None) -> list[str]:
     """Toutes les formes sous lesquelles la racine du dépôt est reconnue, sans doublon.
 
     - le dossier deux niveaux au-dessus du script, tel quel (``Path.absolute``,
@@ -562,29 +564,29 @@ def racines_du_depot(racine: str | None = None, environ: Mapping[str, str] | Non
     """
     environ = os.environ if environ is None else environ
     script = Path(__file__)
-    candidats = _formes(script.absolute().parent.parent.parent)
-    candidats += _formes(script.resolve().parent.parent.parent)
-    projet = environ.get("CLAUDE_PROJECT_DIR")
-    if projet:
-        candidats += _formes(Path(projet))
-    if racine:
-        candidats = _formes(Path(racine)) + candidats
-    racines: list[str] = []
-    for candidat in candidats:
-        if candidat not in racines:
-            racines.append(candidat)
-    return racines
+    candidates = _path_forms(script.absolute().parent.parent.parent)
+    candidates += _path_forms(script.resolve().parent.parent.parent)
+    project_directory = environ.get("CLAUDE_PROJECT_DIR")
+    if project_directory:
+        candidates += _path_forms(Path(project_directory))
+    if root:
+        candidates = _path_forms(Path(root)) + candidates
+    roots: list[str] = []
+    for candidate in candidates:
+        if candidate not in roots:
+            roots.append(candidate)
+    return roots
 
 
-def _liste_racines(racine: str | Sequence[str]) -> list[str]:
-    racines = [racine] if isinstance(racine, str) else [r for r in racine if isinstance(r, str)]
-    if not racines:
+def _root_list(root: str | Sequence[str]) -> list[str]:
+    roots = [root] if isinstance(root, str) else [r for r in root if isinstance(r, str)]
+    if not roots:
         raise ValueError("aucune racine")
-    return racines
+    return roots
 
 
-def _relatifs(chemin: str, racine: str | Sequence[str], cwd: str | None = None,
-              formes: tuple[tuple[bool, bool], ...] = ((True, False), (False, False))) -> list[str]:
+def _relative_paths(path: str, root: str | Sequence[str], cwd: str | None = None,
+                    forms: tuple[tuple[bool, bool], ...] = ((True, False), (False, False))) -> list[str]:
     """Chemins relatifs obtenus en ramenant ``chemin`` à chacune des racines (sans doublon).
 
     Chaque racine est essayée avec la forme simple complète (fins de segments
@@ -593,16 +595,16 @@ def _relatifs(chemin: str, racine: str | Sequence[str], cwd: str | None = None,
     ``formes`` choisit les formes essayées : couples ``(fins, garder_coupes)``
     de ``_forme_simple``.
     """
-    resultats: list[str] = []
-    for une_racine in _liste_racines(racine):
-        for fins, garder_coupes in formes:
-            relatif = _chemin_dans_une_racine(chemin, une_racine, cwd, fins, garder_coupes)
-            if relatif is not None and relatif not in resultats:
-                resultats.append(relatif)
-    return resultats
+    results: list[str] = []
+    for one_root in _root_list(root):
+        for strip_endings, keep_cut in forms:
+            relative_path = _path_in_root(path, one_root, cwd, strip_endings, keep_cut)
+            if relative_path is not None and relative_path not in results:
+                results.append(relative_path)
+    return results
 
 
-def chemin_dans_depot(chemin: str, racine: str | Sequence[str], cwd: str | None = None) -> str | None:
+def path_in_repository(path: str, root: str | Sequence[str], cwd: str | None = None) -> str | None:
     """Ramène un chemin à un chemin relatif à la racine du dépôt, normalisé.
 
     ``racine`` est une racine ou une suite de formes de la racine
@@ -627,60 +629,60 @@ def chemin_dans_depot(chemin: str, racine: str | Sequence[str], cwd: str | None 
       court qui abrège l'autre (``abrege``, dans un sens ou dans l'autre,
       règle W3 a), y compris dans le serveur et le partage d'un chemin réseau.
     """
-    relatifs = _relatifs(chemin, racine, cwd)
-    return relatifs[0] if relatifs else None
+    relative_paths = _relative_paths(path, root, cwd)
+    return relative_paths[0] if relative_paths else None
 
 
-def _segments_correspondent(segment: str, segment_racine: str) -> bool:
+def _segment_matches(segment: str, root_segment: str) -> bool:
     """Égaux (casse ignorée), ou l'un est un nom court qui abrège l'autre (règle W3 a)."""
-    return (segment.lower() == segment_racine.lower() or abrege(segment, segment_racine)
-            or abrege(segment_racine, segment))
+    return (segment.lower() == root_segment.lower() or abbreviates(segment, root_segment)
+            or abbreviates(root_segment, segment))
 
 
-def _prefixes_correspondent(prefixe: str, prefixe_racine: str) -> bool:
+def _prefixes_match(prefix: str, root_prefix: str) -> bool:
     """Préfixes de ``_absolu`` : ``/``, lecteur ``x:`` ou ``//serveur/partage`` (segments comparés un à un)."""
-    if prefixe.startswith("//") and prefixe_racine.startswith("//"):
-        morceaux, morceaux_racine = prefixe[2:].split("/"), prefixe_racine[2:].split("/")
-        return len(morceaux) == len(morceaux_racine) and all(
-            _segments_correspondent(a, b) for a, b in zip(morceaux, morceaux_racine))
-    return prefixe.lower() == prefixe_racine.lower()
+    if prefix.startswith("//") and root_prefix.startswith("//"):
+        pieces, root_pieces = prefix[2:].split("/"), root_prefix[2:].split("/")
+        return len(pieces) == len(root_pieces) and all(
+            _segment_matches(a, b) for a, b in zip(pieces, root_pieces))
+    return prefix.lower() == root_prefix.lower()
 
 
-def _chemin_dans_une_racine(chemin: str, racine: str, cwd: str | None = None, fins: bool = True,
-                            garder_coupes: bool = False) -> str | None:
+def _path_in_root(path: str, root: str, cwd: str | None = None, strip_endings: bool = True,
+                  keep_cut: bool = False) -> str | None:
     """``chemin_dans_depot`` pour une seule forme de la racine (``fins``, ``garder_coupes`` : voir ``_forme_simple``)."""
     if check_porte2 is None:
         raise RuntimeError("check_porte2 indisponible")
     # W1 et W2 : préfixes et partages administratifs ramenés à la forme simple, partout ;
     # fins de segments (flux NTFS, points et espaces finaux) retirées si « fins » (consigne R3),
     # sauf pour les segments coupés sans « $ » si « garder_coupes » (règle S12 de T0.15).
-    chemin = _forme_simple(chemin, fins, garder_coupes)
-    racine = _forme_simple(racine, fins, garder_coupes)
-    cwd = _forme_simple(cwd, fins, garder_coupes) if cwd is not None else None
-    racine_abs = _absolu(racine)
-    if _est_absolu(chemin):
-        absolu = _absolu(chemin, racine_abs)
-    elif cwd is not None and _est_absolu(cwd):
+    path = _simple_form(path, strip_endings, keep_cut)
+    root = _simple_form(root, strip_endings, keep_cut)
+    cwd = _simple_form(cwd, strip_endings, keep_cut) if cwd is not None else None
+    absolute_root = _split_absolute(root)
+    if _is_absolute(path):
+        absolute = _split_absolute(path, absolute_root)
+    elif cwd is not None and _is_absolute(cwd):
         # Chemin relatif au dossier courant de l'agent : on le rend absolu avant de le
         # comparer à la racine, ce qui couvre aussi un dossier courant hors du dépôt.
-        absolu = _absolu(_joindre(cwd, chemin), racine_abs)
+        absolute = _split_absolute(_join(cwd, path), absolute_root)
     else:
-        base = check_porte2.normaliser_chemin(cwd) if cwd else ""
-        relatif = check_porte2.normaliser_chemin(_joindre(base, chemin) if base else chemin)
-        return None if relatif == ".." or relatif.startswith("../") else relatif
-    if racine_abs is None or absolu is None:
+        base = check_porte2.normalize_path(cwd) if cwd else ""
+        relative_path = check_porte2.normalize_path(_join(base, path) if base else path)
+        return None if relative_path == ".." or relative_path.startswith("../") else relative_path
+    if absolute_root is None or absolute is None:
         return None
-    prefixe, segments = absolu
-    prefixe_racine, segments_racine = racine_abs
-    if not _prefixes_correspondent(prefixe, prefixe_racine) or len(segments) < len(segments_racine):
+    prefix, segments = absolute
+    root_prefix, root_segments = absolute_root
+    if not _prefixes_match(prefix, root_prefix) or len(segments) < len(root_segments):
         return None
     # W3 (a) : un nom court peut correspondre au segment de la racine qu'il abrège, et inversement.
-    if not all(_segments_correspondent(a, b) for a, b in zip(segments, segments_racine)):
+    if not all(_segment_matches(a, b) for a, b in zip(segments, root_segments)):
         return None
-    return "/".join(segments[len(segments_racine):])
+    return "/".join(segments[len(root_segments):])
 
 
-def jetons_de_chemin(commande: str) -> list[str]:
+def path_tokens(command: str) -> list[str]:
     """Jetons d'une commande shell qui sont examinés comme des chemins, dans l'ordre.
 
     1. La commande est découpée aux blancs et aux caractères
@@ -709,62 +711,62 @@ def jetons_de_chemin(commande: str) -> list[str]:
 
     Même découpage pour Bash et PowerShell.
     """
-    jetons = _jetons_lies(commande)
-    examines: list[str] = []
+    tokens = _linked_tokens(command)
+    examined: list[str] = []
 
-    def examiner(jeton: str) -> None:
-        if ("/" in jeton or "\\" in jeton or jeton.lower().endswith(_NOMS_EXAMINES_MINUSCULES)
-                or _segment_sans_fins(jeton).lower().endswith(_NOMS_EXAMINES_MINUSCULES)):
-            examines.append(jeton)
+    def examine(token: str) -> None:
+        if ("/" in token or "\\" in token or token.lower().endswith(_LOWERCASE_EXAMINED_NAMES)
+                or _segment_without_ending(token).lower().endswith(_LOWERCASE_EXAMINED_NAMES)):
+            examined.append(token)
 
-    indice = 0
-    while indice < len(jetons):
-        jeton = jetons[indice][0]
-        examiner(jeton)
-        indice += 1
-        nom = _nom_de_base(jeton)
-        if nom not in INTERPRETEURS and not _INTERPRETEUR_AVEC_VERSION.fullmatch(nom):
+    index = 0
+    while index < len(tokens):
+        token = tokens[index][0]
+        examine(token)
+        index += 1
+        name = _base_name(token)
+        if name not in INTERPRETERS and not _VERSIONED_INTERPRETER.fullmatch(name):
             continue
         # I1 : options de l'interpréteur, sautées.
-        while indice < len(jetons):
-            option = jetons[indice][0]
-            if _OPTION_SIMPLE.fullmatch(option) or (nom == "py" and _OPTION_VERSION_PY.fullmatch(option)):
-                indice += 1
+        while index < len(tokens):
+            option = tokens[index][0]
+            if _SIMPLE_OPTION.fullmatch(option) or (name == "py" and _PY_VERSION_OPTION.fullmatch(option)):
+                index += 1
                 continue
-            avec_argument = _OPTION_AVEC_ARGUMENT.fullmatch(option)
-            if avec_argument is None:
+            with_argument = _OPTION_WITH_ARGUMENT.fullmatch(option)
+            if with_argument is None:
                 break
-            indice += 1
-            if not avec_argument.group(1) and indice < len(jetons):
-                examiner(jetons[indice][0])  # argument de -W ou -X dans le jeton suivant
-                indice += 1
-            while indice < len(jetons) and jetons[indice][1]:
-                examiner(jetons[indice][0])  # suite de l'argument, collée par « = »
-                indice += 1
+            index += 1
+            if not with_argument.group(1) and index < len(tokens):
+                examine(tokens[index][0])  # argument de -W ou -X dans le jeton suivant
+                index += 1
+            while index < len(tokens) and tokens[index][1]:
+                examine(tokens[index][0])  # suite de l'argument, collée par « = »
+                index += 1
         # Le script (ou -c, -m, -Bc…) : ignoré, comme en T0.3.
-        indice += 1
-    return examines
+        index += 1
+    return examined
 
 
-def _jetons_lies(commande: str) -> list[tuple[str, bool]]:
+def _linked_tokens(command: str) -> list[tuple[str, bool]]:
     """Jetons de la commande (découpage de ``jetons_de_chemin``), chacun avec un drapeau
     « collé au jeton précédent par un seul ``=`` »."""
-    jetons: list[tuple[str, bool]] = []
-    fin_precedente: int | None = None
-    for trouve in _JETON_COMMANDE.finditer(commande):
-        lie = fin_precedente is not None and commande[fin_precedente:trouve.start()] == "="
-        jetons.append((trouve.group(), lie))
-        fin_precedente = trouve.end()
-    return jetons
+    tokens: list[tuple[str, bool]] = []
+    previous_end: int | None = None
+    for found in _COMMAND_TOKEN.finditer(command):
+        linked = previous_end is not None and command[previous_end:found.start()] == "="
+        tokens.append((found.group(), linked))
+        previous_end = found.end()
+    return tokens
 
 
-def _nom_de_base(jeton: str) -> str:
+def _base_name(token: str) -> str:
     """Nom de programme : après le dernier ``/`` ou ``\\``, sans ``.exe``, en minuscules."""
-    nom = re.split(r"[\\/]", jeton)[-1].lower()
-    return nom[: -len(".exe")] if nom.endswith(".exe") else nom
+    name = re.split(r"[\\/]", token)[-1].lower()
+    return name[: -len(".exe")] if name.endswith(".exe") else name
 
 
-def est_source(chemin: str) -> bool:
+def is_source(path: str) -> bool:
     """Indique si un chemin relatif à la racine est dans des sources privées.
 
     Vrai si le chemin correspond à un motif de ``MOTIFS_SOURCES`` (casse
@@ -772,10 +774,10 @@ def est_source(chemin: str) -> bool:
     """
     if check_porte2 is None:
         raise RuntimeError("check_porte2 indisponible")
-    return any(check_porte2.correspond(chemin, motif, ignorer_casse=True) for motif in MOTIFS_SOURCES)
+    return any(check_porte2.matches(path, pattern, ignore_case=True) for pattern in SOURCE_PATTERNS)
 
 
-def est_ancetre_de_sources(chemin: str) -> bool:
+def is_source_ancestor(path: str) -> bool:
     """Indique si un dossier relatif à la racine contient, par motif, des sources privées.
 
     Vrai pour ``""`` (la racine), ``libs``, ``apps``, ``libs/<x>`` et
@@ -783,8 +785,8 @@ def est_ancetre_de_sources(chemin: str) -> bool:
     """
     if check_porte2 is None:
         raise RuntimeError("check_porte2 indisponible")
-    normalise = check_porte2.normaliser_chemin(chemin)
-    segments = normalise.split("/") if normalise else []
+    normalized = check_porte2.normalize_path(path)
+    segments = normalized.split("/") if normalized else []
     if not segments:
         return True
     return len(segments) <= 2 and segments[0].lower() in ("libs", "apps")
@@ -797,22 +799,22 @@ def est_ancetre_de_sources(chemin: str) -> bool:
 # ---------------------------------------------------------------------------
 
 #: Programmes de recherche toujours récursifs (nom de base, casse ignorée, sans ``.exe``).
-PROGRAMMES_RECURSIFS: tuple[str, ...] = ("rg", "ag", "ack", "ack-grep")
+RECURSIVE_PROGRAMS: tuple[str, ...] = ("rg", "ag", "ack", "ack-grep")
 
 #: Programmes de recherche récursifs seulement avec une option récursive.
-PROGRAMMES_GREP: tuple[str, ...] = ("grep", "egrep", "fgrep")
+GREP_PROGRAMS: tuple[str, ...] = ("grep", "egrep", "fgrep")
 
 #: Sous-commandes de git qui affichent le contenu de fichiers (``log`` seulement
 #: avec ``-p``, ``--patch`` ou ``-u``).
-SOUS_COMMANDES_GIT_CONTENU: tuple[str, ...] = ("grep", "show", "diff", "log")
+GIT_CONTENT_SUBCOMMANDS: tuple[str, ...] = ("grep", "show", "diff", "log")
 
 #: Options de git qui n'affichent que des noms ou des nombres : ``show``,
 #: ``diff`` et ``log`` ne sont alors pas des lectures de contenu, sauf si une
 #: option de contenu les accompagne (``_option_log_contenu``, règle A5 de T0.15).
-OPTIONS_GIT_NOMS_SEULS: tuple[str, ...] = ("--stat", "--shortstat", "--numstat", "--name-only", "--name-status")
+GIT_NAME_ONLY_OPTIONS: tuple[str, ...] = ("--stat", "--shortstat", "--numstat", "--name-only", "--name-status")
 
 
-def jetons_du_redacteur(commande: str) -> list[tuple[str, bool]]:
+def test_writer_tokens(command: str) -> list[tuple[str, bool]]:
     """Chemins examinés dans une commande du rédacteur de tests, dans l'ordre.
 
     1. La commande est découpée comme dans ``jetons_de_chemin`` (blancs et
@@ -828,16 +830,16 @@ def jetons_du_redacteur(commande: str) -> list[tuple[str, bool]]:
     jeton ramené comme aujourd'hui (``cwd``, à défaut la racine). Commande
     vide : liste vide. Fonction pure, ne lève pas pour une chaîne.
     """
-    jetons: list[tuple[str, bool]] = []
-    for jeton in _JETON_COMMANDE.findall(commande):
-        jetons.append((jeton, False))
-        _, deux_points, partie = jeton.partition(":")
-        if deux_points and partie:
-            jetons.append((partie, True))
-    return jetons
+    tokens: list[tuple[str, bool]] = []
+    for token in _COMMAND_TOKEN.findall(command):
+        tokens.append((token, False))
+        _, colon, part = token.partition(":")
+        if colon and part:
+            tokens.append((part, True))
+    return tokens
 
 
-def recherche_recursive_implicite(commande: str) -> str | None:
+def implicit_recursive_search(command: str) -> str | None:
     """Nom de la recherche récursive qui vise implicitement le dossier courant, sinon ``None``.
 
     La commande est coupée en segments aux caractères ``;``, ``|``, ``&``,
@@ -903,11 +905,11 @@ def recherche_recursive_implicite(commande: str) -> str | None:
     recherche explicite : seuls les **autres** jetons du segment sont
     cherchés pour un ``/`` ou un ``\\``.
     """
-    trouve = _recherche_recursive(commande)
-    return trouve[0] if trouve is not None else None
+    found = _recursive_search(command)
+    return found[0] if found is not None else None
 
 
-def _recherche_recursive(commande: str) -> tuple[str, bool, bool] | None:
+def _recursive_search(command: str) -> tuple[str, bool, bool] | None:
     """``(nom, depuis_racine, full_diff)`` de la première recherche récursive implicite, sinon ``None``.
 
     ``depuis_racine`` est vrai pour ``git show``, ``git diff`` et ``git log``,
@@ -920,104 +922,105 @@ def _recherche_recursive(commande: str) -> tuple[str, bool, bool] | None:
     cause, dans son segment, et qu'elle serait explicite sans lui : c'est
     alors la seule cause du refus (règle S13 de T0.15, qui choisit le conseil).
     """
-    for segment in _SEPARATEURS_SEGMENTS.split(commande):
-        trouve = _recherche_recursive_du_segment(_jetons_lies(segment))
-        if trouve is not None:
-            return trouve
+    for segment in _SEGMENT_SEPARATORS.split(command):
+        found = _recursive_search_in_segment(_linked_tokens(segment))
+        if found is not None:
+            return found
     return None
 
 
-def _option_log_contenu(jeton: str) -> bool:
+def _is_content_option(token: str) -> bool:
     """Option de git qui affiche le contenu des fichiers (``-p``, ``--patch``, ``-u``, ``-L`` et variantes).
 
     Fait de ``git log`` une lecture de contenu, et annule l'effet d'une option
     « noms seuls » pour ``show``, ``diff`` et ``log`` (règle A5 de T0.15).
     """
-    return jeton in ("-p", "-u", "--cc") or jeton.startswith(
+    return token in ("-p", "-u", "--cc") or token.startswith(
         ("--patch", "-U", "--unified", "--word-diff", "--color-words", "-L"))
 
 
-def _chemin_git_precis(jeton: str) -> bool:
+def _is_precise_git_path(token: str) -> bool:
     """Chemin écrit après ``--`` qui borne une sous-commande de git : avec ``/`` ou ``\\``, sans motif ni magie."""
-    return (("/" in jeton or "\\" in jeton) and not jeton.startswith(":")
-            and not any(caractere in jeton for caractere in "*?["))
+    return (("/" in token or "\\" in token) and not token.startswith(":")
+            and not any(character in token for character in "*?["))
 
 
-def _revision_chemin(jeton: str) -> bool:
+def _is_revision_path(token: str) -> bool:
     """Jeton de la forme ``<révision>:<chemin>``, chemin non vide, qui ne commence pas par ``:``."""
-    _, deux_points, partie = jeton.partition(":")
-    return bool(deux_points and partie) and not jeton.startswith(":")
+    _, colon, part = token.partition(":")
+    return bool(colon and part) and not token.startswith(":")
 
 
-def _git_explicite(sous_commande: str, suite: list[tuple[str, bool]]) -> bool:
+def _is_explicit_git(subcommand: str, following: list[tuple[str, bool]]) -> bool:
     """La sous-commande de git (jetons ``suite`` qui la suivent) vise-t-elle un chemin précis (consigne R1) ?"""
-    mots = [jeton for jeton, _ in suite]
-    if any(jeton.startswith(":") for jeton in mots):
+    words = [token for token, _ in following]
+    if any(token.startswith(":") for token in words):
         return False  # chemin « magique » (:/, :(top), :!…) ou :<chemin> de l'index : jamais précis
-    if "--full-diff" in mots:
+    if "--full-diff" in words:
         return False  # consigne R9 : le diff entier des commits retenus est affiché, la borne -- ne limite rien
-    if "--" in mots:
-        chemins = mots[mots.index("--") + 1:]
-        return bool(chemins) and all(_chemin_git_precis(jeton) for jeton in chemins)
-    arguments = [jeton for jeton, lie in suite if not lie and not jeton.startswith("-")]
-    if sous_commande == "grep":
+    if "--" in words:
+        paths = words[words.index("--") + 1:]
+        return bool(paths) and all(_is_precise_git_path(token) for token in paths)
+    arguments = [token for token, linked in following if not linked and not token.startswith("-")]
+    if subcommand == "grep":
         arguments = arguments[1:]  # le motif
-    return bool(arguments) and all(_revision_chemin(jeton) for jeton in arguments)
+    return bool(arguments) and all(_is_revision_path(token) for token in arguments)
 
 
-def _conseil_full_diff(sous_commande: str, suite: list[tuple[str, bool]]) -> bool:
+def _full_diff_is_cause(subcommand: str, following: list[tuple[str, bool]]) -> bool:
     """``--full-diff`` suit-il la sous-commande de git (jetons ``suite``), qui serait explicite sans lui (S13) ?"""
-    return (any(jeton == "--full-diff" for jeton, _ in suite)
-            and _git_explicite(sous_commande, [(jeton, lie) for jeton, lie in suite if jeton != "--full-diff"]))
+    return (any(token == "--full-diff" for token, _ in following)
+            and _is_explicit_git(subcommand, [(token, linked) for token, linked in following
+                                              if token != "--full-diff"]))
 
 
-def _recherche_recursive_du_segment(jetons_lies: list[tuple[str, bool]]) -> tuple[str, bool, bool] | None:
+def _recursive_search_in_segment(linked_tokens: list[tuple[str, bool]]) -> tuple[str, bool, bool] | None:
     """``(nom, depuis_racine, full_diff)`` de la recherche récursive implicite d'un segment déjà découpé, sinon
     ``None`` (voir ``_recherche_recursive``)."""
-    jetons = [jeton for jeton, _ in jetons_lies]
+    tokens = [token for token, _ in linked_tokens]
 
-    def implicite(programme: int) -> bool:
+    def is_implicit(program: int) -> bool:
         # Dossier ou fichier explicite (jugé par la règle R1) : un jeton autre que le programme
         # lui-même contient un séparateur. Le chemin du programme (/usr/bin/grep) ne compte pas.
-        return not any("/" in jeton or "\\" in jeton for k, jeton in enumerate(jetons) if k != programme)
+        return not any("/" in token or "\\" in token for k, token in enumerate(tokens) if k != program)
 
-    noms = [_nom_de_base(jeton) for jeton in jetons]
-    for indice, nom in enumerate(noms):
-        if nom != "git":
+    names = [_base_name(token) for token in tokens]
+    for index, name in enumerate(names):
+        if name != "git":
             continue
-        position = next((k for k in range(indice + 1, len(jetons)) if jetons[k].lower() in SOUS_COMMANDES_GIT_CONTENU),
+        position = next((k for k in range(index + 1, len(tokens)) if tokens[k].lower() in GIT_CONTENT_SUBCOMMANDS),
                         None)
         if position is None:
             continue
-        sous_commande = jetons[position].lower()
-        suite = jetons_lies[position + 1:]
-        if _git_explicite(sous_commande, suite):
+        subcommand = tokens[position].lower()
+        following = linked_tokens[position + 1:]
+        if _is_explicit_git(subcommand, following):
             continue
-        if sous_commande == "grep":
+        if subcommand == "grep":
             # git grep se limite au dossier courant, sauf chemin « magique » (:/…) qui vise la racine.
-            magique = any(jeton.startswith(":") for jeton, _ in suite)
-            return "git grep", magique, _conseil_full_diff(sous_commande, suite)
-        contenu = any(_option_log_contenu(jeton) for jeton in jetons)
+            magic = any(token.startswith(":") for token, _ in following)
+            return "git grep", magic, _full_diff_is_cause(subcommand, following)
+        shows_content = any(_is_content_option(token) for token in tokens)
         # A5 (T0.15) : une option « noms seuls » ne protège plus si une option de contenu l'accompagne.
-        if any(jeton in OPTIONS_GIT_NOMS_SEULS for jeton in jetons) and not contenu:
+        if any(token in GIT_NAME_ONLY_OPTIONS for token in tokens) and not shows_content:
             continue
-        if sous_commande != "log" or contenu:
-            return f"git {sous_commande}", True, _conseil_full_diff(sous_commande, suite)
-    for indice, nom in enumerate(noms):
-        if nom in PROGRAMMES_RECURSIFS and implicite(indice):
-            return nom, False, False
-    options_recursives = any(
-        jeton in ("--recursive", "--dereference-recursive", "recurse")
-        or (jeton.startswith("-") and not jeton.startswith("--") and ("r" in jeton or "R" in jeton))
-        for jeton in jetons)
-    if options_recursives:
-        for indice, nom in enumerate(noms):
-            if nom in PROGRAMMES_GREP and implicite(indice):
-                return nom, False, False
+        if subcommand != "log" or shows_content:
+            return f"git {subcommand}", True, _full_diff_is_cause(subcommand, following)
+    for index, name in enumerate(names):
+        if name in RECURSIVE_PROGRAMS and is_implicit(index):
+            return name, False, False
+    has_recursive_option = any(
+        token in ("--recursive", "--dereference-recursive", "recurse")
+        or (token.startswith("-") and not token.startswith("--") and ("r" in token or "R" in token))
+        for token in tokens)
+    if has_recursive_option:
+        for index, name in enumerate(names):
+            if name in GREP_PROGRAMS and is_implicit(index):
+                return name, False, False
     return None
 
 
-def est_nom_court(segment: str) -> bool:
+def is_short_name(segment: str) -> bool:
     """Indique si un segment de chemin a la forme d'un nom court Windows (8.3).
 
     Forme : 1 à 6 caractères autres que ``~``, ``.``, ``/`` et ``\\``, puis
@@ -1030,10 +1033,10 @@ def est_nom_court(segment: str) -> bool:
     doute) : ``A B~1`` a la forme d'un nom court, même si Windows n'en
     produit pas de tel.
     """
-    return isinstance(segment, str) and _NOM_COURT.fullmatch(segment) is not None
+    return isinstance(segment, str) and _SHORT_NAME.fullmatch(segment) is not None
 
 
-def abrege(court: str, long: str) -> bool:
+def abbreviates(short: str, long: str) -> bool:
     """Indique si ``court`` (nom court) peut abréger le segment ``long``.
 
     Vrai si ``est_nom_court(court)`` et si ``long``, mis en majuscules et
@@ -1043,21 +1046,21 @@ def abrege(court: str, long: str) -> bool:
     une abréviation que Windows n'aurait pas produite, ce qui ne donne que
     des refus en trop. Fonction pure.
     """
-    if not est_nom_court(court) or not isinstance(long, str):
+    if not is_short_name(short) or not isinstance(long, str):
         return False
-    tete = court.split("~", 1)[0].upper()
-    return long.upper().replace(" ", "").replace(".", "").startswith(tete)
+    stem = short.split("~", 1)[0].upper()
+    return long.upper().replace(" ", "").replace(".", "").startswith(stem)
 
 
 #: ``\\?\UNC\`` (ou ``\\.\UNC\``), avec ``\`` ou ``/`` : remplacé par les deux premiers séparateurs (W1).
-_PREFIXE_UNC = re.compile(r"([\\/])([\\/])[?.][\\/]UNC[\\/]", re.IGNORECASE)
+_UNC_PREFIX = re.compile(r"([\\/])([\\/])[?.][\\/]UNC[\\/]", re.IGNORECASE)
 #: ``\\?\`` ou ``\\.\`` suivi d'une lettre de lecteur : préfixe retiré (W1).
-_PREFIXE_LECTEUR = re.compile(r"[\\/]{2}[?.][\\/](?=[A-Za-z]:)")
+_DRIVE_PREFIX = re.compile(r"[\\/]{2}[?.][\\/](?=[A-Za-z]:)")
 #: Partage administratif ``\\<hôte>\<lettre>$`` (fin du chemin ou séparateur ensuite), quel que soit l'hôte (W2).
-_PARTAGE_ADMINISTRATIF = re.compile(r"[\\/]{2}[^\\/]+[\\/]([A-Za-z])\$(?=[\\/]|$)")
+_ADMINISTRATIVE_SHARE = re.compile(r"[\\/]{2}[^\\/]+[\\/]([A-Za-z])\$(?=[\\/]|$)")
 
 
-def _segment_sans_fins(segment: str, garder_coupes: bool = False) -> str:
+def _segment_without_ending(segment: str, keep_cut: bool = False) -> str:
     """Un segment sans son suffixe de flux NTFS, puis sans ses points et espaces finaux (consigne R3 de T0.14).
 
     Suffixe : tout ce qui suit le premier ``:``, si ce qui le précède n'est pas
@@ -1069,28 +1072,28 @@ def _segment_sans_fins(segment: str, garder_coupes: bool = False) -> str:
     """
     if segment in ("", ".", ".."):
         return segment
-    nom, deux_points, reste = segment.partition(":")
-    if deux_points and nom and garder_coupes and "$" not in reste:
+    name, colon, rest = segment.partition(":")
+    if colon and name and keep_cut and "$" not in rest:
         return segment
-    simple = nom if deux_points and nom else segment
+    simple = name if colon and name else segment
     if simple not in (".", ".."):
         simple = simple.rstrip(" .")
     return simple or segment
 
 
-def _sans_fins_de_segments(chemin: str, garder_coupes: bool = False) -> str:
+def _without_segment_endings(path: str, keep_cut: bool = False) -> str:
     """Retire de chaque segment le suffixe de flux NTFS, puis les points et espaces finaux (consigne R3).
 
     ``garder_coupes`` : voir ``_segment_sans_fins`` (règle S12 de T0.15).
     """
-    tete = chemin[:2] if re.match(r"[A-Za-z]:", chemin) else ""
-    morceaux = re.split(r"([\\/])", chemin[len(tete):])
-    for indice in range(0, len(morceaux), 2):  # indices pairs : segments ; impairs : séparateurs
-        morceaux[indice] = _segment_sans_fins(morceaux[indice], garder_coupes)
-    return tete + "".join(morceaux)
+    drive = path[:2] if re.match(r"[A-Za-z]:", path) else ""
+    pieces = re.split(r"([\\/])", path[len(drive):])
+    for index in range(0, len(pieces), 2):  # indices pairs : segments ; impairs : séparateurs
+        pieces[index] = _segment_without_ending(pieces[index], keep_cut)
+    return drive + "".join(pieces)
 
 
-def forme_simple_windows(chemin: str) -> str:
+def simple_windows_form(path: str) -> str:
     """Retire d'un chemin Windows les préfixes et les fins qui ne changent pas sa cible.
 
     - ``\\\\?\\`` ou ``\\\\.\\`` suivi d'une lettre de lecteur : préfixe retiré
@@ -1123,28 +1126,28 @@ def forme_simple_windows(chemin: str) -> str:
     le chemin sans ce retrait des fins de segments (``_relatifs``) : un
     chemin est refusé si l'une des deux formes est interdite.
     """
-    return _forme_simple(chemin, fins=True)
+    return _simple_form(path, strip_endings=True)
 
 
-def _forme_simple(chemin: str, fins: bool, garder_coupes: bool = False) -> str:
+def _simple_form(path: str, strip_endings: bool, keep_cut: bool = False) -> str:
     """``forme_simple_windows`` ; avec ``fins`` faux, sans le retrait des fins de segments ; avec
     ``garder_coupes``, sans ce retrait pour les segments coupés par un ``:`` sans ``$`` (règle S12)."""
-    unc = _PREFIXE_UNC.match(chemin)
+    unc = _UNC_PREFIX.match(path)
     if unc:
-        chemin = unc.group(1) + unc.group(2) + chemin[unc.end():]
+        path = unc.group(1) + unc.group(2) + path[unc.end():]
     else:
-        lecteur = _PREFIXE_LECTEUR.match(chemin)
-        if lecteur:
-            chemin = chemin[lecteur.end():]
-    if fins:
-        chemin = _sans_fins_de_segments(chemin, garder_coupes)
-    partage = _PARTAGE_ADMINISTRATIF.match(chemin)
-    if partage:
-        return partage.group(1) + ":" + chemin[partage.end():]
-    return chemin
+        drive = _DRIVE_PREFIX.match(path)
+        if drive:
+            path = path[drive.end():]
+    if strip_endings:
+        path = _without_segment_endings(path, keep_cut)
+    share = _ADMINISTRATIVE_SHARE.match(path)
+    if share:
+        return share.group(1) + ":" + path[share.end():]
+    return path
 
 
-def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
+def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
     """Décide si l'appel d'outil décrit par ``entree`` est autorisé pour ``role``.
 
     Règles (``p`` désigne le chemin ramené par ``chemin_dans_depot`` ; un
@@ -1209,13 +1212,13 @@ def decider(role: str, entree: Any, racine: str | Sequence[str]) -> Decision:
     ne lève jamais : toute valeur JSON donne une ``Decision``.
     """
     try:
-        return _decider(role, entree, racine)
+        return _decide(role, hook_input, root)
     except Exception as exc:  # noqa: BLE001 - refus par défaut, decider ne lève jamais
-        outil = entree.get("tool_name") if isinstance(entree, dict) else None
-        return _refus(role, outil, "-", f"erreur interne du blocage ({type(exc).__name__})")
+        tool = hook_input.get("tool_name") if isinstance(hook_input, dict) else None
+        return _rejection(role, tool, "-", f"erreur interne du blocage ({type(exc).__name__})")
 
 
-def main(argv: Sequence[str] | None = None, entree: bytes | None = None) -> int:
+def main(argv: Sequence[str] | None = None, raw_input: bytes | None = None) -> int:
     """Point d'entrée : lit l'entrée, décide, renvoie 0 ou 2. Ne lève jamais.
 
     Options : ``--role`` (obligatoire), ``--racine`` (facultative) ; la
@@ -1233,10 +1236,10 @@ def main(argv: Sequence[str] | None = None, entree: bytes | None = None) -> int:
     ``sys.stderr``. Rien n'est écrit sur la sortie standard.
     """
     try:
-        return _main(argv, entree)
+        return _main(argv, raw_input)
     except BaseException as exc:  # noqa: BLE001 - refus par défaut : jamais de code 1
-        _ecrire_refus(f"BLOQUE [?] ? - : erreur interne du blocage ({type(exc).__name__})")
-        return CODE_REFUSE
+        _write_rejection(f"BLOQUE [?] ? - : erreur interne du blocage ({type(exc).__name__})")
+        return CODE_REJECTED
 
 
 if __name__ == "__main__":
@@ -1244,10 +1247,10 @@ if __name__ == "__main__":
     try:
         _code = main()
     except BaseException:  # noqa: BLE001 - refus par défaut
-        _code = CODE_REFUSE
+        _code = CODE_REJECTED
         try:
             sys.stderr.buffer.write("BLOQUE [?] ? - : erreur interne du blocage\n".encode("utf-8"))
             sys.stderr.buffer.flush()
         except BaseException:  # noqa: BLE001
             pass
-    sys.exit(_code if _code in (CODE_AUTORISE, CODE_REFUSE) else CODE_REFUSE)
+    sys.exit(_code if _code in (CODE_ALLOWED, CODE_REJECTED) else CODE_REJECTED)

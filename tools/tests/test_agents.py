@@ -18,62 +18,62 @@ import commun
 ROLES = ("implementeur", "redacteur-tests")
 
 
-def en_tete(texte: str) -> str | None:
+def is_header(text: str) -> str | None:
     """Texte entre la première ligne ``---`` (première ligne du fichier) et la ligne ``---`` suivante."""
-    lignes = texte.splitlines()
-    if not lignes or lignes[0].strip() != "---":
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
         return None
-    for i in range(1, len(lignes)):
-        if lignes[i].strip() == "---":
-            return "\n".join(lignes[1:i])
+    for i in range(1, len(lines)):
+        if lines[i].strip() == "---":
+            return "\n".join(lines[1:i])
     return None
 
 
-def bloc_hooks(entete: str) -> str | None:
+def hooks_block(front_matter: str) -> str | None:
     """Lignes de la clé ``hooks`` de premier niveau et de ses lignes indentées."""
-    lignes = entete.splitlines()
-    for i, ligne in enumerate(lignes):
-        if re.match(r"^hooks\s*:\s*$", ligne):
-            bloc = [ligne]
-            for suite in lignes[i + 1:]:
-                if suite.strip() and not suite[0].isspace():
+    lines = front_matter.splitlines()
+    for i, line in enumerate(lines):
+        if re.match(r"^hooks\s*:\s*$", line):
+            block = [line]
+            for following in lines[i + 1:]:
+                if following.strip() and not following[0].isspace():
                     break
-                bloc.append(suite)
-            return "\n".join(bloc)
+                block.append(following)
+            return "\n".join(block)
     return None
 
 
-def defauts_agent(texte: str, role: str) -> list[str]:
+def agent_defects(text: str, role: str) -> list[str]:
     """Manquements de la définition d'agent au critère C23 (et à la section J) ; liste vide si conforme."""
-    entete = en_tete(texte)
-    if entete is None:
+    front_matter = is_header(text)
+    if front_matter is None:
         return ["en-tête YAML absent (premières lignes ---)"]
-    defauts: list[str] = []
-    hooks = bloc_hooks(entete)
+    defects: list[str] = []
+    hooks = hooks_block(front_matter)
     if hooks is None:
         return ["clé hooks absente de l'en-tête"]
     if not re.search(r"^\s+PreToolUse\s*:\s*$", hooks, flags=re.M):
-        defauts.append("événement PreToolUse absent")
+        defects.append("événement PreToolUse absent")
     if not re.search(r"^\s+-\s+hooks\s*:\s*$", hooks, flags=re.M):
-        defauts.append("groupe « - hooks: » absent")
+        defects.append("groupe « - hooks: » absent")
     types = re.findall(r"^\s*-?\s*type\s*:\s*['\"]?(\w+)['\"]?\s*$", hooks, flags=re.M)
     if types != ["command"]:
-        defauts.append(f"un seul gestionnaire « type: command » attendu, trouvé : {types}")
+        defects.append(f"un seul gestionnaire « type: command » attendu, trouvé : {types}")
     if not re.search(r"^\s*-?\s*command\s*:", hooks, flags=re.M):
-        defauts.append("champ command absent")
-    for attendu in ("tools/hooks/garde_chemins.py", "CLAUDE_PROJECT_DIR", "--role"):
-        if attendu not in hooks:
-            defauts.append(f"la commande ne cite pas {attendu}")
+        defects.append("champ command absent")
+    for expected in ("tools/hooks/garde_chemins.py", "CLAUDE_PROJECT_DIR", "--role"):
+        if expected not in hooks:
+            defects.append(f"la commande ne cite pas {expected}")
     if not re.search(rf"(?<![\w-]){re.escape(role)}(?![\w-])", hooks):
-        defauts.append(f"la commande ne cite pas le rôle {role}")
-    for autre in ROLES:
-        if autre != role and re.search(rf"(?<![\w-]){re.escape(autre)}(?![\w-])", hooks):
-            defauts.append(f"la commande cite le rôle d'un autre agent : {autre}")
+        defects.append(f"la commande ne cite pas le rôle {role}")
+    for other in ROLES:
+        if other != role and re.search(rf"(?<![\w-]){re.escape(other)}(?![\w-])", hooks):
+            defects.append(f"la commande cite le rôle d'un autre agent : {other}")
     if not re.search(r"^\s*-?\s*onFailure\s*:\s*(block|\"block\"|'block')\s*$", hooks, flags=re.M):
-        defauts.append("ligne « onFailure: block » absente")
-    if re.search(r"^\s*-?\s*matcher\s*:", entete, flags=re.M):
-        defauts.append("clé matcher présente")
-    return defauts
+        defects.append("ligne « onFailure: block » absente")
+    if re.search(r"^\s*-?\s*matcher\s*:", front_matter, flags=re.M):
+        defects.append("clé matcher présente")
+    return defects
 
 
 def definition(role: str, hooks: str) -> str:
@@ -81,61 +81,61 @@ def definition(role: str, hooks: str) -> str:
             f"disallowedTools: Agent\nmodel: opus\n{hooks}---\n\nTu es l'agent {role}.\n")
 
 
-def hooks_forme_shell(role: str) -> str:
+def shell_form_hooks(role: str) -> str:
     return ("hooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n"
             f"          command: 'python \"${{CLAUDE_PROJECT_DIR}}/tools/hooks/garde_chemins.py\" --role {role}'\n"
             "          onFailure: block\n")
 
 
-def hooks_forme_args(role: str) -> str:
+def args_form_hooks(role: str) -> str:
     return ("hooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: py\n"
             "          args:\n            - \"${CLAUDE_PROJECT_DIR}/tools/hooks/garde_chemins.py\"\n"
             f"            - \"--role\"\n            - \"{role}\"\n          onFailure: \"block\"\n")
 
 
-class DeclarationDesBlocages(unittest.TestCase):
+class GuardDeclaration(unittest.TestCase):
     """C23 : en-têtes des deux définitions d'agents du dépôt de travail."""
 
     def test_C23_definitions_du_depot(self):
         """C23 : hooks, PreToolUse, groupe « - hooks: », type: command, commande qui cite le script, CLAUDE_PROJECT_DIR, --role et le rôle, onFailure: block, aucun matcher."""
         for role in ROLES:
             with self.subTest(role=role):
-                chemin = commun.RACINE / ".claude" / "agents" / f"{role}.md"
-                defauts = defauts_agent(chemin.read_text(encoding="utf-8"), role)
-                self.assertEqual(defauts, [], "\n".join(defauts))
+                path = commun.ROOT / ".claude" / "agents" / f"{role}.md"
+                defects = agent_defects(path.read_text(encoding="utf-8"), role)
+                self.assertEqual(defects, [], "\n".join(defects))
 
     def test_C23_controle_du_controle(self):
         """Contrôle de la vérification : les deux formes admises passent, chaque manquement est détecté."""
         for role in ROLES:
-            for forme in (hooks_forme_shell, hooks_forme_args):
-                with self.subTest(role=role, forme=forme.__name__):
-                    self.assertEqual(defauts_agent(definition(role, forme(role)), role), [])
-            conforme = hooks_forme_shell(role)
-            fautes = {
+            for form in (shell_form_hooks, args_form_hooks):
+                with self.subTest(role=role, form=form.__name__):
+                    self.assertEqual(agent_defects(definition(role, form(role)), role), [])
+            passed = shell_form_hooks(role)
+            faulty = {
                 "sans hooks": "",
                 "hors de l'en-tête": None,
-                "sans groupe": conforme.replace("    - hooks:\n        - type: command\n          command:",
-                                                "    - type: command\n      command:").replace(
+                "sans groupe": passed.replace("    - hooks:\n        - type: command\n          command:",
+                                              "    - type: command\n      command:").replace(
                                                     "          onFailure", "      onFailure"),
-                "avec matcher": conforme.replace("    - hooks:\n", "    - matcher: \"*\"\n      hooks:\n"),
-                "sans onFailure": conforme.replace("          onFailure: block\n", ""),
-                "onFailure continue": conforme.replace("onFailure: block", "onFailure: continue"),
-                "sans CLAUDE_PROJECT_DIR": conforme.replace("${CLAUDE_PROJECT_DIR}/", ""),
-                "sans --role": conforme.replace(f"--role {role}", role),
-                "autre rôle": conforme.replace(f"--role {role}", "--role " + [r for r in ROLES if r != role][0]),
-                "autre script": conforme.replace("garde_chemins.py", "autre.py"),
-                "type prompt": conforme.replace("type: command", "type: prompt"),
-                "deux gestionnaires": conforme + "        - type: command\n          command: echo\n",
-                "PostToolUse": conforme.replace("PreToolUse", "PostToolUse"),
+                "avec matcher": passed.replace("    - hooks:\n", "    - matcher: \"*\"\n      hooks:\n"),
+                "sans onFailure": passed.replace("          onFailure: block\n", ""),
+                "onFailure continue": passed.replace("onFailure: block", "onFailure: continue"),
+                "sans CLAUDE_PROJECT_DIR": passed.replace("${CLAUDE_PROJECT_DIR}/", ""),
+                "sans --role": passed.replace(f"--role {role}", role),
+                "autre rôle": passed.replace(f"--role {role}", "--role " + [r for r in ROLES if r != role][0]),
+                "autre script": passed.replace("garde_chemins.py", "autre.py"),
+                "type prompt": passed.replace("type: command", "type: prompt"),
+                "deux gestionnaires": passed + "        - type: command\n          command: echo\n",
+                "PostToolUse": passed.replace("PreToolUse", "PostToolUse"),
             }
-            for nom, hooks in fautes.items():
-                with self.subTest(role=role, faute=nom):
+            for name, hooks in faulty.items():
+                with self.subTest(role=role, faute=name):
                     if hooks is None:
-                        texte = definition(role, "") + "\n" + conforme
+                        text = definition(role, "") + "\n" + passed
                     else:
-                        self.assertNotEqual(hooks, conforme)
-                        texte = definition(role, hooks)
-                    self.assertNotEqual(defauts_agent(texte, role), [])
+                        self.assertNotEqual(hooks, passed)
+                        text = definition(role, hooks)
+                    self.assertNotEqual(agent_defects(text, role), [])
 
 
 if __name__ == "__main__":

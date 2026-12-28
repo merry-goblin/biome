@@ -100,39 +100,39 @@ from pathlib import Path
 from typing import BinaryIO
 
 #: Dossier de construction de la campagne, dans le dépôt : ne touche pas à ceux du travail quotidien.
-CONSTRUCTION = Path("build") / "campagne"
+BUILD = Path("build") / "campagne"
 
 #: Où vont les campagnes, dans le dépôt, si ``--sortie`` est absent. Git ignore ``runs/``.
-SORTIE = Path("runs") / "campagnes"
+OUTPUT = Path("runs") / "campagnes"
 
 #: Le scénario chronométré. Un autre scénario ouvrirait une autre série.
-SCENARIO_CHRONOMETRE = Path("scenarios") / "vitesse" / "foule.toml"
+TIMED_SCENARIO = Path("scenarios") / "vitesse" / "foule.toml"
 
 #: Lancements de chaque niveau. Le meilleur temps est gardé : une perturbation ne fait qu'en ajouter.
-TOURS = 5
+ROUNDS = 5
 
 #: Hausse signalée, en pour cent : la même que pour les benchmarks (ADR-0047).
-SEUIL = 10
+THRESHOLD = 10
 
 #: Nombre de campagnes, les premières de la série, dont le meilleur temps sert de référence.
-CAMPAGNES_DE_REFERENCE = 3
+REFERENCE_CAMPAIGNS = 3
 
 #: Durée accordée à chaque commande, en secondes, lue à chaque lancement. Elle arrête un programme bloqué ; elle ne
 #: juge pas la vitesse.
-DELAI = 3600
+TIMEOUT = 3600
 
-CODE_CONFORME = 0
-CODE_A_REGARDER = 1
+CODE_PASSED = 0
+CODE_TO_REVIEW = 1
 CODE_IMPOSSIBLE = 2
 
 #: Limite de ``--threads-per-seed`` dans ``biome-headless``.
-_THREADS_MAX = 256
+_MAX_THREADS = 256
 
 #: Ce qui fait la série d'une mesure : le reste (date, commit, temps) change d'une campagne à l'autre.
-_CHAMPS_DE_SERIE = ("processeur", "processeurs", "compilateur", "scenario", "threads")
+_SERIES_FIELDS = ("processeur", "processeurs", "compilateur", "scenario", "threads")
 
 #: Codes de sortie de ``biome-headless`` (``apps/headless/README.md``), dits en clair dans le rapport.
-_SENS_DES_CODES = {
+_CODE_MEANINGS = {
     1: "un critère n'est pas rempli, ou le monde a refusé un événement",
     2: "demande refusée : scénario mal écrit ou dossier déjà pris",
     4: "erreur en cours de route",
@@ -140,19 +140,19 @@ _SENS_DES_CODES = {
 
 #: Mise en place de l'historique : sous Windows, un antivirus peut tenir un instant un fichier tout juste écrit. Trois
 #: secondes en tout, comme ``biome-headless``. Un nombre d'essais, car ``time.perf_counter`` ne sert qu'à chronométrer.
-_ESSAIS = 31
+_ATTEMPTS = 31
 _PAUSE = 0.1
 
 #: Où lire comment installer ce qui manque.
 _INSTALLATION = "« Préparer un ordinateur Windows »" if os.name == "nt" else "« Prérequis »"
 
 
-class ErreurCampagne(Exception):
+class CampaignError(Exception):
     """La campagne est impossible : le script sort avec le code 2. Le message dit quoi faire."""
 
 
 @dataclass(frozen=True)
-class Mesure:
+class Measurement:
     """Une ligne de l'historique : un niveau d'une campagne. Les champs sont les colonnes du CSV, dans cet ordre.
 
     Les temps sont en millisecondes entières : un tableur en français les lit comme des nombres, ce qu'il ne fait pas
@@ -172,16 +172,16 @@ class Mesure:
 
 
 @dataclass(frozen=True)
-class Comparaison:
+class Comparison:
     """Ce que vaut une mesure par rapport à sa série."""
 
     reference_ms: int | None  #: ``None`` : première campagne de la série
-    ecart: float | None  #: en pour cent ; positif, c'est plus lent
-    ralentie: bool
+    difference: float | None  #: en pour cent ; positif, c'est plus lent
+    is_slower: bool
 
 
-def commandes_de_compilation(
-    depot: Path, vcpkg: Path, windows: bool, cmake: Sequence[str] = ("cmake",)
+def build_commands(
+    repository: Path, vcpkg: Path, windows: bool, cmake: Sequence[str] = ("cmake",)
 ) -> list[list[str]]:
     """Les deux commandes qui configurent puis compilent ``biome-headless`` en Release dans ``CONSTRUCTION``.
 
@@ -197,48 +197,49 @@ def commandes_de_compilation(
 
     Chaque option est un élément de la liste, ou deux pour ``-S``, ``-B``, ``-A`` et ``--config``.
     """
-    construction = depot / CONSTRUCTION
+    build = repository / BUILD
     return [
-        [*cmake, "--fresh", "-S", str(depot), "-B", str(construction),
+        [*cmake, "--fresh", "-S", str(repository), "-B", str(build),
          f"-DCMAKE_TOOLCHAIN_FILE={vcpkg.as_posix()}/scripts/buildsystems/vcpkg.cmake",
          "-DBIOME_BUILD_TESTS=OFF", "-DBIOME_WERROR=OFF",
          *(["-A", "x64"] if windows else ["-DCMAKE_BUILD_TYPE=Release"])],
-        [*cmake, "--build", str(construction), "--config", "Release", "--parallel"],
+        [*cmake, "--build", str(build), "--config", "Release", "--parallel"],
     ]
 
 
-def compilateur(construction: Path) -> str:
+def compiler_name(build: Path) -> str:
     """Nom et version du compilateur, « MSVC 19.44.35230.0 » ou « Clang 18.1.3 ».
 
     Lus dans ``<construction>/CMakeFiles/<version de CMake>/CMakeCXXCompiler.cmake`` (``CMAKE_CXX_COMPILER_ID`` et
     ``CMAKE_CXX_COMPILER_VERSION``) ; « inconnu » si le fichier ou l'une des deux lignes manque.
     """
-    for fichier in construction.glob("CMakeFiles/*/CMakeCXXCompiler.cmake"):  # un seul : « --fresh » efface les autres
-        texte = fichier.read_text(encoding="utf-8", errors="replace")
-        trouves = [re.search(rf'^set\(CMAKE_CXX_COMPILER_{cle} "([^"]+)"\)', texte, re.M) for cle in ("ID", "VERSION")]
-        if all(trouves):
-            return " ".join(trouve.group(1) for trouve in trouves)
+    for file in build.glob("CMakeFiles/*/CMakeCXXCompiler.cmake"):  # un seul : « --fresh » efface les autres
+        text = file.read_text(encoding="utf-8", errors="replace")
+        found_lines = [re.search(rf'^set\(CMAKE_CXX_COMPILER_{key} "([^"]+)"\)', text, re.M)
+                       for key in ("ID", "VERSION")]
+        if all(found_lines):
+            return " ".join(found.group(1) for found in found_lines)
     return "inconnu"
 
 
-def niveaux(processeurs: int) -> list[int]:
+def levels(processeurs: int) -> list[int]:
     """Nombres de threads à mesurer, sans doublon, croissants : 1, 2, la moitié des processeurs logiques, tous.
 
     12 donne ``[1, 2, 6, 12]`` ; 4 donne ``[1, 2, 4]`` ; 2 donne ``[1, 2]`` ; 1 donne ``[1]``. La moitié s'arrondit vers
     le bas : 7 donne ``[1, 2, 3, 7]``. Chaque nombre est ensuite ramené à 256, la limite de ``biome-headless`` : 1024
     donne ``[1, 2, 256]``.
     """
-    return sorted({min(nombre, _THREADS_MAX) for nombre in (1, 2, processeurs // 2, processeurs)
-                   if 1 <= nombre <= processeurs})
+    return sorted({min(count, _MAX_THREADS) for count in (1, 2, processeurs // 2, processeurs)
+                   if 1 <= count <= processeurs})
 
 
-def lire_hash(verdict: str) -> dict[int, str]:
+def read_hashes(verdict: str) -> dict[int, str]:
     """Hash final de chaque graine, dans l'ordre d'un ``verdict.toml`` (format figé : ADR-0051)."""
-    paires = re.findall(r'^seed = ([0-9]+)\nhash = "(0x[0-9a-f]{16})"$', verdict, re.M)
-    return {int(graine): etat for graine, etat in paires}
+    pairs = re.findall(r'^seed = ([0-9]+)\nhash = "(0x[0-9a-f]{16})"$', verdict, re.M)
+    return {int(seed): state for seed, state in pairs}
 
 
-def lire_references(texte: str, scenario: str) -> dict[int, str] | None:
+def read_references(text: str, scenario: str) -> dict[int, str] | None:
     """Hash attendus pour ce scénario (son ``name``), d'après un ``hashes-<système>.toml`` ; ``None`` s'il n'y est pas.
 
     Le fichier n'emploie que quatre sortes de lignes (``scenarios/README.md``, « États de référence ») : vide,
@@ -247,89 +248,89 @@ def lire_references(texte: str, scenario: str) -> dict[int, str] | None:
     avec le numéro de la ligne, même si elle ne concerne pas ce scénario.
     """
     tables: dict[str, dict[int, str]] = {}
-    courante: dict[int, str] | None = None
-    for numero, ligne in enumerate(texte.split("\n"), start=1):
-        if not ligne.strip() or ligne.startswith("#"):
+    current: dict[int, str] | None = None
+    for number, line in enumerate(text.split("\n"), start=1):
+        if not line.strip() or line.startswith("#"):
             continue
-        if titre := re.fullmatch(r"\[([a-z][a-z0-9_]*)\]", ligne):
-            if titre.group(1) in tables:
-                raise ErreurCampagne(f"ligne {numero} : la table « {ligne} » y est déjà plus haut")
-            courante = tables[titre.group(1)] = {}
-        elif paire := re.fullmatch(r'(0|[1-9][0-9]*) = "(0x[0-9a-f]{16})"', ligne):
-            if courante is None:
-                raise ErreurCampagne(f"ligne {numero} : « {ligne} » vient avant toute table « [nom du scénario] »")
-            if int(paire.group(1)) in courante:
-                raise ErreurCampagne(f"ligne {numero} : la graine de « {ligne} » est déjà dans cette table")
-            courante[int(paire.group(1))] = paire.group(2)
+        if title := re.fullmatch(r"\[([a-z][a-z0-9_]*)\]", line):
+            if title.group(1) in tables:
+                raise CampaignError(f"ligne {number} : la table « {line} » y est déjà plus haut")
+            current = tables[title.group(1)] = {}
+        elif pair := re.fullmatch(r'(0|[1-9][0-9]*) = "(0x[0-9a-f]{16})"', line):
+            if current is None:
+                raise CampaignError(f"ligne {number} : « {line} » vient avant toute table « [nom du scénario] »")
+            if int(pair.group(1)) in current:
+                raise CampaignError(f"ligne {number} : la graine de « {line} » est déjà dans cette table")
+            current[int(pair.group(1))] = pair.group(2)
         else:
-            raise ErreurCampagne(f"ligne {numero} : « {ligne} » n'est ni « [nom du scénario] », ni une graine et son "
-                                 "état final, « 1 = \"0x…\" », avec seize chiffres hexadécimaux minuscules")
+            raise CampaignError(f"ligne {number} : « {line} » n'est ni « [nom du scénario] », ni une graine et son "
+                                "état final, « 1 = \"0x…\" », avec seize chiffres hexadécimaux minuscules")
     return tables.get(scenario)
 
 
-def table_des_hash(scenario: str, hashs: dict[int, str]) -> str:
+def reference_table(scenario: str, hashes: dict[int, str]) -> str:
     """Table à recopier dans un fichier de référence : ``[<nom>]``, puis une ligne par graine. ``lire_references`` en
     est l'inverse."""
-    return f"[{scenario}]\n" + "".join(f'{graine} = "{etat}"\n' for graine, etat in hashs.items())
+    return f"[{scenario}]\n" + "".join(f'{seed} = "{state}"\n' for seed, state in hashes.items())
 
 
-def _lire_colonne(champ: dataclasses.Field, valeur: str, numero: int) -> str | int | bool:
+def _read_column(column: dataclasses.Field, value: str, number: int) -> str | int | bool:
     """Une case de l'historique, dans le type de son champ. Strict : ``int`` accepterait « 1_000 » et les blancs."""
-    if champ.type in ("str", str):
-        return valeur
-    if champ.type in ("bool", bool):
-        if valeur in ("oui", "non"):
-            return valeur == "oui"
-        attendu = "« oui » ou « non »"
+    if column.type in ("str", str):
+        return value
+    if column.type in ("bool", bool):
+        if value in ("oui", "non"):
+            return value == "oui"
+        expected = "« oui » ou « non »"
     else:
-        if re.fullmatch(r"[0-9]+", valeur):
-            return int(valeur)
-        attendu = "un nombre entier"
-    raise ErreurCampagne(f"ligne {numero}, colonne « {champ.name} » : « {valeur} » ; il faut {attendu}")
+        if re.fullmatch(r"[0-9]+", value):
+            return int(value)
+        expected = "un nombre entier"
+    raise CampaignError(f"ligne {number}, colonne « {column.name} » : « {value} » ; il faut {expected}")
 
 
-def lire_historique(texte: str) -> list[Mesure]:
+def read_history(text: str) -> list[Measurement]:
     """Mesures d'un ``historique.csv``, dans l'ordre du fichier ; liste vide pour un texte vide.
 
     Première ligne : les noms des champs de ``Mesure``. Lève ``ErreurCampagne`` si elle est autre, ou si une ligne ne
     se lit pas.
     """
-    if not texte:
+    if not text:
         return []
-    lecteur = csv.reader(io.StringIO(texte, newline=""), strict=True)
-    champs = dataclasses.fields(Mesure)
-    mesures = []
+    reader = csv.reader(io.StringIO(text, newline=""), strict=True)
+    columns = dataclasses.fields(Measurement)
+    measurements = []
     try:
-        noms = next(lecteur)
-        if noms != [champ.name for champ in champs]:
-            raise ErreurCampagne(f"ligne 1 : « {','.join(noms)} », au lieu de "
-                                 f"« {','.join(champ.name for champ in champs)} »")
-        for ligne in lecteur:
-            if len(ligne) != len(champs):
-                raise ErreurCampagne(f"ligne {lecteur.line_num} : {len(ligne)} colonnes au lieu de {len(champs)}")
-            mesures.append(Mesure(*(_lire_colonne(champ, valeur, lecteur.line_num)
-                                    for champ, valeur in zip(champs, ligne))))
+        names = next(reader)
+        if names != [column.name for column in columns]:
+            raise CampaignError(f"ligne 1 : « {','.join(names)} », au lieu de "
+                                f"« {','.join(column.name for column in columns)} »")
+        for line in reader:
+            if len(line) != len(columns):
+                raise CampaignError(f"ligne {reader.line_num} : {len(line)} colonnes au lieu de {len(columns)}")
+            measurements.append(Measurement(*(_read_column(column, value, reader.line_num)
+                                              for column, value in zip(columns, line))))
     except csv.Error as exc:
-        raise ErreurCampagne(f"ligne {lecteur.line_num} : guillemets mal placés ({exc})") from exc
-    return mesures
+        raise CampaignError(f"ligne {reader.line_num} : guillemets mal placés ({exc})") from exc
+    return measurements
 
 
-def ecrire_historique(mesures: Sequence[Mesure]) -> str:
+def history_text(measurements: Sequence[Measurement]) -> str:
     """Inverse de ``lire_historique``, ligne de noms comprise (module ``csv``, virgules, LF)."""
-    texte = io.StringIO(newline="")
-    redacteur = csv.writer(texte, lineterminator="\n")
-    redacteur.writerow(champ.name for champ in dataclasses.fields(Mesure))
-    for mesure in mesures:
-        redacteur.writerow({True: "oui", False: "non"}[valeur] if isinstance(valeur, bool) else valeur
-                           for valeur in dataclasses.astuple(mesure))
-    return texte.getvalue()
+    text = io.StringIO(newline="")
+    writer = csv.writer(text, lineterminator="\n")
+    writer.writerow(column.name for column in dataclasses.fields(Measurement))
+    for measurement in measurements:
+        writer.writerow({True: "oui", False: "non"}[value] if isinstance(value, bool) else value
+                        for value in dataclasses.astuple(measurement))
+    return text.getvalue()
 
 
-def _meme_serie(une: Mesure, autre: Mesure) -> bool:
-    return all(getattr(une, champ) == getattr(autre, champ) for champ in _CHAMPS_DE_SERIE)
+def _same_series(one: Measurement, other: Measurement) -> bool:
+    return all(getattr(one, column) == getattr(other, column) for column in _SERIES_FIELDS)
 
 
-def comparer(historique: Sequence[Mesure], mesure: Mesure) -> Comparaison:
+def compare(history: Sequence[Measurement], measurement: Measurement) -> Comparison:
     """Compare une mesure aux premières de sa série.
 
     **Série** : mêmes ``processeur``, ``processeurs``, ``compilateur``, ``scenario`` et ``threads``. **Référence** : le
@@ -337,65 +338,65 @@ def comparer(historique: Sequence[Mesure], mesure: Mesure) -> Comparaison:
     Elle ne bouge plus ensuite : c'est ce qui rend visible une dérive lente. ``ralentie`` : ``meilleur_ms × 100 >
     référence × (100 + SEUIL)``, en entiers.
     """
-    serie = [une for une in historique if _meme_serie(une, mesure) and not une.modifie]
-    if not serie:
-        return Comparaison(None, None, False)
-    reference = min(une.meilleur_ms for une in serie[:CAMPAGNES_DE_REFERENCE])
-    return Comparaison(
+    series = [one for one in history if _same_series(one, measurement) and not one.modifie]
+    if not series:
+        return Comparison(None, None, False)
+    reference = min(one.meilleur_ms for one in series[:REFERENCE_CAMPAIGNS])
+    return Comparison(
         reference_ms=reference,
-        ecart=(mesure.meilleur_ms - reference) * 100 / reference if reference else None,
-        ralentie=mesure.meilleur_ms * 100 > reference * (100 + SEUIL))
+        difference=(measurement.meilleur_ms - reference) * 100 / reference if reference else None,
+        is_slower=measurement.meilleur_ms * 100 > reference * (100 + THRESHOLD))
 
 
 # --- Lancer et citer --------------------------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
-class _Issue:
+class _Outcome:
     """Ce qu'a donné une commande."""
 
     code: int | None  #: ``None`` : arrêtée par ``DELAI``, ou impossible à lancer
-    trop_longue: bool  #: arrêtée par ``DELAI``
-    raison: str  #: « code 1 », ou ce qui en tient lieu
-    affiche: bytes  #: sortie standard et erreurs mêlées, sauf si la réponse est lue à part
-    reponse: bytes  #: sortie standard seule, si elle est lue à part
-    duree: float  #: en secondes
+    timed_out: bool  #: arrêtée par ``DELAI``
+    reason: str  #: « code 1 », ou ce qui en tient lieu
+    displayed: bytes  #: sortie standard et erreurs mêlées, sauf si la réponse est lue à part
+    response: bytes  #: sortie standard seule, si elle est lue à part
+    duration: float  #: en secondes
 
 
-def _lancer(commande: Sequence[str], journal: BinaryIO, dossier: Path, lire_reponse: bool = False) -> _Issue:
+def _run(command: Sequence[str], log: BinaryIO, directory: Path, capture_response: bool = False) -> _Outcome:
     """Lance une commande depuis ``dossier`` et attend sa fin. Toutes passent par ici.
 
     Elle écrit elle-même dans le journal : on peut la suivre pendant qu'elle tourne, et une interruption ne perd rien.
     ``lire_reponse`` met sa sortie standard à part, pour qu'un avertissement de git ne soit pas pris pour une réponse.
     """
-    if journal.seek(0, os.SEEK_END):
-        journal.seek(-1, os.SEEK_END)
-        if journal.read(1) != b"\n":
-            journal.write(b"\n")
-    journal.write(f"$ {shlex.join(commande)}\n".encode("utf-8", errors="replace"))
-    debut = journal.tell()
-    reponse = b""
-    trop_longue = False
-    depart = time.perf_counter()
+    if log.seek(0, os.SEEK_END):
+        log.seek(-1, os.SEEK_END)
+        if log.read(1) != b"\n":
+            log.write(b"\n")
+    log.write(f"$ {shlex.join(command)}\n".encode("utf-8", errors="replace"))
+    log_start = log.tell()
+    response = b""
+    timed_out = False
+    start = time.perf_counter()
     try:
         # Sous Linux, avant Python 3.15, attendre avec un délai est une boucle qui regarde toutes les 50 ms : un temps
         # peut être trop long d'autant. Sous Windows, la fin du programme se voit aussitôt.
-        fini = subprocess.run(commande, cwd=dossier, stdin=subprocess.DEVNULL,
-                              stdout=subprocess.PIPE if lire_reponse else journal,
-                              stderr=journal if lire_reponse else subprocess.STDOUT, timeout=DELAI, check=False)
-        code, raison, reponse = fini.returncode, f"code {fini.returncode}", fini.stdout or b""
+        completed = subprocess.run(command, cwd=directory, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE if capture_response else log,
+                                   stderr=log if capture_response else subprocess.STDOUT, timeout=TIMEOUT, check=False)
+        code, reason, response = completed.returncode, f"code {completed.returncode}", completed.stdout or b""
     except subprocess.TimeoutExpired:
-        code, trop_longue = None, True
-        raison = f"arrêté de force : il tournait encore au bout de {_duree(DELAI)}"
+        code, timed_out = None, True
+        reason = f"arrêté de force : il tournait encore au bout de {_duration_text(TIMEOUT)}"
     except OSError as exc:
-        code, raison = None, f"programme impossible à lancer ({_raison(exc)}) : {Path(commande[0]).as_posix()}"
-    duree = time.perf_counter() - depart
-    journal.write(reponse)
-    journal.seek(debut)
-    return _Issue(code, trop_longue, raison, journal.read(), reponse, duree)
+        code, reason = None, f"programme impossible à lancer ({_reason(exc)}) : {Path(command[0]).as_posix()}"
+    duration = time.perf_counter() - start
+    log.write(response)
+    log.seek(log_start)
+    return _Outcome(code, timed_out, reason, log.read(), response, duration)
 
 
-def _raison(exc: OSError) -> str:
+def _reason(exc: OSError) -> str:
     """Une erreur du système en français : Python la donne souvent en anglais."""
     return {errno.ENOENT: "introuvable", errno.EACCES: "accès refusé", errno.EPERM: "accès refusé",
             errno.EEXIST: "ce nom est déjà pris", errno.ENOTDIR: "un fichier est à la place d'un dossier",
@@ -403,57 +404,57 @@ def _raison(exc: OSError) -> str:
             errno.ENOSPC: "disque plein"}.get(exc.errno or 0, exc.strerror or str(exc))
 
 
-def _derniere_ligne(affiche: bytes) -> str:
+def _last_line(displayed: bytes) -> str:
     """La dernière ligne qui n'est pas vide ; aucune : texte vide."""
-    lignes = [ligne.strip() for ligne in affiche.decode("utf-8", errors="replace").splitlines() if ligne.strip()]
-    return lignes[-1] if lignes else ""
+    lines = [line.strip() for line in displayed.decode("utf-8", errors="replace").splitlines() if line.strip()]
+    return lines[-1] if lines else ""
 
 
-def _lire_texte(chemin: Path) -> str | None:
+def _read_text(path: Path) -> str | None:
     """Contenu d'un fichier, ``None`` s'il n'existe pas. ``ErreurCampagne`` s'il ne se lit pas."""
     try:
-        texte = chemin.read_text(encoding="utf-8")
+        text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
         return None
     except UnicodeDecodeError as exc:
-        raise ErreurCampagne("il n'est pas enregistré en UTF-8") from exc
+        raise CampaignError("il n'est pas enregistré en UTF-8") from exc
     except OSError as exc:
-        raise ErreurCampagne(_raison(exc)) from exc
-    if texte.startswith("\ufeff"):  # invisible : sans ce message, la première ligne semblerait juste
-        raise ErreurCampagne("il commence par une marque d'ordre des octets (BOM), un signe invisible qu'ajoutent "
-                             "certains tableurs et éditeurs ; l'enregistrer en « UTF-8 », et non en « UTF-8 avec BOM »")
-    return texte
+        raise CampaignError(_reason(exc)) from exc
+    if text.startswith("\ufeff"):  # invisible : sans ce message, la première ligne semblerait juste
+        raise CampaignError("il commence par une marque d'ordre des octets (BOM), un signe invisible qu'ajoutent "
+                            "certains tableurs et éditeurs ; l'enregistrer en « UTF-8 », et non en « UTF-8 avec BOM »")
+    return text
 
 
-def _compter(nombre: int, singulier: str, pluriel: str) -> str:
-    return f"{nombre} {pluriel if nombre > 1 else singulier}"
+def _count_text(count: int, singular: str, plural: str) -> str:
+    return f"{count} {plural if count > 1 else singular}"
 
 
-def _threads(*nombres: int) -> str:
+def _threads_text(*counts: int) -> str:
     """« 1 thread », « 1, 2, 6 et 12 threads »."""
-    *premiers, dernier = nombres
-    debut = f"{', '.join(map(str, premiers))} et " if premiers else ""
-    return debut + _compter(dernier, "thread", "threads")
+    *firsts, last = counts
+    beginning = f"{', '.join(map(str, firsts))} et " if firsts else ""
+    return beginning + _count_text(last, "thread", "threads")
 
 
-def _duree(secondes: float) -> str:
-    if secondes < 1:
-        return f"{round(secondes * 1000)} ms"
-    if secondes < 60:
-        return f"{secondes:.2f} s".replace(".", ",")
-    minutes, reste = divmod(round(secondes), 60)
-    return f"{minutes} min {reste:02d} s"
+def _duration_text(seconds: float) -> str:
+    if seconds < 1:
+        return f"{round(seconds * 1000)} ms"
+    if seconds < 60:
+        return f"{seconds:.2f} s".replace(".", ",")
+    minutes, rest = divmod(round(seconds), 60)
+    return f"{minutes} min {rest:02d} s"
 
 
-def _pour_cent(ecart: float) -> str:
-    return f"{round(ecart, 1) + 0:+.1f} %".replace(".", ",").replace("-", "−")  # « + 0 » : jamais « −0,0 »
+def _percent_text(difference: float) -> str:
+    return f"{round(difference, 1) + 0:+.1f} %".replace(".", ",").replace("-", "−")  # « + 0 » : jamais « −0,0 »
 
 
 # --- Étapes -----------------------------------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
-class _Etat:
+class _RepositoryState:
     """Ce que git dit du dépôt à un moment, ``conception/`` mise à part."""
 
     commit: str
@@ -461,329 +462,332 @@ class _Etat:
 
 
 @dataclass
-class _Campagne:
+class _Campaign:
     """Une campagne en cours. Chaque étape y dépose ce qu'elle a constaté ; où qu'on s'arrête, le rapport en sort."""
 
-    depot: Path
-    dossier: Path
-    journal: BinaryIO
-    programme: list[str]
+    repository: Path
+    directory: Path
+    log: BinaryIO
+    program: list[str]
     processeurs: int
-    tours: int
+    rounds: int
     instant: time.struct_time
-    etat: _Etat  #: du dépôt, au début
-    derange: bool = False  #: le dépôt n'est plus dans cet état à la fin de la vitesse
-    etape: str = ""
+    state: _RepositoryState  #: du dépôt, au début
+    disturbed: bool = False  #: le dépôt n'est plus dans cet état à la fin de la vitesse
+    stage: str = ""
     impossible: bool = False  #: compilation, disque ou défaut du script : code 2
     points: list[str] = field(default_factory=list)  #: ce qui est à regarder, un par ligne
-    ralentis: list[str] = field(default_factory=list)
+    slowdowns: list[str] = field(default_factory=list)
     compilateur: str = "inconnu"
-    duree_compilation: float | None = None
+    build_duration: float | None = None
     scenarios: list[tuple[str, ...]] = field(default_factory=list)  #: lignes du tableau
     tables: list[tuple[str, str]] = field(default_factory=list)  #: fichier du scénario, table obtenue
-    mesures: list[tuple[Mesure, Comparaison | None]] = field(default_factory=list)
-    passees: list[Mesure] = field(default_factory=list)  #: l'historique, puis cette campagne
-    duree: float = 0
+    measurements: list[tuple[Measurement, Comparison | None]] = field(default_factory=list)
+    known_measurements: list[Measurement] = field(default_factory=list)  #: l'historique, puis cette campagne
+    duration: float = 0
 
     @property
     def modifie(self) -> bool:
-        return bool(self.etat.changes) or self.derange
+        return bool(self.state.changes) or self.disturbed
 
     @property
-    def sorties(self) -> Path:
-        return self.dossier / "scenarios"
+    def outputs(self) -> Path:
+        return self.directory / "scenarios"
 
     @property
-    def fichier_de_reference(self) -> str:
+    def reference_file(self) -> str:
         return f"scenarios/reference/hashes-{platform.system().lower()}.toml"
 
-    def annoncer(self, etape: str, precision: str = "") -> None:
-        self.etape = etape
-        _annoncer(etape + precision)
+    def announce(self, stage: str, detail: str = "") -> None:
+        self.stage = stage
+        _announce(stage + detail)
 
-    def lancer(self, commande: Sequence[str]) -> _Issue:
-        return _lancer(commande, self.journal, self.depot)
+    def run(self, command: Sequence[str]) -> _Outcome:
+        return _run(command, self.log, self.repository)
 
-    def sans_dossiers(self, texte: str) -> str:
+    def without_directories(self, text: str) -> str:
         """Retire les dossiers de l'ordinateur d'un texte destiné au rapport : ils disent souvent qui s'en sert."""
-        dossiers = [self.dossier, self.depot, Path(tempfile.gettempdir()), Path(os.path.expanduser("~"))]
-        for dossier in dossiers:
-            if len(dossier.parts) > 1:  # jamais « / » ni « C:\ »
-                for ecrit in (str(dossier), dossier.as_posix()):
-                    texte = re.sub(re.escape(ecrit), "…", texte, flags=re.I if os.name == "nt" else 0)
-        return texte
+        directories = [self.directory, self.repository, Path(tempfile.gettempdir()), Path(os.path.expanduser("~"))]
+        for directory in directories:
+            if len(directory.parts) > 1:  # jamais « / » ni « C:\ »
+                for written in (str(directory), directory.as_posix()):
+                    text = re.sub(re.escape(written), "…", text, flags=re.I if os.name == "nt" else 0)
+        return text
 
-    def citer(self, texte: str) -> str:
+    def quote(self, text: str) -> str:
         """Un texte venu d'un programme ; entre accents graves, Obsidian n'y voit aucune mise en forme."""
-        texte = self.sans_dossiers(texte).replace("`", "'")
-        return f"`{texte if len(texte) <= 400 else texte[:400] + '…'}`"
+        text = self.without_directories(text).replace("`", "'")
+        return f"`{text if len(text) <= 400 else text[:400] + '…'}`"
 
-    def dire_l_echec(self, issue: _Issue) -> str:
+    def failure_text(self, outcome: _Outcome) -> str:
         """Pourquoi un programme a échoué : son code, ou ce qui en tient lieu, et sa dernière ligne."""
-        sens = _SENS_DES_CODES.get(issue.code or 0)
-        raison = self.sans_dossiers(issue.raison) + (f" ({sens})" if sens else "")
-        if ligne := _derniere_ligne(issue.affiche):
-            return f"{raison}. Dernière ligne écrite : {self.citer(ligne)}."
-        return f"{raison}." if issue.code is None else f"{raison}. Il n'a rien écrit."
+        meaning = _CODE_MEANINGS.get(outcome.code or 0)
+        reason = self.without_directories(outcome.reason) + (f" ({meaning})" if meaning else "")
+        if line := _last_line(outcome.displayed):
+            return f"{reason}. Dernière ligne écrite : {self.quote(line)}."
+        return f"{reason}." if outcome.code is None else f"{reason}. Il n'a rien écrit."
 
 
-def _annoncer(etape: str) -> None:
-    print(f"ETAPE {etape}", flush=True)
+def _announce(stage: str) -> None:
+    print(f"ETAPE {stage}", flush=True)
 
 
-def _controler_outils(cmake: Sequence[str]) -> Path:
+def _check_tools(cmake: Sequence[str]) -> Path:
     """Étape 1, les programmes : rend le dossier de vcpkg."""
-    remede = f"L'installer, puis ouvrir un nouveau terminal (README.md, {_INSTALLATION})"
+    remedy = f"L'installer, puis ouvrir un nouveau terminal (README.md, {_INSTALLATION})"
     if shutil.which(cmake[0]) is None:
-        raise ErreurCampagne(f"« {cmake[0]} » introuvable. {remede}")
-    racine = os.environ.get("VCPKG_ROOT")
-    remede_vcpkg = ("Elle doit donner le dossier où vcpkg est installé. La régler, puis ouvrir un nouveau terminal "
+        raise CampaignError(f"« {cmake[0]} » introuvable. {remedy}")
+    root = os.environ.get("VCPKG_ROOT")
+    vcpkg_remedy = ("Elle doit donner le dossier où vcpkg est installé. La régler, puis ouvrir un nouveau terminal "
                     f"(README.md, {_INSTALLATION})")
-    if not racine:
-        raise ErreurCampagne(f"la variable d'environnement VCPKG_ROOT est {'absente' if racine is None else 'vide'}. "
-                             f"{remede_vcpkg}")
-    vcpkg = Path(os.path.abspath(racine))
+    if not root:
+        raise CampaignError(f"la variable d'environnement VCPKG_ROOT est {'absente' if root is None else 'vide'}. "
+                            f"{vcpkg_remedy}")
+    vcpkg = Path(os.path.abspath(root))
     if not (vcpkg / "scripts" / "buildsystems" / "vcpkg.cmake").is_file():
-        raise ErreurCampagne(f"VCPKG_ROOT vaut « {racine} », où il n'y a pas scripts/buildsystems/vcpkg.cmake. "
-                             f"{remede_vcpkg}")
+        raise CampaignError(f"VCPKG_ROOT vaut « {root} », où il n'y a pas scripts/buildsystems/vcpkg.cmake. "
+                            f"{vcpkg_remedy}")
     if shutil.which("git") is None:
-        raise ErreurCampagne(f"« git » introuvable. {remede}")
+        raise CampaignError(f"« git » introuvable. {remedy}")
     return vcpkg
 
 
-def _lire_depot(depot: Path, journal: BinaryIO, dossier: str = "") -> _Etat:
+def _read_repository(repository: Path, log: BinaryIO, directory: str = "") -> _RepositoryState:
     """Le commit et l'état du dépôt. ``dossier`` : nom de celui de la campagne, qui ne compte pas même si
     ``--sortie`` le met dans le dépôt, là où git le voit."""
-    def demander(*arguments: str) -> str:
-        issue = _lancer(["git", *arguments], journal, depot, lire_reponse=True)
-        if issue.code != 0:
-            raise ErreurCampagne(f"git ne lit pas le dépôt « {depot.as_posix()} » ({issue.raison}) : "
-                                 f"{_derniere_ligne(issue.affiche) or 'il ne dit pas pourquoi'}. Lancer « git status » "
-                                 "dans ce dossier pour en savoir plus")
-        return issue.reponse.decode("utf-8", errors="replace")
+    def query(*arguments: str) -> str:
+        outcome = _run(["git", *arguments], log, repository, capture_response=True)
+        if outcome.code != 0:
+            raise CampaignError(f"git ne lit pas le dépôt « {repository.as_posix()} » ({outcome.reason}) : "
+                                f"{_last_line(outcome.displayed) or 'il ne dit pas pourquoi'}. Lancer « git status » "
+                                "dans ce dossier pour en savoir plus")
+        return outcome.response.decode("utf-8", errors="replace")
 
-    commit = demander("rev-parse", "--verify", "HEAD").strip()
+    commit = query("rev-parse", "--verify", "HEAD").strip()
     # Deux lettres, une espace, le chemin, entre guillemets s'il contient une espace. Sans « --no-renames », une note
     # sortie de conception/ serait une seule ligne, qui commence par son ancien nom.
-    lignes = demander("-c", "core.quotepath=false", "status", "--porcelain", "--no-renames", "--untracked-files=all")
-    chemins = [ligne[3:].strip('"') for ligne in lignes.split("\n") if ligne]
-    return _Etat(commit, {chemin: _empreinte(depot / chemin) for chemin in chemins
-                          if not chemin.startswith("conception/") and not (dossier and f"/{dossier}/" in f"/{chemin}")})
+    lines = query("-c", "core.quotepath=false", "status", "--porcelain", "--no-renames", "--untracked-files=all")
+    paths = [line[3:].strip('"') for line in lines.split("\n") if line]
+    return _RepositoryState(commit, {path: _fingerprint(repository / path) for path in paths
+                                     if not path.startswith("conception/")
+                                     and not (directory and f"/{directory}/" in f"/{path}")})
 
 
-def _empreinte(fichier: Path) -> str:
+def _fingerprint(file: Path) -> str:
     try:
-        return hashlib.sha256(fichier.read_bytes()).hexdigest()
+        return hashlib.sha256(file.read_bytes()).hexdigest()
     except OSError:  # supprimé, ou un dossier
         return ""
 
 
-def _relire_le_depot(campagne: _Campagne) -> None:
+def _reread_repository(campaign: _Campaign) -> None:
     """Après la vitesse : le dépôt est-il resté comme au début ? Sinon, on ne sait plus quelle version a été mesurée.
 
     Un fichier changé puis remis comme avant, entre les deux lectures, ne se voit pas.
     """
-    avant = campagne.etat
+    before = campaign.state
     try:
-        apres = _lire_depot(campagne.depot, campagne.journal, campagne.dossier.name)
-    except ErreurCampagne as exc:
-        constat = f"À la fin de la campagne, {campagne.sans_dossiers(str(exc))}."
+        after = _read_repository(campaign.repository, campaign.log, campaign.directory.name)
+    except CampaignError as exc:
+        finding = f"À la fin de la campagne, {campaign.without_directories(str(exc))}."
     else:
-        if apres == avant:
+        if after == before:
             return
-        differences = [f"le commit est maintenant `{apres.commit[:12]}`"] if apres.commit != avant.commit else []
-        fichiers = sorted(chemin for chemin in avant.changes.keys() | apres.changes.keys()
-                          if avant.changes.get(chemin) != apres.changes.get(chemin))
-        if fichiers:
-            suite = f" et {len(fichiers) - 3} de plus" if len(fichiers) > 3 else ""
-            differences.append(f"{_compter(len(fichiers), 'fichier diffère', 'fichiers diffèrent')} "
-                               f"({', '.join(map(campagne.citer, fichiers[:3]))}{suite})")
-        constat = f"Le dépôt a changé pendant la campagne : {' ; '.join(differences)}."
-    campagne.derange = True
-    campagne.mesures = [(dataclasses.replace(mesure, modifie=True), comparaison)
-                        for mesure, comparaison in campagne.mesures]
-    campagne.points.append(f"{constat} On ne sait plus quelle version a été mesurée. Relancer une campagne, sans "
+        differences = [f"le commit est maintenant `{after.commit[:12]}`"] if after.commit != before.commit else []
+        files = sorted(path for path in before.changes.keys() | after.changes.keys()
+                       if before.changes.get(path) != after.changes.get(path))
+        if files:
+            others_text = f" et {len(files) - 3} de plus" if len(files) > 3 else ""
+            differences.append(f"{_count_text(len(files), 'fichier diffère', 'fichiers diffèrent')} "
+                               f"({', '.join(map(campaign.quote, files[:3]))}{others_text})")
+        finding = f"Le dépôt a changé pendant la campagne : {' ; '.join(differences)}."
+    campaign.disturbed = True
+    campaign.measurements = [(dataclasses.replace(measurement, modifie=True), comparison)
+                             for measurement, comparison in campaign.measurements]
+    campaign.points.append(f"{finding} On ne sait plus quelle version a été mesurée. Relancer une campagne, sans "
                            "toucher au dépôt jusqu'à la fin.")
 
 
-def _compiler(campagne: _Campagne, commandes: Sequence[Sequence[str]]) -> bool:
+def _build(campaign: _Campaign, commands: Sequence[Sequence[str]]) -> bool:
     """Étape 3. Faux si le programme n'est pas à jour : la campagne s'arrête là."""
-    campagne.annoncer("compilation", " (longue la première fois) : ne pas toucher au dépôt jusqu'à la fin de la "
+    campaign.announce("compilation", " (longue la première fois) : ne pas toucher au dépôt jusqu'à la fin de la "
                                      "campagne")
-    campagne.duree_compilation = 0
-    for nom, commande in zip(("configuration", "compilation"), commandes):
-        issue = campagne.lancer(commande)
-        campagne.duree_compilation += issue.duree
-        if issue.code is not None:
-            campagne.compilateur = compilateur(campagne.depot / CONSTRUCTION)
-        if issue.code != 0:
-            campagne.impossible = True
-            suite = " Relancer la campagne : ce qui est déjà compilé est gardé." if issue.trop_longue else ""
-            campagne.points.append(
-                f"Compilation impossible, à l'étape « {nom} » : {campagne.sans_dossiers(issue.raison)}. Aucun scénario "
-                f"n'a été lancé.{suite} Les messages d'erreur sont dans `journal.txt`, à côté de ce rapport.")
+    campaign.build_duration = 0
+    for name, command in zip(("configuration", "compilation"), commands):
+        outcome = campaign.run(command)
+        campaign.build_duration += outcome.duration
+        if outcome.code is not None:
+            campaign.compilateur = compiler_name(campaign.repository / BUILD)
+        if outcome.code != 0:
+            campaign.impossible = True
+            advice = " Relancer la campagne : ce qui est déjà compilé est gardé." if outcome.timed_out else ""
+            campaign.points.append(
+                f"Compilation impossible, à l'étape « {name} » : {campaign.without_directories(outcome.reason)}. "
+                f"Aucun scénario n'a été lancé.{advice} Les messages d'erreur sont dans `journal.txt`, à côté de ce rapport.")
             return False
     return True
 
 
-def _resultat(sorties: Path, connus: Collection[str] = ()) -> tuple[str, bytes] | None:
+def _find_result(outputs: Path, known: Collection[str] = ()) -> tuple[str, bytes] | None:
     """Nom et ``verdict.toml`` du scénario qui vient de finir : le seul dossier que ``connus`` ne cite pas.
 
     Son nom est celui du scénario : inutile de lire le scénario lui-même, que Python 3.10 ne sait pas lire. Un nom avec
     un point est un dossier provisoire, laissé par un programme arrêté.
     """
-    for fichier in sorties.glob("*/verdict.toml"):
-        nom = fichier.parent.name
-        if nom not in connus and "." not in nom:
-            return nom, fichier.read_bytes()
+    for file in outputs.glob("*/verdict.toml"):
+        name = file.parent.name
+        if name not in known and "." not in name:
+            return name, file.read_bytes()
     return None
 
 
-def _jouer_les_scenarios(campagne: _Campagne) -> None:
+def _run_scenarios(campaign: _Campaign) -> None:
     """Étape 4."""
-    fichiers = sorted(chemin.relative_to(campagne.depot).as_posix()
-                      for chemin in (campagne.depot / "scenarios").glob("p*/*.toml"))
-    campagne.annoncer("scénarios des paliers", f" : {len(fichiers)}")
-    if not fichiers:
-        campagne.points.append("Aucun scénario de palier trouvé (`scenarios/p*/*.toml`) : rien n'a été vérifié. Un "
+    files = sorted(path.relative_to(campaign.repository).as_posix()
+                   for path in (campaign.repository / "scenarios").glob("p*/*.toml"))
+    campaign.announce("scénarios des paliers", f" : {len(files)}")
+    if not files:
+        campaign.points.append("Aucun scénario de palier trouvé (`scenarios/p*/*.toml`) : rien n'a été vérifié. Un "
                                "dossier a été renommé, ou cette copie du dépôt est incomplète.")
     references: str | None = None
-    lisible = True
+    readable = True
     try:
-        references = _lire_texte(campagne.depot / campagne.fichier_de_reference)
-        lire_references(references or "", "")  # une faute dans une table vaut pour toutes : la dire une fois
-    except ErreurCampagne as exc:
-        lisible = False
-        campagne.points.append(
-            f"Le fichier de référence `{campagne.fichier_de_reference}` ne se lit pas : {exc}. Aucun état final n'a "
-            f"été comparé. Pour le rétablir : `git restore {campagne.fichier_de_reference}`.")
-    for rang, fichier in enumerate(fichiers, start=1):
-        campagne.annoncer(f"scénario {rang} sur {len(fichiers)} : {fichier}")
-        connus = {chemin.name for chemin in campagne.sorties.glob("*")}
-        issue = campagne.lancer([*campagne.programme, "run", fichier, "--output", str(campagne.sorties)])
-        resultat = _resultat(campagne.sorties, connus) if issue.code in (0, 1) else None
-        if issue.code == 0:
+        references = _read_text(campaign.repository / campaign.reference_file)
+        read_references(references or "", "")  # une faute dans une table vaut pour toutes : la dire une fois
+    except CampaignError as exc:
+        readable = False
+        campaign.points.append(
+            f"Le fichier de référence `{campaign.reference_file}` ne se lit pas : {exc}. Aucun état final n'a "
+            f"été comparé. Pour le rétablir : `git restore {campaign.reference_file}`.")
+    for number, file in enumerate(files, start=1):
+        campaign.announce(f"scénario {number} sur {len(files)} : {file}")
+        known = {path.name for path in campaign.outputs.glob("*")}
+        outcome = campaign.run([*campaign.program, "run", file, "--output", str(campaign.outputs)])
+        result = _find_result(campaign.outputs, known) if outcome.code in (0, 1) else None
+        if outcome.code == 0:
             verdict = "réussi"
-        elif issue.code is None:
+        elif outcome.code is None:
             verdict = "**sans verdict**"
         else:
-            verdict = f"**{ {1: 'échoué', 2: 'refusé'}.get(issue.code, 'en panne') }** ({issue.raison})"
-        if issue.code != 0:
-            detail = f" Détail : `scenarios/{resultat[0]}/report.md`, à côté de ce rapport." if resultat else ""
-            campagne.points.append(f"`{fichier}` échoue : {campagne.dire_l_echec(issue)}{detail}")
-        etats = "pas obtenus"
-        if issue.code in (0, 1):
-            etats = _comparer_les_etats(campagne, fichier, resultat, references, lisible)
-        campagne.scenarios.append((f"`{fichier}`", verdict, etats, _duree(issue.duree)))
+            verdict = f"**{ {1: 'échoué', 2: 'refusé'}.get(outcome.code, 'en panne') }** ({outcome.reason})"
+        if outcome.code != 0:
+            detail = f" Détail : `scenarios/{result[0]}/report.md`, à côté de ce rapport." if result else ""
+            campaign.points.append(f"`{file}` échoue : {campaign.failure_text(outcome)}{detail}")
+        states = "pas obtenus"
+        if outcome.code in (0, 1):
+            states = _compare_states(campaign, file, result, references, readable)
+        campaign.scenarios.append((f"`{file}`", verdict, states, _duration_text(outcome.duration)))
 
 
-def _comparer_les_etats(campagne: _Campagne, fichier: str, resultat: tuple[str, bytes] | None, references: str | None,
-                        lisible: bool) -> str:
+def _compare_states(campaign: _Campaign, file: str, result: tuple[str, bytes] | None, references: str | None,
+                    readable: bool) -> str:
     """Compare les états finaux d'un scénario à la référence ; rend ce qu'en dit le tableau."""
-    obtenus = lire_hash(resultat[1].decode("utf-8", errors="replace")) if resultat else {}
-    if resultat is None or not obtenus:
-        campagne.points.append(f"`{fichier}` n'a laissé aucun état final : rien n'a été comparé.")
+    actual = read_hashes(result[1].decode("utf-8", errors="replace")) if result else {}
+    if result is None or not actual:
+        campaign.points.append(f"`{file}` n'a laissé aucun état final : rien n'a été comparé.")
         return "**aucun**"
-    attendus = lire_references(references or "", resultat[0]) if lisible else None
-    if attendus == obtenus:
-        return f"conformes ({len(obtenus)})"
-    campagne.tables.append((fichier, table_des_hash(resultat[0], obtenus)))
-    if not lisible:
+    expected = read_references(references or "", result[0]) if readable else None
+    if expected == actual:
+        return f"conformes ({len(actual)})"
+    campaign.tables.append((file, reference_table(result[0], actual)))
+    if not readable:
         return "pas comparés"
-    if attendus is None:
+    if expected is None:
         return "sans référence"
-    graines = attendus.keys() | obtenus.keys()
-    changes = sum(attendus.get(graine) != obtenus.get(graine) for graine in graines)
-    precisions = [_compter(len(ecart), *mots) for ecart, mots in (
-        (attendus.keys() - obtenus.keys(), ("graine attendue manque", "graines attendues manquent")),
-        (obtenus.keys() - attendus.keys(), ("graine est en trop", "graines sont en trop"))) if ecart]
-    campagne.points.append(
-        f"`{fichier}` : {_compter(changes, 'état final', 'états finaux')} sur {len(graines)} "
+    seeds = expected.keys() | actual.keys()
+    changes = sum(expected.get(seed) != actual.get(seed) for seed in seeds)
+    details = [_count_text(len(difference), *words) for difference, words in (
+        (expected.keys() - actual.keys(), ("graine attendue manque", "graines attendues manquent")),
+        (actual.keys() - expected.keys(), ("graine est en trop", "graines sont en trop"))) if difference]
+    campaign.points.append(
+        f"`{file}` : {_count_text(changes, 'état final', 'états finaux')} sur {len(seeds)} "
         f"{'diffèrent' if changes > 1 else 'diffère'} de la référence"
-        f"{' (' + ', '.join(precisions) + ')' if precisions else ''}. La simulation n'est plus la même : c'est une "
+        f"{' (' + ', '.join(details) + ')' if details else ''}. La simulation n'est plus la même : c'est une "
         "régression, sauf si la tranche en cours l'a annoncé (`scenarios/README.md`, « États de référence »). La table "
         "obtenue est plus bas.")
-    return f"**{changes} sur {len(graines)} {'diffèrent' if changes > 1 else 'diffère'}**"
+    return f"**{changes} sur {len(seeds)} {'diffèrent' if changes > 1 else 'diffère'}**"
 
 
-def _chronometrer(campagne: _Campagne) -> bool:
+def _measure_speed(campaign: _Campaign) -> bool:
     """Étape 5. Vrai si les mesures sont bonnes à noter dans l'historique."""
-    fichier = SCENARIO_CHRONOMETRE.as_posix()
-    nombres = niveaux(campagne.processeurs)
-    durees: dict[int, list[float]] = {nombre: [] for nombre in nombres}
-    verdicts: dict[int, set[bytes]] = {nombre: set() for nombre in nombres}
-    nom = ""
-    campagne.annoncer("vitesse", f", avec {_threads(*nombres)} : ne pas se servir de l'ordinateur")
-    for tour in range(1, campagne.tours + 1):
-        campagne.annoncer(f"vitesse, tour {tour} sur {campagne.tours}")
-        for nombre in nombres:
-            with tempfile.TemporaryDirectory(prefix="biome-campagne-", ignore_cleanup_errors=True) as sorties:
-                issue = campagne.lancer([*campagne.programme, "run", fichier, "--output", sorties, "--threads", "1",
-                                         "--threads-per-seed", str(nombre)])
-                resultat = _resultat(Path(sorties)) if issue.code == 0 else None
-            if resultat is None:
-                raison = campagne.dire_l_echec(issue) if issue.code != 0 else "il n'a pas laissé de `verdict.toml`."
-                campagne.points.append(f"La vitesse n'a pas pu être mesurée : `{fichier}`, avec {_threads(nombre)}, "
-                                       f"échoue : {raison} Aucun temps n'est gardé.")
+    file = TIMED_SCENARIO.as_posix()
+    counts = levels(campaign.processeurs)
+    durations: dict[int, list[float]] = {count: [] for count in counts}
+    verdicts: dict[int, set[bytes]] = {count: set() for count in counts}
+    name = ""
+    campaign.announce("vitesse", f", avec {_threads_text(*counts)} : ne pas se servir de l'ordinateur")
+    for round_number in range(1, campaign.rounds + 1):
+        campaign.announce(f"vitesse, tour {round_number} sur {campaign.rounds}")
+        for count in counts:
+            with tempfile.TemporaryDirectory(prefix="biome-campagne-", ignore_cleanup_errors=True) as outputs:
+                outcome = campaign.run([*campaign.program, "run", file, "--output", outputs, "--threads", "1",
+                                        "--threads-per-seed", str(count)])
+                result = _find_result(Path(outputs)) if outcome.code == 0 else None
+            if result is None:
+                reason = campaign.failure_text(outcome) if outcome.code != 0 else "il n'a pas laissé de `verdict.toml`."
+                campaign.points.append(f"La vitesse n'a pas pu être mesurée : `{file}`, avec {_threads_text(count)}, "
+                                       f"échoue : {reason} Aucun temps n'est gardé.")
                 return False
-            nom = resultat[0]
-            verdicts[nombre].add(resultat[1])
-            durees[nombre].append(issue.duree)
-    for nombre in nombres:
+            name = result[0]
+            verdicts[count].add(result[1])
+            durations[count].append(outcome.duration)
+    for count in counts:
         # Au moins 1 ms : le gain divise par ce nombre.
-        meilleur, median = (max(1, round(valeur * 1000)) for valeur in
-                            (min(durees[nombre]), statistics.median(durees[nombre])))
-        campagne.mesures.append((Mesure(
-            date=campagne.dossier.name, commit=campagne.etat.commit[:12], modifie=campagne.modifie,
-            processeur=_processeur(), processeurs=campagne.processeurs, compilateur=campagne.compilateur, scenario=nom,
-            threads=nombre, meilleur_ms=meilleur, median_ms=median), None))
+        best, median = (max(1, round(value * 1000)) for value in
+                        (min(durations[count]), statistics.median(durations[count])))
+        campaign.measurements.append((Measurement(
+            date=campaign.directory.name, commit=campaign.state.commit[:12], modifie=campaign.modifie,
+            processeur=_processor_name(), processeurs=campaign.processeurs, compilateur=campaign.compilateur,
+            scenario=name, threads=count, meilleur_ms=best, median_ms=median), None))
     if len(set().union(*verdicts.values())) == 1:
         return True
-    instables = [nombre for nombre in nombres if len(verdicts[nombre]) > 1]
-    campagne.points.append(
-        (f"L'état final de `{fichier}` change d'un lancement à l'autre, sans rien changer (avec {_threads(*instables)})"
-         if instables else f"L'état final de `{fichier}` change avec le nombre de threads")
+    unstable = [count for count in counts if len(verdicts[count]) > 1]
+    campaign.points.append(
+        (f"L'état final de `{file}` change d'un lancement à l'autre, sans rien changer "
+         f"(avec {_threads_text(*unstable)})"
+         if unstable else f"L'état final de `{file}` change avec le nombre de threads")
         + ". Un même calcul doit toujours donner le même résultat : c'est un défaut du programme. Les temps ne "
           "sont pas notés dans l'historique.")
     return False
 
 
-def _processeur() -> str:
+def _processor_name() -> str:
     return platform.processor() or platform.machine()
 
 
-def _tenir_l_historique(campagne: _Campagne) -> None:
+def _update_history(campaign: _Campaign) -> None:
     """Étape 6."""
-    campagne.annoncer("historique")
-    chemin = campagne.dossier.parent / "historique.csv"
-    nouvelles = [mesure for mesure, _ in campagne.mesures]
+    campaign.announce("historique")
+    path = campaign.directory.parent / "historique.csv"
+    new_measurements = [measurement for measurement, _ in campaign.measurements]
     try:
-        texte = _lire_texte(chemin)
-        if texte == "":  # absent, c'est une première campagne ; vide, il a perdu ce qu'il contenait
-            raise ErreurCampagne("il est vide, alors qu'une campagne y écrit toujours quelque chose")
-        passees = lire_historique(texte or "")
-    except ErreurCampagne as exc:
-        campagne.points.append(
-            f"L'historique des vitesses, `{chemin.name}`, ne se lit pas : {exc}. Il n'a pas été touché, et les temps "
+        text = _read_text(path)
+        if text == "":  # absent, c'est une première campagne ; vide, il a perdu ce qu'il contenait
+            raise CampaignError("il est vide, alors qu'une campagne y écrit toujours quelque chose")
+        past_measurements = read_history(text or "")
+    except CampaignError as exc:
+        campaign.points.append(
+            f"L'historique des vitesses, `{path.name}`, ne se lit pas : {exc}. Il n'a pas été touché, et les temps "
             "de cette campagne n'y sont pas. Le corriger (un tableur l'a peut-être réenregistré), le remplacer par une "
             "copie, ou le renommer : la prochaine campagne en commencera un autre.")
         return
-    campagne.mesures = [(mesure, comparer(passees, mesure)) for mesure in nouvelles]
-    campagne.passees = [*passees, *nouvelles]
-    for mesure, comparaison in campagne.mesures:
-        if comparaison is not None and comparaison.ralentie and comparaison.reference_ms is not None:
-            ecart = "" if comparaison.ecart is None else f" ({_pour_cent(comparaison.ecart)})"
-            campagne.ralentis.append(f"avec {_threads(mesure.threads)}, {_duree(mesure.meilleur_ms / 1000)} au lieu de "
-                                     f"{_duree(comparaison.reference_ms / 1000)}{ecart}")
+    campaign.measurements = [(measurement, compare(past_measurements, measurement)) for measurement in new_measurements]
+    campaign.known_measurements = [*past_measurements, *new_measurements]
+    for measurement, comparison in campaign.measurements:
+        if comparison is not None and comparison.is_slower and comparison.reference_ms is not None:
+            difference = "" if comparison.difference is None else f" ({_percent_text(comparison.difference)})"
+            campaign.slowdowns.append(f"avec {_threads_text(measurement.threads)}, "
+                                      f"{_duration_text(measurement.meilleur_ms / 1000)} au lieu de "
+                                      f"{_duration_text(comparison.reference_ms / 1000)}{difference}")
     try:
-        _remplacer(chemin, ecrire_historique(campagne.passees).encode("utf-8"), campagne.dossier.name)
+        _replace(path, history_text(campaign.known_measurements).encode("utf-8"), campaign.directory.name)
     except OSError as exc:
-        campagne.points.append(
-            f"L'historique des vitesses, `{chemin.name}`, ne peut pas être écrit ({_raison(exc)}) : les temps de cette "
+        campaign.points.append(
+            f"L'historique des vitesses, `{path.name}`, ne peut pas être écrit ({_reason(exc)}) : les temps de cette "
             "campagne n'y sont pas. S'il est ouvert dans un tableur, le fermer, puis relancer.")
 
 
-def _remplacer(chemin: Path, contenu: bytes, date: str) -> None:
+def _replace(path: Path, content: bytes, date: str) -> None:
     """Écrit un fichier à côté, puis lui donne le nom de l'ancien.
 
     Le contenu est forcé sur le disque avant de prendre ce nom : une coupure de courant ne doit pas laisser ce nom à un
@@ -795,142 +799,147 @@ def _remplacer(chemin: Path, contenu: bytes, date: str) -> None:
     l'historique avant qu'elles y soient. Le fichier provisoire est effacé même après un refus ou un Ctrl-C ; seul un
     arrêt brutal, ou un refus du système de l'effacer, peut en laisser un.
     """
-    provisoire = chemin.with_name(f"{chemin.name}.{date}.tmp")
+    staging = path.with_name(f"{path.name}.{date}.tmp")
     try:
-        with open(provisoire, "wb") as fichier:
-            fichier.write(contenu)
-            fichier.flush()
-            os.fsync(fichier.fileno())
-        for essai in range(1, _ESSAIS + 1):
+        with open(staging, "wb") as file:
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        for attempt in range(1, _ATTEMPTS + 1):
             try:
-                provisoire.replace(chemin)
+                staging.replace(path)
                 return
             except PermissionError:  # seul refus qui peut passer ; un disque plein, lui, ne se vide pas en attendant
-                if essai == _ESSAIS:
+                if attempt == _ATTEMPTS:
                     raise
                 time.sleep(_PAUSE)
     finally:
         with contextlib.suppress(OSError):
-            provisoire.unlink()
+            staging.unlink()
 
 
 # --- Rapport ----------------------------------------------------------------------------------------------------------
 
 
-def _tableau(titres: Sequence[str], lignes: Sequence[Sequence[str]]) -> list[str]:
-    return [f"| {' | '.join(ligne)} |" for ligne in (titres, ["---"] * len(titres), *lignes)] + [""]
+def _table(headers: Sequence[str], lines: Sequence[Sequence[str]]) -> list[str]:
+    return [f"| {' | '.join(line)} |" for line in (headers, ["---"] * len(headers), *lines)] + [""]
 
 
-def _rediger(campagne: _Campagne) -> str:
+def _report_text(campaign: _Campaign) -> str:
     """Le rapport, tel que le contrat le décrit en tête du module."""
-    if campagne.points:
-        conclusion = f"à regarder ({_compter(len(campagne.points), 'point', 'points')})"
+    if campaign.points:
+        conclusion = f"à regarder ({_count_text(len(campaign.points), 'point', 'points')})"
     else:
-        conclusion = "conforme, mais ralentie" if campagne.ralentis else "conforme"
-    jour, heure = time.strftime("%d/%m/%Y", campagne.instant), time.strftime("%H:%M", campagne.instant)
-    lignes = [f"# Campagne du {jour} à {heure} : {conclusion}", ""]
-    if campagne.points:
-        lignes += ["**À regarder**", "", *(f"- {point}" for point in campagne.points), ""]
-    if campagne.ralentis:
-        lignes += [f"**Un ralentissement** de plus de {SEUIL} % : {' ; '.join(campagne.ralentis)}. Ce n'est pas un "
-                   "échec : un autre programme a pu occuper l'ordinateur. Relancer une campagne avant de conclure "
-                   "(`tools/README.md`, « Ralentissement »).", ""]
-    if not campagne.points and not campagne.ralentis:
-        lignes += ["Rien à regarder.", ""]
-    lignes += _rediger_les_conditions(campagne)
-    lignes += _rediger_les_scenarios(campagne)
-    lignes += _rediger_la_vitesse(campagne)
-    lignes += ["## Fichiers", "",
-               *(["- `scenarios/` : les résultats complets de chaque scénario."] if campagne.scenarios else []),
-               "- `journal.txt` : tout ce que les programmes ont affiché. Ne pas le publier : il contient des noms de "
-               "dossiers de cet ordinateur."]
-    return "\n".join(lignes) + "\n"
+        conclusion = "conforme, mais ralentie" if campaign.slowdowns else "conforme"
+    day, time_of_day = time.strftime("%d/%m/%Y", campaign.instant), time.strftime("%H:%M", campaign.instant)
+    lines = [f"# Campagne du {day} à {time_of_day} : {conclusion}", ""]
+    if campaign.points:
+        lines += ["**À regarder**", "", *(f"- {point}" for point in campaign.points), ""]
+    if campaign.slowdowns:
+        lines += [f"**Un ralentissement** de plus de {THRESHOLD} % : {' ; '.join(campaign.slowdowns)}. Ce n'est pas un "
+                  "échec : un autre programme a pu occuper l'ordinateur. Relancer une campagne avant de conclure "
+                  "(`tools/README.md`, « Ralentissement »).", ""]
+    if not campaign.points and not campaign.slowdowns:
+        lines += ["Rien à regarder.", ""]
+    lines += _conditions_section(campaign)
+    lines += _scenarios_section(campaign)
+    lines += _speed_section(campaign)
+    lines += ["## Fichiers", "",
+              *(["- `scenarios/` : les résultats complets de chaque scénario."] if campaign.scenarios else []),
+              "- `journal.txt` : tout ce que les programmes ont affiché. Ne pas le publier : il contient des noms de "
+              "dossiers de cet ordinateur."]
+    return "\n".join(lines) + "\n"
 
 
-def _rediger_les_conditions(campagne: _Campagne) -> list[str]:
-    changes = ""
-    if campagne.modifie:
-        nombre = _compter(len(campagne.etat.changes), "fichier changé ou nouveau", "fichiers changés ou nouveaux")
-        quoi = "pendant la campagne" if campagne.derange else f": {nombre} depuis ce commit"
-        changes = f", **modifié** {quoi}. Ces temps ne serviront pas de point de comparaison"
+def _conditions_section(campaign: _Campaign) -> list[str]:
+    changes_text = ""
+    if campaign.modifie:
+        count_text = _count_text(len(campaign.state.changes), "fichier changé ou nouveau",
+                                 "fichiers changés ou nouveaux")
+        when = "pendant la campagne" if campaign.disturbed else f": {count_text} depuis ce commit"
+        changes_text = f", **modifié** {when}. Ces temps ne serviront pas de point de comparaison"
     version = f"{platform.release()} ({platform.version()})" if os.name == "nt" else platform.release()
-    compilation = "" if campagne.duree_compilation is None else \
-        f", dont {_duree(campagne.duree_compilation)} de compilation"
+    build_text = "" if campaign.build_duration is None else \
+        f", dont {_duration_text(campaign.build_duration)} de compilation"
     return ["## Conditions", "",
-            f"- Date : {time.strftime('%d/%m/%Y, %H:%M:%S', campagne.instant)}",
-            f"- Commit : `{campagne.etat.commit[:12]}`{changes}",
+            f"- Date : {time.strftime('%d/%m/%Y, %H:%M:%S', campaign.instant)}",
+            f"- Commit : `{campaign.state.commit[:12]}`{changes_text}",
             f"- Système : {platform.system()} {version}",
-            f"- Processeur : {_processeur()}",
-            f"- Nombre de processeurs : {campagne.processeurs} (logiques : un cœur compte souvent pour deux)",
-            f"- Compilateur : {campagne.compilateur}",
-            f"- Durée : {_duree(campagne.duree)}{compilation}", ""]
+            f"- Processeur : {_processor_name()}",
+            f"- Nombre de processeurs : {campaign.processeurs} (logiques : un cœur compte souvent pour deux)",
+            f"- Compilateur : {campaign.compilateur}",
+            f"- Durée : {_duration_text(campaign.duration)}{build_text}", ""]
 
 
-def _rediger_les_scenarios(campagne: _Campagne) -> list[str]:
-    lignes = ["## Scénarios des paliers", ""]
-    if not campagne.scenarios:
-        return [*lignes, "Aucun scénario lancé.", ""]
-    lignes += ["L'état final est un nombre qui résume tout le monde à la fin, un par graine. S'il change d'un seul "
-               "chiffre, la simulation n'est plus la même.", ""]
-    lignes += _tableau(["Scénario", "Verdict", "États finaux", "Durée"], campagne.scenarios)
-    if campagne.tables:
-        lignes += ["### États finaux obtenus", "",
-                   f"Tables prêtes à recopier dans `{campagne.fichier_de_reference}`. Quand le faire, et quand ne pas "
-                   "le faire : `scenarios/README.md`, « États de référence ».", ""]
-        for fichier, table in campagne.tables:
-            lignes += [f"`{fichier}` :", "", f"```toml\n{table}```", ""]
-    return lignes
+def _scenarios_section(campaign: _Campaign) -> list[str]:
+    lines = ["## Scénarios des paliers", ""]
+    if not campaign.scenarios:
+        return [*lines, "Aucun scénario lancé.", ""]
+    lines += ["L'état final est un nombre qui résume tout le monde à la fin, un par graine. S'il change d'un seul "
+              "chiffre, la simulation n'est plus la même.", ""]
+    lines += _table(["Scénario", "Verdict", "États finaux", "Durée"], campaign.scenarios)
+    if campaign.tables:
+        lines += ["### États finaux obtenus", "",
+                  f"Tables prêtes à recopier dans `{campaign.reference_file}`. Quand le faire, et quand ne pas "
+                  "le faire : `scenarios/README.md`, « États de référence ».", ""]
+        for file, table in campaign.tables:
+            lines += [f"`{file}` :", "", f"```toml\n{table}```", ""]
+    return lines
 
 
-def _rediger_la_vitesse(campagne: _Campagne) -> list[str]:
-    lignes = ["## Vitesse", ""]
-    if not campagne.mesures:
-        return [*lignes, "Pas mesurée.", ""]
-    mesures = [mesure for mesure, _ in campagne.mesures]
-    lignes += [f"Scénario `{SCENARIO_CHRONOMETRE.as_posix()}`, {_compter(campagne.tours, 'lancement', 'lancements')} "
-               "par ligne. Le gain dit combien de fois on va plus vite qu'avec un seul thread.", ""]
-    lignes += _tableau(
+def _speed_section(campaign: _Campaign) -> list[str]:
+    lines = ["## Vitesse", ""]
+    if not campaign.measurements:
+        return [*lines, "Pas mesurée.", ""]
+    measurements = [measurement for measurement, _ in campaign.measurements]
+    lines += [f"Scénario `{TIMED_SCENARIO.as_posix()}`, {_count_text(campaign.rounds, 'lancement', 'lancements')} "
+              "par ligne. Le gain dit combien de fois on va plus vite qu'avec un seul thread.", ""]
+    lines += _table(
         ["Threads", "Meilleur temps", "Temps médian", "Gain", "Écart avec les premières campagnes"],
-        [(str(mesure.threads), _duree(mesure.meilleur_ms / 1000), _duree(mesure.median_ms / 1000),
-          f"{mesures[0].meilleur_ms / mesure.meilleur_ms:.2f}".replace(".", ","), _dire_l_ecart(comparaison))
-         for mesure, comparaison in campagne.mesures])
-    if not campagne.passees:
-        return lignes
+        [(str(measurement.threads), _duration_text(measurement.meilleur_ms / 1000),
+          _duration_text(measurement.median_ms / 1000),
+          f"{measurements[0].meilleur_ms / measurement.meilleur_ms:.2f}".replace(".", ","),
+          _difference_text(comparison))
+         for measurement, comparison in campaign.measurements])
+    if not campaign.known_measurements:
+        return lines
     # Une ligne par campagne, une colonne par nombre de threads : chaque colonne est une série.
-    campagnes: dict[str, dict[int, Mesure]] = {}
-    for passee in campagne.passees:
-        if any(_meme_serie(passee, mesure) for mesure in mesures):
-            campagnes.setdefault(passee.date, {})[passee.threads] = passee
-    lignes += ["### Dernières campagnes", "",
-               "Les dix dernières, même ordinateur et même compilateur. Meilleur temps, par nombre de threads.", ""]
-    lignes += _tableau(
-        ["Campagne", "Commit", *(_threads(mesure.threads) for mesure in mesures)],
-        [(date, _dire_le_commit(next(iter(temps.values()))),
-          *(_duree(temps[mesure.threads].meilleur_ms / 1000) if mesure.threads in temps else "—" for mesure in mesures))
-         for date, temps in list(campagnes.items())[-10:]])
-    return lignes
+    campaigns: dict[str, dict[int, Measurement]] = {}
+    for known_measurement in campaign.known_measurements:
+        if any(_same_series(known_measurement, measurement) for measurement in measurements):
+            campaigns.setdefault(known_measurement.date, {})[known_measurement.threads] = known_measurement
+    lines += ["### Dernières campagnes", "",
+              "Les dix dernières, même ordinateur et même compilateur. Meilleur temps, par nombre de threads.", ""]
+    lines += _table(
+        ["Campagne", "Commit", *(_threads_text(measurement.threads) for measurement in measurements)],
+        [(date, _commit_text(next(iter(times.values()))),
+          *(_duration_text(times[measurement.threads].meilleur_ms / 1000) if measurement.threads in times else "—"
+            for measurement in measurements))
+         for date, times in list(campaigns.items())[-10:]])
+    return lines
 
 
-def _dire_l_ecart(comparaison: Comparaison | None) -> str:
-    if comparaison is None:
+def _difference_text(comparison: Comparison | None) -> str:
+    if comparison is None:
         return "pas comparé"
-    if comparaison.ecart is None:
+    if comparison.difference is None:
         return "pas encore de comparaison"
-    return f"**{_pour_cent(comparaison.ecart)}**" if comparaison.ralentie else _pour_cent(comparaison.ecart)
+    return (f"**{_percent_text(comparison.difference)}**" if comparison.is_slower
+            else _percent_text(comparison.difference))
 
 
-def _dire_le_commit(mesure: Mesure) -> str:
-    return f"`{mesure.commit}`{' et des changements' if mesure.modifie else ''}"
+def _commit_text(measurement: Measurement) -> str:
+    return f"`{measurement.commit}`{' et des changements' if measurement.modifie else ''}"
 
 
-def mener(
-    depot: Path,
-    sortie: Path,
+def run_campaign(
+    repository: Path,
+    output: Path,
     *,
     cmake: Sequence[str] = ("cmake",),
-    programme: Sequence[str] | None = None,
+    program: Sequence[str] | None = None,
     processeurs: int | None = None,
-    tours: int = TOURS,
+    rounds: int = ROUNDS,
 ) -> int:
     """Mène une campagne et rend le code de sortie ; étapes et sorties en tête du module.
 
@@ -942,100 +951,100 @@ def mener(
     pas être écrit. Une interruption (Ctrl-C) sort de l'étape 1, où il n'y a pas encore de rapport ; ensuite, elle n'en
     sort pas : elle est dite dans le rapport.
     """
-    depart = time.perf_counter()
-    depot, sortie = Path(os.path.abspath(depot)), Path(os.path.abspath(sortie))
-    construction = depot / CONSTRUCTION
-    _annoncer("contrôles")
-    with tempfile.TemporaryFile(buffering=0) as brouillon:  # le journal n'existe pas encore : rien n'est écrit
-        vcpkg = _controler_outils(cmake)
-        etat = _lire_depot(depot, brouillon)
-        brouillon.seek(0)
-        debut_du_journal = brouillon.read()
+    start = time.perf_counter()
+    repository, output = Path(os.path.abspath(repository)), Path(os.path.abspath(output))
+    build = repository / BUILD
+    _announce("contrôles")
+    with tempfile.TemporaryFile(buffering=0) as draft:  # le journal n'existe pas encore : rien n'est écrit
+        vcpkg = _check_tools(cmake)
+        state = _read_repository(repository, draft)
+        draft.seek(0)
+        log_start = draft.read()
 
     instant = time.localtime()
-    dossier = sortie / time.strftime("%Y-%m-%d_%H%M%S", instant)
-    _annoncer(f"dossier de la campagne : {dossier.as_posix()}")
+    directory = output / time.strftime("%Y-%m-%d_%H%M%S", instant)
+    _announce(f"dossier de la campagne : {directory.as_posix()}")
     try:
-        dossier.mkdir(parents=True)
-        journal = open(dossier / "journal.txt", "w+b", buffering=0)
+        directory.mkdir(parents=True)
+        log = open(directory / "journal.txt", "w+b", buffering=0)
     except OSError as exc:
-        if isinstance(exc, FileExistsError) and dossier.is_dir():
-            raise ErreurCampagne(f"« {dossier.as_posix()} » existe déjà. Attendre une seconde, puis relancer") from exc
-        raise ErreurCampagne(f"« {dossier.as_posix()} » ne peut pas être créé ({_raison(exc)}). Choisir un autre "
-                             "dossier : python tools/campagne.py --sortie DOSSIER") from exc
+        if isinstance(exc, FileExistsError) and directory.is_dir():
+            raise CampaignError(f"« {directory.as_posix()} » existe déjà. Attendre une seconde, puis relancer") from exc
+        raise CampaignError(f"« {directory.as_posix()} » ne peut pas être créé ({_reason(exc)}). Choisir un autre "
+                            "dossier : python tools/campagne.py --sortie DOSSIER") from exc
 
-    if programme is None:
-        programme = [str(construction / "apps" / "headless"
-                         / ("Release/biome-headless.exe" if os.name == "nt" else "biome-headless"))]
-    campagne = _Campagne(depot, dossier, journal, list(programme), processeurs or os.cpu_count() or 1, tours, instant,
-                         etat)
-    with journal:
+    if program is None:
+        program = [str(build / "apps" / "headless"
+                       / ("Release/biome-headless.exe" if os.name == "nt" else "biome-headless"))]
+    campaign = _Campaign(repository, directory, log, list(program), processeurs or os.cpu_count() or 1, rounds, instant,
+                         state)
+    with log:
         try:
-            journal.write(debut_du_journal)
-            if _compiler(campagne, commandes_de_compilation(depot, vcpkg, os.name == "nt", cmake)):
-                _jouer_les_scenarios(campagne)
-                a_noter = _chronometrer(campagne)
-                _relire_le_depot(campagne)
-                if a_noter:
-                    _tenir_l_historique(campagne)
+            log.write(log_start)
+            if _build(campaign, build_commands(repository, vcpkg, os.name == "nt", cmake)):
+                _run_scenarios(campaign)
+                to_record = _measure_speed(campaign)
+                _reread_repository(campaign)
+                if to_record:
+                    _update_history(campaign)
         except KeyboardInterrupt:
-            campagne.points.append(f"Campagne interrompue (Ctrl-C) pendant l'étape « {campagne.etape} ». Cette étape "
+            campaign.points.append(f"Campagne interrompue (Ctrl-C) pendant l'étape « {campaign.stage} ». Cette étape "
                                    "est perdue, et les suivantes n'ont pas eu lieu. Pour tout refaire : "
                                    "`python tools/campagne.py`.")
         except Exception as exc:  # le rapport s'écrit quoi qu'il arrive, disque plein ou défaut de ce script
-            campagne.impossible = True
-            raison = _raison(exc) if isinstance(exc, OSError) else f"{type(exc).__name__} : {exc}"
-            campagne.points.append(f"Campagne arrêtée pendant l'étape « {campagne.etape} » par une erreur imprévue : "
-                                   f"{campagne.citer(raison)}. Le détail est à la fin de `journal.txt`.")
+            campaign.impossible = True
+            reason = _reason(exc) if isinstance(exc, OSError) else f"{type(exc).__name__} : {exc}"
+            campaign.points.append(f"Campagne arrêtée pendant l'étape « {campaign.stage} » par une erreur imprévue : "
+                                   f"{campaign.quote(reason)}. Le détail est à la fin de `journal.txt`.")
             with contextlib.suppress(OSError):
-                journal.write(b"\n" + traceback.format_exc().encode("utf-8", errors="replace"))
-    campagne.duree = time.perf_counter() - depart
+                log.write(b"\n" + traceback.format_exc().encode("utf-8", errors="replace"))
+    campaign.duration = time.perf_counter() - start
 
-    rapport = dossier / "rapport.md"
+    report = directory / "rapport.md"
     ctrl_c = signal.signal(signal.SIGINT, signal.SIG_IGN)  # un second Ctrl-C, par impatience, coûterait le rapport
     try:
-        rapport.write_bytes(_rediger(campagne).encode("utf-8", errors="replace"))
+        report.write_bytes(_report_text(campaign).encode("utf-8", errors="replace"))
     except OSError as exc:
-        raise ErreurCampagne(f"« {rapport.as_posix()} » ne peut pas être écrit ({_raison(exc)})") from exc
+        raise CampaignError(f"« {report.as_posix()} » ne peut pas être écrit ({_reason(exc)})") from exc
     finally:
         signal.signal(signal.SIGINT, ctrl_c)
-    print(f"RAPPORT {rapport.as_posix()}", flush=True)
-    if campagne.points:
-        print(f"ECHEC : {len(campagne.points)} point(s) à regarder", flush=True)
-        return CODE_IMPOSSIBLE if campagne.impossible else CODE_A_REGARDER
-    print("OK : rien à regarder" + (", mais un ralentissement" if campagne.ralentis else ""), flush=True)
-    return CODE_CONFORME
+    print(f"RAPPORT {report.as_posix()}", flush=True)
+    if campaign.points:
+        print(f"ECHEC : {len(campaign.points)} point(s) à regarder", flush=True)
+        return CODE_IMPOSSIBLE if campaign.impossible else CODE_TO_REVIEW
+    print("OK : rien à regarder" + (", mais un ralentissement" if campaign.slowdowns else ""), flush=True)
+    return CODE_PASSED
 
 
-class _Analyseur(argparse.ArgumentParser):
+class _Parser(argparse.ArgumentParser):
     def error(self, message: str):  # type: ignore[override]
-        raise ErreurCampagne(message)
+        raise CampaignError(message)
 
 
-def _lire_arguments(argv: Sequence[str]) -> Path | None:
+def _parse_arguments(argv: Sequence[str]) -> Path | None:
     """Le dossier de ``--sortie``, s'il est donné."""
-    analyseur = _Analyseur(prog="campagne.py", allow_abbrev=False,
-                           description="Campagne sur cet ordinateur : compiler, lancer les scénarios de palier, "
-                                       "mesurer la vitesse, écrire un rapport (tools/README.md).")
-    analyseur.add_argument("--sortie", type=Path, metavar="DOSSIER",
-                           help=f"où écrire les campagnes (défaut : {SORTIE.as_posix()}, dans le dépôt)")
+    parser = _Parser(prog="campagne.py", allow_abbrev=False,
+                     description="Campagne sur cet ordinateur : compiler, lancer les scénarios de palier, "
+                                 "mesurer la vitesse, écrire un rapport (tools/README.md).")
+    parser.add_argument("--sortie", type=Path, metavar="DOSSIER",
+                        help=f"où écrire les campagnes (défaut : {OUTPUT.as_posix()}, dans le dépôt)")
     try:
-        return analyseur.parse_args(argv).sortie
-    except ErreurCampagne as exc:
-        raise ErreurCampagne(f"arguments refusés : « {' '.join(argv)} ». "
-                             "Emploi : python tools/campagne.py [--sortie DOSSIER]") from exc
+        return parser.parse_args(argv).sortie
+    except CampaignError as exc:
+        raise CampaignError(f"arguments refusés : « {' '.join(argv)} ». "
+                            "Emploi : python tools/campagne.py [--sortie DOSSIER]") from exc
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Ligne de commande décrite en tête du module ; le dépôt est celui de ce script. Renvoie le code de sortie."""
-    for flux in (sys.stdout, sys.stderr):
+    for stream in (sys.stdout, sys.stderr):
         with contextlib.suppress(AttributeError, ValueError, OSError):
-            flux.reconfigure(encoding="utf-8", errors="backslashreplace")  # type: ignore[union-attr]
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")  # type: ignore[union-attr]
     try:
-        depot = Path(__file__).resolve().parents[1]
-        sortie = _lire_arguments(sys.argv[1:] if argv is None else list(argv))
-        return mener(depot, depot / SORTIE if sortie is None else sortie)
-    except ErreurCampagne as exc:
+        repository = Path(__file__).resolve().parents[1]
+        output = _parse_arguments(sys.argv[1:] if argv is None else list(argv))
+        return run_campaign(repository, repository / OUTPUT if output is None else output)
+    except CampaignError as exc:
         print(f"ERREUR {exc}", file=sys.stderr, flush=True)
         return CODE_IMPOSSIBLE
     except OSError as exc:
@@ -1043,7 +1052,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         return CODE_IMPOSSIBLE
     except KeyboardInterrupt:
         print("ERREUR campagne interrompue avant d'avoir commencé : rien n'est écrit", file=sys.stderr, flush=True)
-        return CODE_A_REGARDER
+        return CODE_TO_REVIEW
 
 
 if __name__ == "__main__":

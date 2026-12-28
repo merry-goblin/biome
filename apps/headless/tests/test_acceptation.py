@@ -31,124 +31,124 @@ except ImportError:  # Python 3.10
     tomllib = None  # type: ignore[assignment]
 
 # Un message d'échec peut contenir un accent que la console de Windows ne sait pas écrire.
-for _flux in (sys.stdout, sys.stderr):
-    _flux.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
+for _stream in (sys.stdout, sys.stderr):
+    _stream.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
 
-PROGRAMME = os.environ["BIOME_HEADLESS"]
+PROGRAM = os.environ["BIOME_HEADLESS"]
 SCENARIOS = Path(os.environ["BIOME_TEST_RACINE"]) / "scenarios"
-TRAVAIL = Path(os.environ["BIOME_TEST_TRAVAIL"])
+WORK_DIRECTORY = Path(os.environ["BIOME_TEST_TRAVAIL"])
 
-ACCEPTATION = SCENARIOS / "p0" / "particles.toml"
-NOM = "p0_particles"
+ACCEPTANCE = SCENARIOS / "p0" / "particles.toml"
+NAME = "p0_particles"
 THREADS = (1, 2, 8, 16)
-SYSTEMES = ("linux", "windows")
+SYSTEMS = ("linux", "windows")
 
 #: Il arrête un programme bloqué ; il ne mesure pas la vitesse. ctest accorde 120 s aux quatre lancements.
-DELAI_S = 100
+TIMEOUT_S = 100
 
 #: Par nombre de threads : ce que le programme a rendu et affiché, et son ``verdict.toml`` (vide s'il manque).
-ISSUES: dict[int, subprocess.CompletedProcess[str]] = {}
+OUTCOMES: dict[int, subprocess.CompletedProcess[str]] = {}
 VERDICTS: dict[int, bytes] = {}
 
 
 def setUpModule() -> None:
-    dossier = Path(tempfile.mkdtemp(prefix="acceptation-", dir=TRAVAIL))
-    unittest.addModuleCleanup(shutil.rmtree, dossier, ignore_errors=True)
+    directory = Path(tempfile.mkdtemp(prefix="acceptation-", dir=WORK_DIRECTORY))
+    unittest.addModuleCleanup(shutil.rmtree, directory, ignore_errors=True)
     for threads in THREADS:
-        sortie = dossier / f"threads-{threads}"
-        ISSUES[threads] = subprocess.run(
-            [PROGRAMME, "run", str(ACCEPTATION), "--output", str(sortie), "--threads", "2",
+        output = directory / f"threads-{threads}"
+        OUTCOMES[threads] = subprocess.run(
+            [PROGRAM, "run", str(ACCEPTANCE), "--output", str(output), "--threads", "2",
              "--threads-per-seed", str(threads)],
-            stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=DELAI_S, check=False)
-        verdict = sortie / NOM / "verdict.toml"
+            stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", timeout=TIMEOUT_S, check=False)
+        verdict = output / NAME / "verdict.toml"
         VERDICTS[threads] = verdict.read_bytes() if verdict.is_file() else b""
 
 
 # --- Lecture, sans tomllib : Python 3.10 ne l'a pas -------------------------------------------------------------------
 
 
-def lire_verdict(texte: str) -> dict:
+def read_verdict(text: str) -> dict:
     """``verdict.toml`` en textes : clés du début, puis listes ``criteria`` et ``seeds`` (format figé, ADR-0051)."""
     verdict: dict = {"criteria": [], "seeds": []}
-    bloc = verdict
-    for ligne in texte.splitlines():
-        if ligne in ("[[criteria]]", "[[seeds]]"):
-            bloc = {}
-            verdict[ligne.strip("[]")].append(bloc)
-        elif ligne:
-            cle, valeur = ligne.split(" = ", 1)
-            bloc[cle] = valeur
+    block = verdict
+    for line in text.splitlines():
+        if line in ("[[criteria]]", "[[seeds]]"):
+            block = {}
+            verdict[line.strip("[]")].append(block)
+        elif line:
+            key, value = line.split(" = ", 1)
+            block[key] = value
     return verdict
 
 
-def etats_finaux(verdict: bytes) -> dict[int, str]:
+def final_states(verdict: bytes) -> dict[int, str]:
     """Le hash de chaque graine, dans l'ordre du verdict."""
-    return {int(graine["seed"]): graine["hash"].strip('"')
-            for graine in lire_verdict(verdict.decode("utf-8"))["seeds"]}
+    return {int(seed["seed"]): seed["hash"].strip('"')
+            for seed in read_verdict(verdict.decode("utf-8"))["seeds"]}
 
 
-def entiers(texte: str) -> list[int]:
+def integers(text: str) -> list[int]:
     """Les entiers de la liste ``seeds = [ … ]`` d'un fichier TOML, commentaires mis à part."""
-    sans_commentaires = re.sub(r"#.*", "", texte)
-    liste = re.search(r"^seeds\s*=\s*\[([^]]*)]", sans_commentaires, re.MULTILINE)
-    if liste is None:
+    without_comments = re.sub(r"#.*", "", text)
+    list_match = re.search(r"^seeds\s*=\s*\[([^]]*)]", without_comments, re.MULTILINE)
+    if list_match is None:
         raise AssertionError("pas de liste de graines")
-    return [int(nombre) for nombre in liste.group(1).replace(",", " ").split()]
+    return [int(number_text) for number_text in list_match.group(1).replace(",", " ").split()]
 
 
-def lire_scenario(fichier: Path) -> tuple[str, list[int]]:
+def read_scenario(file: Path) -> tuple[str, list[int]]:
     """Nom et graines d'un scénario du dépôt ; ses graines sont une liste, ou un jeu de ``scenarios/seeds/``."""
-    texte = fichier.read_text(encoding="utf-8")
-    nom = re.search(r'^name\s*=\s*"(\w+)"', texte, re.MULTILINE)
-    if nom is None:
-        raise AssertionError(f"{fichier.name} : pas de nom")
-    jeu = re.search(r'^seeds\s*=\s*"(\w+)"', texte, re.MULTILINE)
-    if jeu is not None:
-        texte = (SCENARIOS / "seeds" / f"{jeu.group(1)}.toml").read_text(encoding="utf-8")
-    return nom.group(1), entiers(texte)
+    text = file.read_text(encoding="utf-8")
+    name = re.search(r'^name\s*=\s*"(\w+)"', text, re.MULTILINE)
+    if name is None:
+        raise AssertionError(f"{file.name} : pas de nom")
+    seed_set = re.search(r'^seeds\s*=\s*"(\w+)"', text, re.MULTILINE)
+    if seed_set is not None:
+        text = (SCENARIOS / "seeds" / f"{seed_set.group(1)}.toml").read_text(encoding="utf-8")
+    return name.group(1), integers(text)
 
 
-def reference(systeme: str) -> Path:
-    return SCENARIOS / "reference" / f"hashes-{systeme}.toml"
+def reference_file(system: str) -> Path:
+    return SCENARIOS / "reference" / f"hashes-{system}.toml"
 
 
-def lire_reference(fichier: Path) -> dict[str, dict[int, str]]:
+def read_reference(file: Path) -> dict[str, dict[int, str]]:
     """Toutes les tables d'un fichier de référence, ligne à ligne. Refuse ce que ``scenarios/README.md`` ne permet pas.
     """
     tables: dict[str, dict[int, str]] = {}
     table: dict[int, str] | None = None
-    for numero, ligne in enumerate(fichier.read_text(encoding="utf-8").splitlines(), start=1):
-        ou = f"{fichier.name}, ligne {numero}"
-        if not ligne or ligne.startswith("#"):
+    for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), start=1):
+        where = f"{file.name}, ligne {number}"
+        if not line or line.startswith("#"):
             continue
-        if titre := re.fullmatch(r"\[([a-z][a-z0-9_]*)]", ligne):
-            if titre.group(1) in tables:
-                raise AssertionError(f"{ou} : table répétée")
-            table = tables[titre.group(1)] = {}
-        elif etat := re.fullmatch(r'(0|[1-9][0-9]*) = "(0x[0-9a-f]{16})"', ligne):
-            if table is None or int(etat.group(1)) in table:
-                raise AssertionError(f"{ou} : graine répétée, ou hors d'une table")
-            table[int(etat.group(1))] = etat.group(2)
+        if title := re.fullmatch(r"\[([a-z][a-z0-9_]*)]", line):
+            if title.group(1) in tables:
+                raise AssertionError(f"{where} : table répétée")
+            table = tables[title.group(1)] = {}
+        elif state := re.fullmatch(r'(0|[1-9][0-9]*) = "(0x[0-9a-f]{16})"', line):
+            if table is None or int(state.group(1)) in table:
+                raise AssertionError(f"{where} : graine répétée, ou hors d'une table")
+            table[int(state.group(1))] = state.group(2)
         else:
-            raise AssertionError(f"{ou} : ni vide, ni commentaire, ni table, ni état : {ligne}")
+            raise AssertionError(f"{where} : ni vide, ni commentaire, ni table, ni état : {line}")
     return tables
 
 
 # --- Comparaison ------------------------------------------------------------------------------------------------------
 
 
-def ecart(nom: str, fichier: str, attendus: dict[int, str], obtenus: dict[int, str]) -> str:
+def difference_text(name: str, file: str, expected: dict[int, str], actual: dict[int, str]) -> str:
     """Vide si les états finaux sont les mêmes ; sinon, de quoi comprendre et corriger."""
-    graines = [*attendus, *(graine for graine in obtenus if graine not in attendus)]
-    differentes = [graine for graine in graines if attendus.get(graine) != obtenus.get(graine)]
-    if not differentes:
+    seeds = [*expected, *(seed for seed in actual if seed not in expected)]
+    different = [seed for seed in seeds if expected.get(seed) != actual.get(seed)]
+    if not different:
         return ""
-    premiere = differentes[0]
-    table = "\n".join([f"[{nom}]", *(f'{graine} = "{etat}"' for graine, etat in obtenus.items())])
+    first = different[0]
+    table = "\n".join([f"[{name}]", *(f'{seed} = "{state}"' for seed, state in actual.items())])
     return (
-        f"\n{len(differentes)} graine(s) sur {len(graines)} n'ont pas l'état final inscrit dans {fichier}.\n"
-        f"La première, {premiere} : attendu {attendus.get(premiere, 'aucun')}, "
-        f"obtenu {obtenus.get(premiere, 'aucun')}.\n"
+        f"\n{len(different)} graine(s) sur {len(seeds)} n'ont pas l'état final inscrit dans {file}.\n"
+        f"La première, {first} : attendu {expected.get(first, 'aucun')}, "
+        f"obtenu {actual.get(first, 'aucun')}.\n"
         "La simulation n'est donc plus la même, au dernier chiffre près. Si la tranche ne l'avait pas annoncé à sa "
         "porte,\nc'est une régression : chercher la cause, sans toucher à la référence. Sinon, recopier cette table "
         "(mode d'emploi :\nscenarios/README.md, « États de référence ») :\n\n" + table + "\n")
@@ -157,93 +157,93 @@ def ecart(nom: str, fichier: str, attendus: dict[int, str], obtenus: dict[int, s
 # --- Tests ------------------------------------------------------------------------------------------------------------
 
 
-class Acceptation(unittest.TestCase):
+class Acceptance(unittest.TestCase):
     """Critères du palier, sur les quatre lancements. unittest suit l'ordre alphabétique : C1, C2, C3, C4."""
 
     maxDiff = None
 
     def test_C1_scenario_d_acceptation(self) -> None:
         """C1 : code 0, vingt graines, aucun refus, les deux critères remplis par toutes."""
-        issue = ISSUES[1]
-        self.assertEqual((issue.returncode, issue.stderr), (0, ""))
-        self.assertEqual(issue.stdout.splitlines()[-1], "VERDICT reussi")
-        verdict = lire_verdict(VERDICTS[1].decode("utf-8"))
+        outcome = OUTCOMES[1]
+        self.assertEqual((outcome.returncode, outcome.stderr), (0, ""))
+        self.assertEqual(outcome.stdout.splitlines()[-1], "VERDICT reussi")
+        verdict = read_verdict(VERDICTS[1].decode("utf-8"))
         self.assertEqual((verdict["scenario"], verdict["passed"], verdict["duration_us"]),
-                         (f'"{NOM}"', "true", "2000000"))
-        rempli = {"condition": '"equal_to"', "min_seed_fraction": "1.0", "passed_seeds": "20",
-                  "passed": "true"}
+                         (f'"{NAME}"', "true", "2000000"))
+        met = {"condition": '"equal_to"', "min_seed_fraction": "1.0", "passed_seeds": "20",
+               "passed": "true"}
         self.assertEqual(verdict["criteria"], [
-            {"metric": '"total_energy"', "value": "2000.0", "relative_tolerance": "1e-12", **rempli},
-            {"metric": '"particles_outside_world"', "value": "0.0", "relative_tolerance": "0.0", **rempli},
+            {"metric": '"total_energy"', "value": "2000.0", "relative_tolerance": "1e-12", **met},
+            {"metric": '"particles_outside_world"', "value": "0.0", "relative_tolerance": "0.0", **met},
         ])
-        graines = verdict["seeds"]
-        self.assertEqual([int(graine["seed"]) for graine in graines], lire_scenario(ACCEPTATION)[1])
-        self.assertEqual(len(graines), 20)
-        self.assertEqual({(graine["rejections"], graine["passed"]) for graine in graines}, {("0", "[true, true]")})
+        seeds = verdict["seeds"]
+        self.assertEqual([int(seed["seed"]) for seed in seeds], read_scenario(ACCEPTANCE)[1])
+        self.assertEqual(len(seeds), 20)
+        self.assertEqual({(seed["rejections"], seed["passed"]) for seed in seeds}, {("0", "[true, true]")})
         # Jugé une seconde fois, sans le programme, sur la valeur la plus défavorable de chaque graine.
-        for graine in graines:
-            energie, dehors = (float(valeur) for valeur in graine["values"].strip("[]").split(", "))
-            self.assertLessEqual(abs(energie - 2000), 2000 * 1e-12, graine["seed"])
-            self.assertEqual(dehors, 0, graine["seed"])
+        for seed in seeds:
+            energy, outside = (float(value) for value in seed["values"].strip("[]").split(", "))
+            self.assertLessEqual(abs(energy - 2000), 2000 * 1e-12, seed["seed"])
+            self.assertEqual(outside, 0, seed["seed"])
         # Deux graines confondues, dont une réduite à 32 bits, donneraient le même monde.
-        self.assertEqual(len({graine["hash"] for graine in graines}), 20)
+        self.assertEqual(len({seed["hash"] for seed in seeds}), 20)
 
     def test_C2_nombre_de_threads(self) -> None:
         """C2 : avec 1, 2, 8 et 16 threads par graine, le même verdict, octet pour octet."""
         self.assertNotEqual(VERDICTS[1], b"")
         for threads in THREADS[1:]:
             with self.subTest(threads_par_graine=threads):
-                self.assertEqual((ISSUES[threads].returncode, ISSUES[threads].stderr), (0, ""))
+                self.assertEqual((OUTCOMES[threads].returncode, OUTCOMES[threads].stderr), (0, ""))
                 if VERDICTS[threads] != VERDICTS[1]:
-                    un, plusieurs = etats_finaux(VERDICTS[1]), etats_finaux(VERDICTS[threads])
-                    differentes = [graine for graine in un if un[graine] != plusieurs.get(graine)]
+                    one, several = final_states(VERDICTS[1]), final_states(VERDICTS[threads])
+                    different = [seed for seed in one if one[seed] != several.get(seed)]
                     self.fail(f"le résultat dépend du nombre de threads : avec {threads} au lieu de 1, "
-                              f"{len(differentes)} état(s) final(s) sur {len(un)} diffèrent {differentes}")
+                              f"{len(different)} état(s) final(s) sur {len(one)} diffèrent {different}")
 
     def test_C3_etats_de_reference(self) -> None:
         """C3 : les vingt états finaux sont ceux inscrits pour ce système."""
-        fichier = reference(platform.system().lower())
-        if not fichier.is_file():
-            self.skipTest(f"pas d'état de référence pour ce système : {fichier.name} n'existe pas")
-        attendus = lire_reference(fichier).get(NOM, {})
-        message = ecart(NOM, f"scenarios/reference/{fichier.name}", attendus, etats_finaux(VERDICTS[1]))
+        file = reference_file(platform.system().lower())
+        if not file.is_file():
+            self.skipTest(f"pas d'état de référence pour ce système : {file.name} n'existe pas")
+        expected = read_reference(file).get(NAME, {})
+        message = difference_text(NAME, f"scenarios/reference/{file.name}", expected, final_states(VERDICTS[1]))
         if message:
             self.fail(message)  # tel quel : la table se recopie depuis le journal de la CI
 
     def test_C3_contre_epreuve(self) -> None:
         """C3 : un chiffre changé, une graine en moins ou en trop se voient, et le message dit tout ce qu'il faut."""
-        attendus = {7: "0x00000000000000a7", 5: "0x00000000000000a5", 9223372036854775807: "0x00000000000000af"}
-        self.assertEqual(ecart("p", "f.toml", attendus, dict(attendus)), "")
-        absente = {graine: etat for graine, etat in attendus.items() if graine != 5}
-        cas = {
-            "un chiffre": ({**attendus, 5: "0x00000000000000b5"}, ["1 graine(s) sur 3", "5 : attendu "
+        expected = {7: "0x00000000000000a7", 5: "0x00000000000000a5", 9223372036854775807: "0x00000000000000af"}
+        self.assertEqual(difference_text("p", "f.toml", expected, dict(expected)), "")
+        missing = {seed: state for seed, state in expected.items() if seed != 5}
+        cases = {
+            "un chiffre": ({**expected, 5: "0x00000000000000b5"}, ["1 graine(s) sur 3", "5 : attendu "
                            "0x00000000000000a5, obtenu 0x00000000000000b5"]),
-            "deux chiffres": ({**attendus, 7: "0x10000000000000a7", 5: "0x00000000000000b5"},
+            "deux chiffres": ({**expected, 7: "0x10000000000000a7", 5: "0x00000000000000b5"},
                               ["2 graine(s) sur 3", "7 : attendu 0x00000000000000a7, obtenu 0x10000000000000a7"]),
-            "une en moins": (absente, ["1 graine(s) sur 3", "5 : attendu 0x00000000000000a5, obtenu aucun"]),
-            "une en trop": ({**attendus, 6: "0x00000000000000a6"},
+            "une en moins": (missing, ["1 graine(s) sur 3", "5 : attendu 0x00000000000000a5, obtenu aucun"]),
+            "une en trop": ({**expected, 6: "0x00000000000000a6"},
                             ["1 graine(s) sur 4", "6 : attendu aucun, obtenu 0x00000000000000a6"]),
             "aucune": ({}, ["3 graine(s) sur 3"]),
         }
-        for nom, (obtenus, morceaux) in cas.items():
-            with self.subTest(cas=nom):
-                message = ecart("p", "f.toml", attendus, obtenus)
-                table = "\n[p]\n" + "".join(f'{graine} = "{etat}"\n' for graine, etat in obtenus.items())
-                for morceau in [*morceaux, "f.toml", "régression", table]:
-                    self.assertIn(morceau, message)
+        for name, (actual, pieces) in cases.items():
+            with self.subTest(cases=name):
+                message = difference_text("p", "f.toml", expected, actual)
+                table = "\n[p]\n" + "".join(f'{seed} = "{state}"\n' for seed, state in actual.items())
+                for piece in [*pieces, "f.toml", "régression", table]:
+                    self.assertIn(piece, message)
 
     def test_C4_fichiers_de_reference(self) -> None:
         """C4 : les deux fichiers se lisent, et ont une table par scénario de palier, avec ses graines dans l'ordre."""
-        scenarios = dict(lire_scenario(fichier) for fichier in sorted(SCENARIOS.glob("p*/*.toml")))
-        self.assertIn(NOM, scenarios)
-        for systeme in SYSTEMES:
-            with self.subTest(systeme=systeme):
-                tables = lire_reference(reference(systeme))
-                self.assertEqual({nom: list(table) for nom, table in tables.items()}, scenarios)
+        scenarios = dict(read_scenario(file) for file in sorted(SCENARIOS.glob("p*/*.toml")))
+        self.assertIn(NAME, scenarios)
+        for system in SYSTEMS:
+            with self.subTest(system=system):
+                tables = read_reference(reference_file(system))
+                self.assertEqual({name: list(table) for name, table in tables.items()}, scenarios)
                 if tomllib is not None:
-                    lues = tomllib.loads(reference(systeme).read_text(encoding="utf-8"))
-                    self.assertEqual({nom: {str(graine): etat for graine, etat in table.items()}
-                                      for nom, table in tables.items()}, lues)
+                    parsed = tomllib.loads(reference_file(system).read_text(encoding="utf-8"))
+                    self.assertEqual({name: {str(seed): state for seed, state in table.items()}
+                                      for name, table in tables.items()}, parsed)
 
 
 if __name__ == "__main__":
