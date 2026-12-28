@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: critères remplis le 2026-12-28 ; T0.18 et T0.19 à faire avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
+statut: critères remplis le 2026-12-28 ; T0.18 livrée et T0.19 à faire avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -471,7 +471,7 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.18 Noms en anglais : le C++ et les formats
-> [!info] En cours, ouverte le 2026-12-28
+> [!success] Livrée le 2026-12-28 (commit `042a275`), PR à ouvrir
 > Fiche : [[T0.18 - Noms en anglais, C++ et formats]]. Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
 
 **But.** Donner des noms anglais à tout le code C++ et aux formats, sans changer un seul calcul, avant que le palier 1 n'ajoute du code.
@@ -489,12 +489,14 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 - **La série de vitesse** a pour clé le nom du scénario (`vitesse_foule`) : le changer en commencerait une autre.
 
 **Critères d'acceptation du renommage**
-- [ ] Les 20 états de référence sont les mêmes, sous Linux et sous Windows.
-- [ ] Les dix comptes d'instructions sont les mêmes.
-- [ ] Les 396 tests passent, sous le même nom.
-- [ ] Plus aucun nom français dans le code C++ ni dans les formats.
+- [ ] Les 20 états de référence sont les mêmes, sous Linux et sous Windows. *Constaté sous Linux ; Windows attend la CI de la PR.*
+- [x] Les dix comptes d'instructions sont les mêmes (Linux ; `integrite` les recompare sur la PR, entre la porte et la tête).
+- [ ] Les 396 tests passent, sous le même nom. *Constaté sous Linux (396 en `debug` ; 358 en `release`, `asan`, `tsan`) ; Windows attend la CI de la PR.*
+- [x] Plus aucun nom français dans le code C++ ni dans les formats, hors les exceptions écrites dans la fiche (quatorze fichiers nommés d'après un test) et `rendez_vous`, dans le vérificateur du pool (dette R4, pour T0.19).
 
 Les autres critères sont fixés par l'architecte dans la fiche de tranche.
+
+**Livré** : voir la section 6 de la fiche. Deux points diffèrent du contenu prévu ci-dessus : les mots-clés de CMake passent à T0.19, et la preuve rejoue la table à l'endroit sur le code d'avant (à l'envers, cela ne marche pas).
 
 ---
 
@@ -503,6 +505,17 @@ Les autres critères sont fixés par l'architecte dans la fiche de tranche.
 > Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
 
 **But.** La même chose pour `tools/` : environ 12 700 lignes de Python, dont 9 000 de tests. Séparée de T0.18, parce que ces outils la contrôlent.
+
+**Ce que T0.18 lui laisse** (fiche de T0.18, partie B et section 6)
+- Les noms Python des trois `.py` de `apps/headless/tests/`. Les noms de ces trois fichiers ne changent pas : un nom de test en vient.
+- `cmake/*.cmake` : `COUCHE`, `DELAI_TESTS`, `BIOME_GRAINE_*`, les messages `[ALIFE-…]`.
+- Les variables d'environnement `BIOME_TEST_*` et les étiquettes ctest `fumee`, `outils`, `non_compilation`.
+- `verifier_non_compilation.cmake` (le nom du fichier) ; `sandbox/verificateur-pool/` (nom du dossier, `lancer.sh`, option `--defaut`) ; le dossier de travail `travail` d'`apps/headless/CMakeLists.txt`.
+- `scenarios/vitesse/` : dossier, fichier et nom `vitesse_foule`, clé de l'historique des vitesses.
+- `tools/` en entier : de `tools/campagne.py`, T0.18 n'a changé que ce qu'il lit de `biome-headless` (son option `--sortie`, son `rapport.md` et `historique.csv` restent).
+- Les chemins d'exemple devenus faux dans trois modules de `tools/tests/` (`scenarios/p0/particules.toml`, `scenarios/graines/`).
+- **Supprimer `sandbox/rename/`** à la clôture ; la table reste.
+- Dette de la revue, à traiter **avant sa porte**, tant que les scripts de preuve existent (destination à confirmer par Alexandre à la porte 3 de T0.18) : R3 (homonymes locaux mal traduits, dans des tests et un banc) et R4 (sept noms qui se lisent mal, dont `rendez_vous`).
 
 **À traiter à la spécification**
 - Les noms des scripts et leurs options sont cités par `.github/workflows/ci.yml`, `.claude/`, `CLAUDE.md` et CMake : fichiers à déposer par Alexandre, essai à blanc des blocages.

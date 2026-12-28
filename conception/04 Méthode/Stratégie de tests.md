@@ -52,20 +52,20 @@ La règle : [[ADR-0045 Sobriété et durée des tests]]. En pratique :
 TOML ([[ADR-0010 Outillage de tests et format des scénarios]], précisée par [[ADR-0051 Format des scénarios et des verdicts]]). Le format, clé par clé, et un exemple complet : `scenarios/README.md`, qui fait foi.
 ```toml
 [scenario]
-nom = "exemple"
-duree_s = 5
-graines = "reference_20"
+name = "exemple"
+duration_s = 5
+seeds = "reference_20"
 
-[monde]
-type = "particules"
-taille_m = [30, 30]
-energie_totale_j = 1000
+[world]
+type = "particles"
+size_m = [30, 30]
+total_energy_j = 1000
 
-[[criteres]]
-metrique = "energie_totale"
-condition = "constant_a"
-valeur = 1000
-tolerance_relative = 1e-12
+[[criteria]]
+metric = "total_energy"
+condition = "equal_to"
+value = 1000
+relative_tolerance = 1e-12
 ```
 Les dates en jours, les profils, le climat et les conditions d'équilibre n'existent pas encore : une telle clé est refusée ([[Feuille de route]], P1).
 

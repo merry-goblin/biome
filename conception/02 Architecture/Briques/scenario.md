@@ -22,9 +22,9 @@ Elle n'écrit aucun fichier, n'affiche rien et ne lit pas la date réelle : c'es
 - L'état final est mesuré. Le hash d'une graine est celui d'une simulation ordinaire avancée jusqu'à la fin.
 
 **Livré au palier 0** ([[T0.12 - Scénarios et app-headless]]) : le seul monde de particules ([[world]]). En-têtes dans `libs/scenario/include/alife/scenario/` :
-- `scenario.hpp` : `Scenario`, `Critere`, `Condition`, `Evenement` ;
-- `lecture.hpp` : `lire_scenario`, `analyser_scenario`, `ScenarioRefuse`, `Erreur` ;
-- `execution.hpp` : `executer_graine`, `juger`, `dresser_bilan`.
+- `scenario.hpp` : `Scenario`, `Criterion`, `Condition`, `Event` ;
+- `parsing.hpp` : `read_scenario`, `parse_scenario`, `ScenarioRejected`, `Error` ;
+- `execution.hpp` : `run_seed`, `evaluate`, `summarize`.
 
 Format des fichiers, clé par clé : `scenarios/README.md`. Pièges connus : `libs/scenario/CLAUDE.md`. La bibliothèque toml++ reste privée.
 

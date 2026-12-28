@@ -21,7 +21,7 @@ palier: 0
 - Chaque système est appelé exactement au rythme déclaré.
 - **Résultat identique quel que soit le nombre de threads**, erreurs comprises : après une erreur, l'ordonnanceur s'arrête pour de bon.
 
-**Spécification détaillée** : tranche T0.9 de [[Palier 0 - Fondations]]. Livré par [[T0.9 - Horloges, phases, parallélisme]] : `lots.hpp` (`Lot`, `Decoupage`), `systeme.hpp` (`Contexte`, `Systeme`) et `ordonnanceur.hpp` (`Inscription`, `Ordonnanceur`), dans `libs/sched/include/alife/sched/`.
+**Spécification détaillée** : tranche T0.9 de [[Palier 0 - Fondations]]. Livré par [[T0.9 - Horloges, phases, parallélisme]] : `chunks.hpp` (`Chunk`, `Partition`), `system.hpp` (`Context`, `System`) et `scheduler.hpp` (`Registration`, `Scheduler`), dans `libs/sched/include/alife/sched/`.
 
 **Tests clés**
 - Comptage d'appels par système sur une durée donnée.

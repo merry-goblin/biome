@@ -5,7 +5,7 @@
 ## Contrat
 - Note de conception : `conception/02 Architecture/Briques/metrics.md`
 - Spécification détaillée : `conception/05 Paliers/Palier 0 - Fondations.md`, tranche T0.10 ; fiche `conception/07 Tranches/T0.10 - Séries, événements, export.md` ; `conception/06 Décisions/ADR-0049 Format des mesures et des sorties.md`
-- Interface publique : `include/alife/metrics/` : `registre.hpp` (`Registre`), `serie.hpp` (`DefinitionSerie`, `Mesure`, `Fenetre`, `Serie`), `evenements.hpp` (`Champ`, `DefinitionEvenements`, `Evenement`, `Evenements`), `export.hpp` (`exporter`)
+- Interface publique : `include/alife/metrics/` : `registry.hpp` (`Registry`), `series.hpp` (`SeriesDefinition`, `Sample`, `Window`, `Series`), `events.hpp` (`EventField`, `EventDefinition`, `Event`, `EventLog`), `export.hpp` (`export_csv`)
 
 ## Dépendances autorisées
 `core`. Aucune hors bibliothèque standard. Pas `sched`, même dans les tests : `world` (T0.11) relie les deux.

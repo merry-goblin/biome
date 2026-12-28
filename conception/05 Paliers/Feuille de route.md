@@ -36,7 +36,7 @@ Les explorations (en pointillé) avancent en parallèle de la voie principale.
 **Jalon « première démo »** : fin du palier 1. On regarde vivre un écosystème simple dans le visualiseur.
 
 ## P0 — Fondations
-**Critères remplis** le 2026-12-28. Restent deux tranches d'outillage avant le palier 1, T0.18 et T0.19 : les noms du code passent en anglais ([[ADR-0054 Noms en anglais dans le code]]). Spécification détaillée : [[Palier 0 - Fondations]]. Dépôt, CI, garde-fous, agents, `core`, `spatial`, `sched`, `metrics`, squelettes de `world` et `command`, `app-headless`. Validation sur un monde de particules factices.
+**Critères remplis** le 2026-12-28. Restent deux tranches d'outillage avant le palier 1, T0.18 et T0.19 : les noms du code passent en anglais ([[ADR-0054 Noms en anglais dans le code]]). T0.18 est livrée (2026-12-28), T0.19 reste à faire. Spécification détaillée : [[Palier 0 - Fondations]]. Dépôt, CI, garde-fous, agents, `core`, `spatial`, `sched`, `metrics`, squelettes de `world` et `command`, `app-headless`. Validation sur un monde de particules factices.
 
 ## P1 — Écosystème jouet et visualiseur
 Le premier écosystème, volontairement simple, qui fait travailler toutes les briques ensemble. Chaque composant sera remplacé plus tard derrière la même interface.
