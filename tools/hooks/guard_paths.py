@@ -3,13 +3,13 @@
 
 Ligne de commande ::
 
-    python tools/hooks/garde_chemins.py --role {implementeur,redacteur-tests} [--racine DOSSIER]
+    python tools/hooks/guard_paths.py --role {implementeur,redacteur-tests} [--root DOSSIER]
 
 Racine du dépôt : un chemin est dans le dépôt s'il l'est sous **l'une** des
 formes de la racine (``repository_roots``) : le dossier deux niveaux au-dessus
 du script, tel quel (``absolute``) et résolu (``resolve``) ; la variable
 d'environnement ``CLAUDE_PROJECT_DIR`` si elle est définie, telle quelle et
-résolue ; ``--racine`` si elle est donnée, telle quelle et résolue. Un dépôt
+résolue ; ``--root`` si elle est donnée, telle quelle et résolue. Un dépôt
 ouvert par un lien symbolique, une jonction, un lecteur ``subst`` ou un
 chemin réseau est ainsi reconnu sous son alias comme sous son chemin réel.
 
@@ -22,7 +22,7 @@ champs fournis par Claude Code (``session_id``, ``hook_event_name``,
 
 Codes de sortie : 0 l'appel est autorisé, rien n'est écrit ; 2 l'appel est
 refusé. Le script sort avec 2 dans **tous** ses cas d'erreur (entrée, rôle ou
-arguments invalides, échec de l'import de ``check_porte2``, exception
+arguments invalides, échec de l'import de ``check_gate``, exception
 imprévue) : pour Claude Code, tout autre code non nul laisse passer l'appel.
 En cas de refus, une ligne commençant par ``BLOQUE`` est écrite en UTF-8 sur
 la sortie d'erreur ; elle cite le rôle, l'outil et le chemin (ou le jeton de
@@ -66,31 +66,31 @@ from pathlib import Path
 from types import ModuleType
 from typing import Any
 
-# Le périmètre gelé n'est défini qu'à un endroit : tools/check_porte2.py.
+# Le périmètre gelé n'est défini qu'à un endroit : tools/check_gate.py.
 # L'import est protégé : s'il échoue, le module se charge quand même et
 # ``main`` refuse tout appel (code 2), au lieu d'un code 1 qui laisserait
 # passer l'appel.
 # Pas de __pycache__ dans le dépôt à chaque appel d'outil (ni course entre hooks simultanés).
 sys.dont_write_bytecode = True
-# Forme résolue : sert seulement à importer check_porte2, pas à reconnaître le dépôt.
+# Forme résolue : sert seulement à importer check_gate, pas à reconnaître le dépôt.
 _TOOLS_DIRECTORY = Path(__file__).resolve().parent.parent
 if str(_TOOLS_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIRECTORY))
 
-check_porte2: ModuleType | None
+check_gate: ModuleType | None
 _IMPORT_ERROR: Exception | None
 try:
-    import check_porte2  # noqa: E402
+    import check_gate  # noqa: E402
     _IMPORT_ERROR = None
 except Exception as _exc:  # noqa: BLE001 - refus par défaut
-    check_porte2 = None
+    check_gate = None
     _IMPORT_ERROR = _exc
 
 #: Rôles reconnus (nom des définitions d'agents dans ``.claude/agents/``).
 ROLES: tuple[str, ...] = ("implementeur", "redacteur-tests")
 
 #: Sources privées des briques et des applications, illisibles pour le
-#: rédacteur de tests (même syntaxe que ``check_porte2.FROZEN_PATTERNS``).
+#: rédacteur de tests (même syntaxe que ``check_gate.FROZEN_PATTERNS``).
 SOURCE_PATTERNS: tuple[str, ...] = ("libs/*/src/**", "apps/*/src/**")
 
 #: Outils d'écriture et nom du champ de ``tool_input`` qui porte le chemin.
@@ -201,8 +201,8 @@ def _split_absolute(path: str, root: tuple[str, tuple[str, ...]] | None = None
             prefix, rest = "/", text
     else:
         return None
-    assert check_porte2 is not None
-    segments = [s for s in check_porte2.normalize_path(rest).split("/") if s]
+    assert check_gate is not None
+    segments = [s for s in check_gate.normalize_path(rest).split("/") if s]
     while segments and segments[0] == "..":
         segments.pop(0)
     return prefix, tuple(segments)
@@ -255,9 +255,9 @@ def _write_rejection(message: str) -> None:
 
 def _is_frozen(path: str) -> bool:
     """Chemin relatif à la racine dans le périmètre gelé, casse ignorée (Windows)."""
-    if check_porte2 is None:
-        raise RuntimeError("check_porte2 indisponible")
-    return check_porte2.is_frozen(path, ignore_case=True)
+    if check_gate is None:
+        raise RuntimeError("check_gate indisponible")
+    return check_gate.is_frozen(path, ignore_case=True)
 
 
 def _decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
@@ -356,7 +356,7 @@ def _short_name_paths(token: str, root: str | Sequence[str], cwd: str | None = N
     Deux formes sont jugées (règle S12 de T0.15) : (1) la forme sans retrait
     des fins de segments ; (2) la forme avec ce retrait, dans laquelle chaque
     segment coupé par un ``:`` dont le suffixe ne contient pas de ``$`` est
-    gardé tel qu'écrit. Ainsi ``HEAD~1:tools/tests/commun.py`` garde son
+    gardé tel qu'écrit. Ainsi ``HEAD~1:tools/tests/common.py`` garde son
     premier segment ``HEAD~1:tools``, et la révision ``HEAD~1`` n'est pas
     prise pour un nom court (consigne R8 de T0.14) ; mais dans
     ``C:\\depot\\biome\\a:b\\..\\VCPKG~1.JSO.``, le point final de
@@ -483,7 +483,7 @@ def _parse_arguments(argv: Sequence[str]) -> tuple[str | None, str | None, str |
         if not isinstance(argument, str):
             return None, None, "argument non textuel"
         name, equals, value = argument.partition("=")
-        if name not in ("--role", "--racine"):
+        if name not in ("--role", "--root"):
             return None, None, f"argument inconnu « {argument} »"
         if not equals:
             if index + 1 >= len(arguments):
@@ -496,7 +496,7 @@ def _parse_arguments(argv: Sequence[str]) -> tuple[str | None, str | None, str |
         index += 1
     if "--role" not in values:
         return None, None, "--role absent"
-    return values["--role"], values.get("--racine"), None
+    return values["--role"], values.get("--root"), None
 
 
 def _main(argv: Sequence[str] | None, raw_input: bytes | None) -> int:
@@ -507,8 +507,8 @@ def _main(argv: Sequence[str] | None, raw_input: bytes | None) -> int:
     if role not in ROLES:
         _write_rejection(_rejection(role, None, None, f"rôle inconnu (attendu : {', '.join(ROLES)})").message)
         return CODE_REJECTED
-    if check_porte2 is None or _IMPORT_ERROR is not None:
-        _write_rejection(_rejection(role, None, None, "tools/check_porte2.py introuvable ou illisible "
+    if check_gate is None or _IMPORT_ERROR is not None:
+        _write_rejection(_rejection(role, None, None, "tools/check_gate.py introuvable ou illisible "
                                                       f"({type(_IMPORT_ERROR).__name__})").message)
         return CODE_REJECTED
 
@@ -557,7 +557,7 @@ def repository_roots(root: str | None = None, environ: Mapping[str, str] | None 
       liens conservés) et résolu (``Path.resolve``) ;
     - ``CLAUDE_PROJECT_DIR`` (lu dans ``environ``, défaut ``os.environ``) si
       elle est définie et non vide, telle quelle et résolue ;
-    - ``root`` (option ``--racine``) si elle est donnée, telle quelle et résolue.
+    - ``root`` (option ``--root``) si elle est donnée, telle quelle et résolue.
 
     Un chemin est dans le dépôt s'il commence par l'une de ces formes ; un
     appel est refusé si l'un des chemins relatifs ainsi obtenus est interdit.
@@ -616,7 +616,7 @@ def path_in_repository(path: str, root: str | Sequence[str], cwd: str | None = N
     - Chemin relatif : résolu par rapport à ``cwd`` s'il est donné (``cwd``
       absolu, lui-même ramené à la racine ; hors du dépôt, le chemin l'est
       aussi), sinon par rapport à la racine.
-    - Le résultat est normalisé par ``check_porte2.normalize_path`` ; s'il
+    - Le résultat est normalisé par ``check_gate.normalize_path`` ; s'il
       sort de la racine (commence par ``..``), renvoie ``None``. La racine
       elle-même donne ``""``.
     - Formes Windows (T0.14) : le chemin, le ``cwd`` et la racine passent
@@ -652,8 +652,8 @@ def _path_in_root(path: str, root: str, cwd: str | None = None, strip_endings: b
                   keep_cut: bool = False) -> str | None:
     """``path_in_repository`` pour une seule forme de la racine (``strip_endings``, ``keep_cut`` : voir
     ``_simple_form``)."""
-    if check_porte2 is None:
-        raise RuntimeError("check_porte2 indisponible")
+    if check_gate is None:
+        raise RuntimeError("check_gate indisponible")
     # W1 et W2 : préfixes et partages administratifs ramenés à la forme simple, partout ;
     # fins de segments (flux NTFS, points et espaces finaux) retirées si « strip_endings » (consigne R3),
     # sauf pour les segments coupés sans « $ » si « keep_cut » (règle S12 de T0.15).
@@ -668,8 +668,8 @@ def _path_in_root(path: str, root: str, cwd: str | None = None, strip_endings: b
         # comparer à la racine, ce qui couvre aussi un dossier courant hors du dépôt.
         absolute = _split_absolute(_join(cwd, path), absolute_root)
     else:
-        base = check_porte2.normalize_path(cwd) if cwd else ""
-        relative_path = check_porte2.normalize_path(_join(base, path) if base else path)
+        base = check_gate.normalize_path(cwd) if cwd else ""
+        relative_path = check_gate.normalize_path(_join(base, path) if base else path)
         return None if relative_path == ".." or relative_path.startswith("../") else relative_path
     if absolute_root is None or absolute is None:
         return None
@@ -773,9 +773,9 @@ def is_source(path: str) -> bool:
     Vrai si le chemin correspond à un motif de ``SOURCE_PATTERNS`` (casse
     ignorée), y compris le dossier ``src`` lui-même.
     """
-    if check_porte2 is None:
-        raise RuntimeError("check_porte2 indisponible")
-    return any(check_porte2.matches(path, pattern, ignore_case=True) for pattern in SOURCE_PATTERNS)
+    if check_gate is None:
+        raise RuntimeError("check_gate indisponible")
+    return any(check_gate.matches(path, pattern, ignore_case=True) for pattern in SOURCE_PATTERNS)
 
 
 def is_source_ancestor(path: str) -> bool:
@@ -784,9 +784,9 @@ def is_source_ancestor(path: str) -> bool:
     Vrai pour ``""`` (la racine), ``libs``, ``apps``, ``libs/<x>`` et
     ``apps/<x>`` (casse ignorée) ; faux sinon.
     """
-    if check_porte2 is None:
-        raise RuntimeError("check_porte2 indisponible")
-    normalized = check_porte2.normalize_path(path)
+    if check_gate is None:
+        raise RuntimeError("check_gate indisponible")
+    normalized = check_gate.normalize_path(path)
     segments = normalized.split("/") if normalized else []
     if not segments:
         return True
@@ -1158,7 +1158,7 @@ def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
 
     implementeur
       - outils de ``WRITE_TOOLS`` (Write, Edit, NotebookEdit ; MultiEdit
-        par prudence) : refus si ``check_porte2.is_frozen(p, ignore_case=True)`` ;
+        par prudence) : refus si ``check_gate.is_frozen(p, ignore_case=True)`` ;
       - outils de ``COMMAND_TOOLS`` (Bash, PowerShell) : refus si un jeton
         de ``path_tokens`` (options de l'interpréteur sautées, règle
         I1) désigne un chemin protégé ;
@@ -1201,7 +1201,7 @@ def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
     retrait dans laquelle chaque segment coupé par un ``:`` sans ``$`` dans
     son suffixe est gardé tel qu'écrit (règle S12 de T0.15) ; si un suffixe
     coupé contient ``$`` (flux NTFS typé), la forme avec retrait de toutes
-    les fins est jugée en plus : ``HEAD~1:tools/tests/commun.py`` passe
+    les fins est jugée en plus : ``HEAD~1:tools/tests/common.py`` passe
     (consigne R8 après la contre-revue de T0.14), ``VCPKG~1.JSO::$DATA`` et
     ``C:\\depot\\biome\\a:b\\..\\VCPKG~1.JSO.`` sont refusés.
 
@@ -1222,15 +1222,15 @@ def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
 def main(argv: Sequence[str] | None = None, raw_input: bytes | None = None) -> int:
     """Point d'entrée : lit l'entrée, décide, renvoie 0 ou 2. Ne lève jamais.
 
-    Options : ``--role`` (obligatoire), ``--racine`` (facultative) ; la
-    décision porte sur toutes les formes de ``repository_roots(--racine)``,
+    Options : ``--role`` (obligatoire), ``--root`` (facultative) ; la
+    décision porte sur toutes les formes de ``repository_roots(--root)``,
     dont celles de ``default_root()`` et de ``CLAUDE_PROJECT_DIR`` ; aucune option d'aide (``-h`` et ``--help``
     sont des options inconnues). ``raw_input`` : octets qui remplacent l'entrée
     standard (tests) ; sinon ``sys.stdin.buffer`` est lu en entier.
 
     Refus (message ``BLOQUE`` sur la sortie d'erreur, code 2) : arguments
     invalides ou inconnus, rôle inconnu, entrée qui n'est pas de l'UTF-8
-    valide ou pas du JSON, échec de l'import de ``check_porte2``
+    valide ou pas du JSON, échec de l'import de ``check_gate``
     (``_IMPORT_ERROR``), décision de refus, et toute exception imprévue,
     rattrapée ici. Le message est écrit en octets UTF-8 sur
     ``sys.stderr.buffer`` si ce tampon existe, sinon en texte sur

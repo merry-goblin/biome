@@ -3,16 +3,16 @@
 #
 # Vérifie le vrai libs/sched/src/pool.cpp dans tous ses entrelacements. Mode d'emploi : README.md.
 #
-#   sandbox/verificateur-pool/lancer.sh              les 35 scénarios (environ 1 min 30)
-#   sandbox/verificateur-pool/lancer.sh "2 fils"     ceux dont le nom contient ce texte
-#   sandbox/verificateur-pool/lancer.sh --defaut     avec un défaut introduit : doit échouer
+#   sandbox/pool-checker/run.sh                  les 35 scénarios (environ 1 min 30)
+#   sandbox/pool-checker/run.sh "2 fils"         ceux dont le nom contient ce texte
+#   sandbox/pool-checker/run.sh --with-defect    avec un défaut introduit : doit échouer
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 repository="$(cd "$here/../.." && pwd)"
 src="$repository/libs/sched/src"
-output="$repository/build/verificateur-pool"
+output="$repository/build/pool-checker"
 with_defect=0
-if [ "${1:-}" = "--defaut" ]; then with_defect=1; shift; fi
+if [ "${1:-}" = "--with-defect" ]; then with_defect=1; shift; fi
 
 rm -rf "$output"
 mkdir -p "$output"
@@ -37,7 +37,7 @@ expect() {  # fichier, nombre, expression, description
   local found
   found="$(grep -Eo "$3" "$output/$1" | wc -l)"
   if [ "$found" -ne "$2" ]; then
-    echo "ERREUR : $1 : $4 : $found au lieu de $2. pool.hpp ou pool.cpp a changé de forme : adapter lancer.sh." >&2
+    echo "ERREUR : $1 : $4 : $found au lieu de $2. pool.hpp ou pool.cpp a changé de forme : adapter run.sh." >&2
     exit 2
   fi
 }
@@ -62,5 +62,5 @@ fi
 # histoires qui comptent : cent fois plus d'états, et des scénarios qui ne finissent pas.
 "${CXX:-clang++}" -std=c++20 -O2 -g -w -DBY_VALUE -I"$output" -I"$here" \
   -I"$repository/libs/sched/include" -I"$repository/libs/core/include" \
-  "$here/scenarios.cpp" "$output/pool.cpp" "$output/chunks.cpp" -o "$output/verificateur"
-"$output/verificateur" "$@"
+  "$here/scenarios.cpp" "$output/pool.cpp" "$output/chunks.cpp" -o "$output/checker"
+"$output/checker" "$@"

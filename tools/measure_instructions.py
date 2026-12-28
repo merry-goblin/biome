@@ -3,18 +3,18 @@
 
 Ligne de commande ::
 
-    python tools/mesurer_instructions.py mesurer  --build DOSSIER --sortie FICHIER_JSON [--valgrind EXECUTABLE]
-    python tools/mesurer_instructions.py comparer --base FICHIER_JSON --tete FICHIER_JSON [--seuil POURCENT]
+    python tools/measure_instructions.py measure --build DOSSIER --output FICHIER_JSON [--valgrind EXECUTABLE]
+    python tools/measure_instructions.py compare --base FICHIER_JSON --head FICHIER_JSON [--threshold POURCENT]
 
-- ``mesurer`` : lance un par un, sous Cachegrind, tous les cas des benchmarks
+- ``measure`` : lance un par un, sous Cachegrind, tous les cas des benchmarks
   construits dans DOSSIER (``libs/<brique>/alife_<brique>_bench``), et écrit
   leurs comptes. Un cas qui n'a pas pu être mesuré est noté avec sa raison ;
   il n'arrête pas les autres. Une ligne ``COMPTE <nom> : <instructions>`` ou
   ``NON MESURE <nom> : <raison>`` par cas. Si le programme a échoué, la raison
   donne son code de sortie et la dernière ligne qu'il a écrite, sans compter le
   bilan de Catch2. Code 0, même si des cas n'ont pas été mesurés : c'est
-  ``comparer`` qui juge.
-- ``comparer`` : juge les mesures de la tête par rapport à celles de la base.
+  ``compare`` qui juge.
+- ``compare`` : juge les mesures de la tête par rapport à celles de la base.
   Une ligne par cas, dans l'ordre des noms, puis ``OK …`` (code 0) ou
   ``ECHEC …`` (code 1). Règles : fonction ``compare``.
 
@@ -22,7 +22,7 @@ Nom d'une mesure : ``<brique>:<nom du cas Catch2>``. Seules comptent les
 instructions exécutées entre les deux demandes client de Cachegrind
 (``CACHEGRIND_START_INSTRUMENTATION``, ``CACHEGRIND_STOP_INSTRUMENTATION``).
 
-Codes de sortie : 0 conforme ; 1 manquement (``comparer`` seulement) ; 2 erreur
+Codes de sortie : 0 conforme ; 1 manquement (``compare`` seulement) ; 2 erreur
 d'usage ou d'environnement, avec une ligne ``ERREUR …`` sur la sortie d'erreur
 (Valgrind introuvable, aucun benchmark construit, fichier illisible ou mal
 formé). Sorties en UTF-8.
@@ -47,7 +47,7 @@ from pathlib import Path
 #: Un compte plus petit est refusé : zone vide, ou calcul supprimé par le compilateur.
 FLOOR = 1_000_000
 
-#: Hausse tolérée, en pour cent, si ``--seuil`` est absent.
+#: Hausse tolérée, en pour cent, si ``--threshold`` est absent.
 THRESHOLD = 10
 
 #: Durée accordée à chaque cas, en secondes.
@@ -263,8 +263,8 @@ def compare(base: Measurements, head: Measurements, threshold: int = THRESHOLD) 
 
 
 def measurements_text(measurements: Measurements) -> str:
-    """Texte JSON : un objet à deux clés, ``comptes`` (nom → entier) et ``echecs`` (nom → raison)."""
-    return json.dumps({"comptes": measurements.counts, "echecs": measurements.failures},
+    """Texte JSON : un objet à deux clés, ``counts`` (nom → entier) et ``failures`` (nom → raison)."""
+    return json.dumps({"counts": measurements.counts, "failures": measurements.failures},
                       ensure_ascii=False, indent=2) + "\n"
 
 
@@ -274,13 +274,13 @@ def read_measurements(text: str) -> Measurements:
         data = json.loads(text)
     except ValueError as exc:
         raise ConfigurationError(f"JSON mal formé : {exc}") from exc
-    if not isinstance(data, dict) or data.keys() != {"comptes", "echecs"}:
-        raise ConfigurationError("objet JSON à deux clés, « comptes » et « echecs », attendu")
-    counts, failures = data["comptes"], data["echecs"]
+    if not isinstance(data, dict) or data.keys() != {"counts", "failures"}:
+        raise ConfigurationError("objet JSON à deux clés, « counts » et « failures », attendu")
+    counts, failures = data["counts"], data["failures"]
     if not isinstance(counts, dict) or not all(type(count) is int and count > 0 for count in counts.values()):
-        raise ConfigurationError("« comptes » : nombres entiers strictement positifs attendus")
+        raise ConfigurationError("« counts » : nombres entiers strictement positifs attendus")
     if not isinstance(failures, dict) or not all(isinstance(reason, str) for reason in failures.values()):
-        raise ConfigurationError("« echecs » : textes attendus")
+        raise ConfigurationError("« failures » : textes attendus")
     return Measurements(counts, failures)
 
 
@@ -292,16 +292,16 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = _Parser(prog="mesurer_instructions.py", description="Coût des benchmarks en instructions (T0.8).")
-    subparsers = parser.add_subparsers(dest="sous_commande", required=True, metavar="{mesurer,comparer}")
-    subparser = subparsers.add_parser("mesurer", help="compter les instructions de chaque benchmark d'une construction")
+    parser = _Parser(prog="measure_instructions.py", description="Coût des benchmarks en instructions (T0.8).")
+    subparsers = parser.add_subparsers(dest="subcommand", required=True, metavar="{measure,compare}")
+    subparser = subparsers.add_parser("measure", help="compter les instructions de chaque benchmark d'une construction")
     subparser.add_argument("--build", required=True, type=Path, help="dossier de construction")
-    subparser.add_argument("--sortie", required=True, type=Path, help="fichier JSON à écrire")
+    subparser.add_argument("--output", required=True, type=Path, help="fichier JSON à écrire")
     subparser.add_argument("--valgrind", default="valgrind", help="exécutable de Valgrind (défaut : valgrind)")
-    subparser = subparsers.add_parser("comparer", help="juger les mesures de la tête par rapport à celles de la base")
+    subparser = subparsers.add_parser("compare", help="juger les mesures de la tête par rapport à celles de la base")
     subparser.add_argument("--base", required=True, type=Path, help="mesures du commit de la porte")
-    subparser.add_argument("--tete", required=True, type=Path, help="mesures de la tête")
-    subparser.add_argument("--seuil", type=int, default=THRESHOLD,
+    subparser.add_argument("--head", required=True, type=Path, help="mesures de la tête")
+    subparser.add_argument("--threshold", type=int, default=THRESHOLD,
                            help=f"hausse tolérée, en pour cent (défaut : {THRESHOLD})")
     return parser.parse_args(argv)
 
@@ -313,9 +313,9 @@ def _measure_command(arguments: argparse.Namespace) -> int:
     for name, reason in sorted(measurements.failures.items()):
         print(f"NON MESURE {name} : {reason}")
     try:
-        arguments.sortie.write_text(measurements_text(measurements), encoding="utf-8")
+        arguments.output.write_text(measurements_text(measurements), encoding="utf-8")
     except OSError as exc:
-        raise ConfigurationError(f"écriture impossible : {arguments.sortie} ({exc.strerror or exc})") from exc
+        raise ConfigurationError(f"écriture impossible : {arguments.output} ({exc.strerror or exc})") from exc
     return CODE_PASSED
 
 
@@ -327,7 +327,7 @@ def _read_file(path: Path) -> Measurements:
 
 
 def _compare_command(arguments: argparse.Namespace) -> int:
-    verdict = compare(_read_file(arguments.base), _read_file(arguments.tete), arguments.seuil)
+    verdict = compare(_read_file(arguments.base), _read_file(arguments.head), arguments.threshold)
     for line in verdict.lines:
         print(line)
     return CODE_PASSED if verdict.passed else CODE_FAILED
@@ -339,7 +339,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         stream.reconfigure(encoding="utf-8", errors="backslashreplace")  # type: ignore[union-attr]
     try:
         arguments = _parse_arguments(argv)
-        if arguments.sous_commande == "mesurer":
+        if arguments.subcommand == "measure":
             return _measure_command(arguments)
         return _compare_command(arguments)
     except ConfigurationError as exc:

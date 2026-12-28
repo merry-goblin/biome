@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 #
-# alife_add_brick(<nom> COUCHE <0-4> [DELAI_TESTS <secondes>] [DEPENDS <brique>...])
+# alife_add_brick(<nom> LAYER <0-4> [TEST_TIMEOUT <secondes>] [DEPENDS <brique>...])
 #
 # Déclare une brique (conception/02 Architecture/Catalogue des briques ;
 # tranche T0.3, interface A) :
@@ -8,8 +8,8 @@
 #     l'unicité du nom, puis pour chaque dépendance (dans l'ordre donné) qu'elle
 #     est une brique déjà déclarée et que sa couche est inférieure ou égale ; la
 #     première vérification en échec arrête la configuration avec un code stable
-#     [ALIFE-ARGUMENTS], [ALIFE-COUCHE-INVALIDE], [ALIFE-DELAI],
-#     [ALIFE-DOUBLON], [ALIFE-DEP-INCONNUE] ou [ALIFE-COUCHE] ;
+#     [ALIFE-ARGUMENTS], [ALIFE-INVALID-LAYER], [ALIFE-TEST-TIMEOUT],
+#     [ALIFE-DUPLICATE], [ALIFE-UNKNOWN-DEP] ou [ALIFE-LAYER] ;
 #   - bibliothèque `alife_<nom>`, alias `alife::<nom>` ; statique si `src/`
 #     contient des sources, d'interface sinon ; liée à ses dépendances ;
 #   - seul `include/` est public, `src/` reste privé (y compris pour les tests
@@ -19,12 +19,12 @@
 #     ctest `<nom>:<cas>`, exécuté avec l'option `--rng-seed=<graine de Catch2>`
 #     et l'environnement RC_PARAMS=seed=<graine de RapidCheck> (graines sous
 #     leur forme décimale normalisée, voir plus bas), et arrêté par ctest au
-#     bout du délai DELAI_TESTS (propriété TIMEOUT, voir plus bas) ;
+#     bout du délai TEST_TIMEOUT (propriété TIMEOUT, voir plus bas) ;
 #     si l'intégration Catch2 de RapidCheck manque (ni `rapidcheck_catch` ni
 #     `rapidcheck::rapidcheck_catch`), la configuration échoue avec le code
 #     [ALIFE-RAPIDCHECK-CATCH] (tranche T0.14, interface A2) ;
 #   - benchmarks (`bench/*.cpp`) s'ils existent ;
-#   - enregistrement : propriété globale ALIFE_BRICK_COUCHE_<nom> (la couche)
+#   - enregistrement : propriété globale ALIFE_BRICK_LAYER_<nom> (la couche)
 #     et liste globale ALIFE_BRICKS.
 #
 # Préconditions : include(AlifeOptions) et include(AlifeBrick) faits ; si les
@@ -34,7 +34,7 @@
 # Les briques sont déclarées dans libs/CMakeLists.txt par couche croissante
 # (convention) ; une dépendance doit être déclarée avant (vérifié).
 #
-# Délai des tests (ADR-0045 ; tranche T0.17, interface D) : DELAI_TESTS est la
+# Délai des tests (ADR-0045 ; tranche T0.17, interface D) : TEST_TIMEOUT est la
 # durée accordée à chaque cas Catch2 de la brique, en secondes, entier de 1 à
 # 600 écrit sans zéro de tête ; 60 si l'argument est absent. Il arrête un test
 # bloqué, il ne mesure pas la vitesse. Une brique n'en demande un plus long que
@@ -44,15 +44,15 @@
 #
 # Graines fixes (ADR-0010), vérifiées à l'inclusion du module : une valeur qui
 # n'est pas un entier décimal, ou qui dépasse sa borne, arrête la configuration
-# avec le code [ALIFE-GRAINE-INVALIDE] et le nom de la variable. Zéros de tête
+# avec le code [ALIFE-INVALID-SEED] et le nom de la variable. Zéros de tête
 # admis ; les bornes se jugent sur la forme décimale normalisée (sans zéros de
 # tête, `0` pour une valeur faite de zéros), qui est aussi la graine transmise
 # aux tests (T0.15, interfaces A3 et A4).
-#   - BIOME_GRAINE_RAPIDCHECK : entier de 0 à 2^64 - 1, 20261209 par défaut ;
+#   - BIOME_RAPIDCHECK_SEED : entier de 0 à 2^64 - 1, 20261209 par défaut ;
 #     transmise par RC_PARAMS=seed=<graine>. RapidCheck écrit lui-même
 #     « Using configuration: seed=<graine> » sur la sortie d'erreur à sa
 #     première utilisation : ctest --output-on-failure l'affiche avec l'échec.
-#   - BIOME_GRAINE_CATCH2 : graine interne de Catch2 (générateurs aléatoires
+#   - BIOME_CATCH2_SEED : graine interne de Catch2 (générateurs aléatoires
 #     GENERATE(random(...)), ordre aléatoire), entier de 0 à 2^32 - 1 (Catch2
 #     n'accepte qu'un entier de 32 bits), 20261209 par défaut ; transmise par
 #     l'option --rng-seed=<graine> de chaque cas (EXTRA_ARGS de
@@ -68,9 +68,9 @@
 
 include_guard(GLOBAL)
 
-set(BIOME_GRAINE_RAPIDCHECK "20261209" CACHE STRING
+set(BIOME_RAPIDCHECK_SEED "20261209" CACHE STRING
   "Graine fixe de RapidCheck pour tous les tests (entier de 0 à 2^64 - 1)")
-set(BIOME_GRAINE_CATCH2 "20261209" CACHE STRING
+set(BIOME_CATCH2_SEED "20261209" CACHE STRING
   "Graine fixe interne de Catch2 pour tous les tests (entier de 0 à 2^32 - 1)")
 
 # Vérifie la graine contenue dans la variable `variable` (entier décimal de 0
@@ -84,7 +84,7 @@ function(_alife_normalized_seed variable limit limit_text output)
   # substitution (REGEX REPLACE "^0+([0-9])") se répéterait sur la chaîne.
   if(NOT value MATCHES "^0*([0-9]+)$")
     message(FATAL_ERROR
-      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${value} ») "
+      "[ALIFE-INVALID-SEED] : ${variable} (« ${value} ») "
       "doit être un entier décimal de 0 à ${limit}.")
   endif()
   set(digits "${CMAKE_MATCH_1}")
@@ -95,7 +95,7 @@ function(_alife_normalized_seed variable limit limit_text output)
   if(length GREATER limit_length
      OR (length EQUAL limit_length AND digits STRGREATER limit))
     message(FATAL_ERROR
-      "[ALIFE-GRAINE-INVALIDE] : ${variable} (« ${value} ») "
+      "[ALIFE-INVALID-SEED] : ${variable} (« ${value} ») "
       "dépasse ${limit} (${limit_text}).")
   endif()
   set(${output} "${digits}" PARENT_SCOPE)
@@ -104,8 +104,8 @@ endfunction()
 # Graines des deux bibliothèques, sous leur forme normalisée (`sortie_rapidcheck`,
 # `sortie_catch2`).
 function(_alife_seeds rapidcheck_output catch2_output)
-  _alife_normalized_seed(BIOME_GRAINE_RAPIDCHECK "18446744073709551615" "2^64 - 1" rapidcheck)
-  _alife_normalized_seed(BIOME_GRAINE_CATCH2 "4294967295" "2^32 - 1" catch2)
+  _alife_normalized_seed(BIOME_RAPIDCHECK_SEED "18446744073709551615" "2^64 - 1" rapidcheck)
+  _alife_normalized_seed(BIOME_CATCH2_SEED "4294967295" "2^32 - 1" catch2)
   set(${rapidcheck_output} "${rapidcheck}" PARENT_SCOPE)
   set(${catch2_output} "${catch2}" PARENT_SCOPE)
 endfunction()
@@ -117,7 +117,7 @@ unset(_alife_rapidcheck_seed)
 unset(_alife_catch2_seed)
 
 function(alife_add_brick name)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "COUCHE;DELAI_TESTS" "DEPENDS")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "LAYER;TEST_TIMEOUT" "DEPENDS")
 
   # 1. Arguments inconnus.
   if(ARG_UNPARSED_ARGUMENTS)
@@ -127,43 +127,43 @@ function(alife_add_brick name)
   endif()
 
   # 2. Couche absente ou hors de 0 à 4.
-  if(NOT DEFINED ARG_COUCHE OR NOT ARG_COUCHE MATCHES "^[0-4]$")
+  if(NOT DEFINED ARG_LAYER OR NOT ARG_LAYER MATCHES "^[0-4]$")
     message(FATAL_ERROR
-      "alife_add_brick(${name}) [ALIFE-COUCHE-INVALIDE] : COUCHE doit valoir 0, 1, 2, 3 ou 4.")
+      "alife_add_brick(${name}) [ALIFE-INVALID-LAYER] : LAYER doit valoir 0, 1, 2, 3 ou 4.")
   endif()
 
   # 3. Délai des tests hors de 1 à 600. La présence du mot-clé se lit dans ARGN :
   # sans valeur, ou avec une valeur vide (politique CMP0174 ancienne), il laisse
-  # ARG_DELAI_TESTS non définie, comme s'il était absent.
+  # ARG_TEST_TIMEOUT non définie, comme s'il était absent.
   set(test_timeout 60)
-  if("DELAI_TESTS" IN_LIST ARGN)
-    set(test_timeout "${ARG_DELAI_TESTS}")
+  if("TEST_TIMEOUT" IN_LIST ARGN)
+    set(test_timeout "${ARG_TEST_TIMEOUT}")
   endif()
   if(NOT test_timeout MATCHES "^[1-9][0-9]*$" OR test_timeout GREATER 600)
     message(FATAL_ERROR
-      "alife_add_brick(${name}) [ALIFE-DELAI] : DELAI_TESTS (« ${test_timeout} ») doit être un "
+      "alife_add_brick(${name}) [ALIFE-TEST-TIMEOUT] : TEST_TIMEOUT (« ${test_timeout} ») doit être un "
       "nombre entier de secondes de 1 à 600, sans zéro de tête.")
   endif()
 
   # 4. Doublon.
-  get_property(already_declared GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${name} SET)
+  get_property(already_declared GLOBAL PROPERTY ALIFE_BRICK_LAYER_${name} SET)
   if(already_declared)
     message(FATAL_ERROR
-      "alife_add_brick(${name}) [ALIFE-DOUBLON] : la brique ${name} est déjà déclarée.")
+      "alife_add_brick(${name}) [ALIFE-DUPLICATE] : la brique ${name} est déjà déclarée.")
   endif()
 
   # 5 et 6, dépendance par dépendance : déclarée avant, couche inférieure ou égale.
   foreach(dep IN LISTS ARG_DEPENDS)
-    get_property(dep_declared GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${dep} SET)
+    get_property(dep_declared GLOBAL PROPERTY ALIFE_BRICK_LAYER_${dep} SET)
     if(NOT dep_declared)
       message(FATAL_ERROR
-        "alife_add_brick(${name}) [ALIFE-DEP-INCONNUE] : ${dep} n'est pas une brique déclarée "
+        "alife_add_brick(${name}) [ALIFE-UNKNOWN-DEP] : ${dep} n'est pas une brique déclarée "
         "avant ${name} ; la déclarer plus haut dans libs/CMakeLists.txt, ou corriger son nom.")
     endif()
-    get_property(dep_layer GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${dep})
-    if(dep_layer GREATER ARG_COUCHE)
+    get_property(dep_layer GLOBAL PROPERTY ALIFE_BRICK_LAYER_${dep})
+    if(dep_layer GREATER ARG_LAYER)
       message(FATAL_ERROR
-        "alife_add_brick(${name}) [ALIFE-COUCHE] : ${name} (couche ${ARG_COUCHE}) ne peut pas "
+        "alife_add_brick(${name}) [ALIFE-LAYER] : ${name} (couche ${ARG_LAYER}) ne peut pas "
         "dépendre de ${dep} (couche ${dep_layer}) ; une brique ne dépend que de briques de "
         "couche inférieure ou égale.")
     endif()
@@ -191,7 +191,7 @@ function(alife_add_brick name)
     target_link_libraries(${target} ${visibility} alife::${dep})
   endforeach()
 
-  set_property(GLOBAL PROPERTY ALIFE_BRICK_COUCHE_${name} ${ARG_COUCHE})
+  set_property(GLOBAL PROPERTY ALIFE_BRICK_LAYER_${name} ${ARG_LAYER})
   set_property(GLOBAL APPEND PROPERTY ALIFE_BRICKS ${name})
 
   # Tests : Catch2, RapidCheck et son intégration Catch2 (<rapidcheck/catch.h>).

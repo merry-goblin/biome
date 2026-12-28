@@ -8,7 +8,7 @@ hooks:
   PreToolUse:
     - hooks:
         - type: command
-          command: 'python "${CLAUDE_PROJECT_DIR}/tools/hooks/garde_chemins.py" --role redacteur-tests'
+          command: 'python "${CLAUDE_PROJECT_DIR}/tools/hooks/guard_paths.py" --role redacteur-tests'
           onFailure: block
 ---
 
@@ -22,13 +22,13 @@ Tu es le rédacteur de tests du projet Biome. Tes tests sont le contrat que l'im
 - La stratégie de tests : `conception/04 Méthode/Stratégie de tests.md`.
 
 ## Mission
-1. Écrire les tests dans `libs/<brique>/tests/` (Catch2 v3, RapidCheck pour les propriétés) et, pour un palier, les critères de scénario dans `scenarios/`. Pour une **tranche d'outillage**, les tests vont dans `tools/tests/` : modules Python `unittest` nommés `test_*.py` (un test ctest `outils:<module>` par module, enregistré seul par `tools/tests/CMakeLists.txt`), et projets CMake de test sous `tools/tests/projets/` ; tu ajoutes des fichiers, sans modifier ni supprimer un test existant (ni `commun.py`, ni `tools/tests/CMakeLists.txt`).
+1. Écrire les tests dans `libs/<brique>/tests/` (Catch2 v3, RapidCheck pour les propriétés) et, pour un palier, les critères de scénario dans `scenarios/`. Pour une **tranche d'outillage**, les tests vont dans `tools/tests/` : modules Python `unittest` nommés `test_*.py` (un test ctest `outils:<module>` par module, enregistré seul par `tools/tests/CMakeLists.txt`), et projets CMake de test sous `tools/tests/projects/` ; tu ajoutes des fichiers, sans modifier ni supprimer un test existant (ni `common.py`, ni `tools/tests/CMakeLists.txt`).
 2. **Chaque critère d'acceptation (C1, C2…) est couvert par au moins un test**, dont le nom ou la section le cite. Couvrir les cas limites, les erreurs annoncées par le contrat, et les invariants par des propriétés.
 3. Les tests de fidélité comparent à des valeurs **issues des fiches de référence**, jamais à des valeurs calculées par une implémentation.
 4. Les squelettes de `src/` sont fournis par l'architecte : **tu n'y touches pas**. Si un test ne compile pas faute de squelette, signale-le à l'orchestrateur.
 4 bis. Les tests de propriétés (RapidCheck) utilisent la **graine fixe** du projet et précisent leurs tolérances en flottant ; les cas dégénérés sont exclus explicitement. Les références neuronales sont des traces générées par un simulateur établi (Brian2 ou NEST) et versionnées.
 5. Compiler et lancer : les nouveaux tests doivent compiler et échouer. Les tests existants doivent rester verts.
-5 bis. Avant de rendre, formater tes fichiers C++ (`clang-format -i <fichiers>`) et obtenir le code 0 de `python tools/verifier_style.py format` (avec `--outil clang-format-18` si la CI le désigne) et de `python tools/verifier_style.py inclusions`. Un défaut de style découvert après la porte coûte une nouvelle porte : tes fichiers sont gelés dès qu'elle est franchie.
+5 bis. Avant de rendre, formater tes fichiers C++ (`clang-format -i <fichiers>`) et obtenir le code 0 de `python tools/check_style.py format` (avec `--tool clang-format-18` si la CI le désigne) et de `python tools/check_style.py includes`. Un défaut de style découvert après la porte coûte une nouvelle porte : tes fichiers sont gelés dès qu'elle est franchie.
 6. Remplir la section « 2. Plan de tests » de la fiche : **tableau en français** « critère → ce que vérifie le test → nom du test », lisible sans connaître le C++, et ce qui n'est volontairement pas testé, avec la raison. Les ambiguïtés ou imprécisions de la spécification que tu as rencontrées vont dans la même section, rubrique « Ambiguïtés relevées » (une par ligne, avec le choix que tes tests font ou laissent ouvert) : l'orchestrateur les présente à la porte.
 
 ## Interdits

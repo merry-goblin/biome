@@ -9,9 +9,9 @@ disparaître.
 
 Ligne de commande ::
 
-    python tools/check_porte2.py fichiers [--depot DOSSIER] [--fiche CHEMIN | --branche NOM] [--cible REVISION]
-    python tools/check_porte2.py commit   [--depot DOSSIER] [--fiche CHEMIN | --branche NOM] [--cible REVISION]
-    python tools/check_porte2.py tests    --porte FICHIER_JSON --courant FICHIER_JSON
+    python tools/check_gate.py files    [--repository DOSSIER] [--note CHEMIN | --branch NOM] [--head REVISION]
+    python tools/check_gate.py commit   [--repository DOSSIER] [--note CHEMIN | --branch NOM] [--head REVISION]
+    python tools/check_gate.py tests    --gate FICHIER_JSON --head FICHIER_JSON
 
 Codes de sortie : 0 conforme ou sans objet ; 1 manquement ; 2 erreur d'usage
 ou d'environnement. Sorties en UTF-8 ; chaque ligne utile commence par un
@@ -39,7 +39,7 @@ from pathlib import Path
 #: segments entiers ; ``*`` couvre une suite de caractères sans ``/`` ; ``?``
 #: couvre un caractère autre que ``/`` ; tout autre caractère est littéral.
 #: Cette liste est la seule définition du périmètre : les blocages d'agents
-#: (``tools/hooks/garde_chemins.py``) l'importent.
+#: (``tools/hooks/guard_paths.py``) l'importent.
 FROZEN_PATTERNS: tuple[str, ...] = (
     "libs/*/tests/**",
     "libs/*/bench/**",
@@ -486,20 +486,20 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = _Parser(prog="check_porte2.py", description="Contrôle d'intégrité de la porte (T0.3).")
-    subparsers = parser.add_subparsers(dest="sous_commande", required=True, metavar="{fichiers,commit,tests}")
-    for name, help_text in (("fichiers", "fichiers gelés changés depuis la porte"),
+    parser = _Parser(prog="check_gate.py", description="Contrôle d'intégrité de la porte (T0.3).")
+    subparsers = parser.add_subparsers(dest="subcommand", required=True, metavar="{files,commit,tests}")
+    for name, help_text in (("files", "fichiers gelés changés depuis la porte"),
                             ("commit", "hash complet du commit de la porte")):
         subparser = subparsers.add_parser(name, help=help_text)
-        subparser.add_argument("--depot", default=".", help="racine du dépôt (défaut : dossier courant)")
+        subparser.add_argument("--repository", default=".", help="racine du dépôt (défaut : dossier courant)")
         choice = subparser.add_mutually_exclusive_group()
-        choice.add_argument("--fiche", help="chemin de la fiche, relatif au dépôt")
-        choice.add_argument("--branche", help="branche dont on déduit la tranche")
-        subparser.add_argument("--cible", default="HEAD", help="révision contrôlée (défaut : HEAD)")
+        choice.add_argument("--note", help="chemin de la fiche, relatif au dépôt")
+        choice.add_argument("--branch", help="branche dont on déduit la tranche")
+        subparser.add_argument("--head", default="HEAD", help="révision contrôlée (défaut : HEAD)")
     tests_parser = subparsers.add_parser("tests", help="tests découverts à la porte absents de la liste courante")
-    tests_parser.add_argument("--porte", required=True,
+    tests_parser.add_argument("--gate", required=True,
                               help="sortie de ctest --show-only=json-v1 au commit de la porte")
-    tests_parser.add_argument("--courant", required=True, help="sortie de ctest --show-only=json-v1 de la tête")
+    tests_parser.add_argument("--head", required=True, help="sortie de ctest --show-only=json-v1 de la tête")
     return parser.parse_args(None if argv is None else list(argv))
 
 
@@ -521,20 +521,20 @@ def _write_error(message: str) -> None:
 
 
 def _gate_command(arguments: argparse.Namespace) -> int:
-    """Sous-commandes ``fichiers`` et ``commit``."""
-    repository = Path(arguments.depot)
+    """Sous-commandes ``files`` et ``commit``."""
+    repository = Path(arguments.repository)
     _check_repository(repository)
-    print_commit = arguments.sous_commande == "commit"
+    print_commit = arguments.subcommand == "commit"
 
     identifier: str | None = None
-    if arguments.fiche is not None:
-        note = normalize_path(arguments.fiche)
+    if arguments.note is not None:
+        note = normalize_path(arguments.note)
     else:
-        branch = arguments.branche
+        branch = arguments.branch
         if branch is None:
             branch = current_branch(repository)
             if not branch:
-                raise ConfigurationError("HEAD détachée : préciser la branche (--branche) ou la fiche (--fiche)")
+                raise ConfigurationError("HEAD détachée : préciser la branche (--branch) ou la fiche (--note)")
         identifier = slice_id(branch)
         if identifier is None:
             if not print_commit:
@@ -542,7 +542,7 @@ def _gate_command(arguments: argparse.Namespace) -> int:
             return CODE_PASSED
         note = ""
 
-    head = full_revision(repository, arguments.cible)
+    head = full_revision(repository, arguments.head)
     if identifier is not None:
         note = find_note(repository, head, identifier)
     text = read_file(repository, head, note)
@@ -595,7 +595,7 @@ def _read_tests_file(path: str) -> set[str]:
 
 def _tests_command(arguments: argparse.Namespace) -> int:
     """Sous-commande ``tests``. Avant-dernière ligne : ``NOMBRES porte=<n> courant=<m>``."""
-    comparison = compare_tests(_read_tests_file(arguments.porte), _read_tests_file(arguments.courant))
+    comparison = compare_tests(_read_tests_file(arguments.gate), _read_tests_file(arguments.head))
     for name in comparison.missing:
         _write_line(f"DISPARU {name}")
     for name in comparison.added:
@@ -611,11 +611,11 @@ def _tests_command(arguments: argparse.Namespace) -> int:
 def main(argv: Sequence[str] | None = None) -> int:
     """Point d'entrée ; renvoie le code de sortie (0, 1 ou 2).
 
-    Sous-commande ``fichiers`` :
-      1. fiche : ``--fiche`` (chemin relatif au dépôt), sinon déduite de
-         ``--branche``, sinon de la branche courante ; une branche qui n'est
+    Sous-commande ``files`` :
+      1. fiche : ``--note`` (chemin relatif au dépôt), sinon déduite de
+         ``--branch``, sinon de la branche courante ; une branche qui n'est
          pas de tranche donne ``SANS OBJET`` et le code 0 ;
-      2. lit ``porte2_commit`` dans la fiche à la révision ``--cible``
+      2. lit ``porte2_commit`` dans la fiche à la révision ``--head``
          (défaut ``HEAD``) ; vide ou absent : ``ECHEC``, code 1 ;
       3. révision inconnue : code 2 ; commit de la porte qui n'est pas un
          ancêtre de la cible : ``ECHEC``, code 1 ;
@@ -636,7 +636,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     _use_utf8_streams()
     try:
         arguments = _parse_arguments(argv)
-        if arguments.sous_commande == "tests":
+        if arguments.subcommand == "tests":
             return _tests_command(arguments)
         return _gate_command(arguments)
     except ConfigurationError as exc:

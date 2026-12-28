@@ -3,20 +3,20 @@
 
 Ligne de commande, sous Windows comme sous Linux ::
 
-    python tools/campagne.py [--sortie DOSSIER]
+    python tools/campaign.py [--output DOSSIER]
 
-Se lance à la main, d'où l'on veut ; mode d'emploi pour l'utilisateur : ``tools/README.md``. ``--sortie`` part du
+Se lance à la main, d'où l'on veut ; mode d'emploi pour l'utilisateur : ``tools/README.md``. ``--output`` part du
 dossier courant ; sans elle, ``OUTPUT``, dans le dépôt. Étapes, dans cet ordre, une seule chose à la fois :
 
 1. **Contrôles.** ``cmake`` ; ``VCPKG_ROOT``, dont le dossier contient ``scripts/buildsystems/vcpkg.cmake`` ; ``git``,
    et un dépôt qu'il sait lire : le commit et l'état du dépôt se lisent ici. Il manque quelque chose :
    ``CampaignError``, avec le remède ; rien n'est écrit.
 2. **Dossier de la campagne** : ``<sortie>/<AAAA-MM-JJ_HHMMSS>/``, heure locale, créé avec ses parents ; s'il existe
-   déjà ou ne peut pas être créé, ``CampaignError``. Il reçoit ``journal.txt`` (chaque commande lancée, précédée de
+   déjà ou ne peut pas être créé, ``CampaignError``. Il reçoit ``log.txt`` (chaque commande lancée, précédée de
    ``$ ``, et tout ce qu'elle affiche, octet pour octet), ``scenarios/`` (les résultats de ``biome-headless``) et
-   ``rapport.md``, **écrit quoi qu'il arrive ensuite**, interruption comprise ; si le disque le refuse,
+   ``report.md``, **écrit quoi qu'il arrive ensuite**, interruption comprise ; si le disque le refuse,
    ``CampaignError``.
-3. **Compilation**, dans ``build/campagne`` : ``build_commands``. Un échec arrête la campagne : on ne mesure
+3. **Compilation**, dans ``build/campaign`` : ``build_commands``. Un échec arrête la campagne : on ne mesure
    jamais un ancien programme.
 4. **Scénarios des paliers** : chaque ``scenarios/p*/*.toml``, par ordre de chemin, avec pour seule option
    ``--output <campagne>/scenarios``. Un échec n'empêche pas les suivants. Si le code est 0 ou 1, l'état final de
@@ -28,7 +28,7 @@ dossier courant ; sans elle, ``OUTPUT``, dans le dépôt. Étapes, dans cet ordr
    résultats vont dans un dossier temporaire, effacé. Tous les ``verdict.toml`` doivent être les mêmes, octet pour
    octet. Un lancement qui échoue arrête cette étape : aucune mesure n'est gardée. Dans tous les cas, le commit et
    l'état du dépôt sont ensuite relus : ils doivent être ceux de l'étape 1.
-6. **Historique** : ``<sortie>/historique.csv`` reçoit une ligne par niveau (``Measurement``), seulement si tous les
+6. **Historique** : ``<sortie>/history.csv`` reçoit une ligne par niveau (``Measurement``), seulement si tous les
    lancements de l'étape 5 ont réussi, avec le même résultat ; une mesure ralentie est notée comme une autre. Lu avant
    d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé.
 
@@ -42,7 +42,7 @@ nombre de processeurs, le compilateur ; une ligne de tableau par scénario (fich
 par niveau (threads, meilleur temps, temps médian, gain) ; les dix dernières campagnes de la même série, celle-ci
 comprise ; et, avant le premier tableau, la liste de ce qui est **à regarder**, un point par ligne :
 
-- une compilation impossible, avec son code et le nom de ``journal.txt`` ;
+- une compilation impossible, avec son code et le nom de ``log.txt`` ;
 - un scénario qui échoue, avec son code et la dernière ligne qu'il a écrite ;
 - des états finaux différents de la référence : combien, et la table obtenue, prête à recopier (``reference_table``) ;
 - un état final qui change avec le nombre de threads ;
@@ -100,13 +100,13 @@ from pathlib import Path
 from typing import BinaryIO
 
 #: Dossier de construction de la campagne, dans le dépôt : ne touche pas à ceux du travail quotidien.
-BUILD = Path("build") / "campagne"
+BUILD = Path("build") / "campaign"
 
-#: Où vont les campagnes, dans le dépôt, si ``--sortie`` est absent. Git ignore ``runs/``.
-OUTPUT = Path("runs") / "campagnes"
+#: Où vont les campagnes, dans le dépôt, si ``--output`` est absent. Git ignore ``runs/``.
+OUTPUT = Path("runs") / "campaigns"
 
 #: Le scénario chronométré. Un autre scénario ouvrirait une autre série.
-TIMED_SCENARIO = Path("scenarios") / "vitesse" / "foule.toml"
+TIMED_SCENARIO = Path("scenarios") / "speed" / "crowd.toml"
 
 #: Lancements de chaque niveau. Le meilleur temps est gardé : une perturbation ne fait qu'en ajouter.
 ROUNDS = 5
@@ -129,7 +129,7 @@ CODE_IMPOSSIBLE = 2
 _MAX_THREADS = 256
 
 #: Ce qui fait la série d'une mesure : le reste (date, commit, temps) change d'une campagne à l'autre.
-_SERIES_FIELDS = ("processeur", "processeurs", "compilateur", "scenario", "threads")
+_SERIES_FIELDS = ("processor", "processor_count", "compiler", "scenario", "threads")
 
 #: Codes de sortie de ``biome-headless`` (``apps/headless/README.md``), dits en clair dans le rapport.
 _CODE_MEANINGS = {
@@ -161,13 +161,13 @@ class Measurement:
 
     date: str  #: ``AAAA-MM-JJ_HHMMSS``, le nom du dossier de la campagne
     commit: str  #: douze premiers chiffres
-    modifie: bool  #: écrit ``oui`` ou ``non``
-    processeur: str  #: ``platform.processor()``, à défaut ``platform.machine()`` ; jamais le nom de l'ordinateur
-    processeurs: int  #: ``os.cpu_count()``, donc processeurs logiques
-    compilateur: str  #: ``compiler_name``
+    modified: bool  #: écrit ``yes`` ou ``no``
+    processor: str  #: ``platform.processor()``, à défaut ``platform.machine()`` ; jamais le nom de l'ordinateur
+    processor_count: int  #: ``os.cpu_count()``, donc processeurs logiques
+    compiler: str  #: ``compiler_name``
     scenario: str  #: ``scenario.name`` du scénario chronométré
     threads: int
-    meilleur_ms: int
+    best_ms: int
     median_ms: int
 
 
@@ -188,12 +188,12 @@ def build_commands(
     Sans preset : CMake choisit lui-même le Visual Studio le plus récent, comme vcpkg, si bien que la même commande
     convient à Visual Studio 2022 et 2026 (fiche « Compiler sous Windows avec Visual Studio 2026 », RC1 et RC2).
 
-    - Configurer : ``--fresh`` (rien ne reste d'un autre compilateur), ``-S <depot>``, ``-B <depot>/build/campagne``,
+    - Configurer : ``--fresh`` (rien ne reste d'un autre compilateur), ``-S <depot>``, ``-B <depot>/build/campaign``,
       ``-DCMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake`` avec des « / »,
       ``-DBIOME_BUILD_TESTS=OFF``, ``-DBIOME_WERROR=OFF`` (un avertissement nouveau d'un compilateur plus récent que
       celui de la CI ne doit pas empêcher de mesurer) ; sous Windows ``-A x64``, ailleurs
       ``-DCMAKE_BUILD_TYPE=Release``.
-    - Compiler : ``--build <depot>/build/campagne --config Release --parallel``.
+    - Compiler : ``--build <depot>/build/campaign --config Release --parallel``.
 
     Chaque option est un élément de la liste, ou deux pour ``-S``, ``-B``, ``-A`` et ``--config``.
     """
@@ -222,15 +222,15 @@ def compiler_name(build: Path) -> str:
     return "inconnu"
 
 
-def levels(processeurs: int) -> list[int]:
+def levels(processor_count: int) -> list[int]:
     """Nombres de threads à mesurer, sans doublon, croissants : 1, 2, la moitié des processeurs logiques, tous.
 
     12 donne ``[1, 2, 6, 12]`` ; 4 donne ``[1, 2, 4]`` ; 2 donne ``[1, 2]`` ; 1 donne ``[1]``. La moitié s'arrondit vers
     le bas : 7 donne ``[1, 2, 3, 7]``. Chaque nombre est ensuite ramené à 256, la limite de ``biome-headless`` : 1024
     donne ``[1, 2, 256]``.
     """
-    return sorted({min(count, _MAX_THREADS) for count in (1, 2, processeurs // 2, processeurs)
-                   if 1 <= count <= processeurs})
+    return sorted({min(count, _MAX_THREADS) for count in (1, 2, processor_count // 2, processor_count)
+                   if 1 <= count <= processor_count})
 
 
 def read_hashes(verdict: str) -> dict[int, str]:
@@ -279,9 +279,9 @@ def _read_column(column: dataclasses.Field, value: str, number: int) -> str | in
     if column.type in ("str", str):
         return value
     if column.type in ("bool", bool):
-        if value in ("oui", "non"):
-            return value == "oui"
-        expected = "« oui » ou « non »"
+        if value in ("yes", "no"):
+            return value == "yes"
+        expected = "« yes » ou « no »"
     else:
         if re.fullmatch(r"[0-9]+", value):
             return int(value)
@@ -290,7 +290,7 @@ def _read_column(column: dataclasses.Field, value: str, number: int) -> str | in
 
 
 def read_history(text: str) -> list[Measurement]:
-    """Mesures d'un ``historique.csv``, dans l'ordre du fichier ; liste vide pour un texte vide.
+    """Mesures d'un ``history.csv``, dans l'ordre du fichier ; liste vide pour un texte vide.
 
     Première ligne : les noms des champs de ``Measurement``. Lève ``CampaignError`` si elle est autre, ou si une ligne
     ne se lit pas.
@@ -321,7 +321,7 @@ def history_text(measurements: Sequence[Measurement]) -> str:
     writer = csv.writer(text, lineterminator="\n")
     writer.writerow(column.name for column in dataclasses.fields(Measurement))
     for measurement in measurements:
-        writer.writerow({True: "oui", False: "non"}[value] if isinstance(value, bool) else value
+        writer.writerow({True: "yes", False: "no"}[value] if isinstance(value, bool) else value
                         for value in dataclasses.astuple(measurement))
     return text.getvalue()
 
@@ -333,19 +333,19 @@ def _same_series(one: Measurement, other: Measurement) -> bool:
 def compare(history: Sequence[Measurement], measurement: Measurement) -> Comparison:
     """Compare une mesure aux premières de sa série.
 
-    **Série** : mêmes ``processeur``, ``processeurs``, ``compilateur``, ``scenario`` et ``threads``. **Référence** : le
-    plus petit ``meilleur_ms`` des ``REFERENCE_CAMPAIGNS`` premières mesures de la série, dépôt modifié mis à part.
-    Elle ne bouge plus ensuite : c'est ce qui rend visible une dérive lente. ``is_slower`` : ``meilleur_ms × 100 >
+    **Série** : mêmes ``processor``, ``processor_count``, ``compiler``, ``scenario`` et ``threads``. **Référence** : le
+    plus petit ``best_ms`` des ``REFERENCE_CAMPAIGNS`` premières mesures de la série, dépôt modifié mis à part.
+    Elle ne bouge plus ensuite : c'est ce qui rend visible une dérive lente. ``is_slower`` : ``best_ms × 100 >
     référence × (100 + THRESHOLD)``, en entiers.
     """
-    series = [one for one in history if _same_series(one, measurement) and not one.modifie]
+    series = [one for one in history if _same_series(one, measurement) and not one.modified]
     if not series:
         return Comparison(None, None, False)
-    reference = min(one.meilleur_ms for one in series[:REFERENCE_CAMPAIGNS])
+    reference = min(one.best_ms for one in series[:REFERENCE_CAMPAIGNS])
     return Comparison(
         reference_ms=reference,
-        difference=(measurement.meilleur_ms - reference) * 100 / reference if reference else None,
-        is_slower=measurement.meilleur_ms * 100 > reference * (100 + THRESHOLD))
+        difference=(measurement.best_ms - reference) * 100 / reference if reference else None,
+        is_slower=measurement.best_ms * 100 > reference * (100 + THRESHOLD))
 
 
 # --- Lancer et citer --------------------------------------------------------------------------------------------------
@@ -470,7 +470,7 @@ class _Campaign:
     directory: Path
     log: BinaryIO
     program: list[str]
-    processeurs: int
+    processor_count: int
     rounds: int
     instant: time.struct_time
     state: _RepositoryState  #: du dépôt, au début
@@ -479,7 +479,7 @@ class _Campaign:
     impossible: bool = False  #: compilation, disque ou défaut du script : code 2
     points: list[str] = field(default_factory=list)  #: ce qui est à regarder, un par ligne
     slowdowns: list[str] = field(default_factory=list)
-    compilateur: str = "inconnu"
+    compiler: str = "inconnu"
     build_duration: float | None = None
     scenarios: list[tuple[str, ...]] = field(default_factory=list)  #: lignes du tableau
     tables: list[tuple[str, str]] = field(default_factory=list)  #: fichier du scénario, table obtenue
@@ -488,7 +488,7 @@ class _Campaign:
     duration: float = 0
 
     @property
-    def modifie(self) -> bool:
+    def modified(self) -> bool:
         return bool(self.state.changes) or self.disturbed
 
     @property
@@ -555,7 +555,7 @@ def _check_tools(cmake: Sequence[str]) -> Path:
 
 def _read_repository(repository: Path, log: BinaryIO, directory: str = "") -> _RepositoryState:
     """Le commit et l'état du dépôt. ``directory`` : nom de celui de la campagne, qui ne compte pas même si
-    ``--sortie`` le met dans le dépôt, là où git le voit."""
+    ``--output`` le met dans le dépôt, là où git le voit."""
     def query(*arguments: str) -> str:
         outcome = _run(["git", *arguments], log, repository, capture_response=True)
         if outcome.code != 0:
@@ -603,7 +603,7 @@ def _reread_repository(campaign: _Campaign) -> None:
                                f"({', '.join(map(campaign.quote, files[:3]))}{others_text})")
         finding = f"Le dépôt a changé pendant la campagne : {' ; '.join(differences)}."
     campaign.disturbed = True
-    campaign.measurements = [(dataclasses.replace(measurement, modifie=True), comparison)
+    campaign.measurements = [(dataclasses.replace(measurement, modified=True), comparison)
                              for measurement, comparison in campaign.measurements]
     campaign.points.append(f"{finding} On ne sait plus quelle version a été mesurée. Relancer une campagne, sans "
                            "toucher au dépôt jusqu'à la fin.")
@@ -618,13 +618,13 @@ def _build(campaign: _Campaign, commands: Sequence[Sequence[str]]) -> bool:
         outcome = campaign.run(command)
         campaign.build_duration += outcome.duration
         if outcome.code is not None:
-            campaign.compilateur = compiler_name(campaign.repository / BUILD)
+            campaign.compiler = compiler_name(campaign.repository / BUILD)
         if outcome.code != 0:
             campaign.impossible = True
             advice = " Relancer la campagne : ce qui est déjà compilé est gardé." if outcome.timed_out else ""
             campaign.points.append(
                 f"Compilation impossible, à l'étape « {name} » : {campaign.without_directories(outcome.reason)}. "
-                f"Aucun scénario n'a été lancé.{advice} Les messages d'erreur sont dans `journal.txt`, à côté de ce "
+                f"Aucun scénario n'a été lancé.{advice} Les messages d'erreur sont dans `log.txt`, à côté de ce "
                 "rapport.")
             return False
     return True
@@ -713,7 +713,7 @@ def _compare_states(campaign: _Campaign, file: str, result: tuple[str, bytes] | 
 def _measure_speed(campaign: _Campaign) -> bool:
     """Étape 5. Vrai si les mesures sont bonnes à noter dans l'historique."""
     file = TIMED_SCENARIO.as_posix()
-    counts = levels(campaign.processeurs)
+    counts = levels(campaign.processor_count)
     durations: dict[int, list[float]] = {count: [] for count in counts}
     verdicts: dict[int, set[bytes]] = {count: set() for count in counts}
     name = ""
@@ -738,9 +738,9 @@ def _measure_speed(campaign: _Campaign) -> bool:
         best, median = (max(1, round(value * 1000)) for value in
                         (min(durations[count]), statistics.median(durations[count])))
         campaign.measurements.append((Measurement(
-            date=campaign.directory.name, commit=campaign.state.commit[:12], modifie=campaign.modifie,
-            processeur=_processor_name(), processeurs=campaign.processeurs, compilateur=campaign.compilateur,
-            scenario=name, threads=count, meilleur_ms=best, median_ms=median), None))
+            date=campaign.directory.name, commit=campaign.state.commit[:12], modified=campaign.modified,
+            processor=_processor_name(), processor_count=campaign.processor_count, compiler=campaign.compiler,
+            scenario=name, threads=count, best_ms=best, median_ms=median), None))
     if len(set().union(*verdicts.values())) == 1:
         return True
     unstable = [count for count in counts if len(verdicts[count]) > 1]
@@ -760,7 +760,7 @@ def _processor_name() -> str:
 def _update_history(campaign: _Campaign) -> None:
     """Étape 6."""
     campaign.announce("historique")
-    path = campaign.directory.parent / "historique.csv"
+    path = campaign.directory.parent / "history.csv"
     new_measurements = [measurement for measurement, _ in campaign.measurements]
     try:
         text = _read_text(path)
@@ -779,7 +779,7 @@ def _update_history(campaign: _Campaign) -> None:
         if comparison is not None and comparison.is_slower and comparison.reference_ms is not None:
             difference = "" if comparison.difference is None else f" ({_percent_text(comparison.difference)})"
             campaign.slowdowns.append(f"avec {_threads_text(measurement.threads)}, "
-                                      f"{_duration_text(measurement.meilleur_ms / 1000)} au lieu de "
+                                      f"{_duration_text(measurement.best_ms / 1000)} au lieu de "
                                       f"{_duration_text(comparison.reference_ms / 1000)}{difference}")
     try:
         _replace(path, history_text(campaign.known_measurements).encode("utf-8"), campaign.directory.name)
@@ -848,14 +848,14 @@ def _report_text(campaign: _Campaign) -> str:
     lines += _speed_section(campaign)
     lines += ["## Fichiers", "",
               *(["- `scenarios/` : les résultats complets de chaque scénario."] if campaign.scenarios else []),
-              "- `journal.txt` : tout ce que les programmes ont affiché. Ne pas le publier : il contient des noms de "
+              "- `log.txt` : tout ce que les programmes ont affiché. Ne pas le publier : il contient des noms de "
               "dossiers de cet ordinateur."]
     return "\n".join(lines) + "\n"
 
 
 def _conditions_section(campaign: _Campaign) -> list[str]:
     changes_text = ""
-    if campaign.modifie:
+    if campaign.modified:
         count_text = _count_text(len(campaign.state.changes), "fichier changé ou nouveau",
                                  "fichiers changés ou nouveaux")
         when = "pendant la campagne" if campaign.disturbed else f": {count_text} depuis ce commit"
@@ -868,8 +868,8 @@ def _conditions_section(campaign: _Campaign) -> list[str]:
             f"- Commit : `{campaign.state.commit[:12]}`{changes_text}",
             f"- Système : {platform.system()} {version}",
             f"- Processeur : {_processor_name()}",
-            f"- Nombre de processeurs : {campaign.processeurs} (logiques : un cœur compte souvent pour deux)",
-            f"- Compilateur : {campaign.compilateur}",
+            f"- Nombre de processeurs : {campaign.processor_count} (logiques : un cœur compte souvent pour deux)",
+            f"- Compilateur : {campaign.compiler}",
             f"- Durée : {_duration_text(campaign.duration)}{build_text}", ""]
 
 
@@ -898,9 +898,9 @@ def _speed_section(campaign: _Campaign) -> list[str]:
               "par ligne. Le gain dit combien de fois on va plus vite qu'avec un seul thread.", ""]
     lines += _table(
         ["Threads", "Meilleur temps", "Temps médian", "Gain", "Écart avec les premières campagnes"],
-        [(str(measurement.threads), _duration_text(measurement.meilleur_ms / 1000),
+        [(str(measurement.threads), _duration_text(measurement.best_ms / 1000),
           _duration_text(measurement.median_ms / 1000),
-          f"{measurements[0].meilleur_ms / measurement.meilleur_ms:.2f}".replace(".", ","),
+          f"{measurements[0].best_ms / measurement.best_ms:.2f}".replace(".", ","),
           _difference_text(comparison))
          for measurement, comparison in campaign.measurements])
     if not campaign.known_measurements:
@@ -915,7 +915,7 @@ def _speed_section(campaign: _Campaign) -> list[str]:
     lines += _table(
         ["Campagne", "Commit", *(_threads_text(measurement.threads) for measurement in measurements)],
         [(date, _commit_text(next(iter(times.values()))),
-          *(_duration_text(times[measurement.threads].meilleur_ms / 1000) if measurement.threads in times else "—"
+          *(_duration_text(times[measurement.threads].best_ms / 1000) if measurement.threads in times else "—"
             for measurement in measurements))
          for date, times in list(campaigns.items())[-10:]])
     return lines
@@ -931,7 +931,7 @@ def _difference_text(comparison: Comparison | None) -> str:
 
 
 def _commit_text(measurement: Measurement) -> str:
-    return f"`{measurement.commit}`{' et des changements' if measurement.modifie else ''}"
+    return f"`{measurement.commit}`{' et des changements' if measurement.modified else ''}"
 
 
 def run_campaign(
@@ -940,16 +940,16 @@ def run_campaign(
     *,
     cmake: Sequence[str] = ("cmake",),
     program: Sequence[str] | None = None,
-    processeurs: int | None = None,
+    processor_count: int | None = None,
     rounds: int = ROUNDS,
 ) -> int:
     """Mène une campagne et rend le code de sortie ; étapes et sorties en tête du module.
 
     Les quatre derniers arguments servent aux tests. ``cmake`` et ``program`` : débuts de commande ; ``program``
     vaut par défaut le ``biome-headless`` que la compilation vient de produire (``apps/headless/``, puis ``Release/``
-    sous Windows). ``processeurs`` : ``os.cpu_count()`` par défaut.
+    sous Windows). ``processor_count`` : ``os.cpu_count()`` par défaut.
 
-    Lève ``CampaignError`` pour les contrôles de l'étape 1, pour le dossier de l'étape 2, et si ``rapport.md`` ne peut
+    Lève ``CampaignError`` pour les contrôles de l'étape 1, pour le dossier de l'étape 2, et si ``report.md`` ne peut
     pas être écrit. Une interruption (Ctrl-C) sort de l'étape 1, où il n'y a pas encore de rapport ; ensuite, elle n'en
     sort pas : elle est dite dans le rapport.
     """
@@ -968,18 +968,18 @@ def run_campaign(
     _announce(f"dossier de la campagne : {directory.as_posix()}")
     try:
         directory.mkdir(parents=True)
-        log = open(directory / "journal.txt", "w+b", buffering=0)
+        log = open(directory / "log.txt", "w+b", buffering=0)
     except OSError as exc:
         if isinstance(exc, FileExistsError) and directory.is_dir():
             raise CampaignError(f"« {directory.as_posix()} » existe déjà. Attendre une seconde, puis relancer") from exc
         raise CampaignError(f"« {directory.as_posix()} » ne peut pas être créé ({_reason(exc)}). Choisir un autre "
-                            "dossier : python tools/campagne.py --sortie DOSSIER") from exc
+                            "dossier : python tools/campaign.py --output DOSSIER") from exc
 
     if program is None:
         program = [str(build / "apps" / "headless"
                        / ("Release/biome-headless.exe" if os.name == "nt" else "biome-headless"))]
-    campaign = _Campaign(repository, directory, log, list(program), processeurs or os.cpu_count() or 1, rounds, instant,
-                         state)
+    campaign = _Campaign(repository, directory, log, list(program), processor_count or os.cpu_count() or 1, rounds,
+                         instant, state)
     with log:
         try:
             log.write(log_start)
@@ -992,17 +992,17 @@ def run_campaign(
         except KeyboardInterrupt:
             campaign.points.append(f"Campagne interrompue (Ctrl-C) pendant l'étape « {campaign.stage} ». Cette étape "
                                    "est perdue, et les suivantes n'ont pas eu lieu. Pour tout refaire : "
-                                   "`python tools/campagne.py`.")
+                                   "`python tools/campaign.py`.")
         except Exception as exc:  # le rapport s'écrit quoi qu'il arrive, disque plein ou défaut de ce script
             campaign.impossible = True
             reason = _reason(exc) if isinstance(exc, OSError) else f"{type(exc).__name__} : {exc}"
             campaign.points.append(f"Campagne arrêtée pendant l'étape « {campaign.stage} » par une erreur imprévue : "
-                                   f"{campaign.quote(reason)}. Le détail est à la fin de `journal.txt`.")
+                                   f"{campaign.quote(reason)}. Le détail est à la fin de `log.txt`.")
             with contextlib.suppress(OSError):
                 log.write(b"\n" + traceback.format_exc().encode("utf-8", errors="replace"))
     campaign.duration = time.perf_counter() - start
 
-    report = directory / "rapport.md"
+    report = directory / "report.md"
     ctrl_c = signal.signal(signal.SIGINT, signal.SIG_IGN)  # un second Ctrl-C, par impatience, coûterait le rapport
     try:
         report.write_bytes(_report_text(campaign).encode("utf-8", errors="replace"))
@@ -1024,17 +1024,17 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parse_arguments(argv: Sequence[str]) -> Path | None:
-    """Le dossier de ``--sortie``, s'il est donné."""
-    parser = _Parser(prog="campagne.py", allow_abbrev=False,
+    """Le dossier de ``--output``, s'il est donné."""
+    parser = _Parser(prog="campaign.py", allow_abbrev=False,
                      description="Campagne sur cet ordinateur : compiler, lancer les scénarios de palier, "
                                  "mesurer la vitesse, écrire un rapport (tools/README.md).")
-    parser.add_argument("--sortie", type=Path, metavar="DOSSIER",
+    parser.add_argument("--output", type=Path, metavar="DOSSIER",
                         help=f"où écrire les campagnes (défaut : {OUTPUT.as_posix()}, dans le dépôt)")
     try:
-        return parser.parse_args(argv).sortie
+        return parser.parse_args(argv).output
     except CampaignError as exc:
         raise CampaignError(f"arguments refusés : « {' '.join(argv)} ». "
-                            "Emploi : python tools/campagne.py [--sortie DOSSIER]") from exc
+                            "Emploi : python tools/campaign.py [--output DOSSIER]") from exc
 
 
 def main(argv: Sequence[str] | None = None) -> int:

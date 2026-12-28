@@ -3,9 +3,9 @@
 
 Ligne de commande ::
 
-    python tools/verifier_style.py format     [--depot DOSSIER] [--outil EXECUTABLE]
-    python tools/verifier_style.py inclusions [--depot DOSSIER]
-    python tools/verifier_style.py tidy       --build DOSSIER [--depot DOSSIER] [--base REVISION] [--outil EXECUTABLE]
+    python tools/check_style.py format     [--repository DOSSIER] [--tool EXECUTABLE]
+    python tools/check_style.py includes   [--repository DOSSIER]
+    python tools/check_style.py tidy       --build DOSSIER [--repository DOSSIER] [--base REVISION] [--tool EXECUTABLE]
 
 - ``format`` : vérifie d'abord qu'aucun fichier de réglages de formatage ou
   d'analyse (``.clang-format``, ``_clang-format``, ``.clang-tidy``,
@@ -44,12 +44,12 @@ import sys
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
-# Syntaxe des motifs de chemins : une seule définition, dans tools/check_porte2.py.
+# Syntaxe des motifs de chemins : une seule définition, dans tools/check_gate.py.
 sys.dont_write_bytecode = True
 _TOOLS_DIRECTORY = Path(__file__).resolve().parent
 if str(_TOOLS_DIRECTORY) not in sys.path:
     sys.path.insert(0, str(_TOOLS_DIRECTORY))
-import check_porte2  # noqa: E402
+import check_gate  # noqa: E402
 
 #: Extensions des fichiers C++ du projet (comparaison sensible à la casse).
 CPP_EXTENSIONS: tuple[str, ...] = (".cpp", ".hpp", ".h", ".ipp")
@@ -79,7 +79,7 @@ class StyleError(Exception):
 
 
 def _matches_any(path: str, patterns: Iterable[str]) -> bool:
-    return any(check_porte2.matches(path, pattern) for pattern in patterns)
+    return any(check_gate.matches(path, pattern) for pattern in patterns)
 
 
 def select_for_format(tracked: Iterable[str]) -> list[str]:
@@ -187,7 +187,7 @@ def settings_outside_root(tracked: Iterable[str]) -> list[str]:
             continue
         if path in (".clang-format", ".clang-tidy"):
             continue
-        if any(check_porte2.matches(path, pattern, ignore_case=True) for pattern in UNCHECKED_PATTERNS):
+        if any(check_gate.matches(path, pattern, ignore_case=True) for pattern in UNCHECKED_PATTERNS):
             continue
         selected.add(path)
     return sorted(selected)
@@ -244,16 +244,16 @@ class _Parser(argparse.ArgumentParser):
 
 
 def _parse_arguments(argv: Sequence[str] | None) -> argparse.Namespace:
-    parser = _Parser(prog="verifier_style.py", description="Vérifications de style (T0.3).")
-    subparsers = parser.add_subparsers(dest="sous_commande", required=True, metavar="{format,inclusions,tidy}")
-    for name in ("format", "inclusions", "tidy"):
+    parser = _Parser(prog="check_style.py", description="Vérifications de style (T0.3).")
+    subparsers = parser.add_subparsers(dest="subcommand", required=True, metavar="{format,includes,tidy}")
+    for name in ("format", "includes", "tidy"):
         subparser = subparsers.add_parser(name)
-        subparser.add_argument("--depot", default=".", help="racine du dépôt (défaut : dossier courant)")
+        subparser.add_argument("--repository", default=".", help="racine du dépôt (défaut : dossier courant)")
         if name == "tidy":
             subparser.add_argument("--build", required=True, help="dossier de build (compile_commands.json)")
             subparser.add_argument("--base", default="origin/main", help="révision de base (défaut : origin/main)")
         if name in ("format", "tidy"):
-            subparser.add_argument("--outil", help="exécutable à lancer (nom ou chemin)")
+            subparser.add_argument("--tool", help="exécutable à lancer (nom ou chemin)")
     return parser.parse_args(None if argv is None else list(argv))
 
 
@@ -360,14 +360,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     _use_utf8_streams()
     try:
         arguments = _parse_arguments(argv)
-        repository = Path(arguments.depot)
+        repository = Path(arguments.repository)
         if not repository.is_dir() or _git(repository, "rev-parse", "--git-dir").returncode != 0:
             raise StyleError(f"{repository} n'est pas un dépôt git")
-        if arguments.sous_commande == "format":
-            return _format_command(repository, arguments.outil or "clang-format")
-        if arguments.sous_commande == "inclusions":
+        if arguments.subcommand == "format":
+            return _format_command(repository, arguments.tool or "clang-format")
+        if arguments.subcommand == "includes":
             return _includes_command(repository)
-        return _tidy_command(repository, Path(arguments.build), arguments.base, arguments.outil or "clang-tidy")
+        return _tidy_command(repository, Path(arguments.build), arguments.base, arguments.tool or "clang-tidy")
     except StyleError as exc:
         print(f"ERREUR {exc}", file=sys.stderr, flush=True)
         return CODE_ERROR

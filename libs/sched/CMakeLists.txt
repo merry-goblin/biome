@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-alife_add_brick(sched COUCHE 0 DEPENDS core)
+alife_add_brick(sched LAYER 0 DEPENDS core)
 
 # Threads du système, employés par src/ (T0.9 ; fiche de référence « Threads standard et
 # ThreadSanitizer », section 3). PUBLIC : une bibliothèque statique ne se lie pas elle-même, c'est

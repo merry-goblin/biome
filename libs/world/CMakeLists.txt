@@ -1,2 +1,2 @@
 # SPDX-License-Identifier: MIT
-alife_add_brick(world COUCHE 3 DEPENDS core spatial sched metrics)
+alife_add_brick(world LAYER 3 DEPENDS core spatial sched metrics)
