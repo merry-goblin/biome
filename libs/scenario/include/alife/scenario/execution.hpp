@@ -26,8 +26,8 @@ struct Finding {
   bool passed{false};
 
   /// La valeur mesurée la plus défavorable, datée du début de sa fenêtre ; absente s'il n'y a eu
-  /// aucune mesure. La plus défavorable : la plus petite pour AuMoins, la plus grande pour AuPlus,
-  /// la plus éloignée de `valeur` pour ConstantA ; un NaN l'est plus que toute autre. À égalité, la
+  /// aucune mesure. La plus défavorable : la plus petite pour AtLeast, la plus grande pour AtMost,
+  /// la plus éloignée de `value` pour EqualTo ; un NaN l'est plus que toute autre. À égalité, la
   /// première dans l'ordre des fenêtres, et le minimum d'une fenêtre avant son maximum.
   std::optional<metrics::Sample> worst{};
 };
@@ -35,14 +35,14 @@ struct Finding {
 /// Juge ces fenêtres d'une série. Réussi s'il y en a au moins une et si le minimum et le maximum de
 /// chacune remplissent la condition : c'est exactement dire que chaque mesure la remplit, même
 /// quand une fenêtre en résume plusieurs. Un NaN ne remplit aucune condition, un critère sans
-/// mesure échoue. Ne regarde ni `metrique`, ni `date`, ni `proportion_graines_min`.
+/// mesure échoue. Ne regarde ni `metric`, ni `time`, ni `min_seed_fraction`.
 [[nodiscard]] Finding evaluate(const Criterion& criterion,
                                std::span<const metrics::Window> windows);
 
 /// Ce que donne une graine.
 struct SeedResult {
   std::uint64_t seed{};
-  std::uint64_t hash{};             ///< du monde à l'instant `fin` (world, hash)
+  std::uint64_t hash{};             ///< du monde à l'instant `end` (world, hash)
   std::vector<Finding> findings{};  ///< un par critère, dans l'ordre du scénario
   std::vector<command::JournalEntry>
       rejections{};  ///< événements refusés par le monde, dans leur ordre
@@ -51,15 +51,15 @@ struct SeedResult {
 /// Simule ce scénario avec cette graine, et juge ses critères.
 ///   1. Une command::Simulation du départ, avec cette graine ; tous les événements y sont soumis
 ///      d'avance, dans l'ordre du scénario : à date égale, cet ordre est gardé.
-///   2. Elle avance jusqu'à `fin`, événements datés de `fin` compris. Le hash se lit là : il est
+///   2. Elle avance jusqu'à `end`, événements datés de `end` compris. Le hash se lit là : il est
 ///      celui d'une Simulation avancée d'un seul coup, quels que soient les critères.
-///   3. Elle avance d'une microseconde de plus, pour que la mesure de l'instant `fin` se fasse :
+///   3. Elle avance d'une microseconde de plus, pour que la mesure de l'instant `end` se fasse :
 ///      elle décrit l'état dont on vient de lire le hash. Ce que font ensuite les autres systèmes
 ///      à cet instant n'est ni lu ni mesuré.
 ///   4. Un critère daté juge la mesure de sa date, seule ; les autres, toutes les mesures.
 ///
-/// `registre` : neuf, un par graine ; l'appelant l'exporte ensuite. `nb_threads` : threads de cette
-/// simulation (sched::Ordonnanceur) ; ne change aucun résultat. Des appels simultanés sont
+/// `registry` : neuf, un par graine ; l'appelant l'exporte ensuite. `thread_count` : threads de
+/// cette simulation (sched::Scheduler) ; ne change aucun résultat. Des appels simultanés sont
 /// indépendants, chacun avec son registre.
 ///
 /// Lève ce que lève command::Simulation ; std::invalid_argument si une métrique n'existe pas.
@@ -69,7 +69,7 @@ struct SeedResult {
 /// Bilan d'un critère sur toutes les graines.
 struct CriterionSummary {
   std::size_t passed_seeds{0};
-  bool passed{false};  ///< assez de graines (Critere::proportion_graines_min)
+  bool passed{false};  ///< assez de graines (Criterion::min_seed_fraction)
 };
 
 struct Summary {
@@ -80,7 +80,7 @@ struct Summary {
   bool passed{false};
 };
 
-/// `resultats` : un par graine du scénario. Lève std::invalid_argument si la liste est vide, ou si
+/// `results` : un par graine du scénario. Lève std::invalid_argument si la liste est vide, ou si
 /// un résultat n'a pas un constat par critère.
 [[nodiscard]] Summary summarize(const Scenario& scenario, std::span<const SeedResult> results);
 

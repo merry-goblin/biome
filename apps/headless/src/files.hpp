@@ -19,7 +19,7 @@ enum class Presence : std::uint8_t { Nothing, Something, Unknown };
 
 struct Inspection {
   Presence presence{Presence::Unknown};
-  std::error_code error{};  ///< pourquoi le système n'a pas laissé regarder, si Inconnue
+  std::error_code error{};  ///< pourquoi le système n'a pas laissé regarder, si Unknown
 };
 
 [[nodiscard]] Inspection inspect(const std::filesystem::path& path);
@@ -47,7 +47,7 @@ struct Inventory {
 [[nodiscard]] Inventory take_inventory(const std::filesystem::path& directory);
 
 // Les trois fonctions suivantes insistent tant que le système refuse, pendant trois secondes au
-// plus : sous Windows, un antivirus tient parfois un fichier un instant. `erreur` : celle du
+// plus : sous Windows, un antivirus tient parfois un fichier un instant. `error` : celle du
 // dernier essai, ou aucune.
 
 /// Donne à ce dossier un nom libre. Si le nom est pris (std::errc::file_exists), ou s'il n'y a rien

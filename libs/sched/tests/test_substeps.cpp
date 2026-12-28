@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Sous-cyclage (tranche T0.9, C11) : un système qui avance de plusieurs petits pas d'un coup donne
 // le même résultat que le même système inscrit sur l'horloge fine, aux conditions écrites dans
-// Inscription::periode_fine. Variantes : table S de la fiche de tranche, section 1. Une variante
+// Registration::fine_period. Variantes : table S de la fiche de tranche, section 1. Une variante
 // « non » doit donner un résultat différent : sans elle, l'égalité des autres ne prouverait rien.
 
 #include <array>

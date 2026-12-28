@@ -13,13 +13,13 @@
 #include "alife/core/vector.hpp"
 #include "alife/world/particles.hpp"
 
-// Contrat : alife/world/particules.hpp (Depart, Parametres), et fiche T0.11, section 1 (table E).
+// Contrat : alife/world/particles.hpp (Setup, Parameters), et fiche T0.11, section 1 (table E).
 
 namespace alife::world {
 
 namespace {
 
-/// Dans l'ordre de l'énumération Parametre.
+/// Dans l'ordre de l'énumération Parameter.
 constexpr std::array<Domain, 4> domains{{
     {"vitesse_max", &Parameters::max_speed, 1'000'000.0},
     {"agitation", &Parameters::agitation, 1.0},
@@ -60,7 +60,7 @@ const Setup& require_valid(const Setup& setup) {
   return setup;
 }
 
-/// Particule de cet identifiant à l'instant 0 : contrat de Depart::nombre_particules. Chaque tirage
+/// Particule de cet identifiant à l'instant 0 : contrat de Setup::particle_count. Chaque tirage
 /// a sa ligne, car leur ordre fait partie du contrat.
 Particle place(core::EntityId id, const core::Random& random, const Setup& setup) {
   core::RandomStream stream = random.stream(id, core::Usage::InitialPlacement, core::StepNumber{0});

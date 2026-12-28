@@ -26,7 +26,7 @@
 #include "alife/headless/command_line.hpp"
 
 // MSVC : avertissement C4702 (code inatteignable) désactivé dans les tests, par précaution, comme
-// dans outils_metrics.hpp : avant l'implémentation, tout appel de la brique lève une erreur.
+// dans metrics_helpers.hpp : avant l'implémentation, tout appel de la brique lève une erreur.
 #if defined(_MSC_VER)
 #pragma warning(disable : 4702)
 #endif
@@ -87,7 +87,7 @@ bool throws_invalid_argument(const Call& call) {
 
 /// Dossier neuf, à ce seul test, effacé avec tout son contenu à la fin, même après un échec. ctest
 /// lance plusieurs tests à la fois : un seul obtient chaque nom. Une erreur fait passer au nom
-/// suivant, comme un nom pris (voir outils_metrics.hpp).
+/// suivant, comme un nom pris (voir metrics_helpers.hpp).
 class TemporaryDirectory {
  public:
   TemporaryDirectory() : path_{create()} {}

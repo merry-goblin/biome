@@ -12,13 +12,13 @@
 
 // Événements : des faits datés, rangés par type (tranche T0.10, ADR-0049). Contrat complet : fiche
 // de tranche « conception/07 Tranches/T0.10 - Séries, événements, export.md », section 1. Un type
-// se crée par Registre::ajouter_evenements (registre.hpp).
+// se crée par Registry::add_event_log (registry.hpp).
 //
-//   Evenements& retraits = registre.ajouter_evenements(
-//       {.nom = "retrait",
+//   EventLog& removals = registry.add_event_log(
+//       {.name = "retrait",
 //        .description = "particule retiree par une commande",
-//        .champs = {{.nom = "energie", .unite = "J", .description = "rendue au reservoir"}}});
-//   retraits.noter(maintenant, particule.id, {particule.energie.valeur()});
+//        .fields = {{.name = "energie", .unit = "J", .description = "rendue au reservoir"}}});
+//   removals.append(now, particle.id, {particle.energy.value()});
 //
 // Tous les événements sont gardés, contrairement aux mesures : en perdre rendrait faux un compte ou
 // une généalogie. La mémoire croît donc avec leur nombre : 16 octets, plus 8 par champ, pour chacun
@@ -28,8 +28,8 @@ namespace alife::metrics {
 
 /// Un nombre qui accompagne chaque événement d'un type.
 struct EventField {
-  std::string name{};         ///< nom simple (DefinitionSerie::nom), unique dans le type
-  std::string unit{};         ///< texte simple (DefinitionSerie::unite)
+  std::string name{};         ///< nom simple (SeriesDefinition::name), unique dans le type
+  std::string unit{};         ///< texte simple (SeriesDefinition::unit)
   std::string description{};  ///< texte simple
 };
 
@@ -40,16 +40,16 @@ struct EventDefinition {
   std::vector<EventField> fields{};  ///< peut être vide
 };
 
-/// Un événement. `valeurs` suit l'ordre des champs de la définition ; vue valable jusqu'au
+/// Un événement. `values` suit l'ordre des champs de la définition ; vue valable jusqu'au
 /// prochain événement noté.
 struct Event {
   core::Instant instant{};
-  core::EntityId entity{};  ///< IdEntite{} : aucune entité (une averse, par exemple)
+  core::EntityId entity{};  ///< EntityId{} : aucune entité (une averse, par exemple)
   std::span<const double> values{};
 };
 
 /// Les événements d'un type, dans l'ordre où ils ont été notés. Ni copiable ni déplaçable, comme
-/// une Serie. Employé par un seul thread à la fois (registre.hpp).
+/// une Series. Employé par un seul thread à la fois (registry.hpp).
 class EventLog {
  public:
   /// Aucun événement. Lève std::invalid_argument si un nom, une unité ou une description n'a pas la
@@ -75,7 +75,7 @@ class EventLog {
 
   [[nodiscard]] std::size_t count() const noexcept;
 
-  /// L'événement de ce rang, compté depuis 0. Lève std::out_of_range si rang >= nombre().
+  /// L'événement de ce rang, compté depuis 0. Lève std::out_of_range si rang >= count().
   [[nodiscard]] Event event(std::size_t index) const;
 
  private:

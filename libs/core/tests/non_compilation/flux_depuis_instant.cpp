@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Critère C17 (tranche T0.7, table NC) : ouvrir un flux aléatoire avec un instant, au lieu d'un
 // numéro de pas, ne compile pas.
-//   - variante interdite (ALIFE_NON_COMPILATION définie) : flux(id, usage, t) ;
-//   - témoin (sans la macro, compilé dans alife_core_tests) : flux(id, usage, numero_pas(t, p)).
+//   - variante interdite (ALIFE_NON_COMPILATION définie) : stream(id, usage, t) ;
+//   - témoin (sans la macro, compilé dans alife_core_tests) : stream(id, usage, step_number(t, p)).
 // Un seul argument diffère entre les deux variantes.
 
 #include "alife/core/entity_id.hpp"

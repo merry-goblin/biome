@@ -14,8 +14,8 @@
 #include "files.hpp"
 #include "messages.hpp"
 
-// Contrat : alife/headless/commande.hpp. Raisons de l'ordre des opérations : fiche « conception/08
-// Références/Programme en ligne de commande sous Linux et Windows.md », section 6.
+// Contrat : alife/headless/command_line.hpp. Raisons de l'ordre des opérations : fiche
+// « conception/08 Références/Programme en ligne de commande sous Linux et Windows.md », section 6.
 
 namespace alife::headless {
 
@@ -96,7 +96,7 @@ std::string locate(const std::string& what, const fs::path& path) {
 
 }  // namespace
 
-// --- DossierProvisoire --------------------------------------------------------------------------
+// --- StagingDirectory ---------------------------------------------------------------------------
 
 StagingDirectory::StagingDirectory(std::filesystem::path location) : path_{std::move(location)} {
   std::error_code error;
@@ -133,7 +133,7 @@ StagingDirectory::~StagingDirectory() {
   }
 }
 
-// --- DossierDeResultats -------------------------------------------------------------------------
+// --- ResultDirectory ----------------------------------------------------------------------------
 
 ResultDirectory::ResultDirectory(const std::filesystem::path& output, const std::string& name,
                                  bool replace)

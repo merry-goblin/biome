@@ -75,10 +75,10 @@ inline double decimal(int mantissa, int exponent) {
   return exponent < 0 ? m / power : m * power;
 }
 
-/// Nombre nul (un tirage sur neuf environ, si `avec_zero`), ou de valeur absolue
-/// m × 10^e, m entier de 1001 à 9999 et e entier de `exposant_min` à `exposant_max` : valeur
-/// absolue comprise entre 1,001 × 10^exposant_min et 9,999 × 10^exposant_max. Négatif une fois
-/// sur deux environ si `avec_negatifs`.
+/// Nombre nul (un tirage sur neuf environ, si `with_zero`), ou de valeur absolue
+/// m × 10^e, m entier de 1001 à 9999 et e entier de `min_exponent` à `max_exponent` : valeur
+/// absolue comprise entre 1,001 × 10^min_exponent et 9,999 × 10^max_exponent. Négatif une fois
+/// sur deux environ si `with_negatives`.
 template <class T>
 rc::Gen<T> gen_decimal(int min_exponent, int max_exponent, bool with_zero, bool with_negatives) {
   return rc::gen::resize(100, rc::gen::apply(

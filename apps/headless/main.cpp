@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 // Point d'entrée de biome-headless (tranche T0.12) : seulement ce qui touche au système. Tout le
-// reste est dans alife::headless::executer_commande, que les tests appellent directement.
+// reste est dans alife::headless::run_command_line, que les tests appellent directement.
 
 #include <cstdlib>
 #include <exception>

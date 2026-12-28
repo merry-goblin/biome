@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Contexte::sommer (tranche T0.9, C8) : résultat égal, au bit près, à la formule du contrat,
+// Context::sum_chunks (tranche T0.9, C8) : résultat égal, au bit près, à la formule du contrat,
 // recalculée ici ; types acceptés et refusés.
 
 #include <algorithm>
@@ -156,7 +156,7 @@ concept summable = requires(const Context& context, const Partition& chunks, Ini
   { context.sum_chunks(chunks, value, compute) } -> std::same_as<Initial>;
 };
 
-/// Vrai si pour_chaque_lot accepte cette action.
+/// Vrai si for_each_chunk accepte cette action.
 template <class Action>
 concept loop_accepted = requires(const Context& context, const Partition& chunks,
                                  const Action& action) { context.for_each_chunk(chunks, action); };

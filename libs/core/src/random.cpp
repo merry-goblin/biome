@@ -8,7 +8,7 @@
 #include <stdexcept>
 #include <utility>
 
-// Contrat : alife/core/aleatoire.hpp, et fiche T0.6, section 1 (tables B et D). Les formules de la
+// Contrat : alife/core/random.hpp, et fiche T0.6, section 1 (tables B et D). Les formules de la
 // table D sont suivies à la lettre : ne pas les « simplifier » ni réordonner leurs opérations.
 // Sources des méthodes : fiche « conception/08 Références/Philox et distributions aléatoires.md ».
 //
@@ -30,7 +30,7 @@ void check_step(StepNumber step) {
   }
 }
 
-/// Table B. Champs déjà vérifiés : entite < 2^40 (0 pour le monde) et pas < 2^48.
+/// Table B. Champs déjà vérifiés : entity < 2^40 (0 pour le monde) et step < 2^48.
 PhiloxBlock pack_counter(std::uint64_t entity, Usage usage, StepNumber step,
                          std::uint32_t first_block) noexcept {
   const std::uint64_t wide_usage = static_cast<std::uint8_t>(usage);
@@ -41,7 +41,7 @@ PhiloxBlock pack_counter(std::uint64_t entity, Usage usage, StepNumber step,
 
 }  // namespace
 
-// --- FluxAleatoire ------------------------------------------------------------------------------
+// --- RandomStream -------------------------------------------------------------------------------
 
 RandomStream::RandomStream(PhiloxKey key, PhiloxBlock counter) noexcept
     : key_{key}, counter_{counter}, position_{words_per_block * counter[0]} {}
@@ -55,7 +55,7 @@ RandomStream::RandomStream(RandomStream&& source) noexcept
       block_ready_{source.block_ready_} {}
 
 // std::exchange lit la position de la source avant de l'épuiser : en cas d'auto-affectation
-// (f = std::move(f), non spécifiée), le flux est donc conservé, comme pour GenerateurIds.
+// (f = std::move(f), non spécifiée), le flux est donc conservé, comme pour IdGenerator.
 RandomStream& RandomStream::operator=(RandomStream&& source) noexcept {
   key_ = source.key_;
   counter_ = source.counter_;
@@ -107,7 +107,7 @@ std::uint32_t RandomStream::uniform_int(std::uint32_t bound) {
   if (bound == 0U) {
     throw std::invalid_argument("FluxAleatoire::entier : la borne doit être au moins 1");
   }
-  // 2^32 mod borne. « 0U - borne » et non « -borne » : avertissement C4146 de MSVC.
+  // 2^32 mod bound. « 0U - bound » et non « -bound » : avertissement C4146 de MSVC.
   const std::uint32_t threshold = (0U - bound) % bound;
   std::uint64_t index = position_;
   std::uint64_t product = 0;
@@ -171,7 +171,7 @@ std::uint32_t RandomStream::poisson(double mean) {
   return index;
 }
 
-// --- Aleatoire ----------------------------------------------------------------------------------
+// --- Random -------------------------------------------------------------------------------------
 
 Random::Random(std::uint64_t seed) noexcept
     : key_{static_cast<std::uint32_t>(seed & 0xFFFFFFFFU),

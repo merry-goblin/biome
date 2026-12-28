@@ -8,7 +8,7 @@
 #include "alife/world/particles.hpp"
 
 // État du monde de particules : ce que ses systèmes et ses modifications se partagent (tranche
-// T0.11). Privé à la brique ; les contrats sont dans alife/world/particules.hpp.
+// T0.11). Privé à la brique ; les contrats sont dans alife/world/particles.hpp.
 
 namespace alife::world {
 
@@ -16,7 +16,7 @@ namespace alife::world {
 /// départ, qui ne change jamais. Ni copiable ni déplaçable : les systèmes gardent son adresse.
 struct State {
   /// L'état à l'instant 0. Lève std::invalid_argument si le départ est refusé
-  /// (MondeParticules::MondeParticules).
+  /// (ParticleWorld::ParticleWorld).
   explicit State(const Setup& world_setup);
 
   State(const State&) = delete;
@@ -32,7 +32,7 @@ struct State {
   core::IdGenerator ids{};
 };
 
-/// Domaine d'un paramètre, écrit dans Parametres, et le champ qui le porte. Le départ et les
+/// Domaine d'un paramètre, écrit dans Parameters, et le champ qui le porte. Le départ et les
 /// réglages se jugent d'après la même liste.
 struct Domain {
   const char* name{};

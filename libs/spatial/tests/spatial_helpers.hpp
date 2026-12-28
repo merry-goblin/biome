@@ -117,10 +117,10 @@ inline constexpr Kind all_kinds[] = {Kind::Disk, Kind::KNearest, Kind::Cone, Kin
 struct Query {
   Vec2<float> from{};
   float radius{};                     ///< disque
-  std::size_t k{};                    ///< k_plus_proches
-  Vec2<float> direction{1.0F, 0.0F};  ///< cone, premier_impact
+  std::size_t k{};                    ///< k_nearest
+  Vec2<float> direction{1.0F, 0.0F};  ///< cone, first_hit
   float half_angle{};                 ///< cone
-  float range{};                      ///< cone, premier_impact
+  float range{};                      ///< cone, first_hit
   Filter filter{};
 };
 
@@ -148,7 +148,7 @@ inline std::vector<Result> run_query(Kind kind, const SpatialIndex& spatial_inde
 
 // --- Recherche exhaustive, d'après les contrats -------------------------------------------------
 
-/// Contrat de Espace::replier, sur un axe d'un tore.
+/// Contrat de Space::wrap, sur un axe d'un tore.
 inline float wrap_formula(float x, float side) {
   float r = std::fmod(x, side);
   if (r < 0.0F) {
@@ -167,7 +167,7 @@ inline Vec2<float> wrap_formula(Vec2<float> point, Vec2<float> sides, Topology s
   return {wrap_formula(point.x, sides.x), wrap_formula(point.y, sides.y)};
 }
 
-/// Contrat de Espace::ecart, sur un axe d'un tore.
+/// Contrat de Space::displacement, sur un axe d'un tore.
 inline float displacement_formula(float from, float to, float side) {
   float d = to - from;
   if (d >= side / 2.0F) {

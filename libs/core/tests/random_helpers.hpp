@@ -94,7 +94,7 @@ inline PhiloxBlock counter_formula(const Arguments& a) {
           (usage << 24U) | (bits(a.entity, 32, 8) << 16U) | bits(a.entity, 16, 16)};
 }
 
-/// Table D, `uniforme` : m1 est le premier mot pris, de poids faible.
+/// Table D, `uniform` : m1 est le premier mot pris, de poids faible.
 inline double uniform_formula(std::uint32_t m1, std::uint32_t m2) {
   const std::uint64_t double_word = (std::uint64_t{m2} << 32U) | std::uint64_t{m1};
   return static_cast<double>(double_word >> 11U) * 0x1p-53;
@@ -125,7 +125,7 @@ struct Snapshot {
 
 inline constexpr int kind_count = 8;
 
-/// Fait le tirage de rang `sorte` (0 à 7) et l'écrit dans le relevé. L'entier a une borne qui
+/// Fait le tirage de rang `kind` (0 à 7) et l'écrit dans le relevé. L'entier a une borne qui
 /// rejette un mot sur deux : la consommation varie d'un flux à l'autre.
 inline void draw_kind(RandomStream& stream, int kind, Snapshot& snapshot) {
   switch (kind) {
@@ -187,7 +187,7 @@ inline rc::Gen<std::uint64_t> gen_field(int bits, std::uint64_t minimum) {
                                   rc::gen::arbitrary<std::uint64_t>()));
 }
 
-/// Arguments quelconques du domaine de la fiche. `blocs_lus` : blocs que le test lira après le
+/// Arguments quelconques du domaine de la fiche. `blocks_read` : blocs que le test lira après le
 /// premier ; le numéro de bloc est réduit d'autant pour ne pas atteindre la fin du flux.
 inline Arguments draw_arguments(std::uint32_t blocks_read) {
   Arguments a;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Fichiers écrits par exporter (tranche T0.10) : textes exacts (C6), nombres en texte (C7), mêmes
 // octets partout (C9), dossier et disque (C10). Valeurs attendues : tables X, N et E de la fiche de
-// tranche, section 1. La relecture contre le schéma (C8) est dans test_relecture.cpp.
+// tranche, section 1. La relecture contre le schéma (C8) est dans test_read_back.cpp.
 
 #include <array>
 #include <cstddef>

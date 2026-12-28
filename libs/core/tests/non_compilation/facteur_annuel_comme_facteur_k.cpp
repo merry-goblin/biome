@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Critère C17 (tranche T0.7, table NC) : convertir une durée avec le facteur annuel, au lieu du
 // facteur K, ne compile pas.
-//   - variante interdite (ALIFE_NON_COMPILATION définie) : vers_ecologique(d, facteur annuel) ;
-//   - témoin (sans la macro, compilé dans alife_core_tests) : vers_ecologique(d, facteur K).
+//   - variante interdite (ALIFE_NON_COMPILATION définie) : to_ecological(d, facteur annuel) ;
+//   - témoin (sans la macro, compilé dans alife_core_tests) : to_ecological(d, facteur K).
 // Un seul argument diffère entre les deux variantes.
 
 #include "alife/core/calendar.hpp"

@@ -64,7 +64,7 @@ void append_real(std::string& text, double number) {
 // --- Fichier ------------------------------------------------------------------------------------
 
 /// Un fichier CSV, écrit champ après champ. Lève filesystem_error, avec le chemin du fichier, dès
-/// qu'une écriture échoue. Complet seulement après `fermer` : le destructeur, lui, ne signale
+/// qu'une écriture échoue. Complet seulement après `close` : le destructeur, lui, ne signale
 /// rien (fiche F, section 1).
 class CsvFile {
  public:

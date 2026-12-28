@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Vecteurs (tranche T0.4, interface V) : valeurs exactes (C1), rotation et convention d'axes (C2),
 // vecteur nul (C3), constantes de compilation (C15). Propriétés C4 à C9 :
-// test_vecteur_proprietes.cpp.
+// test_vector_properties.cpp.
 
 #include <cmath>
 #include <limits>
@@ -21,7 +21,7 @@ using alife::core::Vec3;
 using alife::core::tests::epsilon;
 using alife::core::tests::hide_from_compiler;
 
-/// Chaque composante de `obtenu` est à `tolerance` près de celle de `attendu`.
+/// Chaque composante de `actual` est à `tolerance` près de celle de `expected`.
 template <class T>
 void check_close(Vec2<T> actual, Vec2<T> expected, T tolerance) {
   INFO("obtenu " << alife::core::tests::to_text(actual) << ", attendu "
@@ -280,7 +280,7 @@ TEMPLATE_TEST_CASE("C3 vecteur nul", "[core][vecteur][C3]", float, double) {
     CHECK(cross(a3, a3) == zero3);
   }
 
-  // Contrat de normalise (table F, en-tête) : vecteur nul dès que norme_carree(v) == 0.
+  // Contrat de normalise (table F, en-tête) : vecteur nul dès que squared_norm(v) == 0.
   SECTION("C3 vecteur trop petit pour que le carré de sa norme soit représentable") {
     const T tiny = std::numeric_limits<T>::denorm_min();
     const T smaller = std::numeric_limits<T>::min();

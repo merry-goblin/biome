@@ -45,7 +45,7 @@ void require_equal(T actual, T expected) {
 
 // --- C10 : valeurs exactes ----------------------------------------------------------------------
 
-// Passe dès la porte : constructeur, valeur() et comparaisons par défaut sont déjà écrits.
+// Passe dès la porte : constructeur, value() et comparaisons par défaut sont déjà écrits.
 TEMPLATE_TEST_CASE("C10 grandeurs - valeur par defaut valeur et comparaisons",
                    "[core][quantite][C10]", float, double) {
   using T = TestType;

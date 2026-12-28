@@ -46,7 +46,7 @@ struct WrittenFile {
       "recommencer");
 }
 
-/// Écrit les mesures d'une graine dans `dossier`/<graine>, et retient ce qui est écrit.
+/// Écrit les mesures d'une graine dans `directory`/<graine>, et retient ce qui est écrit.
 std::vector<WrittenFile> export_seed(const metrics::Registry& registry, const fs::path& directory,
                                      std::uint64_t seed) {
   // Créer soi-même ce dossier : metrics recréerait le dossier provisoire s'il a disparu, et ne dit

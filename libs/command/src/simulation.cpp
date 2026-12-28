@@ -61,7 +61,7 @@ void Simulation::advance_to(core::Instant end) {
     apply(next->second);
     pending_.erase(next);  // une fois faite seulement : un échec ne la perd pas
   }
-  // Si `fin` est dans le passé, aucune commande n'était à appliquer, et c'est le monde qui refuse.
+  // Si `end` est dans le passé, aucune commande n'était à appliquer, et c'est le monde qui refuse.
   world_.advance_to(end);
 }
 
@@ -74,8 +74,8 @@ const std::vector<JournalEntry>& Simulation::journal() const noexcept {
 }
 
 // La ligne du journal d'abord : si la mémoire manque, le monde n'a pas changé. Si elle manque
-// ensuite, il n'a pas changé non plus (particules.cpp), et la ligne s'en va. La commande est lue
-// dans cette ligne, car `commande` peut être une entrée du journal, qui vient peut-être de se
+// ensuite, il n'a pas changé non plus (particles.cpp), et la ligne s'en va. La commande est lue
+// dans cette ligne, car `command` peut être une entrée du journal, qui vient peut-être de se
 // déplacer.
 void Simulation::apply(const Command& command) {
   journal_.push_back({world_.now(), command, {}});

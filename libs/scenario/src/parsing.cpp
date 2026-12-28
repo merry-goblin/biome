@@ -24,7 +24,7 @@
 #include "section.hpp"
 #include "seeds.hpp"
 
-// Contrat : alife/scenario/lecture.hpp, « scenarios/README.md », et fiche T0.12, section 1.
+// Contrat : alife/scenario/parsing.hpp, « scenarios/README.md », et fiche T0.12, section 1.
 //
 // Ici, ce qui est commun à tous les mondes : la section `scenario`, les dates, les critères. Une
 // valeur refusée devient un `optional` vide : tout ce qui en dépend se tait, et une faute n'en fait
@@ -77,7 +77,7 @@ struct Header {
   std::vector<std::uint64_t> seeds{};
 };
 
-/// Lit la section `scenario`. `periode` : celle des mesures, si elle est connue.
+/// Lit la section `scenario`. `period` : celle des mesures, si elle est connue.
 Header read_header(Section& root, const std::filesystem::path& path,
                    std::optional<core::Step> period, std::vector<Error>& seed_set_errors) {
   Header parsed;
@@ -114,7 +114,7 @@ std::vector<Event> read_events(Section& root, const std::optional<spatial::Space
   return events;
 }
 
-/// `series` : celles que mesure le monde ; aucune si on ne le connaît pas.
+/// `series_list` : celles que mesure le monde ; aucune si on ne le connaît pas.
 Criterion read_criterion(Section& block, const std::vector<metrics::SeriesDefinition>& series_list,
                          bool period_known, std::optional<core::Instant> end) {
   constexpr std::array<std::string_view, 3> conditions{"au_moins", "au_plus", "constant_a"};

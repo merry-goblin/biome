@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <string>
 
-// Contrat : alife/sched/lots.hpp, et fiche T0.9, section 1 (table L).
+// Contrat : alife/sched/chunks.hpp, et fiche T0.9, section 1 (table L).
 //
 // Aucun calcul ne déborde, jusqu'à 2^64 - 1 éléments : l'arrondi à l'entier supérieur n'ajoute rien
 // au nombre d'éléments, et le début d'un lot qui existe est plus petit que lui.

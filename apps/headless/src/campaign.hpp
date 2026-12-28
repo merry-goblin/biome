@@ -19,14 +19,14 @@ class DirectoryChanged : public std::runtime_error {
 };
 
 /// Simule toutes les graines du scénario, plusieurs à la fois, et exporte les mesures de chacune
-/// dans `dossier`/<graine>. Rend leurs résultats, dans l'ordre du scénario. Ni eux ni les fichiers
-/// ne dépendent des nombres de threads.
+/// dans `directory`/<graine>. Rend leurs résultats, dans l'ordre du scénario. Ni eux ni les
+/// fichiers ne dépendent des nombres de threads.
 ///
 /// Une erreur arrête tout : plus aucune graine ne commence, celles en cours finissent. Lève alors
 /// std::runtime_error, qui nomme la première graine en erreur dans l'ordre du scénario.
 ///
-/// Lève DossierModifie si `dossier` a disparu, ou si le dossier d'une graine y est déjà. À la fin,
-/// erreur ou non, chaque fichier écrit doit être encore là, avec sa taille, et `dossier`
+/// Lève DirectoryChanged si `directory` a disparu, ou si le dossier d'une graine y est déjà. À la
+/// fin, erreur ou non, chaque fichier écrit doit être encore là, avec sa taille, et `directory`
 /// ne contenir ni une autre graine, ni un verdict, ni un rapport ; sinon, de même. Ne
 /// se voient pas : un fichier modifié sans changer de taille, et ce qui arrive ensuite.
 [[nodiscard]] std::vector<scenario::SeedResult> run_all_seeds(

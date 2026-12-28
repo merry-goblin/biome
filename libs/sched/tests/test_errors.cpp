@@ -48,7 +48,7 @@ void fail_if_faulty(std::size_t number) {
 /// l'instant 20 ; le troisième passe après lui.
 class FaultySimulation {
  public:
-  /// `phase` : 0 preparer, 1 resoudre, 2 appliquer. `erreur` : ce que cette phase fait au pas 2.
+  /// `phase` : 0 preparer, 1 resoudre, 2 appliquer. `error` : ce que cette phase fait au pas 2.
   FaultySimulation(std::size_t thread_count, int phase, TestSystem::Phase error)
       : phase_{phase}, error_{std::move(error)}, scheduler_{thread_count} {
     scheduler_.add({.name = "avant", .period = Step{5}, .priority = -1}, before_);
@@ -221,7 +221,7 @@ TEST_CASE("C14 T09 - appels interdits depuis un systeme", "[sched][erreurs][C14]
           [&] { current->add({.name = "jamais", .period = Step{1}}, never_registered); });
     };
     const auto advance = [&] { return error_from([&] { current->advance_to(Instant{1000}); }); };
-    // Au pas 0, maintenant() vaut 0 : le refus d'ajouter vient donc bien de l'avancement. Le nombre
+    // Au pas 0, now() vaut 0 : le refus d'ajouter vient donc bien de l'avancement. Le nombre
     // de phases arrête la récursion d'un ordonnanceur qui accepterait d'avancer. Au pas 1,
     // l'instant visé est passé.
     const auto try_calls = [&](const Context& context) {

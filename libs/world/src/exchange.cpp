@@ -16,7 +16,7 @@
 #include "alife/world/particles.hpp"
 #include "state.hpp"
 
-// Contrat : alife/world/particules.hpp (MondeParticules::avancer_jusqua), et fiche T0.11, section 1
+// Contrat : alife/world/particles.hpp (ParticleWorld::advance_to), et fiche T0.11, section 1
 // (table Q). Les formules sont fixées, ordre des opérations compris.
 
 namespace alife::world {
@@ -98,7 +98,7 @@ void ExchangeSystem::prepare(const sched::Context& context) {
   });
 }
 
-void ExchangeSystem::resolve(const sched::Context& /*contexte*/) {
+void ExchangeSystem::resolve(const sched::Context& /*context*/) {
   for (const Slot& chunk_slot : slots_) {
     for (const Transfer& transfer : chunk_slot.transfers) {
       state_.particles[transfer.index_i].energy -= transfer.amount;

@@ -35,7 +35,7 @@
 #include "alife/metrics/series.hpp"
 
 // MSVC : avertissement C4702 (code inatteignable) désactivé dans les tests, par précaution, comme
-// dans outils_sched.hpp : avant l'implémentation, tout appel de la brique lève une erreur.
+// dans sched_helpers.hpp : avant l'implémentation, tout appel de la brique lève une erreur.
 #if defined(_MSC_VER)
 #pragma warning(disable : 4702)
 #endif
@@ -60,7 +60,7 @@ inline double negative_nan() {
 /// std::logic_error, et CHECK_THROWS_AS ne les distinguerait pas.
 enum class Error : std::uint8_t { None, InvalidArgument, OutOfRange, File, Other };
 
-/// Ce que lève un appel. `code` et `en_cause` (path1) n'ont de sens que pour Erreur::Fichier.
+/// Ce que lève un appel. `code` et `culprit` (path1) n'ont de sens que pour Error::File.
 struct Rejection {
   Error type{Error::None};
   std::error_code code{};
@@ -255,7 +255,7 @@ inline constexpr std::size_t table_x_windows = 4;
 /// Les neuf mesures de la table F (1), aux instants 0, 10, 20…
 inline constexpr std::array<double, 9> table_f_samples{5, 3, 8, 8, 1, 9, 2, 7, 4};
 
-/// Remplit ce registre vide, de `fenetres_table_x` fenêtres, comme le dit la table X.
+/// Remplit ce registre vide, de `table_x_windows` fenêtres, comme le dit la table X.
 inline void fill_table_x(Registry& registry) {
   Series& energy = registry.add_series({.name = "energie",
                                         .unit = "J",

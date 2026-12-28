@@ -22,7 +22,7 @@
 #include "alife/world/particles.hpp"
 #include "section.hpp"
 
-// Bornes : « scenarios/README.md ». Celles des quatre réglages sont aussi dans world (Parametres),
+// Bornes : « scenarios/README.md ». Celles des quatre réglages sont aussi dans world (Parameters),
 // qui les fait respecter ; les tests C4 vérifient que ce sont les mêmes.
 
 namespace alife::scenario {
@@ -68,7 +68,7 @@ std::optional<spatial::Space> read_space(Section& world) {
                         *topology == 0 ? spatial::Topology::Torus : spatial::Topology::Walls};
 }
 
-/// La période, ou rien si elle est refusée ; `defaut` si elle n'est pas écrite.
+/// La période, ou rien si elle est refusée ; `default_value` si elle n'est pas écrite.
 std::optional<core::Step> read_period(Section& world, std::string_view key,
                                       core::Step default_value) {
   const std::optional<std::int64_t> duration =
@@ -76,7 +76,7 @@ std::optional<core::Step> read_period(Section& world, std::string_view key,
   return duration ? std::optional{core::Step{*duration}} : std::nullopt;
 }
 
-/// Lit la section, si elle est écrite, dans `depart`. `energie_totale` est vide si elle est
+/// Lit la section, si elle est écrite, dans `setup`. `total_energy` est vide si elle est
 /// refusée.
 void read_population(Section& root, std::optional<double> total_energy, world::Setup& setup) {
   std::optional<Section> population = root.section("population_initiale", false);

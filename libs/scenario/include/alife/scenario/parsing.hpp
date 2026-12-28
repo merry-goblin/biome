@@ -68,20 +68,20 @@ class ScenarioRejected : public std::runtime_error {
   std::vector<Error> errors_;
 };
 
-/// Le scénario que contient ce texte, comme s'il était lu dans le fichier `chemin`. Ce fichier
+/// Le scénario que contient ce texte, comme s'il était lu dans le fichier `path`. Ce fichier
 /// n'est pas ouvert : son chemin sert aux messages, et à trouver le jeu de graines.
 ///
 /// `graines = "<nom>"` désigne le fichier `graines/<nom>.toml`, cherché dans le dossier de
-/// `chemin` (depuis le dossier courant, si ce chemin est relatif), puis dans chaque dossier
+/// `path` (depuis le dossier courant, si ce chemin est relatif), puis dans chaque dossier
 /// parent ; le premier trouvé est le bon. On ne remonte d'un dossier que si le fichier en est
 /// absent : s'il s'y trouve quelque chose de ce nom qui ne peut pas être lu (accès refusé, lien
 /// sans cible, dossier), c'est une faute de la clé `graines`, et aucun autre jeu n'est pris à sa
 /// place. Avec une liste écrite dans le scénario, aucun fichier n'est ouvert.
 ///
-/// Lève ScenarioRefuse.
+/// Lève ScenarioRejected.
 [[nodiscard]] Scenario parse_scenario(std::string_view contents, const std::filesystem::path& path);
 
-/// Lit le fichier, puis analyser_scenario. Lève ScenarioRefuse, y compris si le fichier est absent,
+/// Lit le fichier, puis parse_scenario. Lève ScenarioRejected, y compris si le fichier est absent,
 /// illisible, ou si c'est un dossier.
 [[nodiscard]] Scenario read_scenario(const std::filesystem::path& path);
 

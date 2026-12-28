@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Reports de la tranche T0.6, sur l'aléatoire à compteur (tranche T0.7) : échec d'entier() après
-// des rejets qui franchissent un bloc (C18), poisson() comparé à sa formule (C19), précisions de
-// contrat de flux() (C20).
+// Reports de la tranche T0.6, sur l'aléatoire à compteur (tranche T0.7) : échec d'uniform_int()
+// après des rejets qui franchissent un bloc (C18), poisson() comparé à sa formule (C19), précisions
+// de contrat de stream() (C20).
 //
 // Tous ces tests passent dès la porte : le code éprouvé est celui de T0.6.
 
@@ -66,7 +66,7 @@ std::uint32_t stream_poisson(const Arguments& a, double mean) {
 
 }  // namespace
 
-// --- C18 : entier() échoue après des rejets qui franchissent un bloc ----------------------------
+// --- C18 : uniform_int() échoue après des rejets qui franchissent un bloc -----------------------
 
 TEST_CASE("C18 T07 - entier echoue apres des rejets sur deux blocs", "[core][aleatoire][C18]") {
   // Avant-dernier bloc, dernier mot : ce mot et les quatre du dernier bloc sont tous rejetés.
@@ -90,7 +90,8 @@ TEST_CASE("C19 T07 - propriete - poisson pres d une bascule", "[core][aleatoire]
     const auto index = static_cast<std::uint32_t>(
         *rc::gen::resize(100, rc::gen::inRange(1, static_cast<int>(max_index) + 1)).as("rang"));
 
-    // Dichotomie : la formule donne moins de `rang` à la moyenne basse, au moins `rang` à la haute.
+    // Dichotomie : la formule donne moins de `index` à la moyenne basse, au moins `index` à la
+    // haute.
     double low = 0.0;
     double high = max_mean;
     for (int round = 0; round < 100; ++round) {
@@ -132,7 +133,7 @@ TEST_CASE("C19 T07 - poisson avec les mots maximaux", "[core][aleatoire][C19]") 
   CHECK(matching == count);
 }
 
-// --- C20 : précisions du contrat de flux() ------------------------------------------------------
+// --- C20 : précisions du contrat de stream() ----------------------------------------------------
 
 TEST_CASE("C20 T07 - entite nulle et pas trop grand", "[core][aleatoire][C20]") {
   const Random random{1};

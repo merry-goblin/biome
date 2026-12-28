@@ -18,7 +18,7 @@
 
 namespace alife::sched {
 
-/// Éléments consécutifs d'un lot : du rang `debut` (compris) au rang `fin` (non compris). Un lot
+/// Éléments consécutifs d'un lot : du rang `start` (compris) au rang `end` (non compris). Un lot
 /// contient toujours au moins un élément.
 struct Chunk {
   std::size_t number{};  ///< 0 pour le premier lot, puis 1, 2…
@@ -28,20 +28,20 @@ struct Chunk {
   friend constexpr bool operator==(const Chunk&, const Chunk&) = default;
 };
 
-/// Découpage de `nombre_elements` éléments, de rangs 0, 1, 2…, en lots de `taille_lot` éléments ;
+/// Découpage de `element_count` éléments, de rangs 0, 1, 2…, en lots de `chunk_size` éléments ;
 /// le dernier lot prend ce qui reste. Valeur légère, jamais modifiée après sa construction.
 class Partition {
  public:
-  /// Lève std::invalid_argument si taille_lot vaut 0. Toute autre valeur est acceptée : aucun
+  /// Lève std::invalid_argument si chunk_size vaut 0. Toute autre valeur est acceptée : aucun
   /// élément (aucun lot), taille plus grande que le nombre d'éléments (un seul lot).
   Partition(std::size_t element_count, std::size_t chunk_size);
 
   /// Nombre d'éléments divisé par la taille de lot, arrondi à l'entier supérieur. Sert à préparer
-  /// un tableau d'une case par lot, à remplir ensuite au rang Lot::numero.
+  /// un tableau d'une case par lot, à remplir ensuite au rang Chunk::number.
   [[nodiscard]] std::size_t chunk_count() const noexcept;
 
-  /// Le lot de ce numéro : debut = numero * taille_lot, et fin = debut + taille_lot, ou le nombre
-  /// d'éléments s'il est plus petit. Lève std::out_of_range si numero >= nombre_lots().
+  /// Le lot de ce numéro : start = number * chunk_size, et end = start + chunk_size, ou le nombre
+  /// d'éléments s'il est plus petit. Lève std::out_of_range si number >= chunk_count().
   [[nodiscard]] Chunk chunk(std::size_t number) const;
 
  private:

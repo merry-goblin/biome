@@ -130,7 +130,7 @@ struct Placement {
   int priority;
 };
 
-/// Hash après chaque pas. `ajoute` rend le système à ajouter, qui reçoit le monde, ou nullptr.
+/// Hash après chaque pas. `added` rend le système à ajouter, qui reçoit le monde, ou nullptr.
 std::vector<std::uint64_t> simulate(std::size_t thread_count, World& world, System* added,
                                     const Placement& placement) {
   for (std::size_t index = 0; index < initial_population; ++index) {

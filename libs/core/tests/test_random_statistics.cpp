@@ -226,7 +226,7 @@ TEST_CASE("C14 aleatoire - moyenne et variance a travers entites et pas",
 
 namespace {
 
-/// Khi-deux de 10^6 tirages rangés en classes par `classer` (rang de classe, ou un rang trop grand
+/// Khi-deux de 10^6 tirages rangés en classes par `classify` (rang de classe, ou un rang trop grand
 /// pour une valeur hors du domaine, comptée comme anomalie).
 template <class Classify>
 double chi_squared(std::uint64_t row, const std::vector<double>& probabilities, Classify classify) {

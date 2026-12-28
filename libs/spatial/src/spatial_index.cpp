@@ -19,8 +19,8 @@
 
 #include "alife/core/vector.hpp"
 
-// Contrat : alife/spatial/index.hpp, et fiche T0.8, section 1. « Fiche V » : fiche de référence
-// « Recherche de voisins dans le plan et tore ».
+// Contrat : alife/spatial/spatial_index.hpp, et fiche T0.8, section 1. « Fiche V » : fiche de
+// référence « Recherche de voisins dans le plan et tore ».
 //
 // Deux sortes de calculs, à ne pas mélanger :
 //   - le verdict sur un élément, en float, d'après les formules des contrats, au bit près ;
@@ -67,7 +67,7 @@ const char* defect(const Element& element, const Space& world, float max_radius)
   return nullptr;
 }
 
-/// core::normalise, avec les refus du contrat.
+/// core::normalized, avec les refus du contrat.
 Vec2<float> normalize_direction(Vec2<float> direction) {
   if (!std::isfinite(direction.x) || !std::isfinite(direction.y)) {
     reject("direction infinie ou indéfinie");
@@ -85,15 +85,16 @@ Vec2<float> normalize_direction(Vec2<float> direction) {
 
 /// Cellule qui contient l'abscisse x : même calcul, croissant, pour les éléments et pour les bornes
 /// des recherches. En tore, les numéros continuent hors du monde : -1 désigne la dernière cellule,
-/// `nombre` la première. Bornés avant la conversion : hors de la plage d'un int, elle serait
-/// indéfinie. Un tour de plus de chaque côté suffit, car ecart ne dépasse jamais un demi-tour.
+/// `count` la première. Bornés avant la conversion : hors de la plage d'un int, elle serait
+/// indéfinie. Un tour de plus de chaque côté suffit, car displacement ne dépasse jamais un
+/// demi-tour.
 int SpatialIndex::Axis::cell(double x) const {
   const double low = torus ? -count : 0;
   const double high = torus ? 2 * count : count - 1;
   return static_cast<int>(std::floor(std::clamp(x * cells_per_meter, low, high)));
 }
 
-/// Cellules de numéros `debut` à `fin`, ramenées dans le monde, chacune une seule fois.
+/// Cellules de numéros `start` à `end`, ramenées dans le monde, chacune une seule fois.
 SpatialIndex::CellSpan SpatialIndex::Axis::cell_span(int start, int end) const {
   return {(start + count) % count, std::min(end - start + 1, count)};
 }
@@ -105,7 +106,7 @@ SpatialIndex::Axis SpatialIndex::split(float side, double min_cell) const {
           space_.topology() == Topology::Torus};
 }
 
-/// Marge d'arrondi d'une recherche qui porte à `longueur` : 0,5 mm pour 250 m, bien moins qu'une
+/// Marge d'arrondi d'une recherche qui porte à `length` : 0,5 mm pour 250 m, bien moins qu'une
 /// cellule. Elle couvre largement l'erreur sur la distance d'un centre et, pour un regard, sur b et
 /// h : quelques 2^-24 fois la longueur ou le côté du monde (fiche V, section 3).
 ///
@@ -113,7 +114,7 @@ SpatialIndex::Axis SpatialIndex::split(float side, double min_cell) const {
 /// amplifie celle de h, et t peut être faux de plusieurs millimètres. C'est sans danger, car
 /// h * h + racine * racine vaut toujours R * R, à l'arrondi près : l'impact calculé glisse le long
 /// du bord du disque, sans jamais s'éloigner du centre de plus de R. Les bornes et l'arrêt de
-/// visiter_trajet ne supposent rien d'autre de t ; ils ne doivent pas compter sur sa précision.
+/// visit_path ne supposent rien d'autre de t ; ils ne doivent pas compter sur sa précision.
 double SpatialIndex::margin(double length) const {
   const auto side = static_cast<double>(std::max(space_.size().x, space_.size().y));
   return 0x1p-19 * (length + side);
@@ -123,7 +124,7 @@ double SpatialIndex::margin(double length) const {
 template <class Action>
 void SpatialIndex::visit(CellSpan x_span, CellSpan y_span, Filter filter,
                          const Action& action) const {
-  // Cellules de `debut` à `fin` exclue de la même ligne : leurs éléments se suivent en mémoire.
+  // Cellules de `start` à `end` exclue de la même ligne : leurs éléments se suivent en mémoire.
   const auto scan = [&](int row, int start, int end) {
     const std::size_t first =
         static_cast<std::size_t>(row) * static_cast<std::size_t>(columns_.count);
@@ -146,7 +147,7 @@ void SpatialIndex::visit(CellSpan x_span, CellSpan y_span, Filter filter,
   }
 }
 
-/// Visite toutes les cellules où un élément peut être à `rayon` ou moins du départ.
+/// Visite toutes les cellules où un élément peut être à `radius` ou moins du départ.
 template <class Action>
 void SpatialIndex::visit_around(Vec2<float> from, float radius, Filter filter,
                                 const Action& action) const {
@@ -159,7 +160,7 @@ void SpatialIndex::visit_around(Vec2<float> from, float radius, Filter filter,
 }
 
 /// Visite tout le monde, chaque cellule une fois, par anneaux de plus en plus larges autour de
-/// celle du départ (fiche V, section 6). Après chaque anneau, fini(d) dit s'il faut s'arrêter :
+/// celle du départ (fiche V, section 6). Après chaque anneau, finished(d) dit s'il faut s'arrêter :
 /// aucun centre à venir n'est à une distance inférieure à d.
 template <class Action, class Finished>
 void SpatialIndex::visit_rings(Vec2<float> from, Filter filter, const Action& action,
@@ -213,7 +214,7 @@ void SpatialIndex::visit_rings(Vec2<float> from, Filter filter, const Action& ac
 /// Visite, dans l'ordre du trajet, les cellules où peut être le centre d'un disque touché par un
 /// regard de direction u. Le monde est coupé en tranches d'une cellule, perpendiculaires à l'axe
 /// dominant du regard ; dans chacune, seules comptent les cellules à moins du plus grand rayon
-/// présent de la droite. Après chaque tranche, fini(d) dit s'il faut s'arrêter : aucun impact à
+/// présent de la droite. Après chaque tranche, finished(d) dit s'il faut s'arrêter : aucun impact à
 /// venir n'est à une distance inférieure à d.
 template <class Action, class Finished>
 void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filter filter,
@@ -227,7 +228,7 @@ void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filt
   const auto u_cross = static_cast<double>(along_x ? u.y : u.x);
 
   // u n'est unitaire qu'à l'arrondi près, et s'en écarte même beaucoup pour une direction
-  // minuscule : les distances du contrat, divisées par `norme_u`, sont en mètres.
+  // minuscule : les distances du contrat, divisées par `u_norm`, sont en mètres.
   const double u_norm = core::norm(Vec2<double>{u_along, u_cross});
   const double progress = std::abs(u_along) / u_norm;  // sur l'axe dominant, par mètre de trajet
   const double slope = u_cross / u_along;
@@ -246,7 +247,7 @@ void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filt
     visit(along_x ? slices : band, along_x ? band : slices, filter, action);
   };
 
-  // Centres possibles : de `rayon` en arrière du départ à `rayon` au-delà du bout du trajet.
+  // Centres possibles : de `radius` en arrière du départ à `radius` au-delà du bout du trajet.
   const int start = long_axis.cell(from_long - sign * (radius + rounding_margin));
   const int end =
       long_axis.cell(from_long + sign * (path_length * progress + radius + rounding_margin));
@@ -258,7 +259,7 @@ void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filt
   for (int slice = start;; slice += sign) {
     visit_slices(slice, slice);
     // Les centres à venir sont au-delà du bord de sortie de cette tranche, et tout impact est à
-    // `rayon` au plus de son centre (voir marge).
+    // `radius` au plus de son centre (voir margin).
     const double edge = (sign > 0 ? slice + 1 : slice) * long_axis.meters_per_cell;
     const double remaining = (edge - from_long) * sign - radius;
     if (slice == end || finished((remaining / progress - rounding_margin) * u_norm)) {
@@ -324,7 +325,7 @@ void SpatialIndex::rebuild(std::span<const Element> elements) {
   columns_ = columns;
   rows_ = rows;
 
-  // Tri par comptage (fiche V, section 3) : debuts_[c] vaut d'abord le nombre d'éléments de la
+  // Tri par comptage (fiche V, section 3) : starts_[c] vaut d'abord le nombre d'éléments de la
   // cellule c, puis la fin de sa place, enfin son début, une fois tous ses éléments rangés.
   const auto cell = [this](const Element& element) {
     return static_cast<std::size_t>(rows_.cell(static_cast<double>(element.position.y))) *
@@ -376,7 +377,7 @@ void SpatialIndex::k_nearest(Vec2<float> center, std::size_t k, Filter filter,
   if (k == 0) {
     return;
   }
-  // `sortie` est un tas des k meilleurs candidats, le dernier dans l'ordre des résultats en tête.
+  // `output` est un tas des k meilleurs candidats, le dernier dans l'ordre des résultats en tête.
   const auto examine = [&](const Element& element, std::uint32_t index) {
     const float distance = core::norm(space_.displacement(from, element.position));
     const Result candidate{element.id, distance, index};

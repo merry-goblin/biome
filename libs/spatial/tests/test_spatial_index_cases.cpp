@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Réponses des quatre requêtes (tranche T0.8) sur les cas construits de la table G de la fiche,
-// section 1 : C7 (disque), C8 (k_plus_proches), C9 (cone), C10 (premier_impact). Chacun attrape un
+// section 1 : C7 (disque), C8 (k_nearest), C9 (cone), C10 (first_hit). Chacun attrape un
 // défaut que le hasard ne voit pas, ou presque jamais. Chaque réponse est comparée à la valeur
-// écrite dans la table, et à la recherche exhaustive d'outils_spatial.hpp.
+// écrite dans la table, et à la recherche exhaustive de spatial_helpers.hpp.
 //
 // Cas G20 à G24 et complément des mondes : tranche T0.9, C20.
 
@@ -38,12 +38,12 @@ Element disk_at(std::uint64_t id, float x, float y, float radius = 0.0F) {
   return {EntityId{id}, {x, y}, radius, 1U};
 }
 
-/// Monde carré de côté L et de cellules s, rayon_max 0, portée d'un dixième du côté.
+/// Monde carré de côté L et de cellules s, max_radius 0, portée d'un dixième du côté.
 World square_world(float side, float cell, Topology shape, std::vector<Element> elements) {
   return {{side, side}, shape, {side / 10.0F, 0.0F, cell}, std::move(elements)};
 }
 
-/// Monde des regards : L = 100, s = 5, portee_max 40, rayon_max 3.
+/// Monde des regards : L = 100, s = 5, max_range 40, max_radius 3.
 World ray_world(Topology shape, std::vector<Element> elements) {
   return {{100.0F, 100.0F}, shape, {40.0F, 3.0F, 5.0F}, std::move(elements)};
 }

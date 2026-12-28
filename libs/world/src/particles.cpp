@@ -25,9 +25,9 @@
 #include "movement.hpp"
 #include "state.hpp"
 
-// Contrat : alife/world/particules.hpp, et fiche T0.11, section 1. Ici : la composition du monde et
-// ses modifications. Les systèmes sont dans mesure.cpp, mouvement.cpp et echange.cpp ; l'état et le
-// départ, dans etat.cpp.
+// Contrat : alife/world/particles.hpp, et fiche T0.11, section 1. Ici : la composition du monde et
+// ses modifications. Les systèmes sont dans measurement.cpp, movement.cpp et exchange.cpp ; l'état
+// et le départ, dans state.cpp.
 
 namespace alife::world {
 
@@ -120,9 +120,9 @@ void ParticleWorld::advance_to(core::Instant end) {
 }
 
 // --- Modifications ------------------------------------------------------------------------------
-// Les refus d'abord, dans l'ordre de l'énumération Refus ; rien n'est écrit avant le dernier. Puis
-// ce qui peut manquer de mémoire, la liste et l'événement ; et enfin ce qui ne peut plus échouer.
-// Une modification est donc faite en entier, ou pas du tout.
+// Les refus d'abord, dans l'ordre de l'énumération Rejection ; rien n'est écrit avant le dernier.
+// Puis ce qui peut manquer de mémoire, la liste et l'événement ; et enfin ce qui ne peut plus
+// échouer. Une modification est donc faite en entier, ou pas du tout.
 
 Response ParticleWorld::add(core::Vec2<float> position, core::Vec2<float> velocity,
                             core::Energy energy) {

@@ -11,13 +11,13 @@
 // Résume un état de simulation en un nombre de 64 bits, pour vérifier que deux exécutions sont
 // identiques au bit près (ADR-0025).
 //
-//   HacheurEtat hacheur;
-//   hacheur.ajouter(particules.size());       // taille avant les éléments
-//   for (const Particule& p : particules) {   // ordre fixe : par identifiant
-//     hacheur.ajouter(p.id.valeur);
-//     hacheur.ajouter(p.position.x);
+//   StateHasher hasher;
+//   hasher.add(particles.size());             // taille avant les éléments
+//   for (const Particle& p : particles) {     // ordre fixe : par identifiant
+//     hasher.add(p.id.value);
+//     hasher.add(p.position.x);
 //   }
-//   const std::uint64_t hash = hacheur.valeur();
+//   const std::uint64_t hash = hasher.value();
 //
 // Règles d'emploi, que core ne peut pas vérifier :
 //   1. ajouter la taille d'une liste avant ses éléments : sans elle, les listes [1, 2] [3] et
@@ -32,10 +32,10 @@
 
 namespace alife::core {
 
-/// Types acceptés par HacheurEtat::ajouter : entiers d'au plus 64 bits, signés ou non (bool
+/// Types acceptés par StateHasher::add : entiers d'au plus 64 bits, signés ou non (bool
 /// compris), float et double. Tout autre type ne compile pas : long double et structures (octets
 /// de remplissage indéterminés), pointeurs (adresses, différentes à chaque exécution),
-/// énumérations, et types de core (Instant, IdEntite, Vec3, Quantite…), dont l'appelant passe les
+/// énumérations, et types de core (Instant, EntityId, Vec3, Quantity…), dont l'appelant passe les
 /// champs un à un.
 template <class T>
 concept Hashable = (std::integral<T> && sizeof(T) <= sizeof(std::uint64_t)) ||
@@ -53,12 +53,12 @@ concept Hashable = (std::integral<T> && sizeof(T) <= sizeof(std::uint64_t)) ||
 ///
 /// Construction, figée : la changer change tous les hash de référence (T0.13). Calcul sur 64 bits
 /// non signés, modulo 2^64, avec g = 0x9E3779B97F4A7C15 :
-///   melange(z) : z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
+///   mix(z) : z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9
 ///                z = (z ^ (z >> 27)) * 0x94D049BB133111EB
 ///                résultat : z ^ (z >> 31)
 ///   départ     : h = 0, n = 0
-///   ajout de m : h = melange(h + g + m), n = n + 1
-///   valeur     : melange(h + g + n)
+///   ajout de m : h = mix(h + g + m), n = n + 1
+///   valeur     : mix(h + g + n)
 class StateHasher {
  public:
   /// Ajoute une valeur, convertie en un mot m de 64 bits (une valeur, un mot, jamais de tassage) :
@@ -82,7 +82,7 @@ class StateHasher {
   [[nodiscard]] std::uint64_t value() const noexcept;
 
  private:
-  /// Ajoute un mot m de 64 bits, déjà converti. Le mélange reste ainsi dans src/hachage.cpp : il ne
+  /// Ajoute un mot m de 64 bits, déjà converti. Le mélange reste ainsi dans src/hashing.cpp : il ne
   /// fait pas partie de l'interface.
   void add_word(std::uint64_t word) noexcept;
 

@@ -66,9 +66,9 @@ bool is_seed_name(const std::string& name) {
   return error == std::errc{} && seed >= 0 && std::to_string(seed) == name;
 }
 
-/// Ce que metrics::exporter écrit pour une graine : « schema.csv », d'abord sous un nom provisoire,
-/// « serie_<nom>.csv » et « evenements_<nom>.csv », où <nom> est un nom simple de metrics. Plus
-/// étroit que « serie_*.csv » : « serie_particules - Copie.csv » est à l'utilisateur.
+/// Ce que metrics::export_csv écrit pour une graine : « schema.csv », d'abord sous un nom
+/// provisoire, « serie_<nom>.csv » et « evenements_<nom>.csv », où <nom> est un nom simple de
+/// metrics. Plus étroit que « serie_*.csv » : « serie_particules - Copie.csv » est à l'utilisateur.
 bool is_csv_name(std::string_view name) {
   constexpr std::string_view extension = ".csv";
   if (name == "schema.csv" || name == "schema.csv.tmp") {
@@ -98,7 +98,7 @@ void note_failure(Inventory& inventory, const fs::path& location, const std::err
   }
 }
 
-/// Range chaque élément de ce dossier par `ranger(chemin, genre)`. Un élément qui disparaît
+/// Range chaque élément de ce dossier par `sort_entry(path, kind)`. Un élément qui disparaît
 /// entre-temps n'y est plus ; les liens ne sont pas suivis, ce qu'ils désignent est ailleurs.
 template <class SortEntry>
 void sort_entries(Inventory& inventory, const fs::path& directory, const SortEntry& sort_entry) {

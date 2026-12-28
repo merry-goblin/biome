@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Typage du temps, du calendrier et du hacheur (tranche T0.7, critère C16, table T). Même méthode
-// que test_typage.cpp : chaque ligne est vérifiée par une expression requires ou un trait standard,
-// et la constante obtenue est contrôlée à l'exécution. Les essais de compilation réels sont dans
-// non_compilation/ (C17).
+// que test_type_safety.cpp : chaque ligne est vérifiée par une expression requires ou un trait
+// standard, et la constante obtenue est contrôlée à l'exécution. Les essais de compilation réels
+// sont dans non_compilation/ (C17).
 //
 // Tous ces tests passent dès la porte : ils ne dépendent que des déclarations.
 

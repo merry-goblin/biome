@@ -12,16 +12,16 @@
 
 // Scénario : une expérience écrite d'avance (tranche T0.12, ADR-0051). D'où part le monde, ce qui
 // lui arrive et quand, combien de temps il tourne, avec quelles graines, et ce qu'on exige de lui.
-// De simples données. lecture.hpp les lit dans un fichier TOML, execution.hpp les exécute. Le
+// De simples données. parsing.hpp les lit dans un fichier TOML, execution.hpp les exécute. Le
 // format du fichier, clé par clé, est dans « scenarios/README.md ».
 
 namespace alife::scenario {
 
 /// Ce qu'un critère exige de chaque valeur mesurée x. Bornes comprises.
 enum class Condition : std::uint8_t {
-  AtLeast,  ///< « au_moins » : x >= valeur
-  AtMost,   ///< « au_plus » : x <= valeur
-  EqualTo,  ///< « constant_a » : |x - valeur| <= tolerance_relative * |valeur|
+  AtLeast,  ///< « au_moins » : x >= value
+  AtMost,   ///< « au_plus » : x <= value
+  EqualTo,  ///< « constant_a » : |x - value| <= relative_tolerance * |value|
 };
 
 /// Une exigence sur une série de metrics, jugée graine par graine (juger, execution.hpp).
@@ -29,7 +29,7 @@ struct Criterion {
   std::string metric{};  ///< nom de la série
   Condition condition{Condition::AtLeast};
   double value{};
-  double relative_tolerance{0.0};  ///< pour ConstantA seulement ; 0 : égalité exacte
+  double relative_tolerance{0.0};  ///< pour EqualTo seulement ; 0 : égalité exacte
 
   /// Date de la seule mesure à juger ; absente : toutes, « à tout instant ».
   std::optional<core::Instant> time{};
@@ -45,8 +45,8 @@ struct Event {
   command::Command command{};
 };
 
-/// Un scénario entier. Rendu par lecture.hpp, il est juste : world n'en refuse pas le départ, ses
-/// dates vont de 0 à `fin`, chaque métrique existe et chaque date de critère est celle d'une
+/// Un scénario entier. Rendu par parsing.hpp, il est juste : world n'en refuse pas le départ, ses
+/// dates vont de 0 à `end`, chaque métrique existe et chaque date de critère est celle d'une
 /// mesure. Écrit à la main, il est à la charge de qui l'écrit.
 struct Scenario {
   std::string name{};
@@ -57,7 +57,7 @@ struct Scenario {
   /// Au moins une, toutes différentes ; de 0 à 2^63 - 1, car un entier TOML est signé.
   std::vector<std::uint64_t> seeds{};
 
-  /// Le même pour toutes les graines ; sa graine vaut 0, executer_graine y met la bonne.
+  /// Le même pour toutes les graines ; sa graine vaut 0, run_seed y met la bonne.
   world::Setup setup;
 
   std::vector<Event> events{};        ///< dans l'ordre du fichier

@@ -12,7 +12,7 @@ namespace alife::headless {
 /// place.
 class StagingDirectory {
  public:
-  /// Lève DemandeRefusee s'il existe déjà, ou s'il ne peut pas être créé.
+  /// Lève RequestRejected s'il existe déjà, ou s'il ne peut pas être créé.
   explicit StagingDirectory(std::filesystem::path location);
 
   StagingDirectory(const StagingDirectory&) = delete;
@@ -32,10 +32,10 @@ class StagingDirectory {
 };
 
 /// Le dossier de résultats d'un scénario : réservé avant le calcul, rempli sous un nom provisoire,
-/// publié d'un coup. Contrat, étape par étape : alife/headless/commande.hpp.
+/// publié d'un coup. Contrat, étape par étape : alife/headless/command_line.hpp.
 class ResultDirectory {
  public:
-  /// Contrôles 3 à 6 du contrat. Lève DemandeRefusee.
+  /// Contrôles 3 à 6 du contrat. Lève RequestRejected.
   ResultDirectory(const std::filesystem::path& output, const std::string& name, bool replace);
 
   /// Où écrire, jusqu'à la publication.
@@ -61,7 +61,7 @@ class ResultDirectory {
   /// std::runtime_error si un renommage échoue : le message dit où est chacun des deux.
   void publish();
 
-  /// Après `publier` : efface l'ancien résultat, s'il y en avait un. Rend un avertissement s'il en
+  /// Après `publish` : efface l'ancien résultat, s'il y en avait un. Rend un avertissement s'il en
   /// reste quelque chose, un texte vide sinon.
   [[nodiscard]] std::string erase_old() const;
 
@@ -70,7 +70,7 @@ class ResultDirectory {
   std::filesystem::path final_path_;
   std::filesystem::path old_;
   StagingDirectory staging_;
-  bool replacing_{false};  ///< puis, une fois publié : un ancien résultat attend sous `ancien_`
+  bool replacing_{false};  ///< puis, une fois publié : un ancien résultat attend sous `old_`
 };
 
 }  // namespace alife::headless

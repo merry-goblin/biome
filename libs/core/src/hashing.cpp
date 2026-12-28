@@ -3,7 +3,7 @@
 
 #include <cstdint>
 
-// Contrat : alife/core/hachage.hpp, et fiche T0.7, section 1 (interface H, table H).
+// Contrat : alife/core/hashing.hpp, et fiche T0.7, section 1 (interface H, table H).
 //
 // Source : mélange et incrément de SplitMix64, S. Vigna, 2015 (splitmix64.c, versé au domaine
 // public), avec les constantes de D. Stafford (2011, variante 13). Construction de la suite et
@@ -40,7 +40,7 @@ std::uint64_t StateHasher::value() const noexcept {
   return mix(state_ + increment + count_);
 }
 
-// Instanciations explicites : elles soumettent le corps d'ajouter, qui est dans l'en-tête, aux
+// Instanciations explicites : elles soumettent le corps d'add, qui est dans l'en-tête, aux
 // avertissements et à l'analyse statique, pour chaque sorte de conversion. Types fondamentaux et
 // non std::int64_t ou std::size_t : ceux-ci désignent `long` sous Linux et `long long` sous
 // Windows, et la même instanciation serait écrite deux fois sur l'une des plateformes.

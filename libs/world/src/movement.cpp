@@ -14,7 +14,7 @@
 #include "alife/world/particles.hpp"
 #include "state.hpp"
 
-// Contrat : alife/world/particules.hpp (MondeParticules::avancer_jusqua), et fiche T0.11, section 1
+// Contrat : alife/world/particles.hpp (ParticleWorld::advance_to), et fiche T0.11, section 1
 // (table M). Les formules sont fixées, ordre des opérations compris.
 
 namespace alife::world {

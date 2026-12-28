@@ -16,7 +16,7 @@
 #include "alife/sched/system.hpp"
 #include "pool.hpp"
 
-// Contrat : alife/sched/ordonnanceur.hpp, et fiche T0.9, section 1.
+// Contrat : alife/sched/scheduler.hpp, et fiche T0.9, section 1.
 //
 // Dans ce fichier, les instants sont des entiers non signés de 64 bits : le début du prochain pas
 // d'un système peut dépasser 2^63 - 1, dernier instant possible, mais jamais 2^64.
@@ -118,10 +118,10 @@ void check(const Registration& new_registration, const System& system,
 
 }  // namespace
 
-// --- Ordonnanceur -------------------------------------------------------------------------------
+// --- Scheduler ----------------------------------------------------------------------------------
 
 /// État de l'ordonnanceur. Écrit par le seul thread qui l'emploie, quand aucun lot ne tourne : les
-/// lots peuvent donc lire `maintenant` et `etat` sans verrou (raisonnement : pool.hpp).
+/// lots peuvent donc lire `now` et `state` sans verrou (raisonnement : pool.hpp).
 class Scheduler::Impl {
  public:
   enum class State : std::uint8_t { Idle, Advancing, StoppedByError };

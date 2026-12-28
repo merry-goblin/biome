@@ -16,12 +16,12 @@
 #include "alife/core/time.hpp"
 #include "rules.hpp"
 
-// Contrat : alife/metrics/serie.hpp, et fiche T0.10, section 1 (tables F, V et E).
+// Contrat : alife/metrics/series.hpp, et fiche T0.10, section 1 (tables F, V et E).
 // Fusion des fenêtres deux à deux : fiche « conception/08 Références/Écrire des fichiers avec la
 // bibliothèque standard.md », section 5.
 //
 // Les durées sont des entiers non signés de 64 bits : celle d'une fenêtre peut dépasser 2^63 - 1,
-// dernier instant possible, mais jamais atteindre 2^64 (raisonnement : Serie::mesurer).
+// dernier instant possible, mais jamais atteindre 2^64 (raisonnement : Series::record).
 
 namespace alife::metrics {
 
@@ -40,7 +40,7 @@ core::Instant start_of(core::Instant instant, std::uint64_t duration) {
 }
 
 /// Fin de la fenêtre de cette durée qui commence à cet instant, ramenée au dernier instant. La
-/// somme ne déborde pas : `debut` est nul, ou au moins égal à la durée et inférieur à 2^63.
+/// somme ne déborde pas : `start` est nul, ou au moins égal à la durée et inférieur à 2^63.
 core::Instant end_of(core::Instant start, std::uint64_t duration) {
   const std::uint64_t end = static_cast<std::uint64_t>(start.microseconds()) + duration;
   return core::Instant{
@@ -82,7 +82,7 @@ void widen(std::vector<Window>& windows, std::uint64_t duration) {
 
 }  // namespace
 
-// --- Fenetre ------------------------------------------------------------------------------------
+// --- Window -------------------------------------------------------------------------------------
 
 double Window::mean() const noexcept {
   const double quotient = sum / static_cast<double>(count);
@@ -96,7 +96,7 @@ double Window::mean() const noexcept {
   return quotient;
 }
 
-// --- Serie --------------------------------------------------------------------------------------
+// --- Series -------------------------------------------------------------------------------------
 
 Series::Series(SeriesDefinition series_definition, std::size_t max_windows)
     : definition_{std::move(series_definition)},

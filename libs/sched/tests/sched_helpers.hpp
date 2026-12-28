@@ -89,7 +89,7 @@ class TestError final : public std::runtime_error {
   explicit TestError(const std::string& where) : std::runtime_error{where} {}
 };
 
-/// Message de l'ErreurDEssai que lève cet appel ; une phrase s'il ne lève rien ou autre chose.
+/// Message du TestError que lève cet appel ; une phrase s'il ne lève rien ou autre chose.
 template <class Call>
 std::string test_error_message(const Call& call) {
   try {
@@ -144,7 +144,7 @@ inline void run_in_phase(std::size_t thread_count, const TestSystem::Phase& work
 // --- Attentes entre lots ------------------------------------------------------------------------
 
 /// Signal donné une fois, attendu par un seul thread, qui se réveille aussitôt. Pour une longue
-/// chaîne de lots qui s'attendent l'un l'autre : Echeance::attendre fait de petites pauses, et sous
+/// chaîne de lots qui s'attendent l'un l'autre : Deadline::wait_for fait de petites pauses, et sous
 /// Windows la plus courte dure environ 16 ms.
 class Signal {
  public:
@@ -210,7 +210,7 @@ class Deadline {
 };
 
 /// Boucle de n lots où chacun attend l'arrivée de tous les autres. Rend vrai s'ils se sont trouvés
-/// tous ensemble. `erreur` : tous les lots lèvent ensuite une erreur, attrapée ici.
+/// tous ensemble. `error` : tous les lots lèvent ensuite une erreur, attrapée ici.
 inline bool all_together(const Context& context, std::size_t n, bool error = false) {
   Deadline deadline;
   std::atomic<std::size_t> arrived{0};

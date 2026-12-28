@@ -23,21 +23,21 @@ namespace alife::headless {
 ///     reussi ;
 ///   un [[graines]] par résultat, dans leur ordre : graine, hash, refus (nombre d'événements
 ///     refusés), reussis et valeurs (un élément par critère ; valeurs : la plus défavorable,
-///     Constat::pire, ou nan s'il n'y a pas eu de mesure).
+///     Finding::worst, ou nan s'il n'y a pas eu de mesure).
 ///
 /// Un réel s'écrit comme dans les CSV de metrics (std::to_chars, chars_format::general ; nan, inf,
 /// -inf), suivi de « .0 » s'il ressemble à un entier : 100 donne « 100.0 ». Le hash est un texte de
 /// 16 chiffres hexadécimaux minuscules après « 0x » : un entier TOML est signé.
 ///
-/// Lève ce que lève scenario::dresser_bilan.
+/// Lève ce que lève scenario::summarize.
 [[nodiscard]] std::string verdict_text(const scenario::Scenario& scenario,
                                        std::span<const scenario::SeedResult> results);
 
 /// Contenu de rapport.md, pour un humain : du Markdown en français, en UTF-8. Le verdict, un
 /// tableau des critères, un tableau des graines (hash, valeur la plus défavorable de chaque
 /// critère et sa date), puis la liste des événements refusés, s'il y en a, avec leur raison. Si la
-/// simulation est longue, une date est celle du début d'une fenêtre de mesures (Constat::pire) : le
-/// rapport le dit, avec la durée des fenêtres.
+/// simulation est longue, une date est celle du début d'une fenêtre de mesures (Finding::worst) :
+/// le rapport le dit, avec la durée des fenêtres.
 /// `date` y figure telle quelle, sur une ligne à elle, « Date : <date> », la seule qui change
 /// entre deux exécutions.
 ///
@@ -49,7 +49,7 @@ namespace alife::headless {
 /// d'un critère, d'une graine ou d'un refus. Modèle : table R de la fiche de T0.13, dans
 /// « conception/07 Tranches/ ». Le reste (titres, phrases, ordre) est libre.
 ///
-/// Lève ce que lève scenario::dresser_bilan.
+/// Lève ce que lève scenario::summarize.
 [[nodiscard]] std::string report_text(const scenario::Scenario& scenario,
                                       std::span<const scenario::SeedResult> results,
                                       std::string_view date);

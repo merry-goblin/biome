@@ -17,7 +17,7 @@
 
 // Une section d'un fichier TOML, lue clé par clé. Chaque lecture note elle-même la faute de sa clé,
 // avec sa ligne : qui lit un scénario n'écrit que ce qu'il attend. Demander une clé la fait aussi
-// connaître ; à la fin, refuser_inconnues signale toutes les autres.
+// connaître ; à la fin, reject_unknown_keys signale toutes les autres.
 
 namespace alife::scenario {
 
@@ -74,7 +74,7 @@ class Section {
   [[nodiscard]] std::optional<double> real(std::string_view key, const Domain& domain,
                                            std::optional<double> default_value = std::nullopt);
 
-  /// Une liste de deux réels. `forme` : son écriture, pour un message, comme « [x, y] ».
+  /// Une liste de deux réels. `shape` : son écriture, pour un message, comme « [x, y] ».
   [[nodiscard]] std::optional<std::array<double, 2>> pair(
       std::string_view key, const Domain& domain, const char* shape,
       std::optional<std::array<double, 2>> default_value = std::nullopt);
@@ -95,10 +95,10 @@ class Section {
       std::string_view key, std::span<const std::string_view> choices,
       std::optional<std::size_t> default_value = std::nullopt);
 
-  /// La section [cle].
+  /// La section [key].
   [[nodiscard]] std::optional<Section> section(std::string_view key, bool is_required);
 
-  /// Les blocs [[cle]], dans l'ordre du fichier.
+  /// Les blocs [[key]], dans l'ordre du fichier.
   [[nodiscard]] std::vector<Section> blocks(std::string_view key, bool at_least_one);
 
   /// Note une faute sur une clé déjà lue. Une seule par clé : ne plus l'appeler si la lecture a
@@ -108,7 +108,7 @@ class Section {
   /// De même, sur un élément de la liste qu'est cette clé.
   void reject_element(std::string_view key, std::size_t index, std::string_view reason);
 
-  /// Une faute pour chaque clé que personne n'a demandée. `genre` : ce dont dépendent les clés
+  /// Une faute pour chaque clé que personne n'a demandée. `kind` : ce dont dépendent les clés
   /// permises, s'il y a lieu (« retirer_particule »).
   void reject_unknown_keys(std::string_view kind = {});
 

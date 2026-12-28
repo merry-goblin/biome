@@ -12,7 +12,7 @@
 #include "alife/core/time.hpp"
 #include "rules.hpp"
 
-// Contrat : alife/metrics/evenements.hpp, et fiche T0.10, section 1 (table E).
+// Contrat : alife/metrics/events.hpp, et fiche T0.10, section 1 (table E).
 
 namespace alife::metrics {
 
@@ -66,7 +66,7 @@ void EventLog::append(core::Instant instant, core::EntityId entity,
                             " µs est avant celui de l'événement précédent (" +
                             std::to_string(instants_.back().microseconds()) + " µs)");
   }
-  // L'instant s'ajoute en dernier : c'est lui que compte nombre(). Si la mémoire a manqué pendant
+  // L'instant s'ajoute en dernier : c'est lui que compte count(). Si la mémoire a manqué pendant
   // un appel précédent, l'entité et les valeurs de l'événement perdu sont restées : on les retire.
   entities_.resize(count());
   values_.resize(count() * values.size());

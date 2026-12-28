@@ -13,12 +13,12 @@
 //
 // Le calendrier comprime le temps deux fois : le jour (facteur K) et l'année (facteur annuel). Il
 // se règle par deux paramètres, la durée d'un jour et le nombre de jours par an ; ce sont des
-// paramètres de simulation, portés par un objet Calendrier, jamais des constantes du code.
+// paramètres de simulation, portés par un objet Calendar, jamais des constantes du code.
 //
-//   const Calendrier calendrier;                       // jour de 4 min, année de 24 jours
-//   const Date date = calendrier.date(maintenant);
-//   const bool midi_passe = date.fraction_du_jour >= 0.5;
-//   const Instant fin = calendrier.debut_jour(120);    // après 120 jours entiers
+//   const Calendar calendar;                           // jour de 4 min, année de 24 jours
+//   const Date date = calendar.date(now);
+//   const bool is_afternoon = date.day_fraction >= 0.5;
+//   const Instant end = calendar.day_start(120);       // après 120 jours entiers
 //
 // Tous les numéros partent de 0. L'instant 0 est minuit, au début du premier jour du printemps de
 // l'année 0. Tout est calculé en entiers, donc exact ; seule la fraction du jour est un double,
@@ -31,11 +31,11 @@ enum class Season : std::uint8_t { Spring = 0, Summer = 1, Autumn = 2, Winter = 
 
 /// Facteur annuel f_an : nombre de jours réels représentés par un jour du calendrier, 365 / jours
 /// par an (ADR-0029, point 3 : un taux journalier de croissance de la littérature est multiplié
-/// par lui). Type distinct de FacteurK : donner l'un à la place de l'autre ne compile pas.
+/// par lui). Type distinct de KFactor : donner l'un à la place de l'autre ne compile pas.
 class AnnualFactor {
  public:
-  /// Lève std::invalid_argument si `nombre` n'est pas un réel fini strictement positif, comme
-  /// FacteurK.
+  /// Lève std::invalid_argument si `number` n'est pas un réel fini strictement positif, comme
+  /// KFactor.
   constexpr explicit AnnualFactor(double number);
 
   /// Valeur de f_an.
@@ -51,7 +51,7 @@ struct Date {
   std::int64_t day{};
   /// Années entières écoulées depuis le début de la simulation.
   std::int64_t year{};
-  /// Jour dans l'année, de 0 à jours_par_an - 1.
+  /// Jour dans l'année, de 0 à days_per_year - 1.
   std::int64_t day_of_year{};
   /// Saison de ce jour : elle change à minuit.
   Season season{};
@@ -68,10 +68,10 @@ class Calendar {
   /// an ; K = 360, f_an = 365 / 24.
   Calendar();
 
-  /// Calendrier dont un jour dure `duree` et dont une année compte `jours` jours, répartis en
-  /// quatre saisons de jours / 4 jours. Lève std::invalid_argument si la durée dépasse
+  /// Calendrier dont un jour dure `duration` et dont une année compte `days` jours, répartis en
+  /// quatre saisons de days / 4 jours. Lève std::invalid_argument si la durée dépasse
   /// 86 400 secondes (un jour simulé ne dure jamais plus qu'un jour réel : K >= 1), ou si
-  /// `jours` n'est pas un multiple de 4 strictement positif.
+  /// `days` n'est pas un multiple de 4 strictement positif.
   Calendar(Step duration, std::int64_t days);
 
   /// Durée d'un jour, en temps neuronal.
@@ -80,20 +80,20 @@ class Calendar {
   /// Nombre de jours par an.
   [[nodiscard]] std::int64_t days_per_year() const noexcept;
 
-  /// Date de cet instant. Définie pour tout instant. fraction_du_jour vaut
+  /// Date de cet instant. Définie pour tout instant. day_fraction vaut
   /// (microsecondes depuis minuit) / (microsecondes par jour), une seule division en double.
   [[nodiscard]] Date date(Instant instant) const noexcept;
 
   /// Premier instant (minuit) du jour de ce numéro, compté depuis le début de la simulation ;
-  /// c'est aussi l'instant où `numero` jours entiers se sont écoulés. Lève std::invalid_argument
-  /// si numero < 0, std::overflow_error si le résultat dépasse 2^63 - 1 microsecondes.
+  /// c'est aussi l'instant où `number` jours entiers se sont écoulés. Lève std::invalid_argument
+  /// si number < 0, std::overflow_error si le résultat dépasse 2^63 - 1 microsecondes.
   [[nodiscard]] Instant day_start(std::int64_t number) const;
 
   /// Facteur K : secondes écologiques représentées par une seconde neuronale, soit
   /// 86 400 000 000 / (microsecondes par jour), une seule division en double.
   [[nodiscard]] KFactor k_factor() const;
 
-  /// Facteur annuel : 365 / jours_par_an, une seule division en double.
+  /// Facteur annuel : 365 / days_per_year, une seule division en double.
   [[nodiscard]] AnnualFactor annual_factor() const;
 
  private:
@@ -103,7 +103,7 @@ class Calendar {
 
 // --- Corps ---------------------------------------------------------------------------------------
 
-// Même contrôle que FacteurK (quantite.hpp) : la comparaison est écrite pour que NaN échoue, et
+// Même contrôle que KFactor (quantity.hpp) : la comparaison est écrite pour que NaN échoue, et
 // std::isfinite n'est pas constexpr en C++20. (max)() entre parenthèses : pas d'expansion de la
 // macro max de <windows.h> sans NOMINMAX.
 constexpr AnnualFactor::AnnualFactor(double number) : value_{number} {

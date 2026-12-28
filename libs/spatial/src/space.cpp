@@ -4,7 +4,7 @@
 #include <cmath>
 #include <stdexcept>
 
-// Contrat : alife/spatial/espace.hpp, et fiche T0.8, section 1. Les formules y sont fixées, ordre
+// Contrat : alife/spatial/space.hpp, et fiche T0.8, section 1. Les formules y sont fixées, ordre
 // des opérations compris : les tests les comparent bit à bit.
 
 namespace alife::spatial {
@@ -20,7 +20,7 @@ float wrap_on_axis(float x, float side) {
   if (r < 0.0F) {
     r = r + side;
   }
-  if (r >= side) {  // reste minuscule et négatif : r + cote s'est arrondi au côté lui-même
+  if (r >= side) {  // reste minuscule et négatif : r + side s'est arrondi au côté lui-même
     r = 0.0F;
   }
   return r + 0.0F;  // -0 devient +0

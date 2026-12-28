@@ -15,19 +15,19 @@
 // avancer, et lit le monde. Contrat complet : fiche de tranche « conception/07 Tranches/T0.11 -
 // Monde de particules, commandes, rejeu.md », section 1.
 //
-//   Simulation simulation{depart, nb_threads, &registre};
-//   simulation.soumettre(Instant{5'000'000}, RetirerParticule{IdEntite{3}});
-//   simulation.avancer_jusqua(fin);
+//   Simulation simulation{setup, thread_count, &registry};
+//   simulation.submit(Instant{5'000'000}, RemoveParticle{EntityId{3}});
+//   simulation.advance_to(end);
 //
 // Rejouer : une simulation neuve, du même départ, à qui l'on soumet tout le journal.
 //
-//   Simulation copie{simulation.monde().depart(), 1};
-//   for (const Entree& entree : simulation.journal()) {
-//     copie.soumettre(entree.instant, entree.commande);
+//   Simulation copy{simulation.world().setup(), 1};
+//   for (const JournalEntry& entry : simulation.journal()) {
+//     copy.submit(entry.instant, entry.command);
 //   }
-//   copie.avancer_jusqua(simulation.monde().maintenant());
-//   // copie.monde().hash() == simulation.monde().hash()
-//   // copie.journal() == simulation.journal()
+//   copy.advance_to(simulation.world().now());
+//   // copy.world().hash() == simulation.world().hash()
+//   // copy.journal() == simulation.journal()
 //
 // Une réserve : si une commande contient un NaN (permis, mais toujours refusé), les deux journaux
 // disent la même chose, mais == répond non, car un NaN n'est jamais égal à lui-même. Comparer alors
@@ -52,7 +52,7 @@ struct JournalEntry {
 /// Une simulation pilotée par des commandes datées. Employée par un seul thread à la fois ; des
 /// simulations différentes sont indépendantes.
 ///
-/// Entre deux appels, toutes les commandes datées de maintenant() ou d'avant sont appliquées, et
+/// Entre deux appels, toutes les commandes datées de now() ou d'avant sont appliquées, et
 /// aucune des autres : ce qu'on lit est l'état à cet instant, commandes comprises, avant les pas
 /// qui commencent à cet instant.
 ///
@@ -60,7 +60,7 @@ struct JournalEntry {
 /// simulation, et son registre : un pas peut être resté à moitié fait.
 class Simulation {
  public:
-  /// Crée le monde : mêmes arguments et mêmes erreurs que world::MondeParticules.
+  /// Crée le monde : mêmes arguments et mêmes erreurs que world::ParticleWorld.
   Simulation(const world::Setup& setup, std::size_t thread_count,
              metrics::Registry* registry = nullptr);
 
@@ -73,19 +73,19 @@ class Simulation {
 
   /// Confie une commande, à appliquer exactement à cet instant : après tous les pas qui commencent
   /// avant lui, avant tous ceux qui commencent à lui, mesure comprise. Toute date convient, même
-  /// entre deux pas. Datée de maintenant(), la commande est appliquée aussitôt ; plus tard, elle
+  /// entre deux pas. Datée de now(), la commande est appliquée aussitôt ; plus tard, elle
   /// attend. À date égale, l'ordre est celui des appels.
   ///
-  /// Lève std::invalid_argument, sans rien changer, si l'instant est avant maintenant() : le passé
+  /// Lève std::invalid_argument, sans rien changer, si l'instant est avant now() : le passé
   /// ne se modifie pas. Une commande que le monde refuse n'est pas une erreur : elle est sans
   /// effet, sa raison est notée au journal, et la simulation continue.
   void submit(core::Instant instant, const Command& command);
 
   /// Avance jusqu'à cet instant, en s'arrêtant à la date de chaque commande pour l'appliquer. Les
-  /// commandes datées de `fin` sont appliquées ; les pas qui commencent à `fin` ne sont pas faits.
+  /// commandes datées de `end` sont appliquées ; les pas qui commencent à `end` ne sont pas faits.
   /// Avancer en une ou en plusieurs fois donne donc le même résultat.
   ///
-  /// Lève std::invalid_argument, sans rien changer, si fin < maintenant().
+  /// Lève std::invalid_argument, sans rien changer, si end < now().
   void advance_to(core::Instant end);
 
   /// Le monde, en lecture seule.
@@ -103,8 +103,8 @@ class Simulation {
   world::ParticleWorld world_;
   std::vector<JournalEntry> journal_{};
 
-  /// Commandes qui attendent leur date, toutes après maintenant(). Une exception : si la mémoire a
-  /// manqué pour appliquer une commande, elle attend encore, à la date maintenant(). Rangées par
+  /// Commandes qui attendent leur date, toutes après now(). Une exception : si la mémoire a
+  /// manqué pour appliquer une commande, elle attend encore, à la date now(). Rangées par
   /// date ; à date égale, dans l'ordre des appels : une multimap insère après les éléments de même
   /// clé.
   std::multimap<core::Instant, Command> pending_{};

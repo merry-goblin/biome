@@ -67,7 +67,7 @@ std::int64_t addition_time(const Registry& registry) {
   return -1;
 }
 
-/// Après la dernière date de commandes_au_hasard.
+/// Après la dernière date de random_commands.
 constexpr Instant test_end{250'000};
 constexpr std::int64_t small_step = 5'000;
 

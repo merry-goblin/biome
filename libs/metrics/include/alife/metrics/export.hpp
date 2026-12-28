@@ -7,7 +7,7 @@
 // de chaque fichier : fiche de tranche « conception/07 Tranches/T0.10 - Séries, événements,
 // export.md », section 1.
 //
-//   exporter(registre, dossier_des_executions / nom_du_scenario / graine);
+//   export_csv(registry, runs_directory / scenario_name / seed);
 //
 // Fichiers produits :
 //   serie_<nom>.csv       une ligne par fenêtre : debut_us,fin_us,nombre,moyenne,minimum,maximum

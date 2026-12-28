@@ -18,7 +18,7 @@
 #include "alife/world/particles.hpp"
 #include "state.hpp"
 
-// Contrat : alife/world/particules.hpp (MondeParticules), et fiche T0.11, section 1 (table J).
+// Contrat : alife/world/particles.hpp (ParticleWorld), et fiche T0.11, section 1 (table J).
 
 namespace alife::world {
 

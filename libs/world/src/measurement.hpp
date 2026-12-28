@@ -13,7 +13,7 @@
 #include "state.hpp"
 
 // Mesures du monde de particules (tranche T0.11). Privé à la brique ; noms, unités et champs :
-// contrat de MondeParticules.
+// contrat de ParticleWorld.
 
 namespace alife::world {
 
@@ -41,7 +41,7 @@ class MeasurementSystem final : public sched::System {
   static Definitions checked_definitions(const metrics::Registry& registry,
                                          core::Step sampling_period);
 
-  /// `definitions` vient de definitions_libres : c'est la seule façon d'arriver aux déclarations,
+  /// `definitions` vient de checked_definitions : c'est la seule façon d'arriver aux déclarations,
   /// qui ne peuvent donc plus être refusées une fois commencées.
   MeasurementSystem(const State& state, metrics::Registry& registry,
                     const Definitions& definitions);
@@ -54,7 +54,7 @@ class MeasurementSystem final : public sched::System {
   metrics::EventLog& additions_;
   metrics::EventLog& removals_;
 
-  // Calculés par lots dans `preparer`, donnés au registre par `resoudre`.
+  // Calculés par lots dans `prepare`, donnés au registre par `resolve`.
   core::Energy total_{};
   std::size_t outside_count_{};
 };

@@ -14,7 +14,7 @@ constexpr int W = WORKER_COUNT, L = LOOP_COUNT;
 #endif
 int chunks[L];
 enum PA : unsigned char { OPEN, NOTIFY, TAKE, RUN, CLOSE, SLEEPING_F, AWAKE_F, STOP, NOTIFY_STOP, JOIN, END };
-enum PO : unsigned char { LOCKING, SLEEPING, AWAKE, O_TAKE, O_RUN, LEAVE, DEAD };  // VERROU/REVEILLE : veut le verrou
+enum PO : unsigned char { LOCKING, SLEEPING, AWAKE, O_TAKE, O_RUN, LEAVE, DEAD };  // LOCKING/AWAKE : veut le verrou
 struct S {
   unsigned char pa, b, n, chunk, open_places, active_workers, stopping, published, next[L], done[L], in_progress, ob[W], ochunk[W], po[W], notif_f;
   bool operator==(const S& o) const { return !std::memcmp(this, &o, sizeof(S)); }
@@ -32,7 +32,7 @@ template <class F> void successors(const S& s, F emit) {
     case TAKE: if (s.next[s.b] < chunks[s.b]) { t.chunk = t.next[s.b]++; t.pa = RUN; } else if (helper_count(s.b) == 0) after_loop(t); else t.pa = CLOSE; emit(t); break;
     case RUN: if (RENDEZVOUS && s.next[s.b] < chunks[s.b]) break; ++t.done[s.b]; t.pa = TAKE; emit(t); break;
     case CLOSE: t.open_places = 0; if (s.active_workers == 0) { t.published = 0; after_loop(t); } else t.pa = SLEEPING_F; emit(t); break;
-    case SLEEPING_F: t.pa = AWAKE_F; emit(t); break;  // réveil parasite, toujours possible... voir PARASITES
+    case SLEEPING_F: t.pa = AWAKE_F; emit(t); break;  // réveil parasite, toujours possible... voir SPURIOUS
     case AWAKE_F: if (s.active_workers == 0) { t.published = 0; after_loop(t); } else t.pa = SLEEPING_F; emit(t); break;
     case STOP: t.stopping = 1; t.n = 0; t.pa = NOTIFY_STOP; emit(t); break;
     case NOTIFY_STOP: if (s.n < W && s.po[s.n] == SLEEPING) t.po[s.n] = AWAKE; if (++t.n >= W) t.pa = JOIN; emit(t); break;

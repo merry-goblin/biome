@@ -238,8 +238,8 @@ class RunningJob {
   /// Lance le calcul, et fait ce geste dès que sa première graine est finie : tous les contrôles du
   /// départ sont passés. Un geste impossible se retente jusqu'à la fin du calcul. S'il vient trop
   /// tard, quand la dernière graine est finie elle aussi, l'essai ne dit rien : tout est refait.
-  /// `gene_a_preparer` : fichiers à mettre dans gene(). `calcul` : où était le dossier provisoire
-  /// quand le geste a été fait, s'il a changé de place.
+  /// `prepared_obstacles` : fichiers à mettre dans disturbance(). `run_directory` : où était le
+  /// dossier provisoire quand le geste a été fait, s'il a changé de place.
   [[nodiscard]] Outcome disturb(const std::vector<std::string>& prepared_obstacles,
                                 const std::function<bool()>& action,
                                 const fs::path& run_directory = {}) {
@@ -402,8 +402,8 @@ TEST_CASE("C8 T13 - une note posee dans l ancien resultat reste", "[headless][do
 namespace {
 
 /// Un administrateur passe outre les droits d'un dossier : s'il lance ce test, le programme prend
-/// pour un temps l'identité d'un utilisateur ordinaire (repris de test_dossier.cpp). À déclarer
-/// avant les dossiers temporaires, qui doivent lui appartenir.
+/// pour un temps l'identité d'un utilisateur ordinaire (repris de test_result_directory.cpp). À
+/// déclarer avant les dossiers temporaires, qui doivent lui appartenir.
 class OrdinaryUser {
  public:
   OrdinaryUser() : was_root_{geteuid() == 0 && seteuid(nobody) == 0} {}

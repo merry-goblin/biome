@@ -14,7 +14,7 @@
 
 namespace alife::command {
 
-/// Voir world::MondeParticules::ajouter.
+/// Voir world::ParticleWorld::add.
 struct AddParticle {
   core::Vec2<float> position{};
   core::Vec2<float> velocity{};
@@ -23,14 +23,14 @@ struct AddParticle {
   friend bool operator==(const AddParticle&, const AddParticle&) = default;
 };
 
-/// Voir world::MondeParticules::retirer.
+/// Voir world::ParticleWorld::remove.
 struct RemoveParticle {
   core::EntityId id{};
 
   friend bool operator==(const RemoveParticle&, const RemoveParticle&) = default;
 };
 
-/// Voir world::MondeParticules::regler.
+/// Voir world::ParticleWorld::set_parameter.
 struct SetParameter {
   world::Parameter parameter{};
   double value{};

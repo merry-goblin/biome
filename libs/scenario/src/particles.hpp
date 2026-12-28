@@ -12,7 +12,7 @@
 #include "section.hpp"
 
 // Ce que le monde de particules met dans un scénario : son départ, ses commandes, ses séries. Un
-// autre monde aura son propre fichier ; le reste d'un scénario leur est commun (lecture.cpp).
+// autre monde aura son propre fichier ; le reste d'un scénario leur est commun (parsing.cpp).
 
 namespace alife::scenario {
 

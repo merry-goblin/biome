@@ -10,13 +10,13 @@
 #include "state.hpp"
 
 // Échange d'énergie du monde de particules (tranche T0.11). Privé à la brique ; formules : contrat
-// de MondeParticules::avancer_jusqua.
+// de ParticleWorld::advance_to.
 
 namespace alife::world {
 
 /// Deux particules proches s'échangent de l'énergie. Toutes les quantités se calculent d'abord,
-/// d'après les énergies d'avant (`preparer`, par lots) ; elles s'appliquent ensuite, paire par
-/// paire, dans un ordre fixe (`resoudre`, un seul thread).
+/// d'après les énergies d'avant (`prepare`, par lots) ; elles s'appliquent ensuite, paire par
+/// paire, dans un ordre fixe (`resolve`, un seul thread).
 class ExchangeSystem final : public sched::System {
  public:
   explicit ExchangeSystem(State& state);
@@ -45,8 +45,8 @@ class ExchangeSystem final : public sched::System {
   float indexed_range_;  ///< celle qui a donné la taille des cellules de l'index
   spatial::SpatialIndex spatial_index_;
 
-  // Tableaux de travail, réemployés d'un pas à l'autre. `preparer` leur donne exactement la taille
-  // du pas en cours : ni lui ni `resoudre` ne peuvent donc y trouver une case d'un pas précédent,
+  // Tableaux de travail, réemployés d'un pas à l'autre. `prepare` leur donne exactement la taille
+  // du pas en cours : ni lui ni `resolve` ne peuvent donc y trouver une case d'un pas précédent,
   // même après des retraits.
   std::vector<spatial::Element> elements_{};    ///< par particule
   std::vector<std::size_t> neighbor_counts_{};  ///< par particule

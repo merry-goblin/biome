@@ -12,13 +12,13 @@
 
 // Séries temporelles : un nombre mesuré à intervalles réguliers (tranche T0.10, ADR-0049). Contrat
 // complet : fiche de tranche « conception/07 Tranches/T0.10 - Séries, événements, export.md »,
-// section 1. Une série se crée par Registre::ajouter_serie (registre.hpp).
+// section 1. Une série se crée par Registry::add_series (registry.hpp).
 //
-//   Serie& energie = registre.ajouter_serie({.nom = "energie_totale",
-//                                            .unite = "J",
+//   Series& energy = registry.add_series({.name = "energie_totale",
+//                                            .unit = "J",
 //                                            .description = "particules et reservoir",
-//                                            .periode = core::Pas{10'000}});
-//   energie.mesurer(contexte.maintenant(), total.valeur());
+//                                            .period = core::Step{10'000}});
+//   energy.record(context.now(), total.value());
 //
 // Mémoire bornée, toute la durée gardée : une série ne garde pas ses mesures, mais au plus C
 // fenêtres qui les résument. Tant qu'il y a au plus C mesures, chacune a sa fenêtre et rien n'est
@@ -61,7 +61,7 @@ struct Window {
   double minimum{};
   double maximum{};
 
-  /// q = somme / nombre, ramené entre minimum et maximum : minimum si q < minimum, maximum si
+  /// q = sum / count, ramené entre minimum et maximum : minimum si q < minimum, maximum si
   /// q > maximum, q sinon. L'arrondi de la somme ferait sinon parfois sortir q de cet intervalle
   /// (trois fois 0,1 donnent 0,10000000000000002). Une valeur constante a donc exactement la même
   /// moyenne, le même minimum et le même maximum.
@@ -73,11 +73,11 @@ struct Window {
 };
 
 /// Une série. Ni copiable ni déplaçable : une copie prise par erreur recevrait les mesures à la
-/// place de l'original. Employée par un seul thread à la fois (registre.hpp).
+/// place de l'original. Employée par un seul thread à la fois (registry.hpp).
 class Series {
  public:
-  /// Série vide, d'au plus `fenetres_max` fenêtres (C dans les contrats). Lève
-  /// std::invalid_argument si fenetres_max vaut 0, ou si le nom, l'unité ou la description n'a pas
+  /// Série vide, d'au plus `max_windows` fenêtres (C dans les contrats). Lève
+  /// std::invalid_argument si max_windows vaut 0, ou si le nom, l'unité ou la description n'a pas
   /// la forme demandée.
   Series(SeriesDefinition series_definition, std::size_t max_windows);
 

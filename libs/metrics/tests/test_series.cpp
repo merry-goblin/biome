@@ -123,7 +123,7 @@ TEST_CASE("C2 T10 - reglage par defaut et ordre des additions", "[metrics][serie
 
 namespace {
 
-/// Définition des fenêtres (Serie::fenetres), appliquée à la liste complète des mesures : la plus
+/// Définition des fenêtres (Series::windows), appliquée à la liste complète des mesures : la plus
 /// petite durée période × 2^k qui donne au plus C fenêtres non vides.
 std::vector<Window> compute_directly(const std::vector<Sample>& samples, std::int64_t period,
                                      std::size_t max_windows) {

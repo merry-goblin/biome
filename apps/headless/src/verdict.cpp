@@ -8,7 +8,7 @@
 #include "alife/scenario/scenario.hpp"
 #include "formatting.hpp"
 
-// verdict.toml. Contrat : alife/headless/sorties.hpp, et fiche T0.12, section 1 (table V). Écrit à
+// verdict.toml. Contrat : alife/headless/outputs.hpp, et fiche T0.12, section 1 (table V). Écrit à
 // la main plutôt que par toml++, qui trie les clés et n'écrit pas les réels de la même façon d'une
 // version à l'autre (fiche « TOML - lire un fichier avec tomlplusplus », section 5).
 

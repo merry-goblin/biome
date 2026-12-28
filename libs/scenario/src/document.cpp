@@ -59,7 +59,7 @@ std::string os_error_text(const std::error_code& error) {
              : "erreur " + std::to_string(error.value()) + " du système";
 }
 
-// --- Fautes -------------------------------------------------------------------------------------
+// --- ErrorList ----------------------------------------------------------------------------------
 
 ErrorList::ErrorList(std::filesystem::path path) : file_{std::move(path)} {}
 

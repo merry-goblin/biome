@@ -114,7 +114,7 @@ class Trial {
   Scheduler scheduler_{1};
 };
 
-/// Référence naïve : tous les instants avant `fin`, un par un ; à chacun, toutes les priorités du
+/// Référence naïve : tous les instants avant `end`, un par un ; à chacun, toutes les priorités du
 /// domaine, puis tous les systèmes dans l'ordre des inscriptions.
 Sequence naive_sequence(const std::vector<Setting>& settings, int end) {
   Sequence sequence;
@@ -391,7 +391,7 @@ class Herd {
   }
 
   /// Ce que lève cette inscription, sur un système qui ne doit jamais tourner ou, si
-  /// `deja_inscrit`, sur l'objet du premier inscrit.
+  /// `already_registered`, sur l'objet du premier inscrit.
   Error reject(const Registration& registration, bool already_registered, std::string& message) {
     TestSystem& system = already_registered ? zebra_ : rejected_;
     return error_from([&] { scheduler_.add(registration, system); }, &message);

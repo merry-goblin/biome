@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <utility>
 
-// Contrat : alife/core/identifiant.hpp, et fiche T0.4, section 1 (interface I, critères C16 à
+// Contrat : alife/core/entity_id.hpp, et fiche T0.4, section 1 (interface I, critères C16 à
 // C19).
 
 namespace alife::core {

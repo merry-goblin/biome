@@ -5,7 +5,7 @@
 #include <limits>
 #include <stdexcept>
 
-// Contrat : alife/core/calendrier.hpp, et fiche T0.7, section 1 (tables E, J et F).
+// Contrat : alife/core/calendar.hpp, et fiche T0.7, section 1 (tables E, J et F).
 // Sources : ADR-0019 (deux paramètres, quatre saisons égales, calendrier par défaut), ADR-0029
 // (facteurs K et f_an) ; contrôles de débordement : fiche « conception/08 Références/SplitMix64 et
 // hacheur 64 bits.md », question 7.
@@ -49,7 +49,7 @@ Date Calendar::date(Instant instant) const noexcept {
   const std::int64_t day = instant.microseconds() / microseconds_per_day;
   const std::int64_t since_midnight = instant.microseconds() % microseconds_per_day;
   const std::int64_t day_of_year = day % days_per_year_;
-  // Diviser par la longueur d'une saison, et non calculer 4 * jour_de_l_annee / jours_par_an_ : le
+  // Diviser par la longueur d'une saison, et non calculer 4 * day_of_year / days_per_year_ : le
   // produit déborderait pour une année démesurée. Les saisons étant égales, le quotient va de 0
   // à 3.
   const std::int64_t days_per_season = days_per_year_ / seasons_per_year;

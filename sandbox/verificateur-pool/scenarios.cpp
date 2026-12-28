@@ -9,7 +9,7 @@ template <class F> void run_loop(Pool& p, std::size_t n, const F& f) {
   p.execute(Partition{n, 1}, &a, [](const void* q, const Chunk& l) { (*static_cast<decltype(a)*>(q))(l); });
 }
 struct E { std::size_t chunk; };
-/// Boucle de n lots sur des données locales ; fautifs : masque des lots qui lèvent. Vérifie tout.
+/// Boucle de n lots sur des données locales ; faulty_mask : masque des lots qui lèvent. Vérifie tout.
 void checked_loop(Pool& p, std::size_t n, unsigned faulty_mask, watched<int>& world) {
   std::array<watched<int>, 5> done{};
   int parsed = world;                       // état commun lu par tous les lots, écrit entre les boucles

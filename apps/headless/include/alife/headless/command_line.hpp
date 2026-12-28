@@ -33,14 +33,14 @@ inline constexpr int code_error = 4;    ///< erreur en cours de route : disque, 
 /// la date du rapport.
 ///
 /// Fichiers, sous <dossier>/<nom du scénario>/ :
-///   verdict.toml             sorties.hpp, texte_verdict ;
-///   rapport.md               sorties.hpp, texte_rapport ; seul à contenir une date réelle ;
-///   <graine>/                un dossier par graine, écrit par metrics::exporter.
+///   verdict.toml             outputs.hpp, verdict_text ;
+///   rapport.md               outputs.hpp, report_text ; seul à contenir une date réelle ;
+///   <graine>/                un dossier par graine, écrit par metrics::export_csv.
 /// Ce dossier apparaît d'un coup, une fois complet. D'ici là, il s'appelle « <nom>.tmp ».
 ///
-/// Ordre des contrôles, tous avant la première simulation (code_demande) :
+/// Ordre des contrôles, tous avant la première simulation (code_request) :
 ///   1. arguments ;
-///   2. scénario (scenario::lire_scenario) ;
+///   2. scénario (scenario::read_scenario) ;
 ///   3. le dossier de sortie est créé au besoin, avec ses parents. Impossible, ou le nom d'un
 ///      fichier : refus. Il peut être un lien vers un dossier ;
 ///   4. « <nom>.tmp » est créé. S'il existe déjà, une autre exécution est en cours ou a été
@@ -61,20 +61,20 @@ inline constexpr int code_error = 4;    ///< erreur en cours de route : disque, 
 /// existe déjà, tout s'arrête. Avant de publier, le programme vérifie en plus que chaque fichier de
 /// mesures qu'il a écrit est encore là, avec sa taille, et que « <nom>.tmp » ne contient ni une
 /// autre graine, ni un verdict, ni un rapport. Sinon, quelqu'un l'a supprimé ou modifié pendant le
-/// calcul, et une autre exécution a peut-être repris ce nom : code_erreur, rien n'est publié ni
+/// calcul, et une autre exécution a peut-être repris ce nom : code_error, rien n'est publié ni
 /// effacé. Ne se voient pas : un fichier modifié sans changer de taille ; une suppression encore en
 /// cours au moment de publier.
 ///
 /// Publier : avec --remplacer, « <nom> » devient d'abord « <nom>.ancien » ; « <nom>.tmp » devient
 /// « <nom> » ; puis l'ancien est effacé.
-///   - Un renommage échoue (sous Windows, un fichier resté ouvert) : code_erreur. Les deux
+///   - Un renommage échoue (sous Windows, un fichier resté ouvert) : code_error. Les deux
 ///     résultats sont encore là, et le message dit où est chacun, sur une ligne « Nouveau résultat,
 ///     complet : « <chemin> » » et une ligne « Ancien résultat : « <chemin> » ».
 ///   - L'ancien ne s'efface pas : le nouveau résultat est en place, donc le code et l'affichage
-///     sont ceux du verdict, quelle que soit l'erreur. `erreurs` reçoit un avertissement qui nomme
+///     sont ceux du verdict, quelle que soit l'erreur. `errors` reçoit un avertissement qui nomme
 ///     « <nom>.ancien » ; il faut le supprimer à la main, sans quoi l'exécution suivante sera
 ///     refusée (contrôle 5).
-/// Toute autre erreur en cours de route : code_erreur. L'ancien résultat est intact, « <nom>.tmp »
+/// Toute autre erreur en cours de route : code_error. L'ancien résultat est intact, « <nom>.tmp »
 /// est effacé ; s'il en reste quelque chose, le message le dit, et l'exécution suivante sera
 /// refusée (contrôle 4).
 ///
@@ -89,10 +89,10 @@ inline constexpr int code_error = 4;    ///< erreur en cours de route : disque, 
 /// secondes au plus, sur tous les systèmes. Si le nom voulu est pris, ou s'il ne reste à effacer
 /// que des fichiers étrangers, l'échec est immédiat. Quand rien n'est refusé, rien n'attend.
 ///
-/// `sortie` : l'aide ; ou une ligne par critère, qui commence par « rempli » ou « NON REMPLI », le
+/// `output` : l'aide ; ou une ligne par critère, qui commence par « rempli » ou « NON REMPLI », le
 /// dossier écrit, puis, en dernière ligne, « VERDICT reussi » ou « VERDICT echoue ». Rien si le
-/// code est code_demande ou code_erreur. `erreurs` : les messages de ces deux codes, une faute de
-/// scénario par ligne (scenario::texte), et l'avertissement ci-dessus ; rien d'autre. Les deux en
+/// code est code_request ou code_error. `errors` : les messages de ces deux codes, une faute de
+/// scénario par ligne (scenario::text), et l'avertissement ci-dessus ; rien d'autre. Les deux en
 /// UTF-8, et écrits par le seul thread appelant, une fois le calcul fini.
 [[nodiscard]] int run_command_line(std::span<const char* const> arguments, std::ostream& output,
                                    std::ostream& errors);

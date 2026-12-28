@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Observer ne change rien (tranche T0.10, C11, première moitié) : une petite simulation, écrite ici
 // avec core seul, donne le même hash à chaque pas avec et sans registre. L'autre moitié, avec des
-// threads, est dans libs/sched/tests/test_observateur.cpp ; l'ensemble viendra en T0.11.
+// threads, est dans libs/sched/tests/test_observer.cpp ; l'ensemble viendra en T0.11.
 
 #include <array>
 #include <cstddef>
@@ -93,7 +93,7 @@ std::uint64_t hash_of(const World& world) {
   return hasher.value();
 }
 
-/// Hash après chaque pas. `avant_le_pas` est appelée au début de chaque pas.
+/// Hash après chaque pas. `before_step` est appelée au début de chaque pas.
 template <class Function>
 std::vector<std::uint64_t> simulate(const Function& before_step) {
   World world;

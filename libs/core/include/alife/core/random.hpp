@@ -14,9 +14,9 @@
 // sauvegarder, rien à synchroniser, et le résultat ne dépend ni de l'ordre des entités ni du
 // nombre de threads.
 //
-//   const Aleatoire aleatoire{graine};
-//   FluxAleatoire flux = aleatoire.flux(id, Usage::Mouvement, NumeroPas{n});
-//   const double angle = 2.0 * std::numbers::pi * flux.uniforme();
+//   const Random random{seed};
+//   RandomStream stream = random.stream(id, Usage::Movement, StepNumber{n});
+//   const double angle = 2.0 * std::numbers::pi * stream.uniform();
 //
 // Règles d'emploi, que core ne peut pas vérifier (les enfreindre donne des tirages identiques là
 // où on les croit indépendants) :
@@ -51,7 +51,7 @@ enum class Usage : std::uint8_t {
 
 /// Numéro d'un pas de l'horloge à laquelle appartient l'usage : 0 pour le premier pas, puis 1,
 /// 2… Ce n'est PAS un temps en microsecondes ; type distinct pour que l'un ne puisse pas être
-/// passé à la place de l'autre. Construction explicite : NumeroPas{n}.
+/// passé à la place de l'autre. Construction explicite : StepNumber{n}.
 struct StepNumber {
   std::uint64_t value{};
 
@@ -60,11 +60,11 @@ struct StepNumber {
 };
 
 /// Suite de tirages d'une entité (ou du monde), pour un usage et un pas. Obtenue par
-/// Aleatoire::flux ou Aleatoire::flux_monde. Objet léger et local à une fonction ; non
-/// synchronisé : un flux n'est employé que par un thread. Il ne dépend plus de l'Aleatoire qui l'a
+/// Random::stream ou Random::world_stream. Objet léger et local à une fonction ; non
+/// synchronisé : un flux n'est employé que par un thread. Il ne dépend plus du Random qui l'a
 /// ouvert : il reste valable, avec les mêmes tirages, après la destruction de celui-ci.
 ///
-/// La suite est faite de mots de 32 bits : les quatre mots du bloc premier_bloc, d'indice
+/// La suite est faite de mots de 32 bits : les quatre mots du bloc first_block, d'indice
 /// croissant, puis ceux du bloc suivant, etc. Chaque tirage prend les mots suivants, dans l'ordre,
 /// sans en sauter ; le nombre de mots pris fait partie du contrat.
 ///
@@ -74,8 +74,8 @@ struct StepNumber {
 ///   - std::overflow_error si le tirage demande un mot au-delà du bloc 2^32 - 1 : le flux ne
 ///     repart jamais du bloc 0.
 ///
-/// Valeurs identiques sur toutes les plateformes : mot, uniforme, uniformef, entier, bernoulli.
-/// normale, exponentielle et poisson emploient std::log, std::cos et std::exp : mêmes valeurs pour
+/// Valeurs identiques sur toutes les plateformes : word, uniform, uniformf, uniform_int, bernoulli.
+/// normal, exponential et poisson emploient std::log, std::cos et std::exp : mêmes valeurs pour
 /// un même binaire seulement (ADR-0025, ADR-0043) ; leur consommation, elle, est partout la même.
 class RandomStream {
  public:
@@ -103,31 +103,31 @@ class RandomStream {
   /// Uniforme sur [0, 1) en simple précision, jamais 1 : (m1 >> 8) * 2^-24. Prend 1 mot.
   [[nodiscard]] float uniformf();
 
-  /// Entier uniforme sur [0, borne), sans biais. borne >= 1. Méthode de Lemire : p = m1 * borne
-  /// sur 64 bits ; si les 32 bits bas de p sont inférieurs à 2^32 mod borne, le mot est rejeté et
+  /// Entier uniforme sur [0, bound), sans biais. bound >= 1. Méthode de Lemire : p = m1 * bound
+  /// sur 64 bits ; si les 32 bits bas de p sont inférieurs à 2^32 mod bound, le mot est rejeté et
   /// on recommence avec le suivant ; sinon le résultat est p >> 32. Prend 1 mot, plus 1 par rejet
-  /// (moins d'un rejet en moyenne ; aucun si borne est une puissance de deux).
+  /// (moins d'un rejet en moyenne ; aucun si bound est une puissance de deux).
   [[nodiscard]] std::uint32_t uniform_int(std::uint32_t bound);
 
-  /// Vrai avec la probabilité donnée, dans [0, 1] : uniforme() < probabilite. Jamais vrai pour 0,
+  /// Vrai avec la probabilité donnée, dans [0, 1] : uniform() < probability. Jamais vrai pour 0,
   /// toujours vrai pour 1. Prend 2 mots, y compris pour 0 et 1.
   [[nodiscard]] bool bernoulli(double probability);
 
-  /// Loi normale. moyenne finie ; ecart_type fini et >= 0 (0 : le résultat est la moyenne).
-  /// Box-Muller, cosinus seul : avec u1 puis u2 = uniforme(), en double et dans cet ordre,
-  ///   moyenne + ecart_type * (sqrt(-2 * ln(1 - u1)) * cos((2 * pi) * u2)).
+  /// Loi normale. mean fini ; standard_deviation fini et >= 0 (0 : le résultat est la moyenne).
+  /// Box-Muller, cosinus seul : avec u1 puis u2 = uniform(), en double et dans cet ordre,
+  ///   mean + standard_deviation * (sqrt(-2 * ln(1 - u1)) * cos((2 * pi) * u2)).
   /// L'écart à la moyenne ne dépasse pas 8,58 écarts-types. Jamais NaN ; jamais -0 si la moyenne
   /// n'est pas -0. Prend 4 mots.
   [[nodiscard]] double normal(double mean, double standard_deviation);
 
-  /// Loi exponentielle de moyenne 1 / taux. taux fini et > 0. Vaut
-  /// (0 - ln(1 - uniforme())) / taux. Jamais négatif, ni -0, ni NaN ; au plus 36,8 / taux (infini
+  /// Loi exponentielle de moyenne 1 / rate. rate fini et > 0. Vaut
+  /// (0 - ln(1 - uniform())) / rate. Jamais négatif, ni -0, ni NaN ; au plus 36,8 / rate (infini
   /// si ce quotient déborde, pour un taux inférieur à 3e-307). Prend 2 mots.
   [[nodiscard]] double exponential(double rate);
 
-  /// Loi de Poisson. moyenne comprise entre 0 et moyenne_poisson_max (0 : toujours 0). Inversion
-  /// séquentielle en double : u = uniforme(), p = exp(-moyenne), f = p, x = 0 ; tant que u >= f :
-  /// x = x + 1, p = p * (moyenne / x), et f = f + p. La boucle s'arrête aussi, en rendant x, dès
+  /// Loi de Poisson. mean compris entre 0 et max_poisson_mean (0 : toujours 0). Inversion
+  /// séquentielle en double : u = uniform(), p = exp(-mean), f = p, x = 0 ; tant que u >= f :
+  /// x = x + 1, p = p * (mean / x), et f = f + p. La boucle s'arrête aussi, en rendant x, dès
   /// que f + p == f : la somme arrondie peut plafonner sous u, et la boucle serait alors sans fin.
   /// Résultat inférieur ou égal à 64. Prend 2 mots.
   [[nodiscard]] std::uint32_t poisson(double mean);
@@ -135,10 +135,10 @@ class RandomStream {
  private:
   friend class Random;
 
-  /// compteur : champs déjà répartis (voir Aleatoire), le mot 0 étant le premier bloc.
+  /// counter : champs déjà répartis (voir Random), le mot 0 étant le premier bloc.
   RandomStream(PhiloxKey key, PhiloxBlock counter) noexcept;
 
-  /// Lève std::overflow_error s'il reste moins de `nombre` mots à partir du mot de rang `rang`.
+  /// Lève std::overflow_error s'il reste moins de `count` mots à partir du mot de rang `index`.
   static void require(std::uint64_t index, std::uint64_t count);
 
   /// Mot de ce rang, inférieur à 2^34. Ne change pas la position ; calcule le bloc du mot
@@ -146,8 +146,8 @@ class RandomStream {
   std::uint32_t word_at(std::uint64_t index) noexcept;
 
   PhiloxKey key_{};
-  PhiloxBlock counter_{};     ///< compteur_[0] : numéro du bloc gardé dans bloc_
-  PhiloxBlock block_{};       ///< dernier bloc calculé, si bloc_calcule_
+  PhiloxBlock counter_{};     ///< counter_[0] : numéro du bloc gardé dans block_
+  PhiloxBlock block_{};       ///< dernier bloc calculé, si block_ready_
   std::uint64_t position_{};  ///< prochain mot, depuis le mot 0 du bloc 0 ; 2^34 : flux épuisé
   bool block_ready_{false};
 };
@@ -173,18 +173,18 @@ class Random {
   explicit Random(std::uint64_t seed) noexcept;
 
   /// Flux de cette entité, pour cet usage et ce pas ; il commence au premier mot du bloc
-  /// premier_bloc (un bloc : 4 mots). Mêmes arguments, mêmes tirages. premier_bloc donne un accès
+  /// first_block (un bloc : 4 mots). Mêmes arguments, mêmes tirages. first_block donne un accès
   /// direct : le flux ouvert au bloc b est la suite du flux ouvert au bloc 0, après 4 * b mots.
   ///
-  /// Lève std::invalid_argument pour IdEntite{0}, « aucune entité » (tirage du monde : voir
-  /// flux_monde) ; std::out_of_range si l'entité dépasse entite_max ou le pas pas_max. Si l'entité
-  /// et le pas sont tous deux invalides, c'est l'erreur sur l'entité qui est levée.
+  /// Lève std::invalid_argument pour EntityId{0}, « aucune entité » (tirage du monde : voir
+  /// world_stream) ; std::out_of_range si l'entité dépasse max_entity ou le pas max_step. Si
+  /// l'entité et le pas sont tous deux invalides, c'est l'erreur sur l'entité qui est levée.
   [[nodiscard]] RandomStream stream(EntityId entity, Usage usage, StepNumber step,
                                     std::uint32_t first_block = 0) const;
 
   /// Flux du monde lui-même (climat, placement de départ) : tirages qui n'appartiennent à aucune
   /// entité. Le champ entité vaut 0, qui n'est jamais attribué : aucune confusion possible avec
-  /// une entité. Lève std::out_of_range si le pas dépasse pas_max.
+  /// une entité. Lève std::out_of_range si le pas dépasse max_step.
   [[nodiscard]] RandomStream world_stream(Usage usage, StepNumber step,
                                           std::uint32_t first_block = 0) const;
 

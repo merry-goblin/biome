@@ -3,7 +3,7 @@
 // écologique ne compile pas.
 //   - variante interdite (ALIFE_NON_COMPILATION définie) : durée neuronale + durée écologique ;
 //   - témoin (sans la macro, compilé dans alife_core_tests) :
-//     vers_ecologique(durée neuronale, k) + durée écologique.
+//     to_ecological(durée neuronale, k) + durée écologique.
 // Une seule expression diffère entre les deux variantes.
 
 #include "alife/core/quantity.hpp"

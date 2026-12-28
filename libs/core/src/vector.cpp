@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 #include "alife/core/vector.hpp"
 
-// Unité de compilation de l'en-tête vecteur.hpp, dont tout le code est en ligne (T0.4). Elle
+// Unité de compilation de l'en-tête vector.hpp, dont tout le code est en ligne (T0.4). Elle
 // vérifie que l'en-tête se compile seul et le soumet à l'analyse statique de la CI
 // (tools/verifier_style.py tidy n'analyse que les .cpp de src/).
 //

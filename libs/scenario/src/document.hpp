@@ -14,7 +14,7 @@
 #include "alife/scenario/parsing.hpp"
 
 // Un fichier TOML : ses octets, sa table, et les fautes qu'on y trouve. Privé à la brique, comme
-// section.hpp et graines.hpp : toml++ ne sort pas de ce dossier. Référence : « conception/08
+// section.hpp et seeds.hpp : toml++ ne sort pas de ce dossier. Référence : « conception/08
 // Références/TOML - lire un fichier avec tomlplusplus.md » (« fiche T »).
 
 namespace alife::scenario {
@@ -36,10 +36,10 @@ class ErrorList {
  public:
   explicit ErrorList(std::filesystem::path path);
 
-  /// `cle` : son chemin entier, comme « monde.agitation ». `ligne` : voir Erreur::ligne.
+  /// `key` : son chemin entier, comme « monde.agitation ». `line` : voir Error::line.
   void add_error(std::size_t line, std::string_view key, std::string_view reason);
 
-  /// Ajoute celles-ci à la fin de `liste`, par ligne croissante : toml++ parcourt une table par
+  /// Ajoute celles-ci à la fin de `list`, par ligne croissante : toml++ parcourt une table par
   /// ordre alphabétique, et la lecture suit son propre ordre.
   void append_to(std::vector<Error>& list) const;
 

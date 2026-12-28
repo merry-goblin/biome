@@ -10,7 +10,7 @@
 #include "alife/sched/chunks.hpp"
 #include "pool.hpp"
 
-// Contrat : alife/sched/systeme.hpp, et fiche T0.9, section 1.
+// Contrat : alife/sched/system.hpp, et fiche T0.9, section 1.
 
 namespace alife::sched {
 
@@ -68,10 +68,10 @@ void Context::execute(const Partition& partition, const void* action, Call call_
   pool_->execute(partition, action, call_action);
 }
 
-void System::prepare(const Context& /*contexte*/) {}
+void System::prepare(const Context& /*context*/) {}
 
-void System::resolve(const Context& /*contexte*/) {}
+void System::resolve(const Context& /*context*/) {}
 
-void System::apply(const Context& /*contexte*/) {}
+void System::apply(const Context& /*context*/) {}
 
 }  // namespace alife::sched

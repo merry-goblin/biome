@@ -10,7 +10,7 @@
 #include "alife/metrics/events.hpp"
 #include "alife/metrics/series.hpp"
 
-// Contrat : alife/metrics/registre.hpp, et fiche T0.10, section 1 (table E).
+// Contrat : alife/metrics/registry.hpp, et fiche T0.10, section 1 (table E).
 
 namespace alife::metrics {
 

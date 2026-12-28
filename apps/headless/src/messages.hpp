@@ -13,7 +13,7 @@
 
 namespace alife::headless {
 
-/// La demande ne peut pas être satisfaite, et rien n'est commencé : code_demande. what() est le
+/// La demande ne peut pas être satisfaite, et rien n'est commencé : code_request. what() est le
 /// message entier.
 class RequestRejected : public std::runtime_error {
  public:

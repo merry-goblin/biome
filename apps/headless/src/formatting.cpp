@@ -18,7 +18,7 @@ namespace {
 template <class Real>
 std::string shortest(Real number) {
   if (std::isnan(number)) {
-    return "nan";  // le contrat (sorties.hpp) ; to_chars, elle, écrit aussi « -nan », « nan(ind) »
+    return "nan";  // le contrat (outputs.hpp) ; to_chars, elle, écrit aussi « -nan », « nan(ind) »
   }
   std::array<char, 32> digits{};  // 24 au plus pour un double
   // `general`, comme l'exige le contrat : pour 100000, la forme sans format écrirait « 1e+05 ».

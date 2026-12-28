@@ -7,7 +7,7 @@
 #include <string>
 #include <string_view>
 
-// Contrat : alife/metrics/serie.hpp (DefinitionSerie), et fiche T0.10, section 1 (table E).
+// Contrat : alife/metrics/series.hpp (SeriesDefinition), et fiche T0.10, section 1 (table E).
 //
 // Ces formes dispensent un champ de CSV de tout guillemet et, avec le préfixe que met l'export,
 // évitent à un nom de fichier tous les pièges de Windows. Source : fiches de référence « CSV et

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Report de T0.4 (tranche T0.6, critère C18) : normalise() donne le vecteur nul quand le carré de
+// Report de T0.4 (tranche T0.6, critère C18) : normalized() donne le vecteur nul quand le carré de
 // la norme d'un vecteur fini déborde vers l'infini.
 //
 // Les composantes sont lues dans une variable volatile : MSVC ne peut pas évaluer le débordement à
-// la compilation (avertissement C4756, déjà désactivé par vecteur.hpp).
+// la compilation (avertissement C4756, déjà désactivé par vector.hpp).
 
 #include <limits>
 #include <type_traits>

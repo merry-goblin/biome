@@ -19,12 +19,12 @@
 // opération n'est refusée par une assertion statique placée dans un corps de fonction.
 //
 // Chaque opération donne, bit à bit, le résultat de la même opération sur les valeurs numériques
-// (valeur()), calculée en T, sans conversion intermédiaire.
+// (value()), calculée en T, sans conversion intermédiaire.
 //
 // Deux unités de temps (ADR-0029) : la seconde neuronale (temps du cerveau, du corps et du
 // mouvement) et la seconde écologique (temps des bilans d'énergie et de matière). Une seconde
 // neuronale représente K secondes écologiques (ADR-0019 : K = 360 avec le calendrier par
-// défaut) ; la conversion passe explicitement par FacteurK. Le watt est un joule par seconde
+// défaut) ; la conversion passe explicitement par KFactor. Le watt est un joule par seconde
 // écologique.
 //
 // Les corps sont regroupés en fin de fichier, après les déclarations et leurs contrats.
@@ -47,7 +47,7 @@ struct EcologicalSecond {};
 
 }  // namespace unit
 
-/// Grandeur d'unité Unite, de valeur numérique T (float ou double).
+/// Grandeur d'unité Unit, de valeur numérique T (float ou double).
 template <class Unit, class T = double>
 class Quantity {
   static_assert(std::is_same_v<T, float> || std::is_same_v<T, double>, "T : float ou double");
@@ -59,7 +59,7 @@ class Quantity {
   /// Grandeur nulle.
   constexpr Quantity() noexcept = default;
 
-  /// Grandeur de valeur `nombre` dans l'unité. Explicite : aucune conversion implicite.
+  /// Grandeur de valeur `number` dans l'unité. Explicite : aucune conversion implicite.
   constexpr explicit Quantity(T number) noexcept;
 
   /// Valeur numérique dans l'unité ; seule façon d'obtenir un nombre.
@@ -83,31 +83,31 @@ class Quantity {
 // --- Opérations entre grandeurs de même unité ---------------------------------------------------
 // Le nombre (facteur, diviseur) est de type T et ne sert pas à déduire T.
 
-/// {a.valeur() + b.valeur()}.
+/// {a.value() + b.value()}.
 template <class U, class T>
 constexpr Quantity<U, T> operator+(Quantity<U, T> a, Quantity<U, T> b) noexcept;
 
-/// {a.valeur() - b.valeur()}.
+/// {a.value() - b.value()}.
 template <class U, class T>
 constexpr Quantity<U, T> operator-(Quantity<U, T> a, Quantity<U, T> b) noexcept;
 
-/// {-q.valeur()}.
+/// {-q.value()}.
 template <class U, class T>
 constexpr Quantity<U, T> operator-(Quantity<U, T> q) noexcept;
 
-/// {q.valeur() * facteur}.
+/// {q.value() * factor}.
 template <class U, class T>
 constexpr Quantity<U, T> operator*(Quantity<U, T> q, std::type_identity_t<T> factor) noexcept;
 
-/// {facteur * q.valeur()}.
+/// {factor * q.value()}.
 template <class U, class T>
 constexpr Quantity<U, T> operator*(std::type_identity_t<T> factor, Quantity<U, T> q) noexcept;
 
-/// {q.valeur() / diviseur}.
+/// {q.value() / divisor}.
 template <class U, class T>
 constexpr Quantity<U, T> operator/(Quantity<U, T> q, std::type_identity_t<T> divisor) noexcept;
 
-/// Rapport sans dimension : a.valeur() / b.valeur().
+/// Rapport sans dimension : a.value() / b.value().
 template <class U, class T>
 constexpr T operator/(Quantity<U, T> a, Quantity<U, T> b) noexcept;
 
@@ -122,18 +122,18 @@ using EcologicalDuration = Quantity<unit::EcologicalSecond>;
 // --- Opérations entre unités différentes : les seules déclarées --------------------------------
 // En double seulement (bilans en double, ADR-0015). Toute autre opération entre grandeurs
 // d'unités différentes ne compile pas, en particulier puissance × durée neuronale : convertir
-// d'abord la durée par vers_ecologique.
+// d'abord la durée par to_ecological.
 
-/// Puissance moyenne : {e.valeur() / t.valeur()}.
+/// Puissance moyenne : {e.value() / t.value()}.
 constexpr Power operator/(Energy e, EcologicalDuration t) noexcept;
 
-/// Énergie : {p.valeur() * t.valeur()}.
+/// Énergie : {p.value() * t.value()}.
 constexpr Energy operator*(Power p, EcologicalDuration t) noexcept;
 
-/// Énergie : {t.valeur() * p.valeur()}.
+/// Énergie : {t.value() * p.value()}.
 constexpr Energy operator*(EcologicalDuration t, Power p) noexcept;
 
-/// Durée écologique : {e.valeur() / p.valeur()}.
+/// Durée écologique : {e.value() / p.value()}.
 constexpr EcologicalDuration operator/(Energy e, Power p) noexcept;
 
 // --- Temps neuronal et temps écologique (ADR-0029) ----------------------------------------------
@@ -142,7 +142,7 @@ constexpr EcologicalDuration operator/(Energy e, Power p) noexcept;
 /// seconde neuronale (ADR-0019, ADR-0029). Sa valeur vient du calendrier (T0.7).
 class KFactor {
  public:
-  /// Lève std::invalid_argument si `nombre` n'est pas un réel fini strictement positif (zéro,
+  /// Lève std::invalid_argument si `number` n'est pas un réel fini strictement positif (zéro,
   /// négatif, infini ou NaN). Tout réel fini strictement positif est accepté.
   constexpr explicit KFactor(double number);
 
@@ -153,10 +153,10 @@ class KFactor {
   double value_{};
 };
 
-/// Durée écologique représentée par une durée neuronale : {duree.valeur() * k.valeur()}.
+/// Durée écologique représentée par une durée neuronale : {duration.value() * k.value()}.
 constexpr EcologicalDuration to_ecological(NeuralDuration duration, KFactor k) noexcept;
 
-/// Durée neuronale qui représente une durée écologique : {duree.valeur() / k.valeur()} (une
+/// Durée neuronale qui représente une durée écologique : {duration.value() / k.value()} (une
 /// division, jamais une multiplication par 1 / K).
 constexpr NeuralDuration to_neural(EcologicalDuration duration, KFactor k) noexcept;
 

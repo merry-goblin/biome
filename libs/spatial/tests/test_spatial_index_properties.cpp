@@ -68,7 +68,7 @@ Vec2<float> to_meters(const GridWorld& m, std::uint32_t ix, std::uint32_t iy) {
   return {static_cast<float>(ix) * m.step, static_cast<float>(iy) * m.step};
 }
 
-/// Point du monde ; une fois sur trois, à exactement un demi-côté de `repere`, en x, en y ou les
+/// Point du monde ; une fois sur trois, à exactement un demi-côté de `landmark`, en x, en y ou les
 /// deux (côtés pairs).
 Vec2<float> draw_grid_point(Dice& dice, const GridWorld& m, Vec2<float> landmark) {
   std::uint32_t ix = dice.uniform_int(m.nx);

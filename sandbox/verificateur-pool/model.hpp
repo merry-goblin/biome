@@ -206,4 +206,4 @@ inline void explore(const char* name, const std::function<void()>& program, int 
   }
   std::printf("%-58s parasites %d : %s, %ld états, %ld exécutions\n", name, spurious, complete ? "EXHAUSTIF" : "INCOMPLET", M.states, M.executions); std::fflush(stdout);
 }
-}  // namespace modele
+}  // namespace model

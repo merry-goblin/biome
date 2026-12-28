@@ -17,14 +17,14 @@
 // ouvriers, qui dorment entre deux boucles. Une seule boucle est partagée à la fois.
 //
 // Qui écrit quoi :
-//   - boucle_, places_, presents_ et arret_ : toujours lus et écrits sous verrou_ ;
-//   - boucle_en_cours_ : écrit par le seul thread de l'appelant, quand aucun lot ne tourne. Les
+//   - loop_, open_places_, active_workers_ et stopping_ : toujours lus et écrits sous mutex_ ;
+//   - loop_running_ : écrit par le seul thread de l'appelant, quand aucun lot ne tourne. Les
 //     lots le lisent sans verrou : ceux d'un ouvrier commencent après l'ouverture de la boucle, qui
-//     passe par verrou_, et finissent avant sa fermeture, qui y passe aussi ;
-//   - reveils_ et threads_ : ces tableaux ne changent plus après la construction. Un ouvrier ne lit
+//     passe par mutex_, et finissent avant sa fermeture, qui y passe aussi ;
+//   - wakeups_ et threads_ : ces tableaux ne changent plus après la construction. Un ouvrier ne lit
 //     jamais threads_, qui se remplit encore quand les premiers démarrent.
 // La même règle protège tout ce que l'appelant écrit entre deux boucles et que les lots lisent :
-// l'état de la simulation, celui du Contexte et celui de l'Ordonnanceur.
+// l'état de la simulation, celui du Context et celui du Scheduler.
 
 namespace alife::sched {
 
@@ -33,7 +33,7 @@ class Pool {
   /// Appelle, avec ce lot, l'action dont voici l'adresse.
   using Call = void (*)(const void* action, const Chunk& chunk);
 
-  /// Crée nb_threads - 1 ouvriers ; nb_threads vaut au moins 1 (vérifié par l'Ordonnanceur). Lève
+  /// Crée thread_count - 1 ouvriers ; thread_count vaut au moins 1 (vérifié par le Scheduler). Lève
   /// std::system_error si le système refuse un thread ; ceux déjà créés sont alors arrêtés.
   explicit Pool(std::size_t thread_count);
 
@@ -45,7 +45,7 @@ class Pool {
   /// Arrête les ouvriers et les attend. Jamais pendant une boucle.
   ~Pool();
 
-  /// Contrat de Contexte::pour_chaque_lot, la phase mise à part. Au retour, même par une exception,
+  /// Contrat de Context::for_each_chunk, la phase mise à part. Au retour, même par une exception,
   /// plus aucun ouvrier ne touche à l'action ni à rien de cette boucle.
   void execute(const Partition& chunks, const void* action, Call call_action);
 
@@ -66,8 +66,8 @@ class Pool {
   /// pour cela que d'autres dorment sur la même condition.
   std::vector<std::condition_variable> wakeups_;
 
-  std::condition_variable all_left_;  ///< presents_ est tombé à 0 ; seul l'appelant y dort
-  Loop* loop_{};                      ///< la boucle à partager ; valable si places_ > 0
+  std::condition_variable all_left_;  ///< active_workers_ est tombé à 0 ; seul l'appelant y dort
+  Loop* loop_{};                      ///< la boucle à partager ; valable si open_places_ > 0
   std::size_t open_places_{};         ///< entrées encore permises
   std::size_t active_workers_{};      ///< ouvriers entrés et pas encore sortis
   bool stopping_{};                   ///< les ouvriers doivent finir

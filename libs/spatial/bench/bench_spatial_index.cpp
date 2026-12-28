@@ -57,7 +57,7 @@ SpatialIndex empty_index() {
                       {.max_range = 20.0F, .max_radius = element_radius, .cell_size = 2.5F}};
 }
 
-/// Écart sur un axe du tore : contrat de Espace::ecart.
+/// Écart sur un axe du tore : contrat de Space::displacement.
 float displacement_formula(float from, float to) {
   const float d = to - from;
   if (d >= side / 2.0F) {
@@ -70,7 +70,7 @@ Vec2<float> displacement_formula(Vec2<float> from, Vec2<float> to) {
   return {displacement_formula(from.x, to.x), displacement_formula(from.y, to.y)};
 }
 
-/// Nombre d'éléments à `rayon` ou moins du point, en les examinant tous.
+/// Nombre d'éléments à `radius` ou moins du point, en les examinant tous.
 std::size_t count_in_disk(const std::vector<Element>& elements, Vec2<float> center, float radius) {
   return static_cast<std::size_t>(
       std::count_if(elements.begin(), elements.end(), [&](const Element& element) {
@@ -79,7 +79,7 @@ std::size_t count_in_disk(const std::vector<Element>& elements, Vec2<float> cent
 }
 
 /// Distance du premier disque touché par ce regard, en les examinant tous : contrat de
-/// Index::premier_impact.
+/// SpatialIndex::first_hit.
 std::optional<float> find_hit(const std::vector<Element>& elements, const Element& eye,
                               Vec2<float> direction, float range) {
   const Vec2<float> u = alife::core::normalized(direction);

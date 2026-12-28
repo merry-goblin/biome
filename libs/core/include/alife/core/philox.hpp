@@ -5,8 +5,8 @@
 #include <cstdint>
 
 // Générateur Philox4x32-10 (tranche T0.6, ADR-0024) : la fonction de base, sans aucune notion de
-// graine, d'entité ou d'usage. Les modèles ne l'appellent pas : ils passent par Aleatoire
-// (alife/core/aleatoire.hpp), qui garantit que deux tirages différents n'emploient pas les mêmes
+// graine, d'entité ou d'usage. Les modèles ne l'appellent pas : ils passent par Random
+// (alife/core/random.hpp), qui garantit que deux tirages différents n'emploient pas les mêmes
 // entrées. En-tête séparé pour pouvoir vérifier les vecteurs publiés mot à mot.
 //
 // Source : J. K. Salmon et al., « Parallel random numbers: as easy as 1, 2, 3 », SC11, 2011, et

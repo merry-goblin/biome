@@ -20,7 +20,7 @@
 // « conception/07 Tranches/T0.4 - Géométrie, unités, identifiants.md », section 1.
 //
 // Convention d'axes (ADR-0021) : Z vers le haut, le sol est le plan XY. Le repère est direct :
-// produit_vectoriel({1, 0, 0}, {0, 1, 0}) = {0, 0, 1}. Un angle positif, en radians, tourne de
+// cross({1, 0, 0}, {0, 1, 0}) = {0, 0, 1}. Un angle positif, en radians, tourne de
 // l'axe X vers l'axe Y (sens trigonométrique vu d'au-dessus).
 //
 // T vaut float ou double. Formules et ordre des opérations sont fixés (déterminisme, ADR-0025) :
@@ -128,33 +128,33 @@ constexpr T cross(Vec2<T> a, Vec2<T> b) noexcept;
 template <class T>
 constexpr Vec3<T> cross(Vec3<T> a, Vec3<T> b) noexcept;
 
-/// produit_scalaire(v, v).
+/// dot(v, v).
 template <class T>
 constexpr T squared_norm(Vec2<T> v) noexcept;
 template <class T>
 constexpr T squared_norm(Vec3<T> v) noexcept;
 
-/// std::sqrt(norme_carree(v)).
+/// std::sqrt(squared_norm(v)).
 template <class T>
 T norm(Vec2<T> v) noexcept;
 template <class T>
 T norm(Vec3<T> v) noexcept;
 
-/// norme_carree(a - b).
+/// squared_norm(a - b).
 template <class T>
 constexpr T squared_distance(Vec2<T> a, Vec2<T> b) noexcept;
 template <class T>
 constexpr T squared_distance(Vec3<T> a, Vec3<T> b) noexcept;
 
-/// norme(a - b). Symétrique au bit près : distance(a, b) == distance(b, a).
+/// norm(a - b). Symétrique au bit près : distance(a, b) == distance(b, a).
 template <class T>
 T distance(Vec2<T> a, Vec2<T> b) noexcept;
 template <class T>
 T distance(Vec3<T> a, Vec3<T> b) noexcept;
 
-/// Vecteur unitaire de même direction : chaque composante divisée par norme(v). Si
-/// norme_carree(v) == 0 (vecteur nul, ou trop petit pour que le carré de sa norme soit
-/// représentable), renvoie le vecteur nul. Un vecteur fini si grand que norme_carree(v) déborde
+/// Vecteur unitaire de même direction : chaque composante divisée par norm(v). Si
+/// squared_norm(v) == 0 (vecteur nul, ou trop petit pour que le carré de sa norme soit
+/// représentable), renvoie le vecteur nul. Un vecteur fini si grand que squared_norm(v) déborde
 /// vers l'infini (norme au-delà de 1,8e19 en float, de 1,3e154 en double) donne lui aussi le
 /// vecteur nul, au signe des zéros près (précisé par T0.6) : jamais de NaN pour une entrée finie.
 template <class T>
@@ -360,7 +360,7 @@ T distance(Vec3<T> a, Vec3<T> b) noexcept {
   return norm(a - b);
 }
 
-// Le carré de la norme n'est calculé qu'une fois : std::sqrt(carre) est, bit à bit, norme(v).
+// Le carré de la norme n'est calculé qu'une fois : std::sqrt(square) est, bit à bit, norm(v).
 // Le test porte sur le carré, comme le dit le contrat : un vecteur dont le carré de la norme
 // s'arrondit à zéro donne le vecteur nul, et jamais une division 0 / 0 (NaN).
 template <class T>

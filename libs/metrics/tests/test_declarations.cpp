@@ -44,7 +44,7 @@ struct Definitions {
 
 enum class Kind : std::uint8_t { Series, Type, EventField };
 
-/// Un des huit textes d'une déclaration. Pour un champ, `rang` dit lequel ; il ne sert pas
+/// Un des huit textes d'une déclaration. Pour un champ, `index` dit lequel ; il ne sert pas
 /// ailleurs.
 struct TextSlot {
   const char* what;
@@ -74,7 +74,7 @@ constexpr std::array<TextSlot, 8> slots{{
      }},
 }};
 
-/// Appelle essai(place, rang) pour chaque place ; pour un champ, à chaque rang.
+/// Appelle action(place, rang) pour chaque place ; pour un champ, à chaque rang.
 template <class Action>
 void for_each_slot(const Action& action) {
   for (const TextSlot& slot : slots) {

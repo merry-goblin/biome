@@ -6,7 +6,7 @@
 #include <limits>
 #include <stdexcept>
 
-// Contrat : alife/core/temps.hpp, et fiche T0.7, section 1 (tables E, P et S).
+// Contrat : alife/core/time.hpp, et fiche T0.7, section 1 (tables E, P et S).
 // Source des conversions et des contrôles : fiche « conception/08 Références/SplitMix64 et hacheur
 // 64 bits.md », questions 6 (secondes) et 7 (débordements).
 //

@@ -18,7 +18,7 @@ struct Request {
   std::size_t threads_per_seed{1};
 };
 
-/// Lève DemandeRefusee.
+/// Lève RequestRejected.
 [[nodiscard]] Request parse_arguments(std::span<const char* const> arguments);
 
 /// Ce qu'affiche --aide.

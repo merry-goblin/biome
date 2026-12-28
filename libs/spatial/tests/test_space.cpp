@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Espace et Topologie (tranche T0.8), critères C1 à C4 : côtés et refus, point dans le monde,
 // repli, plus court chemin. Valeurs : tables E et R de la fiche, section 1. Formules : contrats de
-// l'en-tête, recopiés dans outils_spatial.hpp et comparés bit à bit.
+// l'en-tête, recopiés dans spatial_helpers.hpp et comparés bit à bit.
 
 #include <algorithm>
 #include <array>

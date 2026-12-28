@@ -177,7 +177,7 @@ TEST_CASE("C7 T11 - identifiants et reservoir", "[world][modifications][C7]") {
   }
   CHECK(world.particles().empty());
 
-  // Toute l'énergie du réservoir, sur le mur, et plus vite que vitesse_max.
+  // Toute l'énergie du réservoir, sur le mur, et plus vite que max_speed.
   const Energy everything = world.reservoir();
   CHECK(world.add({8.0F, 6.0F}, {-50.0F, 3.0F}, everything) == accepted(8));
   CHECK(world.reservoir() == Energy{0.0});

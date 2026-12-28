@@ -18,7 +18,7 @@
 #include "alife/world/particles.hpp"
 #include "formatting.hpp"
 
-// rapport.md. Contrat : alife/headless/sorties.hpp. Mise en page pour Obsidian : un encadré
+// rapport.md. Contrat : alife/headless/outputs.hpp. Mise en page pour Obsidian : un encadré
 // (« callout ») pour le verdict, des tableaux ; lisible aussi comme un simple texte.
 
 namespace alife::headless {
@@ -73,7 +73,7 @@ std::string cell(const scenario::Finding& finding) {
   return finding.passed ? sample : "**non** : " + sample;
 }
 
-/// Durée des fenêtres qui résument chaque série (metrics, Serie::fenetres) : les mesures, une par
+/// Durée des fenêtres qui résument chaque série (metrics, Series::windows) : les mesures, une par
 /// période de mouvement, de 0 à la fin comprise, tiennent dans autant de fenêtres que le registre
 /// en garde. Une période tant qu'il y a assez de fenêtres, puis le double, autant de fois qu'il
 /// faut.

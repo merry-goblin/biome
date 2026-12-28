@@ -21,7 +21,7 @@
 #include "messages.hpp"
 #include "result_directory.hpp"
 
-// Contrat : alife/headless/commande.hpp, et fiche T0.12, section 1. Chaque étape est dans son
+// Contrat : alife/headless/command_line.hpp, et fiche T0.12, section 1. Chaque étape est dans son
 // fichier ; ici, leur enchaînement.
 
 namespace alife::headless {

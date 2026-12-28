@@ -2,9 +2,9 @@
 #pragma once
 
 // Référence naïve du monde de particules (tranche T0.11, C1, C5 et C8) : une seconde version du
-// monde, écrite d'après les seuls contrats de particules.hpp, pour être évidente et non rapide. Un
+// monde, écrite d'après les seuls contrats de particles.hpp, pour être évidente et non rapide. Un
 // seul thread, des boucles simples, toutes les paires examinées une à une. Elle emploie Espace,
-// Aleatoire et HacheurEtat, vérifiés par les tests de leurs briques ; ni Index, ni Ordonnanceur.
+// Aleatoire et StateHasher, vérifiés par les tests de leurs briques ; ni Index, ni Ordonnanceur.
 
 #include <algorithm>
 #include <cmath>
@@ -24,7 +24,7 @@
 
 namespace alife::world::tests {
 
-/// Hash d'un état, d'après le contrat de MondeParticules::hash.
+/// Hash d'un état, d'après le contrat de ParticleWorld::hash.
 inline std::uint64_t contract_hash(const State& state, std::uint64_t last_id) {
   core::StateHasher hasher;
   hasher.add(state.instant.microseconds());

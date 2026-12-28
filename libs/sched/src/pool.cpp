@@ -36,7 +36,7 @@ struct ChunkError {
 // --- Une boucle ---------------------------------------------------------------------------------
 
 /// Une boucle en cours. Elle vit sur la pile du thread qui la lance : celui-ci ne rend la main
-/// qu'une fois tous les ouvriers sortis (fermer).
+/// qu'une fois tous les ouvriers sortis (close).
 class Pool::Loop {
  public:
   Loop(const Partition& chunks, const void* action, Call call_action)
@@ -125,11 +125,11 @@ void Pool::execute(const Partition& chunks, const void* action, Call call_action
   }
 }
 
-/// Propose la boucle aux ouvriers, avec `renforts` places, et en réveille autant.
+/// Propose la boucle aux ouvriers, avec `helper_count` places, et en réveille autant.
 ///
 /// Aucun réveil ne se perd. Un ouvrier appelé dort sur sa condition, et la notification le
-/// réveille, ou ne dort pas encore, et lira places_ sous le verrou avant de dormir. Un ouvrier non
-/// appelé, encore éveillé après la boucle d'avant, peut prendre une place ; l'appelé qui n'en
+/// réveille, ou ne dort pas encore, et lira open_places_ sous le verrou avant de dormir. Un ouvrier
+/// non appelé, encore éveillé après la boucle d'avant, peut prendre une place ; l'appelé qui n'en
 /// trouve plus se rendort. Toutes les places finissent donc par être prises, sauf si l'appelant
 /// ferme avant.
 ///
@@ -142,7 +142,7 @@ void Pool::execute(const Partition& chunks, const void* action, Call call_action
 /// s'il reste une place, l'appelant n'a pas encore fermé, et la boucle est valable ; il n'y a plus
 /// de lot à prendre, donc pas d'erreur à rendre ; et chaque entrée consomme une place.
 ///
-/// noexcept, comme fermer : une erreur du verrou laisserait des ouvriers sur une boucle détruite ;
+/// noexcept, comme close : une erreur du verrou laisserait des ouvriers sur une boucle détruite ;
 /// mieux vaut alors arrêter le programme.
 void Pool::open(Loop& loop, std::size_t helper_count) noexcept {
   {
@@ -198,7 +198,7 @@ void Pool::run_worker(std::size_t index) {
 
     guard.lock();
     loop.worker_error().keep_lowest(std::move(error));
-    --active_workers_;  // dernier contact avec cette boucle, sauf s'il y entre de nouveau (ouvrir)
+    --active_workers_;  // dernier contact avec cette boucle, sauf s'il y entre de nouveau (open)
     if (active_workers_ == 0) {
       all_left_.notify_one();
     }

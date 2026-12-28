@@ -70,7 +70,7 @@ TEST_CASE("C16 IdEntite - valeur nulle par defaut et ordre des valeurs",
   });
 }
 
-// Passe dès la porte : les membres des squelettes autres que suivant() sont neutres.
+// Passe dès la porte : les membres des squelettes autres que next() sont neutres.
 TEST_CASE("C16 generateur neuf - etat nul", "[core][identifiant][C16]") {
   const IdGenerator generator;
   CHECK(generator.state() == State{0});
