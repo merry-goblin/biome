@@ -18,19 +18,19 @@ if(BIOME_BUILD_TESTS)
   # étiquette fumee, lancés avec les autres, dans toutes les configurations. ctest ne sait pas
   # exiger un code de sortie précis ; ces modules, si.
   find_package(Python3 3.10 REQUIRED COMPONENTS Interpreter)
-  set(travail "${CMAKE_CURRENT_BINARY_DIR}/travail")
-  file(MAKE_DIRECTORY "${travail}")
+  set(work_dir "${CMAKE_CURRENT_BINARY_DIR}/travail")
+  file(MAKE_DIRECTORY "${work_dir}")
   file(GLOB modules CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_*.py")
   foreach(module IN LISTS modules)
-    get_filename_component(nom "${module}" NAME_WE)
-    string(REGEX REPLACE "^test_" "" nom "${nom}")
-    add_test(NAME "headless:${nom}"
+    get_filename_component(name "${module}" NAME_WE)
+    string(REGEX REPLACE "^test_" "" name "${name}")
+    add_test(NAME "headless:${name}"
       COMMAND "${Python3_EXECUTABLE}" -B "${module}"
-      WORKING_DIRECTORY "${travail}")
+      WORKING_DIRECTORY "${work_dir}")
     # BIOME_HEADLESS : le programme ; BIOME_TEST_RACINE : les sources, donc scenarios/ ;
     # BIOME_TEST_TRAVAIL : un dossier où écrire, propre à cette construction.
-    set_tests_properties("headless:${nom}" PROPERTIES
-      ENVIRONMENT "BIOME_HEADLESS=$<TARGET_FILE:biome-headless>;BIOME_TEST_RACINE=${PROJECT_SOURCE_DIR};BIOME_TEST_TRAVAIL=${travail}"
+    set_tests_properties("headless:${name}" PROPERTIES
+      ENVIRONMENT "BIOME_HEADLESS=$<TARGET_FILE:biome-headless>;BIOME_TEST_RACINE=${PROJECT_SOURCE_DIR};BIOME_TEST_TRAVAIL=${work_dir}"
       TIMEOUT 120
       PROCESSORS 2
       LABELS "fumee")

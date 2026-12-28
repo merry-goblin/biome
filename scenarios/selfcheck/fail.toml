@@ -1,0 +1,74 @@
+# SPDX-License-Identifier: MIT
+#
+# Témoin qui échoue (tranche T0.12). Il ne vérifie pas le monde, mais le juge : un scénario dont
+# des critères ne sont pas remplis doit rendre le code 1, et dire lesquels. Lancé avec les tests,
+# par « apps/headless/tests/test_temoins.py » ; son pendant qui réussit est « pass.toml ».
+#
+# Aucun événement n'est refusé : seuls les critères le font échouer.
+
+[scenario]
+name = "selfcheck_fail"
+duration_s = 1
+seeds = "reference_20"
+
+[world]
+type = "particles"
+size_m = [15, 10]
+topology = "walls"
+total_energy_j = 1000
+
+[initial_population]
+count = 100
+max_energy_j = 8
+
+[[events]]
+time_s = 0.255                  # entre deux pas
+type = "add_particle"
+position_m = [7.5, 5]
+energy_j = 50
+
+[[events]]
+time_s = 0.75
+type = "remove_particle"
+particle = 101                  # celle que le premier événement ajoute
+
+# Échoue : sans tolérance, l'énergie totale doit valoir 1000 au dernier chiffre près. Chaque
+# échange l'arrondit, et elle s'en écarte de moins d'un millième de milliardième.
+[[criteria]]
+metric = "total_energy"
+condition = "equal_to"
+value = 1000
+
+# Rempli : le même, avec une tolérance.
+[[criteria]]
+metric = "total_energy"
+condition = "equal_to"
+value = 1000
+relative_tolerance = 1e-12
+
+# Échoue : il n'y en a que 100 au début.
+[[criteria]]
+metric = "particles"
+condition = "at_least"
+value = 101
+
+# Échoue : il y en a 101 pendant une demi-seconde.
+[[criteria]]
+metric = "particles"
+condition = "at_most"
+value = 100
+
+# Rempli : à la fin, il n'y en a plus que 100.
+[[criteria]]
+metric = "particles"
+condition = "at_most"
+value = 100
+at_s = 1
+
+# Échoue : onze graines sur vingt le remplissent ; il en faudrait quinze.
+[[criteria]]
+metric = "reservoir_energy"
+condition = "at_least"
+value = 600
+at_s = 0
+min_seed_fraction = 0.75

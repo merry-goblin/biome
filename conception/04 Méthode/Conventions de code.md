@@ -16,8 +16,8 @@ Décision : [[ADR-0054 Noms en anglais dans le code]].
 - **Noms en anglais** : types, fonctions, variables, constantes, fichiers, cibles CMake ; et dans les formats, clés des scénarios, colonnes des CSV, métriques, options de commande. Orthographe américaine.
 - **Textes en français** : commentaires, documentation, messages et rapports affichés, phrases qui nomment les tests.
 - `PascalCase` pour les types et les valeurs d'énumération, `snake_case` pour le reste, `_` à la fin des membres privés.
-- Un seul nom par notion : celui du [[Glossaire]], une fois la table de T0.18 écrite.
-- L'existant, en français, est renommé par T0.18 (C++ et formats) et T0.19 (`tools/`), et seulement par elles ([[Palier 0 - Fondations]]).
+- Un seul nom par notion : celui du [[Glossaire]]. La table complète du renommage est dans [[Noms français-anglais]].
+- Le C++ et les formats sont en anglais (T0.18). `tools/` et CMake le seront avec T0.19 ([[Palier 0 - Fondations]]) ; d'ici là, leurs noms ne changent pas, et un nom nouveau est en anglais.
 
 ## Organisation du code
 - Une brique = une cible CMake = un espace de noms `alife::<brique>`.

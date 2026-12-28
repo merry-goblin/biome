@@ -100,10 +100,10 @@ if outil == "cmake":
 
 scenario = next(mot for mot in suite if mot.endswith(".toml"))
 with open(scenario, encoding="utf-8") as fichier:
-    nom = re.search(r'^nom = "(\w+)"', fichier.read(), re.MULTILINE).group(1)
-threads = appel["options"].get("--threads-par-graine", "")
-appel.update(nom=nom, scenario=os.path.abspath(scenario), sortie=os.path.abspath(appel["options"]["--sortie"]))
-rang = 1 + sum((a["nom"], a["options"].get("--threads-par-graine", "")) == (nom, threads) for a in appels)
+    nom = re.search(r'^name = "(\w+)"', fichier.read(), re.MULTILINE).group(1)
+threads = appel["options"].get("--threads-per-seed", "")
+appel.update(nom=nom, scenario=os.path.abspath(scenario), sortie=os.path.abspath(appel["options"]["--output"]))
+rang = 1 + sum((a["nom"], a["options"].get("--threads-per-seed", "")) == (nom, threads) for a in appels)
 ecrire(os.path.join(dossier, "appels.jsonl"), json.dumps(appel) + "\n", "a")
 for une in situation["regles"]:
     if une["nom"] == nom and une.get("threads", threads) == threads and une.get("rang", rang) == rang:
@@ -114,14 +114,14 @@ if os.path.exists(resultat):
     finir({"code": 2, "erreurs": "biome-headless : ce dossier existe déjà\n"})
 if regle.get("code", 0) in (0, 1):
     reussi = "true" if regle.get("code", 0) == 0 else "false"
-    verdict = f'scenario = "{nom}"\nreussi = {reussi}\nduree_us = 2000000\n\n[[criteres]]\nmetrique = "particules"\n'
-    verdict += 'condition = "au_moins"\nvaleur = 1.0\nproportion_graines_min = 1.0\ngraines_reussies = 1\n'
-    verdict += f"reussi = {reussi}\n"
+    verdict = f'scenario = "{nom}"\npassed = {reussi}\nduration_us = 2000000\n\n[[criteria]]\nmetric = "particles"\n'
+    verdict += 'condition = "at_least"\nvalue = 1.0\nmin_seed_fraction = 1.0\npassed_seeds = 1\n'
+    verdict += f"passed = {reussi}\n"
     for graine, etat in regle.get("etats", situation["etats"][nom]):
-        verdict += f'\n[[graines]]\ngraine = {graine}\nhash = "{etat}"\nrefus = 0\nreussis = [{reussi}]\n'
-        verdict += f'valeurs = [{regle.get("valeur", "3.0")}]\n'
+        verdict += f'\n[[seeds]]\nseed = {graine}\nhash = "{etat}"\nrejections = 0\npassed = [{reussi}]\n'
+        verdict += f'values = [{regle.get("valeur", "3.0")}]\n'
     ecrire(os.path.join(resultat, "verdict.toml"), verdict)
-    regle.setdefault("sortie", "rempli      particules, à tout instant\nVERDICT reussi\n")
+    regle.setdefault("sortie", "rempli      particles, à tout instant\nVERDICT reussi\n")
 finir(regle)
 '''
 
@@ -156,7 +156,7 @@ def reference(tables: dict[str, dict[int, str]]) -> str:
 
 def scenario(nom: str) -> str:
     """Assez d'un scénario pour en trouver le nom ; un commentaire en cite un autre."""
-    return f'# nom = "piege"\n\n[scenario]\nnom = "{nom}"   # le nom du dossier de résultats\nduree_s = 2\n'
+    return f'# name = "piege"\n\n[scenario]\nname = "{nom}"   # le nom du dossier de résultats\nduration_s = 2\n'
 
 
 class _Module:
@@ -190,8 +190,8 @@ def setUpModule() -> None:
         "tools/campagne.py": (commun.DOSSIER_OUTILS / "campagne.py").read_bytes(),
         "scenarios/README.md": "mode d'emploi\n",
         "scenarios/p0/notes.md": "pas un scénario\n",
-        "scenarios/graines/jeu.toml": "graines = [1]\n",
-        "scenarios/temoins/temoin.toml": scenario("temoin"),
+        "scenarios/seeds/jeu.toml": "seeds = [1]\n",
+        "scenarios/selfcheck/temoin.toml": scenario("temoin"),
         FOULE: scenario("vitesse_foule"),
         **{chemin: scenario(nom) for chemin, nom in reversed(SCENARIOS.items())},
         # Celui de l'autre système est faux : le lire à la place du bon se voit.
@@ -407,13 +407,13 @@ class FonctionsPures(unittest.TestCase):
 
     def test_C9_lire_hash(self):
         """C9 : table V de T0.12 ; les graines dans l'ordre du fichier, croissant ou non."""
-        debut = ('scenario = "exemple"\nreussi = false\nduree_us = 2000000\n\n[[criteres]]\nmetrique = "particules"\n'
-                 'condition = "au_plus"\nvaleur = 1e+23\nproportion_graines_min = 1.0\ngraines_reussies = 2\n'
-                 "reussi = true\n")
-        blocs = {7: ('\n[[graines]]\ngraine = 7\nhash = "0x000000000000002a"\nrefus = 0\nreussis = [true]\n'
-                     "valeurs = [1e+06]\n"),
-                 9223372036854775807: ('\n[[graines]]\ngraine = 9223372036854775807\nhash = "0xfedcba9876543210"\n'
-                                       "refus = 1\nreussis = [true]\nvaleurs = [-0.5]\n")}
+        debut = ('scenario = "exemple"\npassed = false\nduration_us = 2000000\n\n[[criteria]]\nmetric = "particles"\n'
+                 'condition = "at_most"\nvalue = 1e+23\nmin_seed_fraction = 1.0\npassed_seeds = 2\n'
+                 "passed = true\n")
+        blocs = {7: ('\n[[seeds]]\nseed = 7\nhash = "0x000000000000002a"\nrejections = 0\npassed = [true]\n'
+                     "values = [1e+06]\n"),
+                 9223372036854775807: ('\n[[seeds]]\nseed = 9223372036854775807\nhash = "0xfedcba9876543210"\n'
+                                       "rejections = 1\npassed = [true]\nvalues = [-0.5]\n")}
         hashs = {7: "0x000000000000002a", 9223372036854775807: "0xfedcba9876543210"}
         for ordre in ([7, 9223372036854775807], [9223372036854775807, 7]):
             with self.subTest(ordre=ordre):
@@ -447,7 +447,7 @@ class FonctionsPures(unittest.TestCase):
         avant_toute_table = "#\n" * 16
         fautives = [(dans_une_table, ligne) for ligne in (
             '3 = "0xaaaaaaaaaaaaaaa"', f'3 = "0x{bon}a"', f'3 = "0x{bon.upper()}"', f'3 = "{bon}"', f"3 = 0x{bon}",
-            f'3 = "0x{bon}"  # un commentaire', f'graine = "0x{bon}"', "[[p0_a]]", "[p0_a", "du texte",
+            f'3 = "0x{bon}"  # un commentaire', f'seed = "0x{bon}"', "[[p0_a]]", "[p0_a", "du texte",
             f'4 = "0x{bon}"', "[p0_a]")]  # les deux dernières : graine répétée, table répétée
         fautives.append((avant_toute_table, f'4 = "0x{bon}"'))
         for debut, fautive in fautives:
@@ -557,11 +557,11 @@ class CampagneConforme(Essais):
         self.assertEqual([Path(appel["scenario"]) for appel in scenarios], [depot / chemin for chemin in SCENARIOS])
         for appel in scenarios:
             self.assertEqual(appel["arguments"][0], "run")
-            self.assertEqual((len(appel["arguments"]), list(appel["options"])), (4, ["--sortie"]))
+            self.assertEqual((len(appel["arguments"]), list(appel["options"])), (4, ["--output"]))
             self.assertEqual(Path(appel["sortie"]), self.campagne / "scenarios")
         self.assertEqual({Path(appel["scenario"]) for appel in vitesse}, {depot / FOULE})
         self.assertEqual({appel["options"]["--threads"] for appel in vitesse}, {"1"})
-        niveaux = [int(appel["options"]["--threads-par-graine"]) for appel in vitesse]
+        niveaux = [int(appel["options"]["--threads-per-seed"]) for appel in vitesse]
         self.assertEqual([sorted(niveaux[debut:debut + 3]) for debut in range(0, len(niveaux), 3)], [[1, 2, 4]] * 3)
 
     def test_C11_fichiers(self):
@@ -571,7 +571,7 @@ class CampagneConforme(Essais):
         self.assertEqual({chemin.name for chemin in (self.campagne / "scenarios").iterdir()}, set(SCENARIOS.values()))
         journal = (self.campagne / "journal.txt").read_bytes()
         self.assertEqual(journal.count(BRUIT), 2)
-        self.assertIn("rempli      particules, à tout instant\nVERDICT reussi\n".encode(), journal)
+        self.assertIn("rempli      particles, à tout instant\nVERDICT reussi\n".encode(), journal)
         commandes = [ligne for ligne in journal.decode("utf-8", errors="replace").splitlines()
                      if ligne.startswith("$ ") and "faux.py" in ligne]
         self.assertEqual(len(commandes), len(self.issue.appels))
@@ -705,11 +705,11 @@ class CampagnesARegarder(Essais):
         """C12 : un scénario en panne, un autre échoué : chacun son point, les suivants et la vitesse ont lieu."""
         avant = historique(mesure())
         issue = self.mener({"nom": "p0_bille", "code": 77, "erreurs": "première ligne\npanne à l'écriture\n"},
-                           {"nom": "p0_chute", "code": 1, "sortie": "NON REMPLI  particules\nVERDICT echoue\n"},
+                           {"nom": "p0_chute", "code": 1, "sortie": "NON REMPLI  particles\nVERDICT echoue\n"},
                            points=2, historique=avant)
         self.assertEqual(issue.lances()[2:], [*SCENARIOS.values(), "vitesse_foule"])
         self.assertRegex(issue.tete, r"\b77\b")
-        for morceau in ("bille", "panne à l'écriture", "chute", "VERDICT echoue"):
+        for morceau in ("bille", "panne à l'écriture", "p0_chute/report.md", "VERDICT echoue"):
             self.assertIn(morceau, issue.tete)
         self.verifier_historique(issue, avant, 1)
 
@@ -741,7 +741,7 @@ class CampagnesARegarder(Essais):
         avant = historique(mesure())
         issue = self.mener({"nom": "vitesse_foule", "threads": "2", "code": 1}, points=1, processeurs=2, tours=2,
                            historique=avant)
-        vitesse = [appel["options"]["--threads-par-graine"] for appel in issue.appels
+        vitesse = [appel["options"]["--threads-per-seed"] for appel in issue.appels
                    if appel["nom"] == "vitesse_foule"]
         self.assertIn(vitesse, (["2"], ["1", "2"]))
         self.assertIn("vitesse", issue.tete.casefold())

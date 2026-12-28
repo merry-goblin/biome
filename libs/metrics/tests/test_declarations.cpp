@@ -11,318 +11,317 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/identifiant.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/metrics/evenements.hpp"
-#include "alife/metrics/registre.hpp"
-#include "alife/metrics/serie.hpp"
-#include "outils_metrics.hpp"
+#include "alife/core/entity_id.hpp"
+#include "alife/core/time.hpp"
+#include "alife/metrics/events.hpp"
+#include "alife/metrics/registry.hpp"
+#include "alife/metrics/series.hpp"
+#include "metrics_helpers.hpp"
 
 namespace {
 
 using namespace alife::metrics::tests;
-using alife::metrics::DefinitionEvenements;
-using alife::metrics::DefinitionSerie;
-using alife::metrics::Evenements;
-using alife::metrics::Registre;
-using alife::metrics::Serie;
+using alife::metrics::EventDefinition;
+using alife::metrics::EventLog;
+using alife::metrics::Registry;
+using alife::metrics::Series;
+using alife::metrics::SeriesDefinition;
 
-constexpr std::size_t nombre_de_champs = 4;
+constexpr std::size_t field_count = 4;
 
 /// Une série et un type d'événements bien déclarés.
 struct Definitions {
-  DefinitionSerie serie{
-      .nom = "masse", .unite = "kg", .description = "masse de tous", .periode = Pas{10}};
-  DefinitionEvenements type{
-      .nom = "naissance",
+  SeriesDefinition series{
+      .name = "masse", .unit = "kg", .description = "masse de tous", .period = Step{10}};
+  EventDefinition type{
+      .name = "naissance",
       .description = "nouvel etre",
-      .champs = {{.nom = "parent", .unite = "1", .description = "identifiant du parent"},
-                 {.nom = "energie", .unite = "J", .description = "recue du parent"},
-                 {.nom = "x", .unite = "m", .description = "position"},
-                 {.nom = "y", .unite = "m", .description = "position"}}};
+      .fields = {{.name = "parent", .unit = "1", .description = "identifiant du parent"},
+                 {.name = "energie", .unit = "J", .description = "recue du parent"},
+                 {.name = "x", .unit = "m", .description = "position"},
+                 {.name = "y", .unit = "m", .description = "position"}}};
 };
 
-enum class Genre : std::uint8_t { Serie, Type, Champ };
+enum class Kind : std::uint8_t { Series, Type, EventField };
 
-/// Un des huit textes d'une déclaration. Pour un champ, `rang` dit lequel ; il ne sert pas
+/// Un des huit textes d'une déclaration. Pour un champ, `index` dit lequel ; il ne sert pas
 /// ailleurs.
-struct Place {
-  const char* quoi;
-  Genre genre;
-  bool est_un_nom;
-  std::string& (*acces)(Definitions&, std::size_t rang);
+struct TextSlot {
+  const char* what;
+  Kind kind;
+  bool is_name;
+  std::string& (*access)(Definitions&, std::size_t index);
 };
 
-constexpr std::array<Place, 8> places{{
-    {"nom de serie", Genre::Serie, true,
-     [](Definitions& d, std::size_t) -> std::string& { return d.serie.nom; }},
-    {"unite de serie", Genre::Serie, false,
-     [](Definitions& d, std::size_t) -> std::string& { return d.serie.unite; }},
-    {"description de serie", Genre::Serie, false,
-     [](Definitions& d, std::size_t) -> std::string& { return d.serie.description; }},
-    {"nom de type", Genre::Type, true,
-     [](Definitions& d, std::size_t) -> std::string& { return d.type.nom; }},
-    {"description de type", Genre::Type, false,
+constexpr std::array<TextSlot, 8> slots{{
+    {"nom de serie", Kind::Series, true,
+     [](Definitions& d, std::size_t) -> std::string& { return d.series.name; }},
+    {"unite de serie", Kind::Series, false,
+     [](Definitions& d, std::size_t) -> std::string& { return d.series.unit; }},
+    {"description de serie", Kind::Series, false,
+     [](Definitions& d, std::size_t) -> std::string& { return d.series.description; }},
+    {"nom de type", Kind::Type, true,
+     [](Definitions& d, std::size_t) -> std::string& { return d.type.name; }},
+    {"description de type", Kind::Type, false,
      [](Definitions& d, std::size_t) -> std::string& { return d.type.description; }},
-    {"nom de champ", Genre::Champ, true,
-     [](Definitions& d, std::size_t rang) -> std::string& { return d.type.champs[rang].nom; }},
-    {"unite de champ", Genre::Champ, false,
-     [](Definitions& d, std::size_t rang) -> std::string& { return d.type.champs[rang].unite; }},
-    {"description de champ", Genre::Champ, false,
-     [](Definitions& d, std::size_t rang) -> std::string& {
-       return d.type.champs[rang].description;
+    {"nom de champ", Kind::EventField, true,
+     [](Definitions& d, std::size_t index) -> std::string& { return d.type.fields[index].name; }},
+    {"unite de champ", Kind::EventField, false,
+     [](Definitions& d, std::size_t index) -> std::string& { return d.type.fields[index].unit; }},
+    {"description de champ", Kind::EventField, false,
+     [](Definitions& d, std::size_t index) -> std::string& {
+       return d.type.fields[index].description;
      }},
 }};
 
-/// Appelle essai(place, rang) pour chaque place ; pour un champ, à chaque rang.
-template <class Essai>
-void pour_chaque_place(const Essai& essai) {
-  for (const Place& place : places) {
-    const std::size_t rangs = place.genre == Genre::Champ ? nombre_de_champs : 1;
-    for (std::size_t rang = 0; rang < rangs; ++rang) {
-      INFO(place.quoi << ", rang " << rang);
-      essai(place, rang);
+/// Appelle action(slot, index) pour chaque place ; pour un champ, à chaque rang.
+template <class Action>
+void for_each_slot(const Action& action) {
+  for (const TextSlot& slot : slots) {
+    const std::size_t indices = slot.kind == Kind::EventField ? field_count : 1;
+    for (std::size_t index = 0; index < indices; ++index) {
+      INFO(slot.what << ", rang " << index);
+      action(slot, index);
     }
   }
 }
 
 /// Les définitions d'essai, avec ce texte à cette place.
-Definitions avec(const Place& place, std::size_t rang, const std::string& valeur) {
+Definitions with(const TextSlot& slot, std::size_t index, const std::string& value) {
   Definitions definitions;
-  place.acces(definitions, rang) = valeur;
+  slot.access(definitions, index) = value;
   return definitions;
 }
 
 /// Texte affichable partout : un octet hors de l'ASCII imprimable s'écrit par son code, « {10} ».
-std::string lisible(const std::string& brut) {
-  std::string resultat;
-  for (const char octet : brut) {
-    if (octet >= ' ' && octet <= '~') {
-      resultat += octet;
+std::string readable(const std::string& raw) {
+  std::string result;
+  for (const char byte : raw) {
+    if (byte >= ' ' && byte <= '~') {
+      result += byte;
     } else {
-      resultat += "{" + std::to_string(static_cast<int>(static_cast<unsigned char>(octet))) + "}";
+      result += "{" + std::to_string(static_cast<int>(static_cast<unsigned char>(byte))) + "}";
     }
   }
-  return resultat;
+  return result;
 }
 
 /// Ce que lève la construction directe, sans registre.
-Erreur construire(const Place& place, std::size_t rang, const std::string& valeur) {
-  const Definitions definitions = avec(place, rang, valeur);
-  return erreur_de([&] {
-    if (place.genre == Genre::Serie) {
-      const Serie serie{definitions.serie, 4};
+Error build(const TextSlot& slot, std::size_t index, const std::string& value) {
+  const Definitions definitions = with(slot, index, value);
+  return error_from([&] {
+    if (slot.kind == Kind::Series) {
+      const Series series{definitions.series, 4};
     } else {
-      const Evenements evenements{definitions.type};
+      const EventLog events{definitions.type};
     }
   });
 }
 
 /// Registre qui a déjà trois séries, dont une mesurée, et trois types d'événements, dont un noté.
-class RegistreEnService {
+class RegistryInUse {
  public:
-  RegistreEnService() {
-    energie_.mesurer(Instant{0}, 1.5);
-    for (const char* nom : {"taille", "age"}) {
-      registre_.ajouter_serie(
-          {.nom = nom, .unite = "1", .description = "autre serie", .periode = Pas{10}});
+  RegistryInUse() {
+    energy_.record(Instant{0}, 1.5);
+    for (const char* name : {"taille", "age"}) {
+      registry_.add_series(
+          {.name = name, .unit = "1", .description = "autre serie", .period = Step{10}});
     }
-    retrait_.noter(Instant{7}, IdEntite{3}, {2.5});
-    for (const char* nom : {"averse", "gel"}) {
-      registre_.ajouter_evenements({.nom = nom, .description = "autre type"});
+    removal_.append(Instant{7}, EntityId{3}, {2.5});
+    for (const char* name : {"averse", "gel"}) {
+      registry_.add_event_log({.name = name, .description = "autre type"});
     }
   }
 
-  Erreur ajouter(const DefinitionSerie& definition) {
-    return erreur_de([&] { registre_.ajouter_serie(definition); });
+  Error add(const SeriesDefinition& definition) {
+    return error_from([&] { registry_.add_series(definition); });
   }
-  Erreur ajouter(const DefinitionEvenements& definition) {
-    return erreur_de([&] { registre_.ajouter_evenements(definition); });
+  Error add(const EventDefinition& definition) {
+    return error_from([&] { registry_.add_event_log(definition); });
   }
-  Erreur ajouter(const Place& place, std::size_t rang, const std::string& valeur) {
-    const Definitions definitions = avec(place, rang, valeur);
-    return place.genre == Genre::Serie ? ajouter(definitions.serie) : ajouter(definitions.type);
+  Error add(const TextSlot& slot, std::size_t index, const std::string& value) {
+    const Definitions definitions = with(slot, index, value);
+    return slot.kind == Kind::Series ? add(definitions.series) : add(definitions.type);
   }
 
   /// Après des refus : rien n'a changé, les définitions corrigées sont acceptées, et les séries et
   /// les événements d'avant continuent.
-  void verifier_apres_refus() {
-    CHECK(registre_.series().size() == 3);
-    CHECK(registre_.evenements().size() == 3);
-    CHECK(registre_.serie("energie") == &energie_);
-    CHECK(registre_.serie("masse") == nullptr);
-    CHECK(fenetres_de(energie_) == std::vector<std::string>{"[0, 10[ 1 ; 1.5 ; 1.5 ; 1.5"});
-    CHECK(evenements_de(retrait_) == std::vector<std::string>{"7 ; 3 ; 2.5"});
+  void check_after_rejection() {
+    CHECK(registry_.series_list().size() == 3);
+    CHECK(registry_.event_logs().size() == 3);
+    CHECK(registry_.series("energie") == &energy_);
+    CHECK(registry_.series("masse") == nullptr);
+    CHECK(windows_of(energy_) == std::vector<std::string>{"[0, 10[ 1 ; 1.5 ; 1.5 ; 1.5"});
+    CHECK(events_of(removal_) == std::vector<std::string>{"7 ; 3 ; 2.5"});
 
-    CHECK(ajouter(Definitions{}.serie) == Erreur::Aucune);
-    CHECK(ajouter(Definitions{}.type) == Erreur::Aucune);
-    CHECK(registre_.series().size() == 4);
-    CHECK(registre_.evenements().size() == 4);
-    energie_.mesurer(Instant{10}, 2.5);
-    CHECK(registre_.serie("energie") == &energie_);
-    CHECK(fenetres_de(energie_).size() == 2);
-    retrait_.noter(Instant{8}, IdEntite{4}, {0.0});
-    CHECK(retrait_.nombre() == 2);
+    CHECK(add(Definitions{}.series) == Error::None);
+    CHECK(add(Definitions{}.type) == Error::None);
+    CHECK(registry_.series_list().size() == 4);
+    CHECK(registry_.event_logs().size() == 4);
+    energy_.record(Instant{10}, 2.5);
+    CHECK(registry_.series("energie") == &energy_);
+    CHECK(windows_of(energy_).size() == 2);
+    removal_.append(Instant{8}, EntityId{4}, {0.0});
+    CHECK(removal_.count() == 2);
   }
 
  private:
-  Registre registre_{4};
-  Serie& energie_{registre_.ajouter_serie(
-      {.nom = "energie", .unite = "J", .description = "energie totale", .periode = Pas{10}})};
-  Evenements& retrait_{registre_.ajouter_evenements(
-      {.nom = "retrait",
+  Registry registry_{4};
+  Series& energy_{registry_.add_series(
+      {.name = "energie", .unit = "J", .description = "energie totale", .period = Step{10}})};
+  EventLog& removal_{registry_.add_event_log(
+      {.name = "retrait",
        .description = "particule retiree",
-       .champs = {{.nom = "energie", .unite = "J", .description = "rendue"}}})};
+       .fields = {{.name = "energie", .unit = "J", .description = "rendue"}}})};
 };
 
 }  // namespace
 
 TEST_CASE("C1 T10 - textes refuses puis corriges", "[metrics][declarations][C1]") {
-  const std::vector<std::string> noms_refuses{"",
-                                              std::string(65, 'a'),
-                                              "Energie",
-                                              "énergie",
-                                              "energie-totale",
-                                              "energie.totale",
-                                              "energie totale",
-                                              std::string{"ener\0gie", 8},
-                                              "2energie",
-                                              "_energie"};
-  const std::vector<std::string> textes_refuses{"",     "un, deux", "dit \"plume\"", "unité",
+  const std::vector<std::string> rejected_names{"",
+                                                std::string(65, 'a'),
+                                                "Energie",
+                                                "énergie",
+                                                "energie-totale",
+                                                "energie.totale",
+                                                "energie totale",
+                                                std::string{"ener\0gie", 8},
+                                                "2energie",
+                                                "_energie"};
+  const std::vector<std::string> rejected_texts{"",     "un, deux", "dit \"plume\"", "unité",
                                                 "a\nb", "a\r\n",    "a\x7F"};
-  pour_chaque_place([&](const Place& place, std::size_t rang) {
-    RegistreEnService registre;
-    for (const std::string& refuse : place.est_un_nom ? noms_refuses : textes_refuses) {
-      INFO("texte de " << refuse.size() << " octets : <" << lisible(refuse) << ">");
-      CHECK(registre.ajouter(place, rang, refuse) == Erreur::ArgumentInvalide);
-      CHECK(construire(place, rang, refuse) == Erreur::ArgumentInvalide);
+  for_each_slot([&](const TextSlot& slot, std::size_t index) {
+    RegistryInUse registry;
+    for (const std::string& rejected : slot.is_name ? rejected_names : rejected_texts) {
+      INFO("texte de " << rejected.size() << " octets : <" << readable(rejected) << ">");
+      CHECK(registry.add(slot, index, rejected) == Error::InvalidArgument);
+      CHECK(build(slot, index, rejected) == Error::InvalidArgument);
     }
-    registre.verifier_apres_refus();
+    registry.check_after_rejection();
   });
 }
 
 TEST_CASE("C1 T10 - chaque caractere accepte ou refuse", "[metrics][declarations][C1]") {
-  pour_chaque_place([](const Place& place, std::size_t rang) {
+  for_each_slot([](const TextSlot& slot, std::size_t index) {
     // Codes acceptés parmi les 256 octets, essayés un par un après ce début : « 48-57 95 ».
-    const auto codes_acceptes = [&](const std::string& debut) {
+    const auto accepted_codes = [&](const std::string& start) {
       std::string codes;
-      int premier = -1;  // du groupe en cours, ou -1
+      int first = -1;  // du groupe en cours, ou -1
       for (int code = 0; code <= 256; ++code) {
-        const bool accepte =
-            code < 256 && construire(place, rang,
-                                     debut + static_cast<char>(static_cast<unsigned char>(code)) +
-                                         "z") == Erreur::Aucune;
-        if (accepte && premier < 0) {
-          premier = code;
+        const bool accepted =
+            code < 256 &&
+            build(slot, index, start + static_cast<char>(static_cast<unsigned char>(code)) + "z") ==
+                Error::None;
+        if (accepted && first < 0) {
+          first = code;
         }
-        if (!accepte && premier >= 0) {
-          codes += (codes.empty() ? "" : " ") + std::to_string(premier);
-          codes += premier < code - 1 ? "-" + std::to_string(code - 1) : "";
-          premier = -1;
+        if (!accepted && first >= 0) {
+          codes += (codes.empty() ? "" : " ") + std::to_string(first);
+          codes += first < code - 1 ? "-" + std::to_string(code - 1) : "";
+          first = -1;
         }
       }
       return codes;
     };
-    if (place.est_un_nom) {
-      CHECK(codes_acceptes("a") == "48-57 95 97-122");  // chiffres, _, lettres
-      CHECK(codes_acceptes("") == "97-122");            // en tête : lettres seules
+    if (slot.is_name) {
+      CHECK(accepted_codes("a") == "48-57 95 97-122");  // chiffres, _, lettres
+      CHECK(accepted_codes("") == "97-122");            // en tête : lettres seules
     } else {
       // De l'espace au tilde, sauf le guillemet (34) et la virgule (44).
-      CHECK(codes_acceptes("a") == "32-33 35-43 45-126");
+      CHECK(accepted_codes("a") == "32-33 35-43 45-126");
     }
   });
 }
 
 TEST_CASE("C1 T10 - noms deja pris et reglages refuses", "[metrics][declarations][C1]") {
   SECTION("aucune fenetre") {
-    CHECK(erreur_de([] { const Registre registre{0}; }) == Erreur::ArgumentInvalide);
-    CHECK(erreur_de([] { const Serie serie{Definitions{}.serie, 0}; }) == Erreur::ArgumentInvalide);
+    CHECK(error_from([] { const Registry registry{0}; }) == Error::InvalidArgument);
+    CHECK(error_from([] { const Series series{Definitions{}.series, 0}; }) ==
+          Error::InvalidArgument);
   }
   SECTION("noms deja pris") {
     // Par le premier inscrit, le deuxième ou le dernier.
-    RegistreEnService registre;
+    RegistryInUse registry;
     Definitions definitions;
-    for (const char* pris : {"energie", "taille", "age"}) {
-      INFO(pris);
-      definitions.serie.nom = pris;
-      CHECK(registre.ajouter(definitions.serie) == Erreur::ArgumentInvalide);
+    for (const char* taken : {"energie", "taille", "age"}) {
+      INFO(taken);
+      definitions.series.name = taken;
+      CHECK(registry.add(definitions.series) == Error::InvalidArgument);
     }
-    for (const char* pris : {"retrait", "averse", "gel"}) {
-      INFO(pris);
-      definitions.type.nom = pris;
-      CHECK(registre.ajouter(definitions.type) == Erreur::ArgumentInvalide);
+    for (const char* taken : {"retrait", "averse", "gel"}) {
+      INFO(taken);
+      definitions.type.name = taken;
+      CHECK(registry.add(definitions.type) == Error::InvalidArgument);
     }
-    registre.verifier_apres_refus();
+    registry.check_after_rejection();
   }
   SECTION("champs") {
-    RegistreEnService registre;
-    const auto refuser = [&](std::size_t rang, const std::string& nom) {
-      INFO("champ " << rang << " : " << nom);
+    RegistryInUse registry;
+    const auto reject = [&](std::size_t index, const std::string& name) {
+      INFO("champ " << index << " : " << name);
       Definitions definitions;
-      definitions.type.champs[rang].nom = nom;
-      CHECK(registre.ajouter(definitions.type) == Erreur::ArgumentInvalide);
-      CHECK(erreur_de([&] { const Evenements evenements{definitions.type}; }) ==
-            Erreur::ArgumentInvalide);
+      definitions.type.fields[index].name = name;
+      CHECK(registry.add(definitions.type) == Error::InvalidArgument);
+      CHECK(error_from([&] { const EventLog events{definitions.type}; }) == Error::InvalidArgument);
     };
-    for (std::size_t rang = 0; rang < nombre_de_champs; ++rang) {
-      refuser(rang, "t_us");
-      refuser(rang, "entite");
+    for (std::size_t index = 0; index < field_count; ++index) {
+      reject(index, "t_us");
+      reject(index, "entity");
       // Le nom de chacun des autres champs : voisins ou non, avant ou après.
-      for (std::size_t autre = 0; autre < nombre_de_champs; ++autre) {
-        if (autre != rang) {
-          refuser(rang, Definitions{}.type.champs[autre].nom);
+      for (std::size_t other = 0; other < field_count; ++other) {
+        if (other != index) {
+          reject(index, Definitions{}.type.fields[other].name);
         }
       }
     }
-    registre.verifier_apres_refus();
+    registry.check_after_rejection();
   }
 }
 
 TEST_CASE("C1 T10 - declarations acceptees et relues", "[metrics][declarations][C1]") {
-  const std::string nom_long = "a" + std::string(63, '9');
-  Registre registre{1};
-  const Serie& con =
-      registre.ajouter_serie({.nom = "con",  // nom réservé par Windows : le préfixe l'écarte
-                              .unite = "m/s",
-                              .description = " ~!#%()",
-                              .periode = Pas{250}});
-  const Serie& longue = registre.ajouter_serie(
-      {.nom = nom_long, .unite = "1", .description = "x", .periode = Pas{1}});
-  const Evenements& type_con =
-      registre.ajouter_evenements({.nom = "con", .description = "sans champ"});
-  const Evenements& naissance = registre.ajouter_evenements(Definitions{}.type);
+  const std::string long_name = "a" + std::string(63, '9');
+  Registry registry{1};
+  const Series& con_series =
+      registry.add_series({.name = "con",  // nom réservé par Windows : le préfixe l'écarte
+                           .unit = "m/s",
+                           .description = " ~!#%()",
+                           .period = Step{250}});
+  const Series& long_series =
+      registry.add_series({.name = long_name, .unit = "1", .description = "x", .period = Step{1}});
+  const EventLog& con_events = registry.add_event_log({.name = "con", .description = "sans champ"});
+  const EventLog& birth = registry.add_event_log(Definitions{}.type);
 
   // Un nom de 64 caractères est permis partout.
-  pour_chaque_place([&](const Place& place, std::size_t rang) {
-    if (place.est_un_nom) {
-      CHECK(construire(place, rang, nom_long) == Erreur::Aucune);
+  for_each_slot([&](const TextSlot& slot, std::size_t index) {
+    if (slot.is_name) {
+      CHECK(build(slot, index, long_name) == Error::None);
     }
   });
 
-  CHECK(registre.serie("con") == &con);
-  CHECK(registre.serie(nom_long) == &longue);
-  for (const std::string_view inconnu : {"", "co", "cons", "naissance"}) {
-    INFO(inconnu);
-    CHECK(registre.serie(inconnu) == nullptr);
+  CHECK(registry.series("con") == &con_series);
+  CHECK(registry.series(long_name) == &long_series);
+  for (const std::string_view unknown : {"", "co", "cons", "naissance"}) {
+    INFO(unknown);
+    CHECK(registry.series(unknown) == nullptr);
   }
 
-  CHECK(con.definition().nom == "con");
-  CHECK(con.definition().unite == "m/s");
-  CHECK(con.definition().description == " ~!#%()");
-  CHECK(con.definition().periode.microsecondes() == 250);
-  CHECK(type_con.definition().champs.empty());
-  CHECK(naissance.definition().nom == "naissance");
-  CHECK(naissance.definition().description == "nouvel etre");
-  REQUIRE(naissance.definition().champs.size() == nombre_de_champs);
-  CHECK(naissance.definition().champs[1].nom == "energie");
-  CHECK(naissance.definition().champs[1].unite == "J");
-  CHECK(naissance.definition().champs[1].description == "recue du parent");
+  CHECK(con_series.definition().name == "con");
+  CHECK(con_series.definition().unit == "m/s");
+  CHECK(con_series.definition().description == " ~!#%()");
+  CHECK(con_series.definition().period.microseconds() == 250);
+  CHECK(con_events.definition().fields.empty());
+  CHECK(birth.definition().name == "naissance");
+  CHECK(birth.definition().description == "nouvel etre");
+  REQUIRE(birth.definition().fields.size() == field_count);
+  CHECK(birth.definition().fields[1].name == "energie");
+  CHECK(birth.definition().fields[1].unit == "J");
+  CHECK(birth.definition().fields[1].description == "recue du parent");
 
   // Dans l'ordre des ajouts : ce sont les objets rendus.
-  REQUIRE(registre.series().size() == 2);
-  CHECK(&registre.series()[0] == &con);
-  CHECK(&registre.series()[1] == &longue);
-  REQUIRE(registre.evenements().size() == 2);
-  CHECK(&registre.evenements()[0] == &type_con);
-  CHECK(&registre.evenements()[1] == &naissance);
+  REQUIRE(registry.series_list().size() == 2);
+  CHECK(&registry.series_list()[0] == &con_series);
+  CHECK(&registry.series_list()[1] == &long_series);
+  REQUIRE(registry.event_logs().size() == 2);
+  CHECK(&registry.event_logs()[0] == &con_events);
+  CHECK(&registry.event_logs()[1] == &birth);
 }

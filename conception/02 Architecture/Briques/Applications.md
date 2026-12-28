@@ -9,12 +9,12 @@ statut: en cours
 **Livrée** par [[T0.12 - Scénarios et app-headless]]. Exécutable `biome-headless`, sans interface graphique. C'est l'outil des tests de scénario et des expériences.
 
 ```
-biome-headless run <scénario.toml> [--sortie <dossier>] [--remplacer] [--threads <N>] [--threads-par-graine <M>]
-biome-headless --aide
+biome-headless run <scénario.toml> [--output <dossier>] [--replace] [--threads <N>] [--threads-per-seed <M>]
+biome-headless --help
 ```
 
 - Lance toutes les graines d'un scénario, en parallèle, et rend un **verdict** pour chaque critère ([[scenario]]).
-- Écrit `<sortie>/<nom>/` (`runs` par défaut) : `verdict.toml`, `rapport.md` et un dossier de CSV par graine. Des tableaux, pas de courbes.
+- Écrit `<sortie>/<nom>/` (`runs` par défaut) : `verdict.toml`, `report.md` et un dossier de CSV par graine. Des tableaux, pas de courbes.
 - Codes de sortie : 0 réussi, 1 échoué, 2 demande refusée, 4 erreur en cours de route.
 - Le dossier apparaît complet ou pas du tout. Rien d'étranger n'est effacé. Règles : [[ADR-0051 Format des scénarios et des verdicts]].
 - Dépend de `core`, `metrics`, `world`, `command` et [[scenario]]. Une bibliothèque de couche 4, plus un `main` court.

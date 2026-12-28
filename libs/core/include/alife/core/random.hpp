@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: MIT
+#pragma once
+
+#include <compare>
+#include <cstdint>
+
+#include "alife/core/entity_id.hpp"
+#include "alife/core/philox.hpp"
+
+// Aléatoire à compteur (tranche T0.6, ADR-0024). Contrat complet : fiche de tranche
+// « conception/07 Tranches/T0.6 - Aléatoire à compteur.md », section 1.
+//
+// Un tirage est une fonction pure de (graine, entité, usage, numéro de pas, rang) : rien à
+// sauvegarder, rien à synchroniser, et le résultat ne dépend ni de l'ordre des entités ni du
+// nombre de threads.
+//
+//   const Random random{seed};
+//   RandomStream stream = random.stream(id, Usage::Movement, StepNumber{n});
+//   const double angle = 2.0 * std::numbers::pi * stream.uniform();
+//
+// Règles d'emploi, que core ne peut pas vérifier (les enfreindre donne des tirages identiques là
+// où on les croit indépendants) :
+//   1. un usage appartient à un seul système, donc à une seule horloge : c'est ce qui permet à
+//      deux horloges d'avoir le même numéro de pas sans que leurs tirages se confondent ;
+//   2. pour une entité, un usage et un pas, on ouvre un seul flux et on y prend tous les tirages à
+//      la suite ; ou bien plusieurs flux dont les plages de blocs ne se recouvrent pas ;
+//   3. le numéro de pas d'une horloge ne revient jamais en arrière au cours d'une simulation.
+
+namespace alife::core {
+
+/// À quoi sert un tirage : sépare les flux, si bien qu'ajouter un tirage à un usage ne décale pas
+/// ceux des autres.
+///
+/// Les valeurs sont figées : elles entrent dans chaque tirage, en changer une change toutes les
+/// simulations. Ajouter un usage : prendre le premier numéro libre de 5 à 239, et écrire ici son
+/// système et son horloge. Ne jamais renuméroter, supprimer ni réemployer un numéro : un usage
+/// abandonné reste dans la liste, avec la mention « retiré ». 0 n'est attribué à aucun usage ;
+/// 240 à 255 sont réservés aux tests, aux benchmarks et aux prototypes.
+enum class Usage : std::uint8_t {
+  /// État de départ des entités et du monde ; au pas 0 seulement.
+  InitialPlacement = 1,
+  /// Déplacement (marche aléatoire du monde de particules, T0.11) ; horloge du corps.
+  Movement = 2,
+  /// Bruit des neurones ; horloge neuronale.
+  NeuralNoise = 3,
+  /// Bruit des variables du climat (tirages du monde) ; horloge du climat.
+  Climate = 4,
+  /// Tests, benchmarks et prototypes ; jamais dans une simulation.
+  Test = 255,
+};
+
+/// Numéro d'un pas de l'horloge à laquelle appartient l'usage : 0 pour le premier pas, puis 1,
+/// 2… Ce n'est PAS un temps en microsecondes ; type distinct pour que l'un ne puisse pas être
+/// passé à la place de l'autre. Construction explicite : StepNumber{n}.
+struct StepNumber {
+  std::uint64_t value{};
+
+  friend constexpr bool operator==(const StepNumber&, const StepNumber&) = default;
+  friend constexpr auto operator<=>(const StepNumber&, const StepNumber&) = default;
+};
+
+/// Suite de tirages d'une entité (ou du monde), pour un usage et un pas. Obtenue par
+/// Random::stream ou Random::world_stream. Objet léger et local à une fonction ; non
+/// synchronisé : un flux n'est employé que par un thread. Il ne dépend plus du Random qui l'a
+/// ouvert : il reste valable, avec les mêmes tirages, après la destruction de celui-ci.
+///
+/// La suite est faite de mots de 32 bits : les quatre mots du bloc first_block, d'indice
+/// croissant, puis ceux du bloc suivant, etc. Chaque tirage prend les mots suivants, dans l'ordre,
+/// sans en sauter ; le nombre de mots pris fait partie du contrat.
+///
+/// Erreurs, communes à tous les tirages ; dans les deux cas, la position du flux ne change pas :
+///   - std::invalid_argument si un paramètre est hors de son domaine (NaN et infinis compris),
+///     vérifié avant de prendre le moindre mot ;
+///   - std::overflow_error si le tirage demande un mot au-delà du bloc 2^32 - 1 : le flux ne
+///     repart jamais du bloc 0.
+///
+/// Valeurs identiques sur toutes les plateformes : word, uniform, uniformf, uniform_int, bernoulli.
+/// normal, exponential et poisson emploient std::log, std::cos et std::exp : mêmes valeurs pour
+/// un même binaire seulement (ADR-0025, ADR-0043) ; leur consommation, elle, est partout la même.
+class RandomStream {
+ public:
+  /// Plus grande moyenne acceptée par poisson().
+  static constexpr double max_poisson_mean = 10.0;
+
+  /// Non copiable : une copie redonnerait les mêmes tirages.
+  RandomStream(const RandomStream&) = delete;
+  RandomStream& operator=(const RandomStream&) = delete;
+
+  /// Déplaçable : la destination continue la suite de la source, et la source devient épuisée
+  /// (tout tirage valide y lève std::overflow_error).
+  RandomStream(RandomStream&& source) noexcept;
+  RandomStream& operator=(RandomStream&& source) noexcept;
+
+  ~RandomStream() = default;
+
+  /// Mot brut de 32 bits. Prend 1 mot.
+  [[nodiscard]] std::uint32_t word();
+
+  /// Uniforme sur [0, 1), jamais 1 : ((m2 * 2^32 + m1) >> 11) * 2^-53, où m1 est le premier mot
+  /// pris et m2 le second. Prend 2 mots.
+  [[nodiscard]] double uniform();
+
+  /// Uniforme sur [0, 1) en simple précision, jamais 1 : (m1 >> 8) * 2^-24. Prend 1 mot.
+  [[nodiscard]] float uniformf();
+
+  /// Entier uniforme sur [0, bound), sans biais. bound >= 1. Méthode de Lemire : p = m1 * bound
+  /// sur 64 bits ; si les 32 bits bas de p sont inférieurs à 2^32 mod bound, le mot est rejeté et
+  /// on recommence avec le suivant ; sinon le résultat est p >> 32. Prend 1 mot, plus 1 par rejet
+  /// (moins d'un rejet en moyenne ; aucun si bound est une puissance de deux).
+  [[nodiscard]] std::uint32_t uniform_int(std::uint32_t bound);
+
+  /// Vrai avec la probabilité donnée, dans [0, 1] : uniform() < probability. Jamais vrai pour 0,
+  /// toujours vrai pour 1. Prend 2 mots, y compris pour 0 et 1.
+  [[nodiscard]] bool bernoulli(double probability);
+
+  /// Loi normale. mean fini ; standard_deviation fini et >= 0 (0 : le résultat est la moyenne).
+  /// Box-Muller, cosinus seul : avec u1 puis u2 = uniform(), en double et dans cet ordre,
+  ///   mean + standard_deviation * (sqrt(-2 * ln(1 - u1)) * cos((2 * pi) * u2)).
+  /// L'écart à la moyenne ne dépasse pas 8,58 écarts-types. Jamais NaN ; jamais -0 si la moyenne
+  /// n'est pas -0. Prend 4 mots.
+  [[nodiscard]] double normal(double mean, double standard_deviation);
+
+  /// Loi exponentielle de moyenne 1 / rate. rate fini et > 0. Vaut
+  /// (0 - ln(1 - uniform())) / rate. Jamais négatif, ni -0, ni NaN ; au plus 36,8 / rate (infini
+  /// si ce quotient déborde, pour un taux inférieur à 3e-307). Prend 2 mots.
+  [[nodiscard]] double exponential(double rate);
+
+  /// Loi de Poisson. mean compris entre 0 et max_poisson_mean (0 : toujours 0). Inversion
+  /// séquentielle en double : u = uniform(), p = exp(-mean), f = p, x = 0 ; tant que u >= f :
+  /// x = x + 1, p = p * (mean / x), et f = f + p. La boucle s'arrête aussi, en rendant x, dès
+  /// que f + p == f : la somme arrondie peut plafonner sous u, et la boucle serait alors sans fin.
+  /// Résultat inférieur ou égal à 64. Prend 2 mots.
+  [[nodiscard]] std::uint32_t poisson(double mean);
+
+ private:
+  friend class Random;
+
+  /// counter : champs déjà répartis (voir Random), le mot 0 étant le premier bloc.
+  RandomStream(PhiloxKey key, PhiloxBlock counter) noexcept;
+
+  /// Lève std::overflow_error s'il reste moins de `count` mots à partir du mot de rang `index`.
+  static void require(std::uint64_t index, std::uint64_t count);
+
+  /// Mot de ce rang, inférieur à 2^34. Ne change pas la position ; calcule le bloc du mot
+  /// seulement si ce n'est pas celui gardé en mémoire.
+  std::uint32_t word_at(std::uint64_t index) noexcept;
+
+  PhiloxKey key_{};
+  PhiloxBlock counter_{};     ///< counter_[0] : numéro du bloc gardé dans block_
+  PhiloxBlock block_{};       ///< dernier bloc calculé, si block_ready_
+  std::uint64_t position_{};  ///< prochain mot, depuis le mot 0 du bloc 0 ; 2^34 : flux épuisé
+  bool block_ready_{false};
+};
+
+/// Source des tirages d'une simulation : ne contient que la graine. Copiable, sans état
+/// modifiable : le même objet peut servir à tous les threads à la fois.
+///
+/// Répartition des champs, sans hachage, donc sans collision possible. Clé : k0 = 32 bits bas de
+/// la graine, k1 = 32 bits hauts. Compteur : usage (8 bits), entité (40), numéro de pas (48) et
+/// bloc (32) mis bout à bout, du poids fort au poids faible, dans un nombre de 128 bits dont c0
+/// est le mot de poids faible :
+///   c0 = bloc                       c2 = (pas >> 32) | ((entité mod 2^16) << 16)
+///   c1 = pas mod 2^32               c3 = (entité >> 16) | (usage << 24)
+class Random {
+ public:
+  /// Plus grand identifiant accepté : 2^40 - 1, soit environ mille milliards d'entités.
+  static constexpr EntityId max_entity{(std::uint64_t{1} << 40U) - 1U};
+
+  /// Plus grand numéro de pas accepté : 2^48 - 1, soit environ 2 230 ans à 250 µs par pas.
+  static constexpr StepNumber max_step{(std::uint64_t{1} << 48U) - 1U};
+
+  /// Toute graine est valide, 0 compris.
+  explicit Random(std::uint64_t seed) noexcept;
+
+  /// Flux de cette entité, pour cet usage et ce pas ; il commence au premier mot du bloc
+  /// first_block (un bloc : 4 mots). Mêmes arguments, mêmes tirages. first_block donne un accès
+  /// direct : le flux ouvert au bloc b est la suite du flux ouvert au bloc 0, après 4 * b mots.
+  ///
+  /// Lève std::invalid_argument pour EntityId{0}, « aucune entité » (tirage du monde : voir
+  /// world_stream) ; std::out_of_range si l'entité dépasse max_entity ou le pas max_step. Si
+  /// l'entité et le pas sont tous deux invalides, c'est l'erreur sur l'entité qui est levée.
+  [[nodiscard]] RandomStream stream(EntityId entity, Usage usage, StepNumber step,
+                                    std::uint32_t first_block = 0) const;
+
+  /// Flux du monde lui-même (climat, placement de départ) : tirages qui n'appartiennent à aucune
+  /// entité. Le champ entité vaut 0, qui n'est jamais attribué : aucune confusion possible avec
+  /// une entité. Lève std::out_of_range si le pas dépasse max_step.
+  [[nodiscard]] RandomStream world_stream(Usage usage, StepNumber step,
+                                          std::uint32_t first_block = 0) const;
+
+ private:
+  PhiloxKey key_{};
+};
+
+}  // namespace alife::core

@@ -5,7 +5,7 @@
 ## Contrat
 - Note de conception : `conception/02 Architecture/Briques/sched.md`
 - Spécification détaillée : `conception/05 Paliers/Palier 0 - Fondations.md`, tranche T0.9 ; fiche `conception/07 Tranches/T0.9 - Horloges, phases, parallélisme.md` ; `conception/06 Décisions/ADR-0048 Ordre des systèmes et lots de taille fixe.md`
-- Interface publique : `include/alife/sched/` : `lots.hpp` (`Lot`, `Decoupage`), `systeme.hpp` (`Contexte`, `Systeme`), `ordonnanceur.hpp` (`Inscription`, `Ordonnanceur`)
+- Interface publique : `include/alife/sched/` : `chunks.hpp` (`Chunk`, `Partition`), `system.hpp` (`Context`, `System`), `scheduler.hpp` (`Registration`, `Scheduler`)
 
 ## Dépendances autorisées
 `core`. Aucune hors bibliothèque standard (threads compris).
@@ -13,7 +13,7 @@
 ## Invariants
 - Résultat identique au bit près avec 1, 2, 8 et 16 threads : mêmes lots, mêmes erreurs, même état après une erreur. Aucun raccourci quand il n'y a qu'un thread.
 - Chaque système est appelé une fois à chaque multiple de sa période, dans l'ordre : priorité, puis inscription.
-- Le temps ne recule jamais. Tout l'état de l'ordonnanceur est un instant, `maintenant()`.
+- Le temps ne recule jamais. Tout l'état de l'ordonnanceur est un instant, `now()`.
 - Un résultat partiel appartient à un lot, jamais à un thread ; il est rangé au numéro du lot.
 
 ## Commandes de la brique

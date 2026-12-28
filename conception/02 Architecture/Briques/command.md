@@ -22,7 +22,7 @@ palier: 0
 - Le journal est en mémoire. Un fichier viendra avec le visualiseur (palier 1).
 - `command` possède le monde et ne le donne qu'en lecture seule.
 
-**Livré au palier 0** ([[T0.11 - Monde de particules, commandes, rejeu]]) : `Simulation` et `Entree` (`simulation.hpp`) ; `AjouterParticule`, `RetirerParticule`, `ModifierParametre` (`commandes.hpp`), dans `libs/command/include/alife/command/`. Sauvegarder et bifurquer relèvent de [[persist]] (palier 3).
+**Livré au palier 0** ([[T0.11 - Monde de particules, commandes, rejeu]]) : `Simulation` et `JournalEntry` (`simulation.hpp`) ; `AddParticle`, `RemoveParticle`, `SetParameter` (`commands.hpp`), dans `libs/command/include/alife/command/`. Sauvegarder et bifurquer relèvent de [[persist]] (palier 3).
 
 Les scénarios ne sont pas ici : ils ont leur brique, [[scenario]] ([[T0.12 - Scénarios et app-headless]]).
 

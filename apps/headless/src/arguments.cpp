@@ -22,148 +22,148 @@ namespace alife::headless {
 
 namespace {
 
-constexpr std::size_t threads_max = 256;
+constexpr std::size_t max_threads = 256;
 
-[[noreturn]] void refuser(const std::string& raison_du_refus) {
-  throw DemandeRefusee(raison_du_refus + "\nMode d'emploi : biome-headless --aide");
+[[noreturn]] void reject(const std::string& rejection_reason) {
+  throw RequestRejected(rejection_reason + "\nMode d'emploi : biome-headless --help");
 }
 
-std::size_t lire_threads(std::string_view option, std::string_view mot) {
-  std::size_t nombre = 0;
-  const char* const fin = mot.data() + mot.size();
-  const auto [arret, erreur] = std::from_chars(mot.data(), fin, nombre);
-  if (erreur != std::errc{} || arret != fin || nombre < 1 || nombre > threads_max) {
-    refuser(std::string{option} + " attend un nombre entier de 1 à " + std::to_string(threads_max) +
-            " (lu : " + citer(mot) + ")");
+std::size_t read_threads(std::string_view option, std::string_view word) {
+  std::size_t count = 0;
+  const char* const end = word.data() + word.size();
+  const auto [stop, error] = std::from_chars(word.data(), end, count);
+  if (error != std::errc{} || stop != end || count < 1 || count > max_threads) {
+    reject(std::string{option} + " attend un nombre entier de 1 à " + std::to_string(max_threads) +
+           " (lu : " + quote(word) + ")");
   }
-  return nombre;
+  return count;
 }
 
 /// Lit les mots qui suivent « run », dans l'ordre.
-class Lecteur {
+class Reader {
  public:
-  explicit Lecteur(std::span<const char* const> mots) : reste_{mots} {}
+  explicit Reader(std::span<const char* const> words) : remaining_{words} {}
 
-  Demande lire() {
-    while (!reste_.empty()) {
-      const std::string_view mot = prendre();
-      if (mot == "--sortie") {
-        noter(mot, sortie_, valeur_de(mot, "un dossier"));
-      } else if (mot == "--threads") {
-        noter(mot, threads_, valeur_de(mot, "un nombre"));
-      } else if (mot == "--threads-par-graine") {
-        noter(mot, threads_par_graine_, valeur_de(mot, "un nombre"));
-      } else if (mot == "--remplacer") {
-        noter(mot, remplacer_, mot);
-      } else if (mot.starts_with("-")) {
-        refuser("option inconnue : " + citer(mot) +
-                " ; possibles : --sortie <dossier>, --remplacer, --threads <N> ou "
-                "--threads-par-graine <M>");
+  Request read() {
+    while (!remaining_.empty()) {
+      const std::string_view word = take();
+      if (word == "--output") {
+        store(word, output_, value_of(word, "un dossier"));
+      } else if (word == "--threads") {
+        store(word, threads_, value_of(word, "un nombre"));
+      } else if (word == "--threads-per-seed") {
+        store(word, threads_per_seed_, value_of(word, "un nombre"));
+      } else if (word == "--replace") {
+        store(word, replace_, word);
+      } else if (word.starts_with("-")) {
+        reject("option inconnue : " + quote(word) +
+               " ; possibles : --output <dossier>, --replace, --threads <N> ou "
+               "--threads-per-seed <M>");
       } else if (scenario_) {
-        refuser("un seul scénario à la fois : " + citer(*scenario_) + ", puis " + citer(mot));
+        reject("un seul scénario à la fois : " + quote(*scenario_) + ", puis " + quote(word));
       } else {
-        scenario_ = mot;
+        scenario_ = word;
       }
     }
-    return demande();
+    return request();
   }
 
  private:
-  std::string_view prendre() {
-    const std::string_view mot = reste_.front();
-    reste_ = reste_.subspan(1);
-    return mot;
+  std::string_view take() {
+    const std::string_view word = remaining_.front();
+    remaining_ = remaining_.subspan(1);
+    return word;
   }
 
   /// Le mot qui suit cette option. Une autre option à sa place : la valeur a été oubliée.
-  std::string_view valeur_de(std::string_view option, const char* attendu) {
-    if (reste_.empty() || std::string_view{reste_.front()}.starts_with("--")) {
-      refuser(std::string{option} + " attend " + attendu + ", juste après");
+  std::string_view value_of(std::string_view option, const char* expected) {
+    if (remaining_.empty() || std::string_view{remaining_.front()}.starts_with("--")) {
+      reject(std::string{option} + " attend " + expected + ", juste après");
     }
-    return prendre();
+    return take();
   }
 
-  static void noter(std::string_view option, std::optional<std::string_view>& place,
-                    std::string_view mot) {
-    if (place) {
-      refuser(std::string{option} + " est écrit deux fois");
+  static void store(std::string_view option, std::optional<std::string_view>& slot,
+                    std::string_view word) {
+    if (slot) {
+      reject(std::string{option} + " est écrit deux fois");
     }
-    place = mot;
+    slot = word;
   }
 
-  [[nodiscard]] Demande demande() const {
+  [[nodiscard]] Request request() const {
     if (!scenario_ || scenario_->empty()) {
-      refuser("il manque le scénario : biome-headless run <scénario.toml>");
+      reject("il manque le scénario : biome-headless run <scénario.toml>");
     }
-    Demande lue;
-    lue.scenario = *scenario_;
-    if (sortie_) {
-      if (sortie_->empty()) {
-        refuser("--sortie attend un dossier, et son nom est vide");
+    Request parsed;
+    parsed.scenario = *scenario_;
+    if (output_) {
+      if (output_->empty()) {
+        reject("--output attend un dossier, et son nom est vide");
       }
-      lue.sortie = *sortie_;
+      parsed.output = *output_;
     }
-    lue.remplacer = remplacer_.has_value();
+    parsed.replace = replace_.has_value();
     // 0 : le système ne sait pas combien il a de processeurs.
-    lue.graines_a_la_fois =
-        threads_ ? lire_threads("--threads", *threads_)
-                 : std::clamp<std::size_t>(std::thread::hardware_concurrency(), 1, threads_max);
-    if (threads_par_graine_) {
-      lue.threads_par_graine = lire_threads("--threads-par-graine", *threads_par_graine_);
+    parsed.parallel_seeds =
+        threads_ ? read_threads("--threads", *threads_)
+                 : std::clamp<std::size_t>(std::thread::hardware_concurrency(), 1, max_threads);
+    if (threads_per_seed_) {
+      parsed.threads_per_seed = read_threads("--threads-per-seed", *threads_per_seed_);
     }
-    return lue;
+    return parsed;
   }
 
-  std::span<const char* const> reste_;
+  std::span<const char* const> remaining_;
   std::optional<std::string_view> scenario_{};
-  std::optional<std::string_view> sortie_{};
-  std::optional<std::string_view> remplacer_{};
+  std::optional<std::string_view> output_{};
+  std::optional<std::string_view> replace_{};
   std::optional<std::string_view> threads_{};
-  std::optional<std::string_view> threads_par_graine_{};
+  std::optional<std::string_view> threads_per_seed_{};
 };
 
 }  // namespace
 
-Demande lire_arguments(std::span<const char* const> arguments) {
+Request parse_arguments(std::span<const char* const> arguments) {
   if (arguments.empty()) {
-    refuser("rien à faire : il manque « run <scénario.toml> »");
+    reject("rien à faire : il manque « run <scénario.toml> »");
   }
-  const std::string_view verbe = arguments.front();
-  if (verbe == "--aide") {
+  const std::string_view verb = arguments.front();
+  if (verb == "--help") {
     if (arguments.size() > 1) {
-      refuser("--aide s'emploie seul");
+      reject("--help s'emploie seul");
     }
-    Demande lue;
-    lue.aide = true;
-    return lue;
+    Request parsed;
+    parsed.help = true;
+    return parsed;
   }
-  if (verbe != "run") {
-    refuser("commande inconnue : " + citer(verbe) + " ; possibles : run ou --aide");
+  if (verb != "run") {
+    reject("commande inconnue : " + quote(verb) + " ; possibles : run ou --help");
   }
-  return Lecteur{arguments.subspan(1)}.lire();
+  return Reader{arguments.subspan(1)}.read();
 }
 
-std::string_view texte_d_aide() {
+std::string_view help_text() {
   return R"(biome-headless : exécuter un scénario, et dire s'il réussit.
 
 Emploi :
   biome-headless run <scénario.toml> [options]
-  biome-headless --aide
+  biome-headless --help
 
 Le scénario est simulé une fois par graine aléatoire, puis chacun de ses critères est jugé.
 Pour en écrire un : scenarios/README.md.
 
 Options :
-  --sortie <dossier>        où écrire les résultats ; « runs », dans le dossier courant, par défaut
-  --remplacer               remplacer le résultat précédent de ce scénario ; sans cette option, il
+  --output <dossier>        où écrire les résultats ; « runs », dans le dossier courant, par défaut
+  --replace                 remplacer le résultat précédent de ce scénario ; sans cette option, il
                             n'est jamais touché, et la commande est refusée
   --threads <N>             graines simulées à la fois, de 1 à 256 ; par défaut, le nombre de
                             processeurs
-  --threads-par-graine <M>  threads de chaque simulation, de 1 à 256 ; 1 par défaut
+  --threads-per-seed <M>    threads de chaque simulation, de 1 à 256 ; 1 par défaut
 Le nombre de threads ne change que la vitesse, jamais un résultat.
 
 Résultats, dans <dossier>/<nom du scénario>/ :
-  rapport.md                à lire : le verdict, critère par critère et graine par graine
+  report.md                 à lire : le verdict, critère par critère et graine par graine
   verdict.toml              la même chose, pour un programme
   <graine>/                 les mesures de cette graine, en CSV
 
@@ -174,7 +174,7 @@ Code de sortie :
   4  erreur en cours de route : disque plein, mémoire épuisée, défaut du programme
 
 Exemple :
-  biome-headless run scenarios/temoins/reussi.toml --sortie essais
+  biome-headless run scenarios/selfcheck/pass.toml --output essais
 )";
 }
 

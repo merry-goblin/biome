@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Observer ne change rien (tranche T0.10, C11, première moitié) : une petite simulation, écrite ici
 // avec core seul, donne le même hash à chaque pas avec et sans registre. L'autre moitié, avec des
-// threads, est dans libs/sched/tests/test_observateur.cpp ; l'ensemble viendra en T0.11.
+// threads, est dans libs/sched/tests/test_observer.cpp ; l'ensemble viendra en T0.11.
 
 #include <array>
 #include <cstddef>
@@ -12,99 +12,99 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/aleatoire.hpp"
-#include "alife/core/hachage.hpp"
-#include "alife/core/identifiant.hpp"
-#include "alife/core/temps.hpp"
-#include "alife/metrics/evenements.hpp"
+#include "alife/core/entity_id.hpp"
+#include "alife/core/hashing.hpp"
+#include "alife/core/random.hpp"
+#include "alife/core/time.hpp"
+#include "alife/metrics/events.hpp"
 #include "alife/metrics/export.hpp"
-#include "alife/metrics/registre.hpp"
-#include "alife/metrics/serie.hpp"
-#include "outils_metrics.hpp"
+#include "alife/metrics/registry.hpp"
+#include "alife/metrics/series.hpp"
+#include "metrics_helpers.hpp"
 
 namespace {
 
 using namespace alife::metrics::tests;
-using alife::core::Aleatoire;
-using alife::core::FluxAleatoire;
-using alife::core::GenerateurIds;
-using alife::core::HacheurEtat;
-using alife::core::NumeroPas;
+using alife::core::IdGenerator;
+using alife::core::Random;
+using alife::core::RandomStream;
+using alife::core::StateHasher;
+using alife::core::StepNumber;
 using alife::core::Usage;
-using alife::metrics::Evenements;
-using alife::metrics::exporter;
-using alife::metrics::Registre;
-using alife::metrics::Serie;
+using alife::metrics::EventLog;
+using alife::metrics::export_csv;
+using alife::metrics::Registry;
+using alife::metrics::Series;
 
 // --- Simulation jouet ---------------------------------------------------------------------------
 
-struct Etre {
-  IdEntite id{};
-  IdEntite parent{};
-  double energie{};
+struct Creature {
+  EntityId id{};
+  EntityId parent{};
+  double energy{};
 };
 
-struct Monde {
-  GenerateurIds identifiants{};
-  std::vector<Etre> etres{};
+struct World {
+  IdGenerator ids{};
+  std::vector<Creature> creatures{};
   double reservoir{1000.0};
 };
 
-constexpr std::uint64_t nombre_de_pas = 60;
-constexpr std::size_t population_initiale = 50;
+constexpr std::uint64_t step_count = 60;
+constexpr std::size_t initial_population = 50;
 
-double energie_totale(const Monde& monde) {
-  double total = monde.reservoir;
-  for (const Etre& etre : monde.etres) {
-    total += etre.energie;
+double total_energy(const World& world) {
+  double total = world.reservoir;
+  for (const Creature& creature : world.creatures) {
+    total += creature.energy;
   }
   return total;
 }
 
 /// Un pas : chacun prend au réservoir une part tirée au hasard et se rapproche de la moyenne ;
 /// quelques-uns partagent leur énergie avec un nouveau-né.
-void avancer(Monde& monde, std::uint64_t pas) {
-  const double moyenne = energie_totale(monde) / static_cast<double>(monde.etres.size());
-  const std::size_t nombre = monde.etres.size();
-  for (std::size_t rang = 0; rang < nombre; ++rang) {
-    FluxAleatoire flux = Aleatoire{1010}.flux(monde.etres[rang].id, Usage::Essai, NumeroPas{pas});
-    const double prise = flux.uniforme() / 3.0;
-    monde.reservoir -= prise;
-    monde.etres[rang].energie = 0.9 * monde.etres[rang].energie + 0.1 * moyenne + prise;
-    if (flux.bernoulli(0.02)) {
-      const double moitie = monde.etres[rang].energie / 2.0;
-      monde.etres[rang].energie = moitie;
-      monde.etres.push_back({monde.identifiants.suivant(), monde.etres[rang].id, moitie});
+void advance(World& world, std::uint64_t step) {
+  const double mean = total_energy(world) / static_cast<double>(world.creatures.size());
+  const std::size_t count = world.creatures.size();
+  for (std::size_t index = 0; index < count; ++index) {
+    RandomStream stream =
+        Random{1010}.stream(world.creatures[index].id, Usage::Test, StepNumber{step});
+    const double intake = stream.uniform() / 3.0;
+    world.reservoir -= intake;
+    world.creatures[index].energy = 0.9 * world.creatures[index].energy + 0.1 * mean + intake;
+    if (stream.bernoulli(0.02)) {
+      const double half = world.creatures[index].energy / 2.0;
+      world.creatures[index].energy = half;
+      world.creatures.push_back({world.ids.next(), world.creatures[index].id, half});
     }
   }
 }
 
-std::uint64_t hash_de(const Monde& monde) {
-  HacheurEtat hacheur;
-  hacheur.ajouter(monde.identifiants.etat().dernier);
-  hacheur.ajouter(monde.reservoir);
-  hacheur.ajouter(monde.etres.size());
-  for (const Etre& etre : monde.etres) {
-    hacheur.ajouter(etre.id.valeur);
-    hacheur.ajouter(etre.parent.valeur);
-    hacheur.ajouter(etre.energie);
+std::uint64_t hash_of(const World& world) {
+  StateHasher hasher;
+  hasher.add(world.ids.state().last);
+  hasher.add(world.reservoir);
+  hasher.add(world.creatures.size());
+  for (const Creature& creature : world.creatures) {
+    hasher.add(creature.id.value);
+    hasher.add(creature.parent.value);
+    hasher.add(creature.energy);
   }
-  return hacheur.valeur();
+  return hasher.value();
 }
 
-/// Hash après chaque pas. `avant_le_pas` est appelée au début de chaque pas.
-template <class Fonction>
-std::vector<std::uint64_t> simuler(const Fonction& avant_le_pas) {
-  Monde monde;
-  for (std::size_t rang = 0; rang < population_initiale; ++rang) {
-    monde.etres.push_back(
-        {monde.identifiants.suivant(), IdEntite{}, 1.0 / static_cast<double>(rang + 1)});
+/// Hash après chaque pas. `before_step` est appelée au début de chaque pas.
+template <class Function>
+std::vector<std::uint64_t> simulate(const Function& before_step) {
+  World world;
+  for (std::size_t index = 0; index < initial_population; ++index) {
+    world.creatures.push_back({world.ids.next(), EntityId{}, 1.0 / static_cast<double>(index + 1)});
   }
   std::vector<std::uint64_t> hash;
-  for (std::uint64_t pas = 0; pas < nombre_de_pas; ++pas) {
-    avant_le_pas(monde, pas);
-    avancer(monde, pas);
-    hash.push_back(hash_de(monde));
+  for (std::uint64_t step = 0; step < step_count; ++step) {
+    before_step(world, step);
+    advance(world, step);
+    hash.push_back(hash_of(world));
   }
   return hash;
 }
@@ -112,85 +112,86 @@ std::vector<std::uint64_t> simuler(const Fonction& avant_le_pas) {
 // --- Observateur --------------------------------------------------------------------------------
 
 /// Mesure, note et exporte. Ne reçoit l'état que par référence constante.
-class Observateur {
+class Observer {
  public:
-  explicit Observateur(const std::filesystem::path& racine) : racine_{racine} {}
+  explicit Observer(const std::filesystem::path& root) : root_{root} {}
 
-  void observer(const Monde& monde, std::uint64_t pas) {
-    const Instant instant{static_cast<std::int64_t>(pas) * 10};
-    constexpr std::array<double, 5> etranges{nan_positif, infini, -infini, -0.0, 1e308};
-    energie_.mesurer(instant, energie_totale(monde));
-    etrange_.mesurer(instant, etranges[pas % etranges.size()]);
-    for (; vus_ < monde.etres.size(); ++vus_) {
-      const Etre& etre = monde.etres[vus_];
-      naissances_.noter(instant, etre.id, {static_cast<double>(etre.parent.valeur), etre.energie});
+  void observe(const World& world, std::uint64_t step) {
+    const Instant instant{static_cast<std::int64_t>(step) * 10};
+    constexpr std::array<double, 5> odd_values{positive_nan, infinity, -infinity, -0.0, 1e308};
+    energy_.record(instant, total_energy(world));
+    odd_.record(instant, odd_values[step % odd_values.size()]);
+    for (; seen_ < world.creatures.size(); ++seen_) {
+      const Creature& creature = world.creatures[seen_];
+      births_.append(instant, creature.id,
+                     {static_cast<double>(creature.parent.value), creature.energy});
     }
-    if (pas % 20 == 10) {
-      exporter(registre_, racine_ / std::to_string(pas));
+    if (step % 20 == 10) {
+      export_csv(registry_, root_ / std::to_string(step));
       ++exports_;
     }
-    if (pas % 20 == 15) {  // dans le dossier du premier export, déjà occupé
-      const Erreur erreur = erreur_de([&] { exporter(registre_, racine_ / "10"); });
-      refus_ += erreur == Erreur::Fichier ? 1 : 0;
+    if (step % 20 == 15) {  // dans le dossier du premier export, déjà occupé
+      const Error error = error_from([&] { export_csv(registry_, root_ / "10"); });
+      rejection_count_ += error == Error::File ? 1 : 0;
     }
   }
 
   /// L'observateur a bien fait tout cela.
-  void verifier() const {
-    CHECK(derniere_de(etrange_) == "1e+308 a 590");
-    CHECK(energie_.fenetres().size() <= 3);
-    CHECK(naissances_.nombre() > population_initiale);
+  void check() const {
+    CHECK(last_of(odd_) == "1e+308 a 590");
+    CHECK(energy_.windows().size() <= 3);
+    CHECK(births_.count() > initial_population);
     CHECK(exports_ == 3);
-    CHECK(refus_ == 3);
+    CHECK(rejection_count_ == 3);
   }
 
  private:
-  std::filesystem::path racine_;
-  Registre registre_{3};
-  Serie& energie_{registre_.ajouter_serie(
-      {.nom = "energie", .unite = "J", .description = "energie totale", .periode = Pas{10}})};
-  Serie& etrange_{registre_.ajouter_serie(
-      {.nom = "etrange", .unite = "1", .description = "valeurs etranges", .periode = Pas{10}})};
-  Evenements& naissances_{registre_.ajouter_evenements(
-      {.nom = "naissance",
+  std::filesystem::path root_;
+  Registry registry_{3};
+  Series& energy_{registry_.add_series(
+      {.name = "energie", .unit = "J", .description = "energie totale", .period = Step{10}})};
+  Series& odd_{registry_.add_series(
+      {.name = "etrange", .unit = "1", .description = "valeurs etranges", .period = Step{10}})};
+  EventLog& births_{registry_.add_event_log(
+      {.name = "naissance",
        .description = "nouvel etre",
-       .champs = {{.nom = "parent", .unite = "1", .description = "identifiant du parent"},
-                  {.nom = "energie", .unite = "J", .description = "recue du parent"}}})};
-  std::size_t vus_{};
+       .fields = {{.name = "parent", .unit = "1", .description = "identifiant du parent"},
+                  {.name = "energie", .unit = "J", .description = "recue du parent"}}})};
+  std::size_t seen_{};
   int exports_{};
-  int refus_{};
+  int rejection_count_{};
 };
 
 }  // namespace
 
 TEST_CASE("C11 T10 - meme hash avec et sans registre", "[metrics][observation][C11]") {
-  const std::vector<std::uint64_t> sans =
-      simuler([](const Monde& /*monde*/, std::uint64_t /*pas*/) {});
+  const std::vector<std::uint64_t> without =
+      simulate([](const World& /*world*/, std::uint64_t /*step*/) {});
 
-  const DossierTemporaire temporaire;
-  Observateur observateur{temporaire.chemin()};
-  const std::vector<std::uint64_t> avec =
-      simuler([&](const Monde& monde, std::uint64_t pas) { observateur.observer(monde, pas); });
-  CHECK(avec == sans);
-  observateur.verifier();
+  const TemporaryDirectory temporary;
+  Observer observer{temporary.path()};
+  const std::vector<std::uint64_t> with =
+      simulate([&](const World& world, std::uint64_t step) { observer.observe(world, step); });
+  CHECK(with == without);
+  observer.check();
 
   // Contre-épreuve : un observateur qui prend un identifiant au pas 30, ce que metrics ne peut pas
   // faire, change le hash à partir de ce pas, et pas avant.
-  const std::vector<std::uint64_t> fautif = simuler([](Monde& monde, std::uint64_t pas) {
-    if (pas == 30) {
-      static_cast<void>(monde.identifiants.suivant());
+  const std::vector<std::uint64_t> faulty = simulate([](World& world, std::uint64_t step) {
+    if (step == 30) {
+      static_cast<void>(world.ids.next());
     }
   });
-  REQUIRE(sans.size() == nombre_de_pas);
-  REQUIRE(fautif.size() == nombre_de_pas);
-  std::size_t premier_ecart = 0;
-  std::size_t egaux_ensuite = 0;
-  while (premier_ecart < nombre_de_pas && fautif[premier_ecart] == sans[premier_ecart]) {
-    ++premier_ecart;
+  REQUIRE(without.size() == step_count);
+  REQUIRE(faulty.size() == step_count);
+  std::size_t first_difference = 0;
+  std::size_t equal_afterwards = 0;
+  while (first_difference < step_count && faulty[first_difference] == without[first_difference]) {
+    ++first_difference;
   }
-  for (std::size_t pas = premier_ecart; pas < nombre_de_pas; ++pas) {
-    egaux_ensuite += fautif[pas] == sans[pas] ? 1U : 0U;
+  for (std::size_t step = first_difference; step < step_count; ++step) {
+    equal_afterwards += faulty[step] == without[step] ? 1U : 0U;
   }
-  CHECK(premier_ecart == 30);
-  CHECK(egaux_ensuite == 0);
+  CHECK(first_difference == 30);
+  CHECK(equal_afterwards == 0);
 }

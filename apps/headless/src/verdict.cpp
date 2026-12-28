@@ -3,12 +3,12 @@
 #include <span>
 #include <string>
 
-#include "alife/headless/sorties.hpp"
+#include "alife/headless/outputs.hpp"
 #include "alife/scenario/execution.hpp"
 #include "alife/scenario/scenario.hpp"
-#include "en_clair.hpp"
+#include "formatting.hpp"
 
-// verdict.toml. Contrat : alife/headless/sorties.hpp, et fiche T0.12, section 1 (table V). Écrit à
+// verdict.toml. Contrat : alife/headless/outputs.hpp, et fiche T0.12, section 1 (table V). Écrit à
 // la main plutôt que par toml++, qui trie les clés et n'écrit pas les réels de la même façon d'une
 // version à l'autre (fiche « TOML - lire un fichier avec tomlplusplus », section 5).
 
@@ -17,71 +17,73 @@ namespace alife::headless {
 namespace {
 
 /// Un réel pour TOML : « 100 » y serait un entier.
-std::string reel(double nombre) {
-  std::string chiffres = ecrire(nombre);
-  if (chiffres.find_first_not_of("-0123456789") == std::string::npos) {
-    chiffres += ".0";
+std::string real(double number) {
+  std::string digits = to_text(number);
+  if (digits.find_first_not_of("-0123456789") == std::string::npos) {
+    digits += ".0";
   }
-  return chiffres;
+  return digits;
 }
 
-std::string booleen(bool vrai) {
-  return vrai ? "true" : "false";
+std::string boolean_text(bool flag) {
+  return flag ? "true" : "false";
 }
 
-std::string nom_de(scenario::Condition condition) {
+std::string name_of(scenario::Condition condition) {
   switch (condition) {
-    case scenario::Condition::AuMoins:
-      return "au_moins";
-    case scenario::Condition::AuPlus:
-      return "au_plus";
-    case scenario::Condition::ConstantA:
+    case scenario::Condition::AtLeast:
+      return "at_least";
+    case scenario::Condition::AtMost:
+      return "at_most";
+    case scenario::Condition::EqualTo:
       break;
   }
-  return "constant_a";
+  return "equal_to";
 }
 
-std::string bloc_du_critere(const scenario::Critere& critere, const scenario::BilanCritere& bilan) {
-  std::string bloc = "\n[[criteres]]\nmetrique = \"" + critere.metrique + "\"\ncondition = \"" +
-                     nom_de(critere.condition) + "\"\nvaleur = " + reel(critere.valeur) + "\n";
-  if (critere.condition == scenario::Condition::ConstantA) {
-    bloc += "tolerance_relative = " + reel(critere.tolerance_relative) + "\n";
+std::string criterion_block(const scenario::Criterion& criterion,
+                            const scenario::CriterionSummary& summary) {
+  std::string block = "\n[[criteria]]\nmetric = \"" + criterion.metric + "\"\ncondition = \"" +
+                      name_of(criterion.condition) + "\"\nvalue = " + real(criterion.value) + "\n";
+  if (criterion.condition == scenario::Condition::EqualTo) {
+    block += "relative_tolerance = " + real(criterion.relative_tolerance) + "\n";
   }
-  if (critere.date) {
-    bloc += "au_us = " + std::to_string(critere.date->microsecondes()) + "\n";
+  if (criterion.time) {
+    block += "at_us = " + std::to_string(criterion.time->microseconds()) + "\n";
   }
-  return bloc + "proportion_graines_min = " + reel(critere.proportion_graines_min) +
-         "\ngraines_reussies = " + std::to_string(bilan.graines_reussies) +
-         "\nreussi = " + booleen(bilan.reussi) + "\n";
+  return block + "min_seed_fraction = " + real(criterion.min_seed_fraction) +
+         "\npassed_seeds = " + std::to_string(summary.passed_seeds) +
+         "\npassed = " + boolean_text(summary.passed) + "\n";
 }
 
-std::string bloc_de_la_graine(const scenario::ResultatGraine& resultat) {
-  std::string reussis;
-  std::string valeurs;
-  for (const scenario::Constat& constat : resultat.constats) {
-    const char* const separateur = reussis.empty() ? "" : ", ";
-    reussis += separateur + booleen(constat.reussi);
-    valeurs += separateur + (constat.pire ? reel(constat.pire->valeur) : "nan");
+std::string seed_block(const scenario::SeedResult& result) {
+  std::string passed_flags;
+  std::string values;
+  for (const scenario::Finding& finding : result.findings) {
+    const char* const separator = passed_flags.empty() ? "" : ", ";
+    passed_flags += separator + boolean_text(finding.passed);
+    values += separator + (finding.worst ? real(finding.worst->value) : "nan");
   }
-  return "\n[[graines]]\ngraine = " + std::to_string(resultat.graine) + "\nhash = \"" +
-         ecrire_hash(resultat.hash) + "\"\nrefus = " + std::to_string(resultat.refus.size()) +
-         "\nreussis = [" + reussis + "]\nvaleurs = [" + valeurs + "]\n";
+  return "\n[[seeds]]\nseed = " + std::to_string(result.seed) + "\nhash = \"" +
+         format_hash(result.hash) + "\"\nrejections = " + std::to_string(result.rejections.size()) +
+         "\npassed = [" + passed_flags + "]\nvalues = [" + values + "]\n";
 }
 
 }  // namespace
 
-std::string texte_verdict(const scenario::Scenario& scenario,
-                          std::span<const scenario::ResultatGraine> resultats) {
-  const scenario::Bilan bilan = dresser_bilan(scenario, resultats);
-  std::string contenu = "scenario = \"" + scenario.nom + "\"\nreussi = " + booleen(bilan.reussi) +
-                        "\nduree_us = " + std::to_string(scenario.fin.microsecondes()) + "\n";
-  for (std::size_t rang = 0; rang < scenario.criteres.size(); ++rang) {
-    contenu += bloc_du_critere(scenario.criteres[rang], bilan.criteres[rang]);
+std::string verdict_text(const scenario::Scenario& scenario,
+                         std::span<const scenario::SeedResult> results) {
+  const scenario::Summary summary = summarize(scenario, results);
+  std::string contents = "scenario = \"" + scenario.name +
+                         "\"\npassed = " + boolean_text(summary.passed) +
+                         "\nduration_us = " + std::to_string(scenario.end.microseconds()) + "\n";
+  for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
+    contents += criterion_block(scenario.criteria[index], summary.criteria[index]);
   }
-  for (const scenario::ResultatGraine& resultat : resultats) {
-    contenu += bloc_de_la_graine(resultat);
+  for (const scenario::SeedResult& result : results) {
+    contents += seed_block(result);
   }
-  return contenu;
+  return contents;
 }
 
 }  // namespace alife::headless

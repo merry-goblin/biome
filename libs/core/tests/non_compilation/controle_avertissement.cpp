@@ -12,7 +12,7 @@
 
 namespace alife::core::tests::non_compilation {
 
-float controle_avertissement(double d) {
+float warning_check(double d) {
 #ifdef ALIFE_NON_COMPILATION
   float f = d;
 #else

@@ -12,47 +12,47 @@
 
 namespace {
 
-using alife::core::BlocPhilox;
-using alife::core::ClePhilox;
 using alife::core::philox4x32_10;
+using alife::core::PhiloxBlock;
+using alife::core::PhiloxKey;
 
-constexpr BlocPhilox compteur_v1{0U, 0U, 0U, 0U};
-constexpr ClePhilox cle_v1{0U, 0U};
-constexpr BlocPhilox bloc_v1{0x6627E8D5U, 0xE169C58DU, 0xBC57AC4CU, 0x9B00DBD8U};
+constexpr PhiloxBlock counter_v1{0U, 0U, 0U, 0U};
+constexpr PhiloxKey key_v1{0U, 0U};
+constexpr PhiloxBlock block_v1{0x6627E8D5U, 0xE169C58DU, 0xBC57AC4CU, 0x9B00DBD8U};
 
-constexpr BlocPhilox compteur_v2{0xFFFFFFFFU, 0xFFFFFFFFU, 0xFFFFFFFFU, 0xFFFFFFFFU};
-constexpr ClePhilox cle_v2{0xFFFFFFFFU, 0xFFFFFFFFU};
-constexpr BlocPhilox bloc_v2{0x408F276DU, 0x41C83B0EU, 0xA20BC7C6U, 0x6D5451FDU};
+constexpr PhiloxBlock counter_v2{0xFFFFFFFFU, 0xFFFFFFFFU, 0xFFFFFFFFU, 0xFFFFFFFFU};
+constexpr PhiloxKey key_v2{0xFFFFFFFFU, 0xFFFFFFFFU};
+constexpr PhiloxBlock block_v2{0x408F276DU, 0x41C83B0EU, 0xA20BC7C6U, 0x6D5451FDU};
 
-constexpr BlocPhilox compteur_v3{0x243F6A88U, 0x85A308D3U, 0x13198A2EU, 0x03707344U};
-constexpr ClePhilox cle_v3{0xA4093822U, 0x299F31D0U};
-constexpr BlocPhilox bloc_v3{0xD16CFE09U, 0x94FDCCEBU, 0x5001E420U, 0x24126EA1U};
+constexpr PhiloxBlock counter_v3{0x243F6A88U, 0x85A308D3U, 0x13198A2EU, 0x03707344U};
+constexpr PhiloxKey key_v3{0xA4093822U, 0x299F31D0U};
+constexpr PhiloxBlock block_v3{0xD16CFE09U, 0x94FDCCEBU, 0x5001E420U, 0x24126EA1U};
 
 /// Copie lue dans des variables volatiles : le compilateur ne peut pas calculer le bloc.
-template <class Mots>
-Mots a_l_execution(const Mots& mots) {
-  Mots copie{};
-  for (std::size_t i = 0; i < mots.size(); ++i) {
-    const volatile std::uint32_t mot = mots[i];
-    copie[i] = mot;
+template <class Words>
+Words at_runtime(const Words& words) {
+  Words copy{};
+  for (std::size_t i = 0; i < words.size(); ++i) {
+    const volatile std::uint32_t word = words[i];
+    copy[i] = word;
   }
-  return copie;
+  return copy;
 }
 
 }  // namespace
 
-TEST_CASE("C1 aleatoire - vecteurs publies a l execution", "[core][aleatoire][C1]") {
-  CHECK(philox4x32_10(a_l_execution(compteur_v1), a_l_execution(cle_v1)) == bloc_v1);
-  CHECK(philox4x32_10(a_l_execution(compteur_v2), a_l_execution(cle_v2)) == bloc_v2);
-  CHECK(philox4x32_10(a_l_execution(compteur_v3), a_l_execution(cle_v3)) == bloc_v3);
+TEST_CASE("C1 aleatoire - vecteurs publies a l execution", "[core][random][C1]") {
+  CHECK(philox4x32_10(at_runtime(counter_v1), at_runtime(key_v1)) == block_v1);
+  CHECK(philox4x32_10(at_runtime(counter_v2), at_runtime(key_v2)) == block_v2);
+  CHECK(philox4x32_10(at_runtime(counter_v3), at_runtime(key_v3)) == block_v3);
 }
 
-TEST_CASE("C1 aleatoire - vecteurs publies dans une constante", "[core][aleatoire][C1]") {
-  constexpr BlocPhilox constante_v1 = philox4x32_10(compteur_v1, cle_v1);
-  constexpr BlocPhilox constante_v2 = philox4x32_10(compteur_v2, cle_v2);
-  constexpr BlocPhilox constante_v3 = philox4x32_10(compteur_v3, cle_v3);
-  CHECK(constante_v1 == bloc_v1);
-  CHECK(constante_v2 == bloc_v2);
-  CHECK(constante_v3 == bloc_v3);
-  CHECK(noexcept(philox4x32_10(compteur_v1, cle_v1)));
+TEST_CASE("C1 aleatoire - vecteurs publies dans une constante", "[core][random][C1]") {
+  constexpr PhiloxBlock constant_v1 = philox4x32_10(counter_v1, key_v1);
+  constexpr PhiloxBlock constant_v2 = philox4x32_10(counter_v2, key_v2);
+  constexpr PhiloxBlock constant_v3 = philox4x32_10(counter_v3, key_v3);
+  CHECK(constant_v1 == block_v1);
+  CHECK(constant_v2 == block_v2);
+  CHECK(constant_v3 == block_v3);
+  CHECK(noexcept(philox4x32_10(counter_v1, key_v1)));
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 // Point d'entrée de biome-headless (tranche T0.12) : seulement ce qui touche au système. Tout le
-// reste est dans alife::headless::executer_commande, que les tests appellent directement.
+// reste est dans alife::headless::run_command_line, que les tests appellent directement.
 
 #include <cstdlib>
 #include <exception>
@@ -18,20 +18,20 @@
 #include <crtdbg.h>
 #endif
 
-#include "alife/headless/commande.hpp"
+#include "alife/headless/command_line.hpp"
 
 namespace {
 
 /// Un plantage doit donner un code de sortie et un texte, jamais une fenêtre qui attend un clic :
 /// personne ne regarde l'écran d'une campagne de nuit. Fiche « conception/08 Références/Programme
 /// en ligne de commande sous Linux et Windows.md », section 3.
-void interdire_les_fenetres_d_erreur() {
+void disable_error_dialogs() {
 #if defined(_MSC_VER)
   _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
 #if defined(_DEBUG)
-  for (const int genre : {_CRT_ASSERT, _CRT_ERROR}) {
-    _CrtSetReportMode(genre, _CRTDBG_MODE_FILE);
-    _CrtSetReportFile(genre, _CRTDBG_FILE_STDERR);
+  for (const int kind : {_CRT_ASSERT, _CRT_ERROR}) {
+    _CrtSetReportMode(kind, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(kind, _CRTDBG_FILE_STDERR);
   }
 #endif
 #endif
@@ -40,35 +40,35 @@ void interdire_les_fenetres_d_erreur() {
 #if defined(_WIN32)
 /// Le programme écrit en UTF-8 : la console l'affiche ainsi tant que cet objet existe, puis
 /// retrouve son réglage.
-class ConsoleEnUtf8 {
+class Utf8Console {
  public:
-  ConsoleEnUtf8() : page_d_avant_{GetConsoleOutputCP()} { SetConsoleOutputCP(CP_UTF8); }
-  ~ConsoleEnUtf8() { SetConsoleOutputCP(page_d_avant_); }
+  Utf8Console() : previous_code_page_{GetConsoleOutputCP()} { SetConsoleOutputCP(CP_UTF8); }
+  ~Utf8Console() { SetConsoleOutputCP(previous_code_page_); }
 
-  ConsoleEnUtf8(const ConsoleEnUtf8&) = delete;
-  ConsoleEnUtf8& operator=(const ConsoleEnUtf8&) = delete;
-  ConsoleEnUtf8(ConsoleEnUtf8&&) = delete;
-  ConsoleEnUtf8& operator=(ConsoleEnUtf8&&) = delete;
+  Utf8Console(const Utf8Console&) = delete;
+  Utf8Console& operator=(const Utf8Console&) = delete;
+  Utf8Console(Utf8Console&&) = delete;
+  Utf8Console& operator=(Utf8Console&&) = delete;
 
  private:
-  UINT page_d_avant_;
+  UINT previous_code_page_;
 };
 #endif
 
 }  // namespace
 
 int main(int argc, char** argv) {
-  interdire_les_fenetres_d_erreur();
+  disable_error_dialogs();
 #if defined(_WIN32)
-  const ConsoleEnUtf8 console;
+  const Utf8Console console;
 #endif
   try {
     const std::vector<const char*> arguments{argv + (argc > 0 ? 1 : 0), argv + argc};
-    return alife::headless::executer_commande(arguments, std::cout, std::cerr);
-  } catch (const std::exception& erreur) {
-    std::cerr << "biome-headless : " << erreur.what() << '\n';
+    return alife::headless::run_command_line(arguments, std::cout, std::cerr);
+  } catch (const std::exception& error) {
+    std::cerr << "biome-headless : " << error.what() << '\n';
   } catch (...) {
     std::cerr << "biome-headless : erreur inconnue\n";
   }
-  return alife::headless::code_erreur;
+  return alife::headless::code_error;
 }

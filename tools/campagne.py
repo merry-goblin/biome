@@ -19,10 +19,10 @@ dossier courant ; sans elle, ``SORTIE``, dans le dépôt. Étapes, dans cet ordr
 3. **Compilation**, dans ``build/campagne`` : ``commandes_de_compilation``. Un échec arrête la campagne : on ne mesure
    jamais un ancien programme.
 4. **Scénarios des paliers** : chaque ``scenarios/p*/*.toml``, par ordre de chemin, avec pour seule option
-   ``--sortie <campagne>/scenarios``. Un échec n'empêche pas les suivants. Si le code est 0 ou 1, l'état final de
+   ``--output <campagne>/scenarios``. Un échec n'empêche pas les suivants. Si le code est 0 ou 1, l'état final de
    chaque graine, lu dans ``<nom>/verdict.toml``, est comparé à ``scenarios/reference/hashes-<système>.toml``, où
    ``<système>`` est ``platform.system()`` en minuscules : mêmes graines, mêmes hash.
-5. **Vitesse** : ``SCENARIO_CHRONOMETRE``, avec ``--threads 1 --threads-par-graine <n>``, pour chaque ``n`` de
+5. **Vitesse** : ``SCENARIO_CHRONOMETRE``, avec ``--threads 1 --threads-per-seed <n>``, pour chaque ``n`` de
    ``niveaux``. ``TOURS`` tours ; chaque tour passe une fois par tous les niveaux, pour qu'un ralentissement passager
    de l'ordinateur ne frappe pas toujours le même. Un lancement se chronomètre en entier (``time.perf_counter``) ; ses
    résultats vont dans un dossier temporaire, effacé. Tous les ``verdict.toml`` doivent être les mêmes, octet pour
@@ -125,7 +125,7 @@ CODE_CONFORME = 0
 CODE_A_REGARDER = 1
 CODE_IMPOSSIBLE = 2
 
-#: Limite de ``--threads-par-graine`` dans ``biome-headless``.
+#: Limite de ``--threads-per-seed`` dans ``biome-headless``.
 _THREADS_MAX = 256
 
 #: Ce qui fait la série d'une mesure : le reste (date, commit, temps) change d'une campagne à l'autre.
@@ -165,7 +165,7 @@ class Mesure:
     processeur: str  #: ``platform.processor()``, à défaut ``platform.machine()`` ; jamais le nom de l'ordinateur
     processeurs: int  #: ``os.cpu_count()``, donc processeurs logiques
     compilateur: str  #: ``compilateur``
-    scenario: str  #: ``scenario.nom`` du scénario chronométré
+    scenario: str  #: ``scenario.name`` du scénario chronométré
     threads: int
     meilleur_ms: int
     median_ms: int
@@ -234,12 +234,12 @@ def niveaux(processeurs: int) -> list[int]:
 
 def lire_hash(verdict: str) -> dict[int, str]:
     """Hash final de chaque graine, dans l'ordre d'un ``verdict.toml`` (format figé : ADR-0051)."""
-    paires = re.findall(r'^graine = ([0-9]+)\nhash = "(0x[0-9a-f]{16})"$', verdict, re.M)
+    paires = re.findall(r'^seed = ([0-9]+)\nhash = "(0x[0-9a-f]{16})"$', verdict, re.M)
     return {int(graine): etat for graine, etat in paires}
 
 
 def lire_references(texte: str, scenario: str) -> dict[int, str] | None:
-    """Hash attendus pour ce scénario (son ``nom``), d'après un ``hashes-<système>.toml`` ; ``None`` s'il n'y est pas.
+    """Hash attendus pour ce scénario (son ``name``), d'après un ``hashes-<système>.toml`` ; ``None`` s'il n'y est pas.
 
     Le fichier n'emploie que quatre sortes de lignes (``scenarios/README.md``, « États de référence ») : vide,
     commentaire, ``[<nom>]``, ``<graine> = "0x<16 chiffres hexadécimaux minuscules>"``. Python 3.10 ne sait pas lire
@@ -660,7 +660,7 @@ def _jouer_les_scenarios(campagne: _Campagne) -> None:
     for rang, fichier in enumerate(fichiers, start=1):
         campagne.annoncer(f"scénario {rang} sur {len(fichiers)} : {fichier}")
         connus = {chemin.name for chemin in campagne.sorties.glob("*")}
-        issue = campagne.lancer([*campagne.programme, "run", fichier, "--sortie", str(campagne.sorties)])
+        issue = campagne.lancer([*campagne.programme, "run", fichier, "--output", str(campagne.sorties)])
         resultat = _resultat(campagne.sorties, connus) if issue.code in (0, 1) else None
         if issue.code == 0:
             verdict = "réussi"
@@ -669,7 +669,7 @@ def _jouer_les_scenarios(campagne: _Campagne) -> None:
         else:
             verdict = f"**{ {1: 'échoué', 2: 'refusé'}.get(issue.code, 'en panne') }** ({issue.raison})"
         if issue.code != 0:
-            detail = f" Détail : `scenarios/{resultat[0]}/rapport.md`, à côté de ce rapport." if resultat else ""
+            detail = f" Détail : `scenarios/{resultat[0]}/report.md`, à côté de ce rapport." if resultat else ""
             campagne.points.append(f"`{fichier}` échoue : {campagne.dire_l_echec(issue)}{detail}")
         etats = "pas obtenus"
         if issue.code in (0, 1):
@@ -718,8 +718,8 @@ def _chronometrer(campagne: _Campagne) -> bool:
         campagne.annoncer(f"vitesse, tour {tour} sur {campagne.tours}")
         for nombre in nombres:
             with tempfile.TemporaryDirectory(prefix="biome-campagne-", ignore_cleanup_errors=True) as sorties:
-                issue = campagne.lancer([*campagne.programme, "run", fichier, "--sortie", sorties, "--threads", "1",
-                                         "--threads-par-graine", str(nombre)])
+                issue = campagne.lancer([*campagne.programme, "run", fichier, "--output", sorties, "--threads", "1",
+                                         "--threads-per-seed", str(nombre)])
                 resultat = _resultat(Path(sorties)) if issue.code == 0 else None
             if resultat is None:
                 raison = campagne.dire_l_echec(issue) if issue.code != 0 else "il n'a pas laissé de `verdict.toml`."

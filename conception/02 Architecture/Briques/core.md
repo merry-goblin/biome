@@ -17,19 +17,19 @@ palier: 0
 - Générateur pseudo-aléatoire **à compteur** (Philox4x32-10) : un tirage est une fonction pure de (graine, entité, usage, numéro de pas, rang). Voir [[ADR-0024 Aléatoire à compteur]].
 - **Distributions maison** (uniforme, normale, exponentielle…). Les distributions de `<random>` ne produisent pas les mêmes valeurs d'un compilateur à l'autre.
 - **Temps** en entiers 64 bits de microsecondes de temps neuronal, et conversions vers le calendrier (jours, années).
-- **Deux unités de temps physiques distinctes**, `SecondeNeuronale` et `SecondeEcologique`, converties explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]]).
+- **Deux unités de temps physiques distinctes**, `NeuralSecond` et `EcologicalSecond`, converties explicitement par le facteur K ([[ADR-0029 Échelle du temps et des processus]]).
 - Hachage d'état, pour les tests de déterminisme.
 
 **Hors périmètre.** Toute notion biologique ou spatiale avancée.
 
 **Invariants**
 - Aucune dépendance externe hors STL.
-- Même graine → même suite de tirages, sur toutes les plateformes, pour les tirages exacts (`mot`, `uniforme`, `uniformef`, `entier`, `bernoulli`). `normale`, `exponentielle` et `poisson` : pour un même binaire seulement ([[ADR-0025 Déterminisme sur une même plateforme]], [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]) ; leur consommation de mots est partout la même.
-- Un `Instant` n'est jamais négatif, un `Pas` jamais nul ; un dépassement de 2⁶³ − 1 µs est une erreur, jamais une valeur fausse.
+- Même graine → même suite de tirages, sur toutes les plateformes, pour les tirages exacts (`word`, `uniform`, `uniformf`, `uniform_int`, `bernoulli`). `normal`, `exponential` et `poisson` : pour un même binaire seulement ([[ADR-0025 Déterminisme sur une même plateforme]], [[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]) ; leur consommation de mots est partout la même.
+- Un `Instant` n'est jamais négatif, un `Step` jamais nul ; un dépassement de 2⁶³ − 1 µs est une erreur, jamais une valeur fausse.
 - Calendrier : numéros à partir de 0 ; l'instant 0 est minuit, premier jour du printemps ; quatre saisons égales ; un jour dure au plus 86 400 s neuronales (K ≥ 1).
 - Hash : mêmes valeurs, de mêmes types, dans le même ordre : même hash sur toutes les plateformes (`char` et `wchar_t` exceptés au-delà de l'ASCII). La construction est figée.
 
-**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]]. Livré par [[T0.4 - Géométrie, unités, identifiants]] : `vecteur.hpp`, `quantite.hpp` et `identifiant.hpp` (`libs/core/include/alife/core/`). Cinq grandeurs (longueur, énergie, puissance, durée neuronale, durée écologique) ; la puissance est rapportée à la seconde écologique ; `IdEntite` 0 signifie « aucune entité » ; `GenerateurIds` n'est pas copiable (sauvegarde par `Etat`, déplacement : la source est épuisée). Livré par [[T0.6 - Aléatoire à compteur]] : `philox.hpp` et `aleatoire.hpp` (`Aleatoire`, `FluxAleatoire`, huit tirages ; Poisson jusqu'à la moyenne 10). Un usage appartient à un seul système ; les valeurs d'`Usage` sont figées. Livré par [[T0.7 - Temps, calendrier, hash]] : `temps.hpp` (`Instant`, `Pas`, numéros de pas, conversions en secondes), `calendrier.hpp` (`Calendrier`, `Date`, `Saison`, `FacteurAnnuel`) et `hachage.hpp` (`HacheurEtat`).
+**Spécification détaillée** : tranches T0.4, T0.6 et T0.7 de [[Palier 0 - Fondations]]. Livré par [[T0.4 - Géométrie, unités, identifiants]] : `vector.hpp`, `quantity.hpp` et `entity_id.hpp` (`libs/core/include/alife/core/`). Cinq grandeurs (longueur, énergie, puissance, durée neuronale, durée écologique) ; la puissance est rapportée à la seconde écologique ; `EntityId` 0 signifie « aucune entité » ; `IdGenerator` n'est pas copiable (sauvegarde par `State`, déplacement : la source est épuisée). Livré par [[T0.6 - Aléatoire à compteur]] : `philox.hpp` et `random.hpp` (`Random`, `RandomStream`, huit tirages ; Poisson jusqu'à la moyenne 10). Un usage appartient à un seul système ; les valeurs d'`Usage` sont figées. Livré par [[T0.7 - Temps, calendrier, hash]] : `time.hpp` (`Instant`, `Step`, numéros de pas, conversions en secondes), `calendar.hpp` (`Calendar`, `Date`, `Season`, `AnnualFactor`) et `hashing.hpp` (`StateHasher`).
 
 **Tests clés**
 - Valeurs de référence figées pour le générateur et les tirages exacts ; tolérances et statistiques pour les autres lois.

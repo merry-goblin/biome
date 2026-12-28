@@ -3,19 +3,18 @@
 // neuronale ne compile pas (le watt est un joule par seconde écologique).
 //   - variante interdite (ALIFE_NON_COMPILATION définie) : puissance × durée neuronale ;
 //   - témoin (sans la macro, compilé dans alife_core_tests) :
-//     puissance × vers_ecologique(durée neuronale, k).
+//     puissance × to_ecological(durée neuronale, k).
 // Une seule expression diffère entre les deux variantes.
 
-#include "alife/core/quantite.hpp"
+#include "alife/core/quantity.hpp"
 
 namespace alife::core::tests::non_compilation {
 
-Energie nc3_puissance_fois_duree_neuronale(Puissance p, DureeNeuronale n,
-                                           [[maybe_unused]] FacteurK k) {
+Energy nc3_power_times_neural_duration(Power p, NeuralDuration n, [[maybe_unused]] KFactor k) {
 #ifdef ALIFE_NON_COMPILATION
   return p * n;
 #else
-  return p * vers_ecologique(n, k);
+  return p * to_ecological(n, k);
 #endif
 }
 

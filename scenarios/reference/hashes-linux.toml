@@ -7,7 +7,7 @@
 # sur un processeur qui a FMA (le projet interdit de s'en servir). Les mêmes en Release, en Debug, avec
 # ASan et UBSan, et avec TSan ; et avec 1, 2, 8 et 16 threads par graine.
 
-[p0_particules]
+[p0_particles]
 1 = "0xf2d195fa2d8037cb"
 2 = "0x50b308e5dccc9f28"
 3 = "0x5aadcd0b3ff07a69"

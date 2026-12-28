@@ -6,14 +6,14 @@
 - Note de conception : `conception/02 Architecture/Briques/scenario.md`
 - Spécification détaillée : `conception/05 Paliers/Palier 0 - Fondations.md`, tranche T0.12 ; fiche `conception/07 Tranches/T0.12 - Scénarios et app-headless.md` ; `conception/06 Décisions/ADR-0051 Format des scénarios et des verdicts.md`
 - Format des fichiers : `scenarios/README.md` (gelé après une porte)
-- Interface publique : `include/alife/scenario/` : `scenario.hpp` (`Scenario`, `Critere`, `Condition`, `Evenement`), `lecture.hpp` (`lire_scenario`, `analyser_scenario`, `ScenarioRefuse`, `Erreur`, `texte`), `execution.hpp` (`executer_graine`, `juger`, `dresser_bilan`, `ResultatGraine`, `Constat`, `Bilan`, `BilanCritere`)
+- Interface publique : `include/alife/scenario/` : `scenario.hpp` (`Scenario`, `Criterion`, `Condition`, `Event`), `parsing.hpp` (`read_scenario`, `parse_scenario`, `ScenarioRejected`, `Error`, `error_text`), `execution.hpp` (`run_seed`, `evaluate`, `summarize`, `SeedResult`, `Finding`, `Summary`, `CriterionSummary`)
 
 ## Dépendances autorisées
 `core`, `spatial`, `metrics`, `world`, `command`. toml++, dans `src/` seulement.
 
 ## Invariants
 - Un scénario accepté ne fait lever aucune erreur à `command::Simulation`.
-- Le hash d'une graine est celui d'une `Simulation` ordinaire avancée jusqu'à `fin` : ni les mesures, ni les dates des critères n'y changent rien.
+- Le hash d'une graine est celui d'une `Simulation` ordinaire avancée jusqu'à `end` : ni les mesures, ni les dates des critères n'y changent rien.
 - Un NaN ou une absence de mesure fait échouer un critère.
 - Les types ne se mélangent pas : `1` convient pour un réel (comme `1.0`, arrondi au `double` le plus proche), jamais `1.0` pour un entier, ni `true` pour un nombre.
 - Une position est arrondie en `float`, puis jugée, comme le fait `world`.
@@ -27,4 +27,4 @@
 - Secondes vers microsecondes : arrondir (`std::llround`), puis vérifier que `n / 1e6` redonne la valeur lue. Tronquer refuserait des dates justes.
 - Proportion : diviser (`k / n >= p`), jamais multiplier (`k >= p * n`) : `0.07 * 100` dépasse 7.
 - Jeu de graines : ne remonter d'un dossier que si le fichier en est certainement absent. Un accès refusé ou un lien sans cible est une faute ; sinon, le jeu du même nom d'un dossier parent serait pris sans un mot.
-- Un critère daté de `fin` : lire le hash avant la microseconde de plus.
+- Un critère daté de `end` : lire le hash avant la microseconde de plus.

@@ -14,7 +14,7 @@ palier: 0
 - Reconstruction complète de l'index. Insertion, suppression et mise à jour incrémentale : écartées tant qu'un benchmark ne les exige pas.
 - Requêtes : disque, k plus proches voisins, cône (vision), lancer de rayon (premier objet touché).
 - Filtrage par catégorie d'entité.
-- **Topologie** : tore (distances et rayons enroulés) ou murs, portée par `Espace`, utilisable sans index. Voir [[ADR-0012 Topologie du monde]].
+- **Topologie** : tore (distances et rayons enroulés) ou murs, portée par `Space`, utilisable sans index. Voir [[ADR-0012 Topologie du monde]].
 
 **Invariants**
 - Les résultats sont **identiques à une recherche exhaustive**.
@@ -23,7 +23,7 @@ palier: 0
 - En tore, le plus petit côté dépasse 2 × (plus grande portée + plus grand rayon), annoncés à la construction ([[ADR-0046 Taille minimale du monde en tore]]).
 - Les requêtes ne modifient rien : elles s'emploient depuis plusieurs threads.
 
-**Spécification détaillée** : tranche T0.8 de [[Palier 0 - Fondations]]. Livré par [[T0.8 - Index spatial et topologie]] : `espace.hpp` (`Topologie`, `Espace`) et `index.hpp` (`Element`, `Filtre`, `Resultat`, `ReglagesIndex`, `Index` : `disque`, `k_plus_proches`, `cone`, `premier_impact`), dans `libs/spatial/include/alife/spatial/`.
+**Spécification détaillée** : tranche T0.8 de [[Palier 0 - Fondations]]. Livré par [[T0.8 - Index spatial et topologie]] : `space.hpp` (`Topology`, `Space`) et `spatial_index.hpp` (`Element`, `Filter`, `Result`, `SpatialIndexSettings`, `SpatialIndex` : `disk`, `k_nearest`, `cone`, `first_hit`), dans `libs/spatial/include/alife/spatial/`.
 
 **Tests clés**
 - Propriété : pour des nuages de points aléatoires, résultat de l'index = résultat exhaustif.

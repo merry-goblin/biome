@@ -7,7 +7,7 @@
 # SDK Windows 10.0.26100.0. Les mêmes en Release et en Debug, avec 1, 2, 8 et 16 threads par graine ; et les
 # mêmes que sous Linux, ce qui est constaté, pas exigé. Version exacte de la bibliothèque C : non relevée.
 
-[p0_particules]
+[p0_particles]
 1 = "0xf2d195fa2d8037cb"
 2 = "0x50b308e5dccc9f28"
 3 = "0x5aadcd0b3ff07a69"
