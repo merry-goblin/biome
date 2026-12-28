@@ -471,8 +471,8 @@ template <class F> void pour_chaque_lot(Contexte&, std::size_t nb_elements, F&& 
 ---
 
 ## T0.18 Noms en anglais : le C++ et les formats
-> [!info] À ouvrir
-> Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
+> [!info] En cours, ouverte le 2026-12-28
+> Fiche : [[T0.18 - Noms en anglais, C++ et formats]]. Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
 
 **But.** Donner des noms anglais à tout le code C++ et aux formats, sans changer un seul calcul, avant que le palier 1 n'ajoute du code.
 
