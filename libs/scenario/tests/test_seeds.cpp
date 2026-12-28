@@ -19,8 +19,8 @@
 namespace {
 
 using namespace alife::scenario::tests;
-using alife::scenario::parse_scenario;
 using alife::scenario::Error;
+using alife::scenario::parse_scenario;
 using alife::scenario::read_scenario;
 using alife::scenario::Scenario;
 
@@ -136,8 +136,7 @@ TEST_CASE("C5 T12 - les fautes du jeu apres celles du scenario", "[scenario][gra
     write_file(scenario, scenario_with_seeds("jeu"));
     CHECK(errors_by_file(scenario, seed_set) == item.errors);
     // Une faute du scénario passe devant, même si sa ligne est plus loin.
-    write_file(scenario,
-                   scenario_with({{4, "graines = \"jeu\""}, {21, "metrique = \"energie\""}}));
+    write_file(scenario, scenario_with({{4, "graines = \"jeu\""}, {21, "metrique = \"energie\""}}));
     Lines expected_values{"scenario 21 criteres.metrique"};
     expected_values.insert(expected_values.end(), item.errors.begin(), item.errors.end());
     CHECK(errors_by_file(scenario, seed_set) == expected_values);
@@ -146,9 +145,8 @@ TEST_CASE("C5 T12 - les fautes du jeu apres celles du scenario", "[scenario][gra
 
 TEST_CASE("C5 T12 - scenario absent ou dossier", "[scenario][graines][C5]") {
   const TemporaryDirectory temporary;
-  for (const std::filesystem::path& path :
-       {temporary.path() / "absent.toml", temporary.path(),
-        temporary.path() / "absent" / "essai.toml"}) {
+  for (const std::filesystem::path& path : {temporary.path() / "absent.toml", temporary.path(),
+                                            temporary.path() / "absent" / "essai.toml"}) {
     CHECK(errors_by_file(path, "") == Lines{"scenario 0 fichier"});
   }
   // Un fichier vide se lit : ce sont ses sections qui manquent.
@@ -162,8 +160,7 @@ TEST_CASE("C5 T12 - le jeu reference_20 du depot", "[scenario][graines][C5]") {
   std::vector<std::uint64_t> seeds;
   const std::vector<Error> errors = errors_from([&] {
     seeds =
-        parse_scenario(scenario_with_seeds("reference_20"), scenarios / "p0" / "essai.toml")
-            .seeds;
+        parse_scenario(scenario_with_seeds("reference_20"), scenarios / "p0" / "essai.toml").seeds;
     return 0;
   });
   REQUIRE((errors.empty() ? "" : digest(errors.front())) == "");

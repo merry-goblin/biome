@@ -5,14 +5,14 @@
 //   - témoin (sans la macro, compilé dans alife_core_tests) : flux(id, usage, numero_pas(t, p)).
 // Un seul argument diffère entre les deux variantes.
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 
 namespace alife::core::tests::non_compilation {
 
-RandomStream c17_stream_from_instant(const Random& random, EntityId id, Usage usage,
-                                      Instant t, [[maybe_unused]] Step p) {
+RandomStream c17_stream_from_instant(const Random& random, EntityId id, Usage usage, Instant t,
+                                     [[maybe_unused]] Step p) {
 #ifdef ALIFE_NON_COMPILATION
   return random.stream(id, usage, t);
 #else

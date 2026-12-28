@@ -43,7 +43,7 @@ std::string describe(const toml::node& value) {
   }
   if (const toml::array* const list = value.as_array()) {
     return list->empty() ? "une liste vide"
-                          : "une liste de longueur " + std::to_string(list->size());
+                         : "une liste de longueur " + std::to_string(list->size());
   }
   return value.is_table() ? "une section" : "une date de calendrier";
 }
@@ -105,8 +105,8 @@ bool reserved_by_windows(std::string_view name) {
   if (name == "con" || name == "prn" || name == "aux" || name == "nul") {
     return true;
   }
-  return name.size() == 4 && (name.starts_with("com") || name.starts_with("lpt")) && name[3] >= '1' &&
-         name[3] <= '9';
+  return name.size() == 4 && (name.starts_with("com") || name.starts_with("lpt")) &&
+         name[3] >= '1' && name[3] <= '9';
 }
 
 bool is_well_formed_name(std::string_view name) {
@@ -137,7 +137,8 @@ std::string format_seconds(std::int64_t microseconds) {
 
 // --- Section ------------------------------------------------------------------------------------
 
-Section::Section(const toml::table& root, ErrorList& error_list) : table_{&root}, error_list_{&error_list} {}
+Section::Section(const toml::table& root, ErrorList& error_list)
+    : table_{&root}, error_list_{&error_list} {}
 
 Section::Section(const toml::table& contents, std::string name, ErrorList& error_list)
     : table_{&contents},
@@ -177,8 +178,9 @@ void Section::add_error(std::size_t line, std::string_view key, std::string_view
 }
 
 void Section::add_value_error(const toml::node& value, std::string_view key,
-                           std::string_view reason) {
-  add_error(value.source().begin.line, key, std::string{reason} + " (lu : " + describe(value) + ")");
+                              std::string_view reason) {
+  add_error(value.source().begin.line, key,
+            std::string{reason} + " (lu : " + describe(value) + ")");
 }
 
 void Section::reject(std::string_view key, std::string_view reason) {
@@ -199,9 +201,9 @@ void Section::reject_unknown_keys(std::string_view kind) {
     const toml::key& key = element.first;
     if (std::ranges::find(known_, key.str()) == known_.end()) {
       add_error(key.source().begin.line, key.str(),
-            "clé inconnue ; possibles" +
-                (kind.empty() ? std::string{} : " pour " + std::string{kind}) + " : " +
-                join_choices(known_));
+                "clé inconnue ; possibles" +
+                    (kind.empty() ? std::string{} : " pour " + std::string{kind}) + " : " +
+                    join_choices(known_));
     }
   }
 }
@@ -209,7 +211,7 @@ void Section::reject_unknown_keys(std::string_view kind) {
 // --- Valeurs ------------------------------------------------------------------------------------
 
 std::optional<double> Section::real_in(const toml::node& value, std::string_view key,
-                                         const Domain& domain) {
+                                       const Domain& domain) {
   const std::optional<double> number = number_in(value);
   if (!number) {
     add_value_error(value, key, "doit être un nombre");
@@ -229,9 +231,9 @@ std::optional<double> Section::real(std::string_view key, const Domain& domain,
   return value == nullptr ? default_value : real_in(*value, key, domain);
 }
 
-std::optional<std::array<double, 2>> Section::pair(std::string_view key, const Domain& domain,
-                                                    const char* shape,
-                                                    std::optional<std::array<double, 2>> default_value) {
+std::optional<std::array<double, 2>> Section::pair(
+    std::string_view key, const Domain& domain, const char* shape,
+    std::optional<std::array<double, 2>> default_value) {
   const toml::node* const value = find(key, default_value.has_value());
   if (value == nullptr) {
     return default_value;
@@ -270,7 +272,7 @@ std::optional<std::int64_t> Section::integer(std::string_view key, const Integer
 }
 
 std::optional<std::int64_t> Section::microseconds(std::string_view key, const Domain& domain,
-                                                   std::optional<std::int64_t> default_value) {
+                                                  std::optional<std::int64_t> default_value) {
   const toml::node* const value = find(key, default_value.has_value());
   if (value == nullptr) {
     return default_value;
@@ -285,7 +287,7 @@ std::optional<std::int64_t> Section::microseconds(std::string_view key, const Do
   const auto number = static_cast<std::int64_t>(std::llround(*seconds * 1e6));
   if (static_cast<double>(number) / 1e6 != *seconds) {
     add_value_error(*value, key,
-                 "doit être un nombre entier de microsecondes, donc six décimales au plus");
+                    "doit être un nombre entier de microsecondes, donc six décimales au plus");
     return std::nullopt;
   }
   return number;
@@ -299,8 +301,8 @@ std::optional<std::string> Section::file_name(std::string_view key) {
   std::optional<std::string> name = value->value_exact<std::string>();
   if (!name || !is_well_formed_name(*name)) {
     add_value_error(*value, key,
-                 "doit être un nom entre guillemets : une lettre minuscule, puis des minuscules "
-                 "sans accent, des chiffres ou « _ », 64 caractères au plus");
+                    "doit être un nom entre guillemets : une lettre minuscule, puis des minuscules "
+                    "sans accent, des chiffres ou « _ », 64 caractères au plus");
     return std::nullopt;
   }
   if (reserved_by_windows(*name)) {
@@ -311,8 +313,8 @@ std::optional<std::string> Section::file_name(std::string_view key) {
 }
 
 std::optional<std::size_t> Section::choice(std::string_view key,
-                                          std::span<const std::string_view> choices,
-                                          std::optional<std::size_t> default_value) {
+                                           std::span<const std::string_view> choices,
+                                           std::optional<std::size_t> default_value) {
   const toml::node* const value = find(key, default_value.has_value());
   if (value == nullptr) {
     return default_value;
@@ -340,7 +342,7 @@ std::optional<Section> Section::section(std::string_view key, bool is_required) 
   const toml::table* const contents = value->as_table();
   if (contents == nullptr) {
     add_value_error(*value, key,
-                 "doit être une section, qui commence par une ligne [" + std::string{key} + "]");
+                    "doit être une section, qui commence par une ligne [" + std::string{key} + "]");
     return std::nullopt;
   }
   return Section{*contents, prefix_ + std::string{key}, *error_list_};

@@ -14,27 +14,27 @@
 #include <catch2/catch_test_macros.hpp>
 #include <rapidcheck/catch.h>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "random_helpers.hpp"
 #include "test_helpers.hpp"
 
 namespace {
 
+using alife::core::EntityId;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::EntityId;
 using alife::core::StepNumber;
 using alife::core::Usage;
 using alife::core::tests::Arguments;
 using alife::core::tests::base;
-using alife::core::tests::hide_from_compiler;
-using alife::core::tests::open_stream;
-using alife::core::tests::Snapshot;
-using alife::core::tests::skip;
-using alife::core::tests::to_text;
 using alife::core::tests::draw_arguments;
 using alife::core::tests::draw_snapshot;
+using alife::core::tests::hide_from_compiler;
+using alife::core::tests::open_stream;
+using alife::core::tests::skip;
+using alife::core::tests::Snapshot;
+using alife::core::tests::to_text;
 using alife::core::tests::v_max;
 
 /// Contrat de poisson(), écrit en double, dans l'ordre du contrat.
@@ -103,7 +103,8 @@ TEST_CASE("C19 T07 - propriete - poisson pres d une bascule", "[core][aleatoire]
     }
     const double before = high * (1.0 - 1e-10);
     const double after = (std::min)(high * (1.0 + 1e-10), max_mean);
-    RC_LOG() << "u " << to_text(u) << ", moyennes " << to_text(before) << " et " << to_text(after) << '\n';
+    RC_LOG() << "u " << to_text(u) << ", moyennes " << to_text(before) << " et " << to_text(after)
+             << '\n';
 
     // Sans bascule entre les deux moyennes, le cas ne prouverait rien.
     RC_ASSERT(poisson_formula(u, before) == index - 1U);
@@ -149,7 +150,8 @@ TEST_CASE("C20 T07 - flux valable apres la destruction de sa source", "[core][al
   RandomStream world = source->world_stream(Usage::Test, StepNumber{0});
 
   const Random witness{base.seed};
-  RandomStream witness_stream = witness.stream(EntityId{base.entity}, base.usage, StepNumber{base.step});
+  RandomStream witness_stream =
+      witness.stream(EntityId{base.entity}, base.usage, StepNumber{base.step});
   RandomStream world_witness = witness.world_stream(Usage::Test, StepNumber{0});
 
   CHECK(stream.word() == 0x439F'79A6U);  // table V de T0.6, V-a

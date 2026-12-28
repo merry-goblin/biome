@@ -86,7 +86,7 @@ class StateHasher {
   /// fait pas partie de l'interface.
   void add_word(std::uint64_t word) noexcept;
 
-  std::uint64_t state_{};    ///< h
+  std::uint64_t state_{};  ///< h
   std::uint64_t count_{};  ///< n : nombre de valeurs ajoutées
 };
 

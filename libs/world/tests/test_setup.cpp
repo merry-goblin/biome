@@ -18,16 +18,16 @@
 #include "alife/metrics/series.hpp"
 #include "alife/spatial/space.hpp"
 #include "alife/world/particles.hpp"
-#include "world_helpers.hpp"
 #include "naive_reference.hpp"
+#include "world_helpers.hpp"
 
 namespace {
 
 using namespace alife::world::tests;
 using alife::metrics::Registry;
 using alife::metrics::Series;
-using alife::world::Setup;
 using alife::world::ParticleWorld;
+using alife::world::Setup;
 
 /// Départ de `nombre` particules d'au plus 2 J, pour 100 J en tout.
 Setup small_setup(std::size_t count) {
@@ -54,12 +54,12 @@ std::vector<std::string> contents_of(const Registry& registry) {
   std::vector<std::string> lines;
   for (const Series& series : registry.series_list()) {
     lines.push_back("serie " + series.definition().name + " en " + series.definition().unit + ", " +
-                     std::to_string(series.windows().size()) + " mesures");
+                    std::to_string(series.windows().size()) + " mesures");
   }
   for (const alife::metrics::EventLog& type : registry.event_logs()) {
     lines.push_back("evenements " + type.definition().name + ", " +
-                     std::to_string(type.definition().fields.size()) + " champs, " +
-                     std::to_string(type.count()) + " notes");
+                    std::to_string(type.definition().fields.size()) + " champs, " +
+                    std::to_string(type.count()) + " notes");
   }
   return lines;
 }
@@ -87,7 +87,7 @@ std::vector<RejectedSetup> rejected_setups() {
   for (const double x : {-1.0, quiet_nan, infinity, -infinity}) {
     reject("energie_totale " + to_text(x), [x](Setup& d) { d.total_energy = Energy{x}; });
     reject("energie_max_initiale " + to_text(x),
-            [x](Setup& d) { d.max_initial_energy = Energy{x}; });
+           [x](Setup& d) { d.max_initial_energy = Energy{x}; });
   }
   return rejected_values;
 }
@@ -101,11 +101,11 @@ TEST_CASE("C1 T11 - depart refait d apres le contrat", "[world][depart][C1]") {
     for (const std::uint64_t seed : {std::uint64_t{7}, std::uint64_t{0x0123'4567'89AB'CDEF}}) {
       CAPTURE(name_of(topology), seed);
       const Setup setup{.seed = seed,
-                          .space = Space{{30.0F, 12.7F}, topology},
-                          .parameters = {.max_speed = 1.7},
-                          .particle_count = 200,
-                          .total_energy = Energy{1000.0},
-                          .max_initial_energy = Energy{4.1}};
+                        .space = Space{{30.0F, 12.7F}, topology},
+                        .parameters = {.max_speed = 1.7},
+                        .particle_count = 200,
+                        .total_energy = Energy{1000.0},
+                        .max_initial_energy = Energy{4.1}};
       const ParticleWorld world{setup, 2};
       const State state = state_of(world);
       CHECK(difference(state, NaiveWorld{setup}.state()) == "");
@@ -175,8 +175,8 @@ TEST_CASE("C1 T11 - departs refuses sans toucher au registre", "[world][depart][
 }
 
 TEST_CASE("C1 T11 - noms deja pris dans le registre", "[world][depart][C1]") {
-  const std::vector<std::string> series_names{"energie_totale", "energie_reservoir",
-                                                 "particules", "particules_hors_monde"};
+  const std::vector<std::string> series_names{"energie_totale", "energie_reservoir", "particules",
+                                              "particules_hors_monde"};
   const std::vector<std::string> event_names{"ajout", "retrait"};
   const auto reject = [](const Registry& registry, Registry* given) {
     const std::vector<std::string> before = contents_of(registry);

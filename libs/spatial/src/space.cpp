@@ -75,13 +75,11 @@ core::Vec2<float> Space::wrap(core::Vec2<float> point) const {
   return {wrap_on_axis(point.x, size_.x), wrap_on_axis(point.y, size_.y)};
 }
 
-core::Vec2<float> Space::displacement(core::Vec2<float> from,
-                                core::Vec2<float> to) const noexcept {
+core::Vec2<float> Space::displacement(core::Vec2<float> from, core::Vec2<float> to) const noexcept {
   if (topology_ == Topology::Walls) {
     return to - from;
   }
-  return {displacement_on_axis(from.x, to.x, size_.x),
-          displacement_on_axis(from.y, to.y, size_.y)};
+  return {displacement_on_axis(from.x, to.x, size_.x), displacement_on_axis(from.y, to.y, size_.y)};
 }
 
 }  // namespace alife::spatial

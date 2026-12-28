@@ -74,7 +74,7 @@ void ExchangeSystem::prepare(const sched::Context& context) {
     for (std::size_t index = chunk.start; index < chunk.end; ++index) {
       const Particle& particle = particles[index];
       spatial_index_.disk(core::horizontal(particle.position), range, {.excluded = particle.id},
-                    chunk_slot.neighbors);
+                          chunk_slot.neighbors);
       neighbor_counts_[index] = chunk_slot.neighbors.size();
       for (const spatial::Result& neighbor : chunk_slot.neighbors) {
         if (neighbor.id > particle.id) {
@@ -91,10 +91,9 @@ void ExchangeSystem::prepare(const sched::Context& context) {
     for (Transfer& transfer : slots_[chunk.number].transfers) {
       const std::size_t neighbors =
           std::max(neighbor_counts_[transfer.index_i], neighbor_counts_[transfer.index_j]);
-      transfer.amount =
-          exchange_fraction *
-          (particles[transfer.index_i].energy - particles[transfer.index_j].energy) /
-          (1.0 + static_cast<double>(neighbors));
+      transfer.amount = exchange_fraction *
+                        (particles[transfer.index_i].energy - particles[transfer.index_j].energy) /
+                        (1.0 + static_cast<double>(neighbors));
     }
   });
 }

@@ -14,9 +14,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
-#include "alife/core/hashing.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/hashing.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/sched/chunks.hpp"
 #include "alife/sched/scheduler.hpp"
@@ -26,14 +26,14 @@
 namespace {
 
 using namespace alife::sched::tests;
+using alife::core::EntityId;
+using alife::core::IdGenerator;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::IdGenerator;
 using alife::core::StateHasher;
-using alife::core::EntityId;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 using alife::sched::System;
 
@@ -91,7 +91,8 @@ class Life final : public System {
     context.for_each_chunk(Partition{creatures.size(), chunk_size}, [&](const Chunk& chunk) {
       for (std::size_t index = chunk.start; index < chunk.end; ++index) {
         RandomStream stream = random_.stream(creatures[index].id, Usage{240}, context.number());
-        creatures[index].energy = 0.9 * creatures[index].energy + 0.1 * mean_ + stream.uniform() / 3.0;
+        creatures[index].energy =
+            0.9 * creatures[index].energy + 0.1 * mean_ + stream.uniform() / 3.0;
       }
     });
   }
@@ -108,9 +109,7 @@ class Observer final : public System {
  public:
   explicit Observer(const World& world) : world_{&world} {}
 
-  void prepare(const Context& context) override {
-    total_ = energy_sum(context, world_->creatures);
-  }
+  void prepare(const Context& context) override { total_ = energy_sum(context, world_->creatures); }
   void resolve(const Context& context) override {
     snapshots_.emplace_back(context.now().microseconds(), total_);
   }
@@ -133,7 +132,7 @@ struct Placement {
 
 /// Hash après chaque pas. `ajoute` rend le système à ajouter, qui reçoit le monde, ou nullptr.
 std::vector<std::uint64_t> simulate(std::size_t thread_count, World& world, System* added,
-                                   const Placement& placement) {
+                                    const Placement& placement) {
   for (std::size_t index = 0; index < initial_population; ++index) {
     world.creatures.push_back({world.ids.next(), 1.0});
   }
@@ -141,13 +140,13 @@ std::vector<std::uint64_t> simulate(std::size_t thread_count, World& world, Syst
   Scheduler scheduler{thread_count};
   const auto add = [&] {
     scheduler.add(
-        {.name = "observateur", .period = Step{2 * period}, .priority = placement.priority}, *added);
+        {.name = "observateur", .period = Step{2 * period}, .priority = placement.priority},
+        *added);
   };
   if (added != nullptr && placement.registered_before) {
     add();
   }
-  scheduler.add({.name = "vie", .period = Step{period}, .usages = {Usage{240}, Usage{241}}},
-                       life);
+  scheduler.add({.name = "vie", .period = Step{period}, .usages = {Usage{240}, Usage{241}}}, life);
   if (added != nullptr && !placement.registered_before) {
     add();
   }
@@ -178,7 +177,8 @@ TEST_CASE("C11 T10 - meme hash avec et sans systeme qui observe", "[sched][obser
   const std::vector<std::uint64_t> without = simulate(1, alone, nullptr, placements[0]);
   CHECK(alone.creatures.size() > initial_population);  // il y a eu des naissances
 
-  std::array<Observer::Snapshots, placements.size()> expected_values{};  // relevés avec un seul thread
+  std::array<Observer::Snapshots, placements.size()>
+      expected_values{};  // relevés avec un seul thread
   for (const std::size_t thread_count : thread_counts) {
     INFO(thread_count << " threads");
     World without_observer;

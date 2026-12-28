@@ -10,8 +10,7 @@
 
 namespace alife::core::tests::non_compilation {
 
-Energy nc3_power_times_neural_duration(Power p, NeuralDuration n,
-                                           [[maybe_unused]] KFactor k) {
+Energy nc3_power_times_neural_duration(Power p, NeuralDuration n, [[maybe_unused]] KFactor k) {
 #ifdef ALIFE_NON_COMPILATION
   return p * n;
 #else

@@ -147,7 +147,7 @@ class RandomStream {
 
   PhiloxKey key_{};
   PhiloxBlock counter_{};     ///< compteur_[0] : numéro du bloc gardé dans bloc_
-  PhiloxBlock block_{};         ///< dernier bloc calculé, si bloc_calcule_
+  PhiloxBlock block_{};       ///< dernier bloc calculé, si bloc_calcule_
   std::uint64_t position_{};  ///< prochain mot, depuis le mot 0 du bloc 0 ; 2^34 : flux épuisé
   bool block_ready_{false};
 };
@@ -180,13 +180,13 @@ class Random {
   /// flux_monde) ; std::out_of_range si l'entité dépasse entite_max ou le pas pas_max. Si l'entité
   /// et le pas sont tous deux invalides, c'est l'erreur sur l'entité qui est levée.
   [[nodiscard]] RandomStream stream(EntityId entity, Usage usage, StepNumber step,
-                                   std::uint32_t first_block = 0) const;
+                                    std::uint32_t first_block = 0) const;
 
   /// Flux du monde lui-même (climat, placement de départ) : tirages qui n'appartiennent à aucune
   /// entité. Le champ entité vaut 0, qui n'est jamais attribué : aucune confusion possible avec
   /// une entité. Lève std::out_of_range si le pas dépasse pas_max.
   [[nodiscard]] RandomStream world_stream(Usage usage, StepNumber step,
-                                         std::uint32_t first_block = 0) const;
+                                          std::uint32_t first_block = 0) const;
 
  private:
   PhiloxKey key_{};

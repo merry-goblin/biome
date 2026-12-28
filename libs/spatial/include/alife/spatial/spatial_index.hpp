@@ -38,7 +38,7 @@ namespace alife::spatial {
 struct Element {
   core::EntityId id{};           ///< jamais IdEntite{0}, « aucune entité »
   core::Vec2<float> position{};  ///< centre du disque, dans l'espace (Espace::replier)
-  float radius{};                 ///< de 0 à ReglagesIndex::rayon_max
+  float radius{};                ///< de 0 à ReglagesIndex::rayon_max
   std::uint32_t categories{};    ///< un bit par catégorie ; 0 : jamais trouvé
 };
 
@@ -53,7 +53,7 @@ struct Filter {
 /// Un élément trouvé.
 struct Result {
   core::EntityId id{};
-  float distance{};        ///< en mètres ; ce qu'elle mesure est dit par chaque requête
+  float distance{};       ///< en mètres ; ce qu'elle mesure est dit par chaque requête
   std::uint32_t index{};  ///< rang de l'élément dans la suite donnée à reconstruire
 
   friend constexpr bool operator==(const Result&, const Result&) = default;
@@ -62,9 +62,9 @@ struct Result {
 /// Limites annoncées d'avance, et réglage de vitesse. Longueurs en mètres. L'index borne le nombre
 /// de cellules : une taille minuscule, ou plus grande que le monde, est permise.
 struct SpatialIndexSettings {
-  float max_range{};      ///< plus grande portée d'un cône ou d'un rayon ; finie, >= 0
-  float max_radius{};       ///< plus grand rayon d'un élément ; fini, >= 0
-  float cell_size{};  ///< finie, > 0 ; change la vitesse, jamais un résultat
+  float max_range{};   ///< plus grande portée d'un cône ou d'un rayon ; finie, >= 0
+  float max_radius{};  ///< plus grand rayon d'un élément ; fini, >= 0
+  float cell_size{};   ///< finie, > 0 ; change la vitesse, jamais un résultat
 };
 
 /// Index des disques d'un monde, reconstruit en entier à chaque changement.
@@ -102,13 +102,13 @@ class SpatialIndex {
   /// limite. Avec e = ecart(départ, position) : retenu si core::norme(e) <= rayon ; la distance
   /// rendue est core::norme(e).
   void disk(core::Vec2<float> center, float radius, Filter filter,
-              std::vector<Result>& output) const;
+            std::vector<Result>& output) const;
 
   /// Les k premiers éléments dans l'ordre des résultats, distance au CENTRE comme pour disque, sans
   /// limite de portée ; tous ceux que le filtre retient s'il y en a moins de k. k quelconque, 0
   /// compris (sortie vide). Un filtre qui ne retient presque rien fait parcourir tout le monde.
   void k_nearest(core::Vec2<float> center, std::size_t k, Filter filter,
-                      std::vector<Result>& output) const;
+                 std::vector<Result>& output) const;
 
   /// Éléments dont le CENTRE est dans le cône. `direction` : axe du cône, de longueur quelconque ;
   /// `demi_angle` : en radians, de 0 à std::numbers::pi_v<float> ; `portee` : de 0 à portee_max.
@@ -129,8 +129,8 @@ class SpatialIndex {
   /// d'entrée. Un disque qui contient le départ, bord compris, n'est donc jamais touché : on voit
   /// au-delà. Rend std::nullopt si aucun disque n'est touché. Mêmes erreurs que cone.
   [[nodiscard]] std::optional<Result> first_hit(core::Vec2<float> origin,
-                                                       core::Vec2<float> direction, float range,
-                                                       Filter filter) const;
+                                                core::Vec2<float> direction, float range,
+                                                Filter filter) const;
 
  private:
   // Grille régulière, refaite à chaque reconstruction. Une requête ne visite que les cellules qui
@@ -162,13 +162,13 @@ class SpatialIndex {
   void visit(CellSpan x_span, CellSpan y_span, Filter filter, const Action& action) const;
   template <class Action>
   void visit_around(core::Vec2<float> from, float radius, Filter filter,
-                      const Action& action) const;
+                    const Action& action) const;
   template <class Action, class Finished>
   void visit_rings(core::Vec2<float> from, Filter filter, const Action& action,
-                           const Finished& finished) const;
+                   const Finished& finished) const;
   template <class Action, class Finished>
   void visit_path(core::Vec2<float> from, core::Vec2<float> u, float range, Filter filter,
-                      const Action& action, const Finished& finished) const;
+                  const Action& action, const Finished& finished) const;
 
   Space space_;
   SpatialIndexSettings settings_{};

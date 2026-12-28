@@ -128,7 +128,7 @@ TEST_CASE("C7 T10 - table N", "[metrics][export][C7]") {
   Contents actual = contents_of(temporary.path() / "nombres");
   actual.erase("schema.csv");
   const Contents expected{{"evenements_nombre.csv", expected_events},
-                        {"serie_nombre.csv", expected_series}};
+                          {"serie_nombre.csv", expected_series}};
   CHECK(difference(actual, expected) == "");
 }
 
@@ -210,7 +210,7 @@ TEST_CASE("C9 T10 - memes octets a chaque export", "[metrics][export][C9]") {
     after = locale_probe();
   }
   CHECK(before == "1 234,5");  // le réglage du test agit bien
-  CHECK(after == "1 234,5");  // et l'export n'y a pas touché
+  CHECK(after == "1 234,5");   // et l'export n'y a pas touché
   CHECK(error == Error::None);
   CHECK(difference_from_table_x(root / "troisieme") == "");
 }

@@ -27,8 +27,8 @@ constexpr std::size_t particles_per_chunk = 256;
 /// Ce qui est commun à toutes les particules pendant un pas.
 struct Settings {
   float max_speed{};  ///< V
-  float agitation{};    ///< a
-  float duration{};        ///< dt, en secondes neuronales
+  float agitation{};  ///< a
+  float duration{};   ///< dt, en secondes neuronales
 };
 
 /// Nouvelle vitesse sur un axe, d'après le tirage u.

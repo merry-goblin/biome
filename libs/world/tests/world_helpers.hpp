@@ -20,9 +20,9 @@
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/catch_tostring.hpp>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/core/vector.hpp"
 #include "alife/spatial/space.hpp"
@@ -61,8 +61,7 @@ Error error_from(const Call& call) {
   try {
     call();
   } catch (const std::exception& error) {
-    return typeid(error) == typeid(std::invalid_argument) ? Error::InvalidArgument
-                                                           : Error::Other;
+    return typeid(error) == typeid(std::invalid_argument) ? Error::InvalidArgument : Error::Other;
   }
   return Error::None;
 }
@@ -133,13 +132,17 @@ class FirstDifference {
 /// Premier écart entre deux états, au bit près ; vide s'ils sont identiques.
 inline std::string difference(const State& actual, const State& expected) {
   FirstDifference first_difference;
-  first_difference.compare("instant", actual.instant.microseconds(), expected.instant.microseconds());
+  first_difference.compare("instant", actual.instant.microseconds(),
+                           expected.instant.microseconds());
   first_difference.compare("vitesse_max", actual.settings.max_speed, expected.settings.max_speed);
   first_difference.compare("agitation", actual.settings.agitation, expected.settings.agitation);
-  first_difference.compare("portee_echange", actual.settings.exchange_range, expected.settings.exchange_range);
-  first_difference.compare("part_echangee", actual.settings.exchange_fraction, expected.settings.exchange_fraction);
+  first_difference.compare("portee_echange", actual.settings.exchange_range,
+                           expected.settings.exchange_range);
+  first_difference.compare("part_echangee", actual.settings.exchange_fraction,
+                           expected.settings.exchange_fraction);
   first_difference.compare("nombre de particules", actual.present.size(), expected.present.size());
-  for (std::size_t index = 0; index < expected.present.size() && !first_difference.found(); ++index) {
+  for (std::size_t index = 0; index < expected.present.size() && !first_difference.found();
+       ++index) {
     const Particle& item = actual.present[index];
     const Particle& other = expected.present[index];
     first_difference.compare("identifiant", item.id.value, other.id.value);
@@ -161,8 +164,9 @@ std::string hash_difference(const World& actual, const OtherWorld& expected) {
     return {};
   }
   const std::string first_difference = difference(state_of(actual), state_of(expected));
-  return first_difference.empty() ? "etats egaux, hash differents : dernier identifiant ou calcul du hash"
-                       : first_difference;
+  return first_difference.empty()
+             ? "etats egaux, hash differents : dernier identifiant ou calcul du hash"
+             : first_difference;
 }
 
 // --- Tirages du test ----------------------------------------------------------------------------
@@ -190,7 +194,9 @@ class Draws {
   Energy energy(double maximum) { return Energy{maximum * stream_.uniform()}; }
 
   /// Entier de 0 à borne - 1.
-  std::size_t index(std::size_t bound) { return stream_.uniform_int(static_cast<std::uint32_t>(bound)); }
+  std::size_t index(std::size_t bound) {
+    return stream_.uniform_int(static_cast<std::uint32_t>(bound));
+  }
 
  private:
   core::RandomStream stream_;

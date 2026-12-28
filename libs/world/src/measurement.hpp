@@ -39,11 +39,12 @@ class MeasurementSystem final : public sched::System {
 
   /// Les définitions, une fois vérifié qu'aucun de leurs noms n'est pris dans ce registre.
   static Definitions checked_definitions(const metrics::Registry& registry,
-                                        core::Step sampling_period);
+                                         core::Step sampling_period);
 
   /// `definitions` vient de definitions_libres : c'est la seule façon d'arriver aux déclarations,
   /// qui ne peuvent donc plus être refusées une fois commencées.
-  MeasurementSystem(const State& state, metrics::Registry& registry, const Definitions& definitions);
+  MeasurementSystem(const State& state, metrics::Registry& registry,
+                    const Definitions& definitions);
 
   const State& state_;
   metrics::Series& total_energy_;

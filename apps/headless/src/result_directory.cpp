@@ -28,7 +28,7 @@ namespace fs = std::filesystem;
 void reject_if_unreadable(const fs::path& path, const Inspection& inspection) {
   if (inspection.presence == Presence::Unknown) {
     throw RequestRejected("impossible de savoir ce qu'il y a à l'emplacement " + quote(path) +
-                         " : " + reason(inspection.error));
+                          " : " + reason(inspection.error));
   }
 }
 
@@ -49,41 +49,43 @@ const fs::path& prepare(const fs::path& output) {
     why = "c'est un fichier, pas un dossier";
   }
   throw RequestRejected("impossible d'écrire dans le dossier de sortie " + quote(output) + " : " +
-                       why);
+                        why);
 }
 
 /// Refuse un résultat qui ne peut pas être remplacé.
 void check_old(const fs::path& result, bool replace) {
   if (!replace) {
     throw RequestRejected(quote(result) +
-                         " existe déjà : ajouter --remplacer pour remplacer ce résultat, ou "
-                         "--sortie <dossier> pour écrire ailleurs");
+                          " existe déjà : ajouter --remplacer pour remplacer ce résultat, ou "
+                          "--sortie <dossier> pour écrire ailleurs");
   }
   const Inventory inventory = take_inventory(result);
-  const bool is_a_directory = inventory.foreign_entries.empty() || inventory.foreign_entries.front() != result;
+  const bool is_a_directory =
+      inventory.foreign_entries.empty() || inventory.foreign_entries.front() != result;
   if (is_a_directory && !inventory.foreign_entries.empty()) {
-    throw RequestRejected(quote(result) + " contient " + quote(inventory.foreign_entries.front()) +
-                         ", que ce programme n'a pas écrit : rien n'est remplacé ; ranger ailleurs "
-                         "ce qui est à garder, puis recommencer");
+    throw RequestRejected(
+        quote(result) + " contient " + quote(inventory.foreign_entries.front()) +
+        ", que ce programme n'a pas écrit : rien n'est remplacé ; ranger ailleurs "
+        "ce qui est à garder, puis recommencer");
   }
   if (inventory.error) {
     throw RequestRejected(quote(inventory.unreadable) + " ne peut pas être lu (" +
-                         reason(inventory.error) +
-                         ") : impossible de savoir si tout y vient de ce programme, donc rien "
-                         "n'est remplacé");
+                          reason(inventory.error) +
+                          ") : impossible de savoir si tout y vient de ce programme, donc rien "
+                          "n'est remplacé");
   }
   if (!is_a_directory || !inventory.complete()) {
     throw RequestRejected(quote(result) +
-                         " n'est pas un résultat complet de ce programme (un dossier, avec son "
-                         "verdict.toml) : il n'est pas remplacé ; le déplacer, ou écrire ailleurs "
-                         "avec --sortie <dossier>");
+                          " n'est pas un résultat complet de ce programme (un dossier, avec son "
+                          "verdict.toml) : il n'est pas remplacé ; le déplacer, ou écrire ailleurs "
+                          "avec --sortie <dossier>");
   }
 }
 
 /// Pourquoi il reste quelque chose d'un dossier à effacer.
 std::string why_left_over(const std::error_code& error) {
   return error == std::errc::directory_not_empty ? "il contient autre chose que des résultats"
-                                                  : reason(error);
+                                                 : reason(error);
 }
 
 /// Une ligne qui dit où est ce résultat, ou qu'il n'y est plus.
@@ -96,8 +98,7 @@ std::string locate(const std::string& what, const fs::path& path) {
 
 // --- DossierProvisoire --------------------------------------------------------------------------
 
-StagingDirectory::StagingDirectory(std::filesystem::path location)
-    : path_{std::move(location)} {
+StagingDirectory::StagingDirectory(std::filesystem::path location) : path_{std::move(location)} {
   std::error_code error;
   if (fs::create_directory(path_, error)) {
     return;
@@ -106,7 +107,7 @@ StagingDirectory::StagingDirectory(std::filesystem::path location)
   reject_if_unreadable(path_, inspection);
   if (inspection.presence == Presence::Nothing && error) {
     throw RequestRejected("impossible d'écrire dans le dossier de sortie : " + quote(path_) +
-                         " ne peut pas être créé (" + reason(error) + ")");
+                          " ne peut pas être créé (" + reason(error) + ")");
   }
   // Ce dossier est à une autre exécution, peut-être en train de le publier : ne pas le parcourir,
   // car Windows refuserait alors de le renommer. Un regard suffit pour ne pas faire jeter un
@@ -115,9 +116,9 @@ StagingDirectory::StagingDirectory(std::filesystem::path location)
   throw RequestRejected(
       quote(path_) + " existe déjà : " +
       (complete ? "c'est un résultat complet, qu'une autre exécution met en place, ou n'a pas pu "
-                 "mettre en place ; si aucune n'est en cours, le renommer pour le garder, ou "
-               : "une autre exécution de ce scénario est en cours, ou a été interrompue ; si "
-                 "aucune n'est en cours, ") +
+                  "mettre en place ; si aucune n'est en cours, le renommer pour le garder, ou "
+                : "une autre exécution de ce scénario est en cours, ou a été interrompue ; si "
+                  "aucune n'est en cours, ") +
       unchecked_advice + ", puis recommencer");
 }
 
@@ -127,7 +128,7 @@ StagingDirectory::~StagingDirectory() {
   }
   try {
     std::error_code error;
-    erase(path_, error);        // s'il en reste quelque chose, l'exécution suivante le dira
+    erase(path_, error);             // s'il en reste quelque chose, l'exécution suivante le dira
   } catch (const std::exception&) {  // NOLINT(bugprone-empty-catch) : mémoire épuisée ; de même
   }
 }
@@ -135,7 +136,7 @@ StagingDirectory::~StagingDirectory() {
 // --- DossierDeResultats -------------------------------------------------------------------------
 
 ResultDirectory::ResultDirectory(const std::filesystem::path& output, const std::string& name,
-                                       bool replace)
+                                 bool replace)
     : final_path_{output / name},
       old_{output / (name + ".ancien")},
       staging_{prepare(output) / (name + ".tmp")} {
@@ -180,9 +181,8 @@ std::string ResultDirectory::discard() {
   if (!error) {
     return {};
   }
-  return "\nLe dossier provisoire n'est pas effacé en entier (" + why_left_over(error) +
-         ") ; " + advice_for(staging()) +
-         ", sans quoi la prochaine exécution de ce scénario sera refusée";
+  return "\nLe dossier provisoire n'est pas effacé en entier (" + why_left_over(error) + ") ; " +
+         advice_for(staging()) + ", sans quoi la prochaine exécution de ce scénario sera refusée";
 }
 
 void ResultDirectory::publish() {
@@ -190,7 +190,7 @@ void ResultDirectory::publish() {
   staging_.release();
 
   const auto failure = [&](const fs::path& from, const fs::path& to, const std::error_code& cause,
-                         const std::string& old_location) {
+                           const std::string& old_location) {
     const bool taken = cause == std::errc::file_exists;
     const bool vanished = inspect(from).presence == Presence::Nothing;
     const bool maybe_open = !taken && !vanished;
@@ -198,15 +198,14 @@ void ResultDirectory::publish() {
         "le calcul est fini, mais son résultat n'a pas pu être mis en place : " + quote(from) +
         " ne peut pas être renommé en " + quote(to) + " (" +
         (vanished ? "il a été déplacé, ou supprimé" : reason(cause)) + ")" +
-        (maybe_open ? " ; un de ses fichiers est peut-être ouvert, dans Excel par exemple"
-                          : "") +
+        (maybe_open ? " ; un de ses fichiers est peut-être ouvert, dans Excel par exemple" : "") +
         (vanished ? "" : "\nRien n'est perdu.") + locate("Nouveau résultat, complet", staging()) +
         old_location +
         (vanished ? ""
-                 : std::string{"\nPour finir à la main : "} +
-                       (maybe_open ? "fermer ces fichiers, " : "") + "déplacer " +
-                       quote(final_path_) + " s'il est encore là, puis renommer " +
-                       quote(staging()) + " en " + quote(final_path_)));
+                  : std::string{"\nPour finir à la main : "} +
+                        (maybe_open ? "fermer ces fichiers, " : "") + "déplacer " +
+                        quote(final_path_) + " s'il est encore là, puis renommer " +
+                        quote(staging()) + " en " + quote(final_path_)));
   };
 
   std::error_code error;
@@ -219,8 +218,7 @@ void ResultDirectory::publish() {
   }
   rename_with_retry(staging(), final_path_, error);
   if (error) {
-    throw failure(staging(), final_path_, error,
-                replacing_ ? locate("Ancien résultat", old_) : "");
+    throw failure(staging(), final_path_, error, replacing_ ? locate("Ancien résultat", old_) : "");
   }
 }
 

@@ -27,10 +27,10 @@
 namespace {
 
 using namespace alife::sched::tests;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
 using alife::sched::Registration;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 using alife::sched::System;
 
@@ -61,8 +61,8 @@ std::string difference(const Sequence& actual, const Sequence& expected) {
   const std::size_t common = (std::min)(actual.size(), expected.size());
   for (std::size_t index = 0; index < common; ++index) {
     if (actual[index] != expected[index]) {
-      return "appel " + std::to_string(index) + " : obtenu " + to_text(actual[index]) + " ; attendu " +
-             to_text(expected[index]);
+      return "appel " + std::to_string(index) + " : obtenu " + to_text(actual[index]) +
+             " ; attendu " + to_text(expected[index]);
     }
   }
   if (actual.size() != expected.size()) {
@@ -82,8 +82,7 @@ class Probe final : public System {
 
  private:
   void log_call(const Context& context, char phase) {
-    sequence_->push_back(
-        {context.now().microseconds(), index_, context.number().value, phase});
+    sequence_->push_back({context.now().microseconds(), index_, context.number().value, phase});
   }
 
   std::size_t index_;
@@ -100,9 +99,9 @@ class Trial {
     for (const auto& [period, priority] : settings) {
       probes_.push_back(std::make_unique<Probe>(probes_.size(), sequence_));
       scheduler_.add({.name = "systeme " + std::to_string(probes_.size()),
-                             .period = Step{period},
-                             .priority = priority},
-                            *probes_.back());
+                      .period = Step{period},
+                      .priority = priority},
+                     *probes_.back());
     }
   }
 
@@ -125,7 +124,8 @@ Sequence naive_sequence(const std::vector<Setting>& settings, int end) {
         const auto& [period, own_priority] = settings[index];
         if (own_priority == priority && instant % period == 0) {
           for (const char phase : {'p', 'r', 'a'}) {
-            sequence.push_back({instant, index, static_cast<std::uint64_t>(instant / period), phase});
+            sequence.push_back(
+                {instant, index, static_cast<std::uint64_t>(instant / period), phase});
           }
         }
       }
@@ -172,13 +172,12 @@ TEST_CASE("C2 T09 - nombre d appels et numeros de la table A", "[sched][ordonnan
             const std::uint64_t number = calls[index]++;
             const auto start = static_cast<std::int64_t>(number) * periods[index];
             const bool is_correct = context.number() == StepNumber{number} &&
-                               context.now() == Instant{start} &&
-                               context.period() == Step{periods[index]};
+                                    context.now() == Instant{start} &&
+                                    context.period() == Step{periods[index]};
             differences += is_correct ? 0 : 1;
           }}));
-      scheduler.add(
-          {.name = "horloge " + std::to_string(index), .period = Step{periods[index]}},
-          *systems.back());
+      scheduler.add({.name = "horloge " + std::to_string(index), .period = Step{periods[index]}},
+                    *systems.back());
     }
     scheduler.advance_to(Instant{row.end});
     CHECK(calls == row.calls);
@@ -190,7 +189,7 @@ TEST_CASE("C2 T09 - instant de l ordonnanceur pendant un avancement", "[sched][o
   for (const std::size_t thread_count : {1U, 8U}) {
     INFO(thread_count << " threads");
     std::array<int, 2> phases{};  // par système
-    int differences = 0;               // phases ou lots où les deux instants diffèrent
+    int differences = 0;          // phases ou lots où les deux instants diffèrent
     const Scheduler* current = nullptr;
     const auto compare = [&](std::size_t index, bool loop) {
       return [&, index, loop](const Context& context) {
@@ -198,9 +197,8 @@ TEST_CASE("C2 T09 - instant de l ordonnanceur pendant un avancement", "[sched][o
         differences += current->now() == context.now() ? 0 : 1;
         if (loop) {  // le même instant, lu par huit lots
           std::array<Instant, 8> read{};
-          context.for_each_chunk(Partition{read.size(), 1}, [&](const Chunk& chunk) {
-            read[chunk.number] = current->now();
-          });
+          context.for_each_chunk(Partition{read.size(), 1},
+                                 [&](const Chunk& chunk) { read[chunk.number] = current->now(); });
           differences += std::count(read.begin(), read.end(), context.now()) == 8 ? 0 : 1;
         }
       };
@@ -251,10 +249,9 @@ TEST_CASE("C3 T09 - ordre et phases de la table O", "[sched][ordonnanceur][C3]")
         .on_prepare = [log_call](const Context& context) { log_call(context, 'p'); },
         .on_resolve = [log_call](const Context& context) { log_call(context, 'r'); },
         .on_apply = [log_call](const Context& context) { log_call(context, 'a'); }}));
-    scheduler.add({.name = std::string(1, row.letter),
-                          .period = Step{row.period},
-                          .priority = row.priority},
-                         *systems.back());
+    scheduler.add(
+        {.name = std::string(1, row.letter), .period = Step{row.period}, .priority = row.priority},
+        *systems.back());
   }
   scheduler.advance_to(Instant{7});
 
@@ -315,8 +312,7 @@ TEST_CASE("C4 T09 - pas de fin exclu puis fait et recul refuse", "[sched][ordonn
   CHECK(steps_done() == 2);
 
   for (const std::int64_t past : {std::int64_t{0}, std::int64_t{10}}) {
-    CHECK(error_from([&] { scheduler.advance_to(Instant{past}); }) ==
-          Error::InvalidArgument);
+    CHECK(error_from([&] { scheduler.advance_to(Instant{past}); }) == Error::InvalidArgument);
     CHECK(scheduler.now() == Instant{11});
   }
   scheduler.advance_to(Instant{21});  // on peut continuer, sans pas refait ni sauté
@@ -343,14 +339,14 @@ TEST_CASE("C4 T09 - sans systeme et jusqu au dernier instant", "[sched][ordonnan
     scheduler.advance_to(Instant{last_instant});
     CHECK(scheduler.now() == Instant{last_instant});
     CHECK(difference(sequence, {{0, 0, 0, 'p'},
-                             {0, 0, 0, 'r'},
-                             {0, 0, 0, 'a'},
-                             {0, 1, 0, 'p'},
-                             {0, 1, 0, 'r'},
-                             {0, 1, 0, 'a'},
-                             {half, 0, 1, 'p'},
-                             {half, 0, 1, 'r'},
-                             {half, 0, 1, 'a'}}) == "");
+                                {0, 0, 0, 'r'},
+                                {0, 0, 0, 'a'},
+                                {0, 1, 0, 'p'},
+                                {0, 1, 0, 'r'},
+                                {0, 1, 0, 'a'},
+                                {half, 0, 1, 'p'},
+                                {half, 0, 1, 'r'},
+                                {half, 0, 1, 'a'}}) == "");
   }
 }
 
@@ -361,8 +357,8 @@ TEST_CASE("C4 T09 - propriete - avancer en plusieurs fois", "[sched][ordonnanceu
     const auto count =
         *rc::gen::resize(100, rc::gen::inRange<std::size_t>(0, 9)).as("nombre de coupures");
     std::vector<int> cuts = *rc::gen::container<std::vector<int>>(
-                                     count, rc::gen::resize(100, rc::gen::inRange(0, end + 1)))
-                                     .as("coupures");
+                                 count, rc::gen::resize(100, rc::gen::inRange(0, end + 1)))
+                                 .as("coupures");
     std::sort(cuts.begin(), cuts.end());
     cuts.push_back(end);
 
@@ -390,8 +386,7 @@ class Herd {
     scheduler_.add(
         {.name = "zebre", .period = Step{10}, .usages = {Usage::InitialPlacement, Usage::Movement}},
         zebra_);
-    scheduler_.add({.name = "yack", .period = Step{10}, .usages = {Usage::NeuralNoise}},
-                          yak_);
+    scheduler_.add({.name = "yack", .period = Step{10}, .usages = {Usage::NeuralNoise}}, yak_);
     scheduler_.add({.name = "wapiti", .period = Step{10}}, wapiti_);
   }
 
@@ -516,13 +511,12 @@ TEST_CASE("C5 T09 - inscriptions acceptees", "[sched][ordonnanceur][C5]") {
   EmptySystem empty;
   Scheduler scheduler{1};
   // Priorités extrêmes : leur différence ne tient pas dans un int.
-  scheduler.add(
-      {.name = "a", .period = Step{10}, .priority = (std::numeric_limits<int>::max)()}, a);
-  scheduler.add({.name = "b", .period = Step{10}, .priority = -1, .fine_period = Step{10}},
-                       b);
+  scheduler.add({.name = "a", .period = Step{10}, .priority = (std::numeric_limits<int>::max)()},
+                a);
+  scheduler.add({.name = "b", .period = Step{10}, .priority = -1, .fine_period = Step{10}}, b);
   scheduler.advance_to(Instant{0});  // le temps n'a pas encore avancé
-  scheduler.add(
-      {.name = "c", .period = Step{10}, .priority = (std::numeric_limits<int>::min)()}, c);
+  scheduler.add({.name = "c", .period = Step{10}, .priority = (std::numeric_limits<int>::min)()},
+                c);
   scheduler.add({.name = "vide", .period = Step{1}}, empty);
   scheduler.add({.name = "d", .period = Step{10}}, d);
   scheduler.advance_to(Instant{1});

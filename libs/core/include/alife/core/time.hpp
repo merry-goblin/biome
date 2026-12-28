@@ -5,8 +5,8 @@
 #include <cstdint>
 #include <stdexcept>
 
-#include "alife/core/random.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 
 // Temps de simulation (tranche T0.7, ADR-0015). Contrat complet : fiche de tranche
 // « conception/07 Tranches/T0.7 - Temps, calendrier, hash.md », section 1.

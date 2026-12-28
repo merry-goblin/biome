@@ -28,15 +28,15 @@ namespace {
 using namespace alife::scenario::tests;
 using alife::command::JournalEntry;
 using alife::command::Simulation;
-using alife::scenario::parse_scenario;
 using alife::scenario::Error;
 using alife::scenario::Event;
+using alife::scenario::parse_scenario;
 using alife::scenario::Scenario;
-using alife::world::Setup;
-using alife::world::ParticleWorld;
 using alife::world::Parameter;
 using alife::world::Parameters;
+using alife::world::ParticleWorld;
 using alife::world::Rejection;
+using alife::world::Setup;
 
 constexpr double infinity = std::numeric_limits<double>::infinity();
 constexpr double million = 1'000'000.0;
@@ -82,8 +82,7 @@ constexpr std::array<ParameterSpec, 4> parameter_specs{{
 TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bornes][C4]") {
   SECTION("les quatre reglages, au depart et par un evenement") {
     for (const ParameterSpec& spec : parameter_specs) {
-      for (const double value :
-           {0.0, just_below_zero, spec.maximum, just_after(spec.maximum)}) {
+      for (const double value : {0.0, just_below_zero, spec.maximum, just_after(spec.maximum)}) {
         INFO(spec.key << " = " << to_text(value));
         Setup setup = empty_world();
         setup.parameters.*(spec.field) = value;
@@ -92,10 +91,11 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
         CHECK(is_accepted({{10, std::string{spec.key} + " = " + to_text(value)}}) == by_world);
 
         ParticleWorld world{empty_world(), 1};
-        CHECK((world.set_parameter(spec.parameter, value).rejection == Rejection::None) == by_world);
+        CHECK((world.set_parameter(spec.parameter, value).rejection == Rejection::None) ==
+              by_world);
         CHECK(is_accepted({{17, "type = \"modifier_parametre\""},
-                       {18, "parametre = \"" + std::string{spec.key} + "\""},
-                       {19, "valeur = " + to_text(value)}}) == by_world);
+                           {18, "parametre = \"" + std::string{spec.key} + "\""},
+                           {19, "valeur = " + to_text(value)}}) == by_world);
       }
     }
   }
@@ -113,7 +113,7 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
     std::size_t rejection = 0;
     for (const Share& share : shares) {
       INFO(share.count << " particules de " << to_text(share.max_each) << " J au plus, "
-                          << to_text(share.total) << " J en tout");
+                       << to_text(share.total) << " J en tout");
       Setup setup = empty_world();
       setup.particle_count = share.count;
       setup.max_initial_energy = Energy{share.max_each};
@@ -121,8 +121,8 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
       const bool by_world = world_builds(setup);
       rejection += by_world ? 0U : 1U;
       CHECK(is_accepted({{9, "energie_totale_j = " + to_text(share.total)},
-                     {12, "nombre = " + to_text(share.count)},
-                     {13, "energie_max_j = " + to_text(share.max_each)}}) == by_world);
+                         {12, "nombre = " + to_text(share.count)},
+                         {13, "energie_max_j = " + to_text(share.max_each)}}) == by_world);
     }
     CHECK(rejection == 3);  // les deux réponses ont bien été vues
   }
@@ -142,9 +142,9 @@ TEST_CASE("C4 T12 - la lecture accepte ce que le monde accepte", "[scenario][bor
               world.add({static_cast<float>(x), static_cast<float>(y)}, {}, Energy{1.0})
                   .rejection == Rejection::None;
           CHECK(is_accepted({{10, torus ? "" : "topologie = \"murs\""},
-                         {17, "type = \"ajouter_particule\""},
-                         {18, "position_m = [" + to_text(x) + ", " + to_text(y) + "]"},
-                         {19, "energie_j = 1"}}) == by_world);
+                             {17, "type = \"ajouter_particule\""},
+                             {18, "position_m = [" + to_text(x) + ", " + to_text(y) + "]"},
+                             {19, "energie_j = 1"}}) == by_world);
         }
       }
     }
@@ -181,7 +181,8 @@ std::vector<Bound> documented_bounds() {
       {{{23, "valeur = -1.7976931348623157e308"}}, ""},
       {{{24, "tolerance_relative = 0"}}, ""},
       {{{24, "tolerance_relative = 1"}}, ""},
-      {{{24, "tolerance_relative = " + to_text(just_below_zero)}}, "24 criteres.tolerance_relative"},
+      {{{24, "tolerance_relative = " + to_text(just_below_zero)}},
+       "24 criteres.tolerance_relative"},
       {{{24, "tolerance_relative = " + to_text(just_after(1.0))}},
        "24 criteres.tolerance_relative"},
       {{{25, "proportion_graines_min = " + to_text(-just_below_zero)}}, ""},
@@ -212,11 +213,11 @@ std::vector<Bound> documented_bounds() {
     bounds.push_back({{addition, here, {19, std::string{"energie_j = "} + allowed}}, ""});
   }
   for (const std::string& rejected : {negative, too_much}) {
-    bounds.push_back(
-        {{nobody, {9, "energie_totale_j = " + rejected}}, "9 monde.energie_totale_j"});
+    bounds.push_back({{nobody, {9, "energie_totale_j = " + rejected}}, "9 monde.energie_totale_j"});
     bounds.push_back(
         {{nobody, {13, "energie_max_j = " + rejected}}, "13 population_initiale.energie_max_j"});
-    bounds.push_back({{addition, here, {19, "energie_j = " + rejected}}, "19 evenements.energie_j"});
+    bounds.push_back(
+        {{addition, here, {19, "energie_j = " + rejected}}, "19 evenements.energie_j"});
   }
   const auto launch_at = [&](const std::string& velocity, const std::string& error) {
     bounds.push_back({{addition, here, {19, "energie_j = 1\nvitesse_m_s = " + velocity}}, error});
@@ -301,8 +302,8 @@ TEST_CASE("C4 T12 - microsecondes exactes", "[scenario][bornes][C4]") {
   for (const std::int64_t time : times) {
     const std::string decimals = std::to_string(time % 1'000'000);
     contents += "[[evenements]]\ndate_s = " + std::to_string(time / 1'000'000) + "." +
-               std::string(6 - decimals.size(), '0') + decimals +
-               "\ntype = \"retirer_particule\"\nparticule = 1\n";
+                std::string(6 - decimals.size(), '0') + decimals +
+                "\ntype = \"retirer_particule\"\nparticule = 1\n";
   }
   std::vector<std::int64_t> parsed_values;
   const std::vector<Error> errors = errors_from([&] {

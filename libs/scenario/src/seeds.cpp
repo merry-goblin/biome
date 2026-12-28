@@ -37,8 +37,8 @@ std::vector<std::uint64_t> read_list(Section& section, const toml::array& list) 
     const std::optional<std::int64_t> seed = list[index].value_exact<std::int64_t>();
     if (!seed || *seed < 0) {
       section.reject_element(seeds_key, index,
-                              "une graine est un nombre entier de 0 à 9223372036854775807, écrit "
-                              "sans point");
+                             "une graine est un nombre entier de 0 à 9223372036854775807, écrit "
+                             "sans point");
       return {};
     }
     if (!already_seen.insert(*seed).second) {
@@ -60,7 +60,7 @@ std::filesystem::path directory_of(const std::filesystem::path& path) {
 
 /// Le jeu de ce nom le plus proche : dans ce dossier, puis dans chacun de ses parents.
 struct Lookup {
-  fs::path file{};         ///< vide si aucun dossier n'a rien à ce nom
+  fs::path file{};        ///< vide si aucun dossier n'a rien à ce nom
   std::string blocker{};  ///< pourquoi ce fichier ne peut pas servir ; vide s'il le peut
 };
 
@@ -91,7 +91,8 @@ Lookup find_seed_set(const std::string& name, fs::path directory) {
   while (true) {
     const fs::path seeds_directory = directory / "graines";
     std::error_code error;
-    if (!is_absent(seeds_directory) && fs::status(seeds_directory, error).type() == fs::file_type::not_found) {
+    if (!is_absent(seeds_directory) &&
+        fs::status(seeds_directory, error).type() == fs::file_type::not_found) {
       return {seeds_directory, "c'est un lien sans cible"};
     }
     const fs::path file = seeds_directory / (name + ".toml");
@@ -131,7 +132,7 @@ std::vector<std::uint64_t> read_seed_set(const std::filesystem::path& file, Erro
 }  // namespace
 
 std::vector<std::uint64_t> read_seeds(Section& header, const std::filesystem::path& path,
-                                        std::vector<Error>& seed_set_errors) {
+                                      std::vector<Error>& seed_set_errors) {
   const toml::node* const value = header.require(seeds_key);
   if (value == nullptr) {
     return {};
@@ -141,8 +142,8 @@ std::vector<std::uint64_t> read_seeds(Section& header, const std::filesystem::pa
   }
   if (!value->is_string()) {
     header.reject(seeds_key,
-                    "doit être une liste de graines, comme [1, 2, 3], ou le nom d'un jeu, comme "
-                    "\"reference_20\"");
+                  "doit être une liste de graines, comme [1, 2, 3], ou le nom d'un jeu, comme "
+                  "\"reference_20\"");
     return {};
   }
   const std::optional<std::string> name = header.file_name(seeds_key);
@@ -153,15 +154,15 @@ std::vector<std::uint64_t> read_seeds(Section& header, const std::filesystem::pa
   const Lookup seed_set = find_seed_set(*name, directory);
   if (seed_set.file.empty()) {
     header.reject(seeds_key, "jeu introuvable ; cherché sous le nom graines/" + *name +
-                                     ".toml dans " + to_utf8(directory) +
-                                     " et dans chacun de ses dossiers parents");
+                                 ".toml dans " + to_utf8(directory) +
+                                 " et dans chacun de ses dossiers parents");
     return {};
   }
   if (!seed_set.blocker.empty()) {
     header.reject(seeds_key,
-                    "le jeu le plus proche ne peut pas être lu, et aucun autre n'est "
-                    "pris à sa place : " +
-                        to_utf8(seed_set.file) + " (" + seed_set.blocker + ")");
+                  "le jeu le plus proche ne peut pas être lu, et aucun autre n'est "
+                  "pris à sa place : " +
+                      to_utf8(seed_set.file) + " (" + seed_set.blocker + ")");
     return {};
   }
   ErrorList error_list{seed_set.file};

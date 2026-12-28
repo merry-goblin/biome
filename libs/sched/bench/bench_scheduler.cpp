@@ -28,9 +28,9 @@ namespace {
 
 using alife::core::Instant;
 using alife::core::Step;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 using alife::sched::System;
 

@@ -36,7 +36,7 @@ class ExchangeSystem final : public sched::System {
   /// Ce qu'écrit un lot.
   struct Slot {
     std::vector<spatial::Result> neighbors{};  ///< d'une seule particule ; tableau réemployé
-    std::vector<Transfer> transfers{};        ///< de toutes celles du lot, dans l'ordre
+    std::vector<Transfer> transfers{};         ///< de toutes celles du lot, dans l'ordre
   };
 
   void rebuild_index(float range);

@@ -23,9 +23,9 @@
 namespace {
 
 using namespace alife::sched::tests;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 
 }  // namespace
@@ -144,29 +144,30 @@ TEST_CASE("C14 T10 - usage en conflit avec chacun des inscrits", "[sched][report
   };
   std::string journal;
   const auto write_letter = [&](char letter) {
-    return TestSystem::Phases{
-        .on_prepare = [&, letter](const Context&) { journal += letter; }};
+    return TestSystem::Phases{.on_prepare = [&, letter](const Context&) { journal += letter; }};
   };
   TestSystem zebra{write_letter('z')};
   TestSystem yak{write_letter('y')};
   TestSystem wapiti{write_letter('w')};
   TestSystem fresh{write_letter('x')};
   const std::array<Registered, 3> registered_systems{{{"zebre", Usage::InitialPlacement, &zebra},
-                                         {"yack", Usage::Movement, &yak},
-                                         {"wapiti", Usage::NeuralNoise, &wapiti}}};
+                                                      {"yack", Usage::Movement, &yak},
+                                                      {"wapiti", Usage::NeuralNoise, &wapiti}}};
   Scheduler scheduler{1};
   for (const Registered& registered_system : registered_systems) {
-    scheduler.add({.name = registered_system.name, .period = Step{10}, .usages = {registered_system.usage}},
-                         *registered_system.system);
+    scheduler.add(
+        {.name = registered_system.name, .period = Step{10}, .usages = {registered_system.usage}},
+        *registered_system.system);
   }
   for (const Registered& registered_system : registered_systems) {
     INFO("usage de " << registered_system.name);
     std::string message;
     CHECK(error_from(
               [&] {
-                scheduler.add(
-                    {.name = "xerus", .period = Step{10}, .usages = {Usage::Climate, registered_system.usage}},
-                    fresh);
+                scheduler.add({.name = "xerus",
+                               .period = Step{10},
+                               .usages = {Usage::Climate, registered_system.usage}},
+                              fresh);
               },
               &message) == Error::InvalidArgument);
     CHECK(message.find(registered_system.name) != std::string::npos);
@@ -185,7 +186,7 @@ namespace {
 void reject_from_chunk_five(const Chunk& chunk) {
   if (chunk.number >= 5) {
     throw TestError{"lot " + std::to_string(chunk.number) + ", debut " +
-                       std::to_string(chunk.start)};
+                    std::to_string(chunk.start)};
   }
 }
 

@@ -9,15 +9,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "measured_region.hpp"
 
 namespace {
 
+using alife::core::EntityId;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::EntityId;
 using alife::core::StepNumber;
 using alife::core::Usage;
 

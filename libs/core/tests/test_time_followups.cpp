@@ -20,14 +20,14 @@ namespace {
 
 using alife::core::Calendar;
 using alife::core::Date;
-using alife::core::NeuralDuration;
-using alife::core::StateHasher;
 using alife::core::Instant;
-using alife::core::Step;
+using alife::core::NeuralDuration;
 using alife::core::Season;
+using alife::core::StateHasher;
+using alife::core::Step;
 using alife::core::to_step;
-using alife::core::tests::max_int;
 using alife::core::tests::hide_from_compiler;
+using alife::core::tests::max_int;
 
 }  // namespace
 

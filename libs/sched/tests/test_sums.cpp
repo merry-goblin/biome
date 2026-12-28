@@ -15,8 +15,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/vector.hpp"
 #include "alife/sched/chunks.hpp"
 #include "alife/sched/system.hpp"
@@ -25,13 +25,13 @@
 namespace {
 
 using namespace alife::sched::tests;
-using alife::core::Random;
 using alife::core::Energy;
+using alife::core::Random;
 using alife::core::RandomStream;
 using alife::core::Vec3;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
-using alife::sched::Chunk;
 
 constexpr double initial = 1234.5678;
 
@@ -83,8 +83,9 @@ TEST_CASE("C8 T09 - somme egale a sa formule au bit pres", "[sched][sommes][C8]"
     run_in_phase(thread_count, [&](const Context& context) {
       for (std::size_t trial = 0; trial < sizes.size(); ++trial) {
         const Partition chunks{numbers.size(), sizes[trial]};
-        sums[trial] = context.sum_chunks(
-            chunks, initial, [&](const Chunk& chunk) { return partial(numbers, chunk.start, chunk.end); });
+        sums[trial] = context.sum_chunks(chunks, initial, [&](const Chunk& chunk) {
+          return partial(numbers, chunk.start, chunk.end);
+        });
         energies[trial] = context.sum_chunks(chunks, Energy{initial}, [&](const Chunk& chunk) {
           return Energy{partial(numbers, chunk.start, chunk.end)};
         });
@@ -157,10 +158,8 @@ concept summable = requires(const Context& context, const Partition& chunks, Ini
 
 /// Vrai si pour_chaque_lot accepte cette action.
 template <class Action>
-concept loop_accepted =
-    requires(const Context& context, const Partition& chunks, const Action& action) {
-      context.for_each_chunk(chunks, action);
-    };
+concept loop_accepted = requires(const Context& context, const Partition& chunks,
+                                 const Action& action) { context.for_each_chunk(chunks, action); };
 
 /// Nombre additionnable et copiable, avec ou sans valeur par défaut ; rien d'autre ne change.
 template <bool WithDefault>

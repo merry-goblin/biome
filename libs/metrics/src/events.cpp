@@ -42,11 +42,10 @@ void check_field(const EventDefinition& definition, std::size_t index) {
 
 }  // namespace
 
-EventLog::EventLog(EventDefinition event_definition)
-    : definition_{std::move(event_definition)} {
+EventLog::EventLog(EventDefinition event_definition) : definition_{std::move(event_definition)} {
   check_name("nom de type d'événements", definition_.name);
   check_text("type d'événements « " + definition_.name + " » : description",
-                 definition_.description);
+             definition_.description);
   for (std::size_t index = 0; index < definition_.fields.size(); ++index) {
     check_field(definition_, index);
   }
@@ -57,15 +56,15 @@ const EventDefinition& EventLog::definition() const noexcept {
 }
 
 void EventLog::append(core::Instant instant, core::EntityId entity,
-                       std::initializer_list<double> values) {
+                      std::initializer_list<double> values) {
   if (values.size() != definition_.fields.size()) {
     reject(definition_, std::to_string(values.size()) + " valeur(s), pour " +
-                             std::to_string(definition_.fields.size()) + " champ(s)");
+                            std::to_string(definition_.fields.size()) + " champ(s)");
   }
   if (!instants_.empty() && instant < instants_.back()) {
     reject(definition_, "l'instant " + std::to_string(instant.microseconds()) +
-                             " µs est avant celui de l'événement précédent (" +
-                             std::to_string(instants_.back().microseconds()) + " µs)");
+                            " µs est avant celui de l'événement précédent (" +
+                            std::to_string(instants_.back().microseconds()) + " µs)");
   }
   // L'instant s'ajoute en dernier : c'est lui que compte nombre(). Si la mémoire a manqué pendant
   // un appel précédent, l'entité et les valeurs de l'événement perdu sont restées : on les retire.

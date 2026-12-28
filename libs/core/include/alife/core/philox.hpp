@@ -51,9 +51,9 @@ constexpr PhiloxBlock philox4x32_10(PhiloxBlock counter, PhiloxKey key) noexcept
     const std::uint64_t product_0 = multiplier_0 * counter[0];
     const std::uint64_t product_1 = multiplier_1 * counter[2];
     counter = {static_cast<std::uint32_t>(product_1 >> 32U) ^ counter[1] ^ key[0],
-                static_cast<std::uint32_t>(product_1),
-                static_cast<std::uint32_t>(product_0 >> 32U) ^ counter[3] ^ key[1],
-                static_cast<std::uint32_t>(product_0)};
+               static_cast<std::uint32_t>(product_1),
+               static_cast<std::uint32_t>(product_0 >> 32U) ^ counter[3] ^ key[1],
+               static_cast<std::uint32_t>(product_0)};
   }
   return counter;
 }

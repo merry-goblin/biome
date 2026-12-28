@@ -100,7 +100,7 @@ std::optional<std::string> read_bytes(const std::filesystem::path& file, ErrorLi
   // Lu jusqu'au bout : la fin du fichier, et rien d'autre, a arrêté la lecture.
   if (!stream.eof() || stream.bad()) {
     error_list.add_error(0, "fichier",
-                 "illisible ; le système refuse de l'ouvrir, ou de le lire en entier");
+                         "illisible ; le système refuse de l'ouvrir, ou de le lire en entier");
     return std::nullopt;
   }
   return contents;
@@ -111,12 +111,13 @@ std::optional<toml::table> parse_toml(std::string_view contents, ErrorList& erro
     return toml::parse(contents);
   } catch (const toml::parse_error& error) {
     const toml::source_position position = error.source().begin;
-    error_list.add_error(position.line, "TOML mal formé",
-                 "l'analyse s'arrête à la colonne " + std::to_string(position.column) +
-                     " ; vérifier les nombres (un point, pas une virgule), les guillemets, les "
-                     "crochets, une clé écrite deux fois, l'encodage du fichier, qui doit être "
-                     "UTF-8 (toml++ : " +
-                     std::string{error.description()} + ")");
+    error_list.add_error(
+        position.line, "TOML mal formé",
+        "l'analyse s'arrête à la colonne " + std::to_string(position.column) +
+            " ; vérifier les nombres (un point, pas une virgule), les guillemets, les "
+            "crochets, une clé écrite deux fois, l'encodage du fichier, qui doit être "
+            "UTF-8 (toml++ : " +
+            std::string{error.description()} + ")");
   }
   return std::nullopt;
 }

@@ -54,8 +54,8 @@ struct Sample {
 
 /// Résumé des mesures d'un intervalle de temps ; au moins une.
 struct Window {
-  core::Instant start{};   ///< compris ; multiple de la durée de la fenêtre
-  core::Instant end{};     ///< non compris ; ramené à 2^63 - 1 microsecondes s'il les dépasse
+  core::Instant start{};  ///< compris ; multiple de la durée de la fenêtre
+  core::Instant end{};    ///< non compris ; ramené à 2^63 - 1 microsecondes s'il les dépasse
   std::uint64_t count{};  ///< mesures reçues ; moins que d'habitude s'il en manque
   double sum{};
   double minimum{};

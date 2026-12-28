@@ -100,8 +100,7 @@ SpatialIndex::CellSpan SpatialIndex::Axis::cell_span(int start, int end) const {
 
 SpatialIndex::Axis SpatialIndex::split(float side, double min_cell) const {
   const auto meters = static_cast<double>(side);
-  const double count =
-      std::clamp(std::floor(meters / min_cell), 1.0, max_cells_per_axis);
+  const double count = std::clamp(std::floor(meters / min_cell), 1.0, max_cells_per_axis);
   return {meters / count, count / meters, static_cast<int>(count),
           space_.topology() == Topology::Torus};
 }
@@ -122,7 +121,8 @@ double SpatialIndex::margin(double length) const {
 
 /// Appelle action(élément, indice) pour chaque élément de ces cellules que le filtre retient.
 template <class Action>
-void SpatialIndex::visit(CellSpan x_span, CellSpan y_span, Filter filter, const Action& action) const {
+void SpatialIndex::visit(CellSpan x_span, CellSpan y_span, Filter filter,
+                         const Action& action) const {
   // Cellules de `debut` à `fin` exclue de la même ligne : leurs éléments se suivent en mémoire.
   const auto scan = [&](int row, int start, int end) {
     const std::size_t first =
@@ -149,13 +149,13 @@ void SpatialIndex::visit(CellSpan x_span, CellSpan y_span, Filter filter, const 
 /// Visite toutes les cellules où un élément peut être à `rayon` ou moins du départ.
 template <class Action>
 void SpatialIndex::visit_around(Vec2<float> from, float radius, Filter filter,
-                           const Action& action) const {
+                                const Action& action) const {
   const auto x = static_cast<double>(from.x);
   const auto y = static_cast<double>(from.y);
   const auto r = static_cast<double>(radius);
   const double widened = r + margin(r);
   visit(columns_.cell_span(columns_.cell(x - widened), columns_.cell(x + widened)),
-          rows_.cell_span(rows_.cell(y - widened), rows_.cell(y + widened)), filter, action);
+        rows_.cell_span(rows_.cell(y - widened), rows_.cell(y + widened)), filter, action);
 }
 
 /// Visite tout le monde, chaque cellule une fois, par anneaux de plus en plus larges autour de
@@ -163,7 +163,7 @@ void SpatialIndex::visit_around(Vec2<float> from, float radius, Filter filter,
 /// aucun centre à venir n'est à une distance inférieure à d.
 template <class Action, class Finished>
 void SpatialIndex::visit_rings(Vec2<float> from, Filter filter, const Action& action,
-                                const Finished& finished) const {
+                               const Finished& finished) const {
   // Sur un axe : cellule du départ, décalages qui donnent chaque cellule du monde une fois (en
   // tore, un demi-tour de chaque côté), et distance du départ au bord de sa cellule. Un départ hors
   // des murs est ramené au mur : tout élément en est plus loin encore.
@@ -185,7 +185,7 @@ void SpatialIndex::visit_rings(Vec2<float> from, Filter filter, const Action& ac
   const View y = view_from(rows_, from.y);
   const auto visit_row = [&](int row, int start, int end) {
     visit(columns_.cell_span(x.cell + start, x.cell + end),
-            rows_.cell_span(y.cell + row, y.cell + row), filter, action);
+          rows_.cell_span(y.cell + row, y.cell + row), filter, action);
   };
 
   const int last_ring = std::max({-x.first, x.last, -y.first, y.last});
@@ -202,8 +202,8 @@ void SpatialIndex::visit_rings(Vec2<float> from, Filter filter, const Action& ac
         visit_row(row, ring, ring);
       }
     }
-    const double beyond = std::min(ring * columns_.meters_per_cell + x.edge,
-                                    ring * rows_.meters_per_cell + y.edge);
+    const double beyond =
+        std::min(ring * columns_.meters_per_cell + x.edge, ring * rows_.meters_per_cell + y.edge);
     if (finished(beyond - margin(beyond))) {
       return;
     }
@@ -217,7 +217,7 @@ void SpatialIndex::visit_rings(Vec2<float> from, Filter filter, const Action& ac
 /// venir n'est à une distance inférieure à d.
 template <class Action, class Finished>
 void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filter filter,
-                           const Action& action, const Finished& finished) const {
+                              const Action& action, const Finished& finished) const {
   const bool along_x = std::abs(u.x) >= std::abs(u.y);
   const Axis& long_axis = along_x ? columns_ : rows_;
   const Axis& cross_axis = along_x ? rows_ : columns_;
@@ -238,18 +238,18 @@ void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filt
 
   const auto visit_slices = [&](int low, int high) {
     const double a = from_cross + (low * long_axis.meters_per_cell - from_long) * slope;
-    const double b =
-        from_cross + ((high + 1) * long_axis.meters_per_cell - from_long) * slope;
+    const double b = from_cross + ((high + 1) * long_axis.meters_per_cell - from_long) * slope;
     const double widened = radius / progress + rounding_margin;
     const CellSpan slices = long_axis.cell_span(low, high);
     const CellSpan band = cross_axis.cell_span(cross_axis.cell(std::min(a, b) - widened),
-                                          cross_axis.cell(std::max(a, b) + widened));
+                                               cross_axis.cell(std::max(a, b) + widened));
     visit(along_x ? slices : band, along_x ? band : slices, filter, action);
   };
 
   // Centres possibles : de `rayon` en arrière du départ à `rayon` au-delà du bout du trajet.
   const int start = long_axis.cell(from_long - sign * (radius + rounding_margin));
-  const int end = long_axis.cell(from_long + sign * (path_length * progress + radius + rounding_margin));
+  const int end =
+      long_axis.cell(from_long + sign * (path_length * progress + radius + rounding_margin));
   if (std::abs(end - start) >= long_axis.count) {
     // Petit tore dont on ferait le tour : tout à la fois, pour ne visiter aucune cellule deux fois.
     visit_slices(std::min(start, end), std::max(start, end));
@@ -269,8 +269,10 @@ void SpatialIndex::visit_path(Vec2<float> from, Vec2<float> u, float range, Filt
 
 // --- Construction -------------------------------------------------------------------------------
 
-SpatialIndex::SpatialIndex(Space world, SpatialIndexSettings settings) : space_{world}, settings_{settings} {
-  if (!is_finite_and_nonnegative(settings.max_range) || !is_finite_and_nonnegative(settings.max_radius)) {
+SpatialIndex::SpatialIndex(Space world, SpatialIndexSettings settings)
+    : space_{world}, settings_{settings} {
+  if (!is_finite_and_nonnegative(settings.max_range) ||
+      !is_finite_and_nonnegative(settings.max_radius)) {
     reject("portee_max et rayon_max doivent être finis, positifs ou nuls");
   }
   if (!std::isfinite(settings.cell_size) || settings.cell_size <= 0.0F) {
@@ -306,8 +308,7 @@ void SpatialIndex::rebuild(std::span<const Element> elements) {
   }
 
   // Cellules : pas plus petites que demandé, ni trop nombreuses pour ce nombre d'éléments.
-  const double area =
-      static_cast<double>(space_.size().x) * static_cast<double>(space_.size().y);
+  const double area = static_cast<double>(space_.size().x) * static_cast<double>(space_.size().y);
   const double max_cells =
       max_cells_per_element * static_cast<double>(std::max<std::size_t>(elements.size(), 1));
   const double min_cell =
@@ -318,8 +319,8 @@ void SpatialIndex::rebuild(std::span<const Element> elements) {
   // Toute la mémoire d'abord : si elle manque, la grille précédente reste cohérente.
   elements_.resize(elements.size());
   indices_.resize(elements.size());
-  starts_.assign(
-      static_cast<std::size_t>(columns.count) * static_cast<std::size_t>(rows.count) + 1, 0);
+  starts_.assign(static_cast<std::size_t>(columns.count) * static_cast<std::size_t>(rows.count) + 1,
+                 0);
   columns_ = columns;
   rows_ = rows;
 
@@ -353,7 +354,7 @@ void SpatialIndex::check_range(float range) const {
 }
 
 void SpatialIndex::disk(Vec2<float> center, float radius, Filter filter,
-                   std::vector<Result>& output) const {
+                        std::vector<Result>& output) const {
   if (!is_finite_and_nonnegative(radius)) {
     reject("rayon de recherche infini, indéfini ou négatif");
   }
@@ -369,7 +370,7 @@ void SpatialIndex::disk(Vec2<float> center, float radius, Filter filter,
 }
 
 void SpatialIndex::k_nearest(Vec2<float> center, std::size_t k, Filter filter,
-                           std::vector<Result>& output) const {
+                             std::vector<Result>& output) const {
   const Vec2<float> from = space_.wrap(center);
   output.clear();
   if (k == 0) {
@@ -398,7 +399,7 @@ void SpatialIndex::k_nearest(Vec2<float> center, std::size_t k, Filter filter,
 
 // Verdict : fiche V, section 7.
 void SpatialIndex::cone(Vec2<float> origin, Vec2<float> direction, float half_angle, float range,
-                 Filter filter, std::vector<Result>& output) const {
+                        Filter filter, std::vector<Result>& output) const {
   check_range(range);
   if (!(half_angle >= 0.0F && half_angle <= std::numbers::pi_v<float>)) {
     reject("demi-angle indéfini, négatif ou supérieur à pi");

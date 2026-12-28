@@ -19,8 +19,8 @@ namespace alife::scenario {
 
 /// Ce qu'un critère exige de chaque valeur mesurée x. Bornes comprises.
 enum class Condition : std::uint8_t {
-  AtLeast,    ///< « au_moins » : x >= valeur
-  AtMost,     ///< « au_plus » : x <= valeur
+  AtLeast,  ///< « au_moins » : x >= valeur
+  AtMost,   ///< « au_plus » : x <= valeur
   EqualTo,  ///< « constant_a » : |x - valeur| <= tolerance_relative * |valeur|
 };
 
@@ -60,8 +60,8 @@ struct Scenario {
   /// Le même pour toutes les graines ; sa graine vaut 0, executer_graine y met la bonne.
   world::Setup setup;
 
-  std::vector<Event> events{};  ///< dans l'ordre du fichier
-  std::vector<Criterion> criteria{};      ///< au moins un, dans l'ordre du fichier
+  std::vector<Event> events{};        ///< dans l'ordre du fichier
+  std::vector<Criterion> criteria{};  ///< au moins un, dans l'ordre du fichier
 };
 
 }  // namespace alife::scenario

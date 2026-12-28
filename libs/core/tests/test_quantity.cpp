@@ -17,19 +17,19 @@
 namespace {
 
 using alife::core::EcologicalDuration;
-using alife::core::NeuralDuration;
 using alife::core::Energy;
 using alife::core::KFactor;
+using alife::core::NeuralDuration;
 using alife::core::Power;
 using alife::core::Quantity;
 using alife::core::to_ecological;
 using alife::core::to_neural;
 using alife::core::tests::epsilon;
 using alife::core::tests::gen_duration;
-using alife::core::tests::gen_nonzero_duration;
 using alife::core::tests::gen_k;
-using alife::core::tests::gen_value;
+using alife::core::tests::gen_nonzero_duration;
 using alife::core::tests::gen_nonzero_value;
+using alife::core::tests::gen_value;
 using alife::core::tests::to_text;
 namespace unit = alife::core::unit;
 
@@ -145,12 +145,12 @@ TEST_CASE("C13 FacteurK - valeurs acceptees", "[core][quantite][C13]") {
 TEST_CASE("C13 FacteurK - valeurs refusees", "[core][quantite][C13]") {
   const double infinity = std::numeric_limits<double>::infinity();
   const double values[] = {0.0,
-                            -0.0,
-                            -1.0,
-                            infinity,
-                            -infinity,
-                            std::numeric_limits<double>::quiet_NaN(),
-                            -std::numeric_limits<double>::denorm_min()};
+                           -0.0,
+                           -1.0,
+                           infinity,
+                           -infinity,
+                           std::numeric_limits<double>::quiet_NaN(),
+                           -std::numeric_limits<double>::denorm_min()};
   for (const double value : values) {
     INFO("K = " << to_text(value));
     CHECK_THROWS_AS(KFactor{value}, std::invalid_argument);

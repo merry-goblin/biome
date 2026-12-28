@@ -31,7 +31,7 @@ namespace alife::headless {
 ///
 /// Lève ce que lève scenario::dresser_bilan.
 [[nodiscard]] std::string verdict_text(const scenario::Scenario& scenario,
-                                        std::span<const scenario::SeedResult> results);
+                                       std::span<const scenario::SeedResult> results);
 
 /// Contenu de rapport.md, pour un humain : du Markdown en français, en UTF-8. Le verdict, un
 /// tableau des critères, un tableau des graines (hash, valeur la plus défavorable de chaque
@@ -51,7 +51,7 @@ namespace alife::headless {
 ///
 /// Lève ce que lève scenario::dresser_bilan.
 [[nodiscard]] std::string report_text(const scenario::Scenario& scenario,
-                                        std::span<const scenario::SeedResult> results,
-                                        std::string_view date);
+                                      std::span<const scenario::SeedResult> results,
+                                      std::string_view date);
 
 }  // namespace alife::headless

@@ -18,8 +18,8 @@
 namespace {
 
 using namespace alife::world::tests;
-using alife::world::ParticleWorld;
 using alife::world::Particle;
+using alife::world::ParticleWorld;
 using alife::world::Response;
 
 /// Une ligne de la table M : côté 8 m, un pas de 0,5 s, sans hasard.
@@ -60,11 +60,11 @@ Particle after_one_step(const RowM& row, bool on_x) {
   const Vec2<float> position = on_x ? Vec2<float>{row.x, 5.0F} : Vec2<float>{5.0F, row.x};
   const Vec2<float> velocity = on_x ? Vec2<float>{row.v, 0.0F} : Vec2<float>{0.0F, row.v};
   ParticleWorld world{{.seed = 3,
-                         .space = Space{sides, row.topology},
-                         .parameters = {.max_speed = row.max_speed, .agitation = 0.0},
-                         .total_energy = Energy{1.0},
-                         .movement_period = Step{500'000}},
-                        1};
+                       .space = Space{sides, row.topology},
+                       .parameters = {.max_speed = row.max_speed, .agitation = 0.0},
+                       .total_energy = Energy{1.0},
+                       .movement_period = Step{500'000}},
+                      1};
   REQUIRE(world.add(position, velocity, Energy{1.0}) == Response{.entity = EntityId{1}});
   world.advance_to(Instant{1});
   REQUIRE(world.particles().size() == 1);
@@ -101,14 +101,14 @@ TEST_CASE("C3 T11 - aucune particule hors du monde", "[world][mouvement][C3]") {
       const float limit = static_cast<float>(max_speed);
       for (std::uint64_t seed = 1; seed <= 20; ++seed) {
         ParticleWorld world{{.seed = seed,
-                               .space = space,
-                               .parameters = {.max_speed = max_speed},
-                               .particle_count = 40,
-                               .total_energy = Energy{40.0},
-                               .max_initial_energy = Energy{1.0},
-                               .movement_period = Step{step},
-                               .exchange_period = Step{step_count * step}},
-                              1};
+                             .space = space,
+                             .parameters = {.max_speed = max_speed},
+                             .particle_count = 40,
+                             .total_energy = Energy{40.0},
+                             .max_initial_energy = Energy{1.0},
+                             .movement_period = Step{step},
+                             .exchange_period = Step{step_count * step}},
+                            1};
         for (std::int64_t number = 0; number <= step_count; ++number) {
           world.advance_to(Instant{number * step});
           std::size_t good_count = 0;

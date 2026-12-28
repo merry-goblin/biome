@@ -26,10 +26,9 @@ using alife::world::Particle;
 
 TEST_CASE("C16 T12 - refaire une commande du journal", "[command][journal][C16]") {
   constexpr std::size_t repeat = 200;  // le journal change de place plusieurs fois en grandissant
-  Simulation simulation{{.seed = 1605,
-                         .space = Space{{8.0F, 8.0F}, Topology::Torus},
-                         .total_energy = Energy{100.0}},
-                        1};
+  Simulation simulation{
+      {.seed = 1605, .space = Space{{8.0F, 8.0F}, Topology::Torus}, .total_energy = Energy{100.0}},
+      1};
   const Command original = AddParticle{{1.5F, 2.5F}, {0.5F, -0.25F}, Energy{0.25}};
   simulation.submit(Instant{0}, original);
   while (simulation.journal().size() < repeat) {

@@ -43,8 +43,8 @@
 namespace alife::sched::tests {
 
 using core::Instant;
-using core::StepNumber;
 using core::Step;
+using core::StepNumber;
 using core::Usage;
 
 /// Nombres de threads des critères de déterminisme.

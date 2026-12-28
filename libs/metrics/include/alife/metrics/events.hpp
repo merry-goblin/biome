@@ -28,15 +28,15 @@ namespace alife::metrics {
 
 /// Un nombre qui accompagne chaque événement d'un type.
 struct EventField {
-  std::string name{};          ///< nom simple (DefinitionSerie::nom), unique dans le type
-  std::string unit{};        ///< texte simple (DefinitionSerie::unite)
+  std::string name{};         ///< nom simple (DefinitionSerie::nom), unique dans le type
+  std::string unit{};         ///< texte simple (DefinitionSerie::unite)
   std::string description{};  ///< texte simple
 };
 
 /// Ce qui décrit un type d'événements : tout figure dans le fichier de schéma (export.hpp).
 struct EventDefinition {
-  std::string name{};            ///< nom simple, unique parmi les types d'événements
-  std::string description{};    ///< texte simple
+  std::string name{};                ///< nom simple, unique parmi les types d'événements
+  std::string description{};         ///< texte simple
   std::vector<EventField> fields{};  ///< peut être vide
 };
 

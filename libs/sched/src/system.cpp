@@ -15,14 +15,14 @@
 namespace alife::sched {
 
 Context::Context(Pool& pool, core::Instant step_instant, core::StepNumber step_number,
-                   core::Step step_period, core::Step substep_period) noexcept
+                 core::Step step_period, core::Step substep_period) noexcept
     : pool_{&pool},
       now_{step_instant},
       number_{step_number},
       period_{step_period},
       fine_period_{substep_period},
-      substep_count_{static_cast<std::uint64_t>(step_period.microseconds() /
-                                                  substep_period.microseconds())} {}
+      substep_count_{
+          static_cast<std::uint64_t>(step_period.microseconds() / substep_period.microseconds())} {}
 
 core::Instant Context::now() const noexcept {
   return now_;

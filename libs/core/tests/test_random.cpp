@@ -18,35 +18,35 @@
 #include <catch2/catch_test_macros.hpp>
 #include <rapidcheck/catch.h>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
 #include "alife/core/philox.hpp"
+#include "alife/core/random.hpp"
 #include "random_helpers.hpp"
 #include "test_helpers.hpp"
 
 namespace {
 
-using alife::core::Random;
+using alife::core::EntityId;
+using alife::core::philox4x32_10;
 using alife::core::PhiloxBlock;
 using alife::core::PhiloxKey;
+using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::EntityId;
 using alife::core::StepNumber;
-using alife::core::philox4x32_10;
 using alife::core::Usage;
 using alife::core::tests::Arguments;
 using alife::core::tests::base;
-using alife::core::tests::key_formula;
-using alife::core::tests::counter_formula;
-using alife::core::tests::last_block;
-using alife::core::tests::read_block;
 using alife::core::tests::base_words;
-using alife::core::tests::last_block_words;
-using alife::core::tests::open_stream;
-using alife::core::tests::Snapshot;
-using alife::core::tests::skip;
+using alife::core::tests::counter_formula;
 using alife::core::tests::draw_arguments;
 using alife::core::tests::draw_snapshot;
+using alife::core::tests::key_formula;
+using alife::core::tests::last_block;
+using alife::core::tests::last_block_words;
+using alife::core::tests::open_stream;
+using alife::core::tests::read_block;
+using alife::core::tests::skip;
+using alife::core::tests::Snapshot;
 using alife::core::tests::v_max;
 using alife::core::tests::v_zero;
 
@@ -104,14 +104,14 @@ TEST_CASE("C1 aleatoire - vecteurs publies par les flux", "[core][aleatoire][C1]
   SECTION("C1 V2 : tous les champs à leur maximum") {
     RandomStream stream =
         Random{0xFFFFFFFFFFFFFFFFULL}.stream(EntityId{0xFFFFFFFFFFULL}, static_cast<Usage>(255),
-                                              StepNumber{0xFFFFFFFFFFFFULL}, 0xFFFFFFFFU);
+                                             StepNumber{0xFFFFFFFFFFFFULL}, 0xFFFFFFFFU);
     CHECK(read_block(stream) == PhiloxBlock{0x408F276DU, 0x41C83B0EU, 0xA20BC7C6U, 0x6D5451FDU});
   }
 
   SECTION("C1 V3 : chiffres de pi") {
     RandomStream stream =
         Random{0x299F31D0A4093822ULL}.stream(EntityId{0x7073441319ULL}, static_cast<Usage>(3),
-                                              StepNumber{0x8A2E85A308D3ULL}, 0x243F6A88U);
+                                             StepNumber{0x8A2E85A308D3ULL}, 0x243F6A88U);
     CHECK(read_block(stream) == PhiloxBlock{0xD16CFE09U, 0x94FDCCEBU, 0x5001E420U, 0x24126EA1U});
   }
 }
@@ -190,7 +190,8 @@ TEST_CASE("C2 aleatoire - vecteurs maison", "[core][aleatoire][C2]") {
 
   for (const TestVector& test_vector : test_vectors) {
     DYNAMIC_SECTION("C2 " << test_vector.name) {
-      CHECK(philox4x32_10(test_vector.counter, key_formula(test_vector.arguments.seed)) == test_vector.block);
+      CHECK(philox4x32_10(test_vector.counter, key_formula(test_vector.arguments.seed)) ==
+            test_vector.block);
       CHECK(counter_formula(test_vector.arguments) == test_vector.counter);
       RandomStream stream = open_stream(test_vector.arguments);
       CHECK(read_block(stream) == test_vector.block);
@@ -269,7 +270,7 @@ TEST_CASE("C2 aleatoire - propriete - un champ change et le bloc change", "[core
 TEST_CASE("C3 aleatoire - limites publiees", "[core][aleatoire][C3]") {
   CHECK(Random::max_entity == EntityId{1099511627775ULL});  // 2^40 - 1
   CHECK(Random::max_step.value == 281474976710655ULL);      // 2^48 - 1
-  CHECK(RandomStream::max_poisson_mean == 10.0);           // table D
+  CHECK(RandomStream::max_poisson_mean == 10.0);            // table D
 }
 
 TEST_CASE("C3 aleatoire - valeurs acceptees et refusees", "[core][aleatoire][C3]") {
@@ -295,7 +296,8 @@ TEST_CASE("C3 aleatoire - valeurs acceptees et refusees", "[core][aleatoire][C3]
   }
 
   SECTION("C3 numéro de pas trop grand") {
-    for (const std::uint64_t step : {max_step + 1, max_step + 2, std::uint64_t{1} << 63U, maximum}) {
+    for (const std::uint64_t step :
+         {max_step + 1, max_step + 2, std::uint64_t{1} << 63U, maximum}) {
       CAPTURE(step);
       CHECK_THROWS_AS(random.stream(EntityId{1}, Usage::Test, StepNumber{step}), std::out_of_range);
       CHECK_THROWS_AS(random.world_stream(Usage::Test, StepNumber{step}), std::out_of_range);
@@ -560,21 +562,17 @@ TEST_CASE("C19 aleatoire - parametres invalides", "[core][aleatoire][C19]") {
       {"bernoulli(-1e-300)", [](RandomStream& f) { static_cast<void>(f.bernoulli(-1e-300)); }},
       {"bernoulli(1 + 2^-52)",
        [](RandomStream& f) { static_cast<void>(f.bernoulli(1.0 + 0x1p-52)); }},
-      {"normale(NaN, 1)",
-       [](RandomStream& f) { static_cast<void>(f.normal(quiet_nan, 1.0)); }},
+      {"normale(NaN, 1)", [](RandomStream& f) { static_cast<void>(f.normal(quiet_nan, 1.0)); }},
       {"normale(+inf, 1)", [](RandomStream& f) { static_cast<void>(f.normal(infinity, 1.0)); }},
       {"normale(-inf, 1)", [](RandomStream& f) { static_cast<void>(f.normal(-infinity, 1.0)); }},
-      {"normale(0, NaN)",
-       [](RandomStream& f) { static_cast<void>(f.normal(0.0, quiet_nan)); }},
+      {"normale(0, NaN)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, quiet_nan)); }},
       {"normale(0, +inf)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, infinity)); }},
       {"normale(0, -inf)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -infinity)); }},
       {"normale(0, -1)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -1.0)); }},
       {"normale(0, -1e-300)", [](RandomStream& f) { static_cast<void>(f.normal(0.0, -1e-300)); }},
-      {"exponentielle(NaN)",
-       [](RandomStream& f) { static_cast<void>(f.exponential(quiet_nan)); }},
+      {"exponentielle(NaN)", [](RandomStream& f) { static_cast<void>(f.exponential(quiet_nan)); }},
       {"exponentielle(+inf)", [](RandomStream& f) { static_cast<void>(f.exponential(infinity)); }},
-      {"exponentielle(-inf)",
-       [](RandomStream& f) { static_cast<void>(f.exponential(-infinity)); }},
+      {"exponentielle(-inf)", [](RandomStream& f) { static_cast<void>(f.exponential(-infinity)); }},
       {"exponentielle(0)", [](RandomStream& f) { static_cast<void>(f.exponential(0.0)); }},
       {"exponentielle(-0)", [](RandomStream& f) { static_cast<void>(f.exponential(-0.0)); }},
       {"exponentielle(-1)", [](RandomStream& f) { static_cast<void>(f.exponential(-1.0)); }},

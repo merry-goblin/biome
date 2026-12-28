@@ -21,10 +21,10 @@ using alife::core::Vec3;
 using alife::core::tests::epsilon;
 using alife::core::tests::gen_angle;
 using alife::core::tests::gen_components;
-using alife::core::tests::gen_nonzero_components;
 using alife::core::tests::gen_coordinate;
-using alife::core::tests::gen_number;
+using alife::core::tests::gen_nonzero_components;
 using alife::core::tests::gen_nonzero_number;
+using alife::core::tests::gen_number;
 using alife::core::tests::to_text;
 using alife::core::tests::vec2;
 using alife::core::tests::vec3;
@@ -292,7 +292,7 @@ TEMPLATE_TEST_CASE("C4 formules exactes - Vec3", "[core][vecteur][C4]", float, d
     const auto a = draw_vec3<T>();
     const auto b = draw_vec3<T>();
     require_equal(cross(a, b),
-                Vec3<T>{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x});
+                  Vec3<T>{a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x});
   });
   rc::prop("C4 norme_carree et norme", [] {
     const auto v = draw_vec3<T>();

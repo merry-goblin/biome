@@ -18,32 +18,32 @@
 #include "alife/core/calendar.hpp"
 #include "alife/core/quantity.hpp"
 #include "alife/core/time.hpp"
-#include "time_helpers.hpp"
 #include "test_helpers.hpp"
+#include "time_helpers.hpp"
 
 namespace {
 
+using alife::core::AnnualFactor;
 using alife::core::Calendar;
 using alife::core::Date;
 using alife::core::EcologicalDuration;
-using alife::core::AnnualFactor;
-using alife::core::KFactor;
 using alife::core::Instant;
-using alife::core::Step;
+using alife::core::KFactor;
 using alife::core::Season;
+using alife::core::Step;
 using alife::core::to_duration;
 using alife::core::to_ecological;
 using alife::core::to_neural;
 using alife::core::to_step;
 using alife::core::tests::calendar_from;
-using alife::core::tests::max_int;
-using alife::core::tests::min_int;
+using alife::core::tests::draw_settings;
 using alife::core::tests::gen_int;
 using alife::core::tests::hide_from_compiler;
 using alife::core::tests::max_day;
+using alife::core::tests::max_int;
+using alife::core::tests::min_int;
 using alife::core::tests::Settings;
 using alife::core::tests::to_text;
-using alife::core::tests::draw_settings;
 
 }  // namespace
 
@@ -108,8 +108,8 @@ TEST_CASE("C7 T07 - reglages refuses", "[core][calendrier][C7]") {
   }
 
   SECTION("C7 un nombre de jours nul, négatif ou non multiple de 4") {
-    constexpr std::array<std::int64_t, 10> rejected_values{-4, 0, 1,   2,          3,
-                                                   5,  6, 365, min_int, max_int};
+    constexpr std::array<std::int64_t, 10> rejected_values{-4, 0, 1,   2,       3,
+                                                           5,  6, 365, min_int, max_int};
     for (const std::int64_t days : rejected_values) {
       CAPTURE(days);
       CHECK_THROWS_AS((Calendar{Step{240'000'000}, days}), std::invalid_argument);
@@ -207,8 +207,7 @@ TEST_CASE("C8 T07 - table des dates - autres calendriers", "[core][calendrier][C
 
   SECTION("C8 jour d'une microseconde, année de 4 jours") {
     const Calendar calendar{Step{1}, 4};
-    check_date(calendar,
-                  {max_int, max_int, 2'305'843'009'213'693'951, 3, Season::Winter, 0.0});
+    check_date(calendar, {max_int, max_int, 2'305'843'009'213'693'951, 3, Season::Winter, 0.0});
   }
 }
 

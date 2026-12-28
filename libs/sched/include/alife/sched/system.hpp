@@ -143,7 +143,7 @@ class Context {
   using Call = void (*)(const void* action, const Chunk& chunk);
 
   Context(Pool& pool, core::Instant step_instant, core::StepNumber step_number,
-           core::Step step_period, core::Step substep_period) noexcept;
+          core::Step step_period, core::Step substep_period) noexcept;
 
   void require_loops_allowed() const;
   void execute(const Partition& partition, const void* action, Call call_action) const;
@@ -202,10 +202,13 @@ template <ChunkAction Action>
 void Context::for_each_chunk(const Partition& partition, const Action& action) const {
   // Une lambda de plus, car l'action peut être une simple fonction, dont l'adresse ne se convertit
   // pas en const void*.
-  const auto call = [&action](const Chunk& chunk) { static_cast<void>(std::invoke(action, chunk)); };
+  const auto call = [&action](const Chunk& chunk) {
+    static_cast<void>(std::invoke(action, chunk));
+  };
   using CallType = decltype(call);  // const compris
-  execute(partition, &call,
-           [](const void* address, const Chunk& chunk) { (*static_cast<CallType*>(address))(chunk); });
+  execute(partition, &call, [](const void* address, const Chunk& chunk) {
+    (*static_cast<CallType*>(address))(chunk);
+  });
 }
 
 template <Summable T, ChunkPartial<T> Compute>
@@ -213,7 +216,7 @@ T Context::sum_chunks(const Partition& partition, T initial, const Compute& comp
   require_loops_allowed();  // avant de réserver le tableau
   std::vector<T> partials(partition.chunk_count());
   for_each_chunk(partition,
-                  [&](const Chunk& chunk) { partials[chunk.number] = std::invoke(compute, chunk); });
+                 [&](const Chunk& chunk) { partials[chunk.number] = std::invoke(compute, chunk); });
   for (const T& partial : partials) {
     initial = initial + partial;
   }

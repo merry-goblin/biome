@@ -119,17 +119,17 @@ TEST_CASE("C3 T08 - replier table R", "[spatial][espace][C3]") {
     float expected;
   };
   constexpr std::array<Row, 12> table{{{-1.0e-9F, 0.0F},
-                                         {-0.0F, 0.0F},
-                                         {250.0F, 0.0F},
-                                         {-250.0F, 0.0F},
-                                         {0x1.f3fffep+7F, 0x1.f3fffep+7F},
-                                         {-0.25F, 249.75F},
-                                         {-7.6e-6F, 0.0F},
-                                         {-7.7e-6F, 0x1.f3fffep+7F},
-                                         {1.0e6F, 0.0F},
-                                         {1.0e30F, 40.0F},
-                                         {-1.0e30F, 210.0F},
-                                         {12.5F, 12.5F}}};
+                                       {-0.0F, 0.0F},
+                                       {250.0F, 0.0F},
+                                       {-250.0F, 0.0F},
+                                       {0x1.f3fffep+7F, 0x1.f3fffep+7F},
+                                       {-0.25F, 249.75F},
+                                       {-7.6e-6F, 0.0F},
+                                       {-7.7e-6F, 0x1.f3fffep+7F},
+                                       {1.0e6F, 0.0F},
+                                       {1.0e30F, 40.0F},
+                                       {-1.0e30F, 210.0F},
+                                       {12.5F, 12.5F}}};
   const Space torus_x{{250.0F, 40.0F}, Topology::Torus};
   const Space torus_y{{40.0F, 250.0F}, Topology::Torus};
   const Space walls{{250.0F, 40.0F}, Topology::Walls};
@@ -207,8 +207,8 @@ TEST_CASE("C4 T08 - ecart egale sa formule", "[spatial][espace][C4]") {
     const Space space{sides, shape};
     const Vec2<float> forward = space.displacement(a, b);
     const Vec2<float> backward = space.displacement(b, a);
-    RC_LOG() << name(shape) << ", cotes " << to_text(sides) << ", de " << to_text(a) << " a " << to_text(b)
-             << " : " << to_text(forward) << ", retour " << to_text(backward) << '\n';
+    RC_LOG() << name(shape) << ", cotes " << to_text(sides) << ", de " << to_text(a) << " a "
+             << to_text(b) << " : " << to_text(forward) << ", retour " << to_text(backward) << '\n';
     RC_ASSERT(same_bits(forward, displacement_formula(a, b, sides, shape)));
     RC_ASSERT(same_bits(alife::core::norm(forward), alife::core::norm(backward)));
     if (shape == Topology::Torus) {

@@ -25,8 +25,8 @@ namespace {
 
 using namespace alife::scenario::tests;
 using alife::command::AddParticle;
-using alife::command::SetParameter;
 using alife::command::RemoveParticle;
+using alife::command::SetParameter;
 using alife::scenario::Condition;
 using alife::scenario::Error;
 using alife::scenario::Scenario;
@@ -216,11 +216,11 @@ TEST_CASE("C1 T12 - exemple du mode d emploi", "[scenario][lecture][C1]") {
       .end = Instant{5'000'000},
       .seeds = {1, 2, 3},
       .setup = {.space = Space{{30.0F, 30.0F}, Topology::Torus},
-                 .particle_count = 200,
-                 .total_energy = Energy{1000.0},
-                 .max_initial_energy = Energy{4.0}},
+                .particle_count = 200,
+                .total_energy = Energy{1000.0},
+                .max_initial_energy = Energy{4.0}},
       .events = {{Instant{2'500'000}, AddParticle{{15.0F, 15.0F}, {}, Energy{3.0}}},
-                     {Instant{4'000'000}, SetParameter{Parameter::Agitation, 0.5}}},
+                 {Instant{4'000'000}, SetParameter{Parameter::Agitation, 0.5}}},
       .criteria = {{.metric = "energie_totale",
                     .condition = Condition::EqualTo,
                     .value = 1000.0,
@@ -239,19 +239,18 @@ TEST_CASE("C1 T12 - chaque cle ecrite et dans un autre ordre", "[scenario][lectu
       .end = Instant{1'500'000},
       .seeds = {9, 5'000'000'000, 2},
       .setup = {.space = Space{{20.0F, 11.5F}, Topology::Walls},
-                 .parameters = {.max_speed = 2.5,
-                                .agitation = 0.25,
-                                .exchange_range = 0.75,
-                                .exchange_fraction = 1.0},
-                 .particle_count = 40,
-                 .total_energy = Energy{1000.0},
-                 .max_initial_energy = Energy{2.5},
-                 .movement_period = Step{20'000},
-                 .exchange_period = Step{30'000}},
-      .events = {{Instant{1'500'000},
-                      AddParticle{{19.5F, 3.5F}, {-1.5F, 0.25F}, Energy{7.5}}},
-                     {Instant{0}, RemoveParticle{EntityId{12}}},
-                     {Instant{1}, SetParameter{Parameter::MaxSpeed, 3.0}}},
+                .parameters = {.max_speed = 2.5,
+                               .agitation = 0.25,
+                               .exchange_range = 0.75,
+                               .exchange_fraction = 1.0},
+                .particle_count = 40,
+                .total_energy = Energy{1000.0},
+                .max_initial_energy = Energy{2.5},
+                .movement_period = Step{20'000},
+                .exchange_period = Step{30'000}},
+      .events = {{Instant{1'500'000}, AddParticle{{19.5F, 3.5F}, {-1.5F, 0.25F}, Energy{7.5}}},
+                 {Instant{0}, RemoveParticle{EntityId{12}}},
+                 {Instant{1}, SetParameter{Parameter::MaxSpeed, 3.0}}},
       .criteria = {
           {.metric = "energie_totale",
            .condition = Condition::EqualTo,
@@ -380,8 +379,8 @@ std::vector<TestCase> other_rejections() {
   // Dans une liste de deux nombres, un élément qui n'en est pas un.
   const auto add = [&](const std::string& position, const std::string& velocity) {
     return std::vector<Replacement>{{17, "type = \"ajouter_particule\""},
-                                     {18, "position_m = " + position},
-                                     {19, "energie_j = 1\nvitesse_m_s = " + velocity}};
+                                    {18, "position_m = " + position},
+                                    {19, "energie_j = 1\nvitesse_m_s = " + velocity}};
   };
   test_case.push_back({add("[1, \"1\"]", "[0, 0]"), "18 evenements.position_m"});
   test_case.push_back({add("[1, 1]", "[true, 0]"), "20 evenements.vitesse_m_s"});
@@ -450,23 +449,23 @@ namespace {
 
 /// Clés obligatoires dans leur section, d'après les tables de « scenarios/README.md ».
 const std::set<std::string> required_keys{"scenario.nom",
-                                              "scenario.duree_s",
-                                              "scenario.graines",
-                                              "monde.type",
-                                              "monde.taille_m",
-                                              "monde.energie_totale_j",
-                                              "evenements.date_s",
-                                              "evenements.type",
-                                              "evenements.particule",
-                                              "evenements.position_m",
-                                              "evenements.energie_j",
-                                              "evenements.parametre",
-                                              "evenements.valeur",
-                                              "criteres.metrique",
-                                              "criteres.condition",
-                                              "criteres.valeur",
-                                              "population_initiale.nombre",
-                                              "population_initiale.energie_max_j"};
+                                          "scenario.duree_s",
+                                          "scenario.graines",
+                                          "monde.type",
+                                          "monde.taille_m",
+                                          "monde.energie_totale_j",
+                                          "evenements.date_s",
+                                          "evenements.type",
+                                          "evenements.particule",
+                                          "evenements.position_m",
+                                          "evenements.energie_j",
+                                          "evenements.parametre",
+                                          "evenements.valeur",
+                                          "criteres.metrique",
+                                          "criteres.condition",
+                                          "criteres.valeur",
+                                          "population_initiale.nombre",
+                                          "population_initiale.energie_max_j"};
 
 /// Ces deux clés décident de ce que sont les autres : sans elles, leur section n'est pas regardée.
 const std::set<std::string> decisive_keys{"monde.type", "evenements.type"};
@@ -555,9 +554,9 @@ Lines lines_of(const std::string& contents) {
 
 TEST_CASE("C3 T12 - table G dans l ordre du fichier", "[scenario][lecture][C3]") {
   CHECK(errors_in(table_g) == Lines{"3 monde.zeta", "5 monde.alpha", "6 monde.energie_totale_j",
-                                     "7 monde.agitation", "10 scenario.nom", "12 scenario.graines",
-                                     "14 criteres.valeur", "15 criteres.metrique",
-                                     "21 criteres.valeur"});
+                                    "7 monde.agitation", "10 scenario.nom", "12 scenario.graines",
+                                    "14 criteres.valeur", "15 criteres.metrique",
+                                    "21 criteres.valeur"});
   // Un fichier vide : trois fautes de ligne 0, dans un ordre libre.
   Lines sections = errors_in("");
   std::sort(sections.begin(), sections.end());
@@ -587,5 +586,6 @@ TEST_CASE("C3 T12 - texte d une erreur et liste vide", "[scenario][lecture][C3]"
         Lines{"forêt/c.toml: scenario : manque", "a/b.toml:3: message"});
   REQUIRE(rejection.errors().size() == 2);
   CHECK(rejection.errors()[1].message == "message");
-  CHECK(thrown_by([] { return ScenarioRejected{std::vector<Error>{}}; }) == Thrown::InvalidArgument);
+  CHECK(thrown_by([] { return ScenarioRejected{std::vector<Error>{}}; }) ==
+        Thrown::InvalidArgument);
 }

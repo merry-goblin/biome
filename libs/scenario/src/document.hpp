@@ -51,9 +51,10 @@ class ErrorList {
 /// Tout le contenu du fichier. Vide, et une faute notée, s'il est absent, illisible, ou si ce n'est
 /// pas un fichier.
 [[nodiscard]] std::optional<std::string> read_bytes(const std::filesystem::path& file,
-                                                     ErrorList& error_list);
+                                                    ErrorList& error_list);
 
 /// La table que décrit ce texte. Vide, et une faute notée, s'il est mal formé.
-[[nodiscard]] std::optional<toml::table> parse_toml(std::string_view contents, ErrorList& error_list);
+[[nodiscard]] std::optional<toml::table> parse_toml(std::string_view contents,
+                                                    ErrorList& error_list);
 
 }  // namespace alife::scenario

@@ -23,15 +23,15 @@ namespace {
 using namespace alife::command::tests;
 using alife::command::AddParticle;
 using alife::command::JournalEntry;
-using alife::command::SetParameter;
 using alife::command::RemoveParticle;
+using alife::command::SetParameter;
 using alife::command::Simulation;
-using alife::metrics::EventField;
 using alife::metrics::Event;
+using alife::metrics::EventField;
 using alife::metrics::EventLog;
-using alife::metrics::Window;
 using alife::metrics::Registry;
 using alife::metrics::Series;
+using alife::metrics::Window;
 using alife::world::Particle;
 
 using Lines = std::vector<std::string>;
@@ -103,7 +103,7 @@ Lines series_of(const Registry& registry, const std::string& name) {
     return {"aucune serie " + name};
   }
   Lines lines{"en " + series->definition().unit + " toutes les " +
-                to_text(series->definition().period.microseconds()) + " us"};
+              to_text(series->definition().period.microseconds()) + " us"};
   for (const Window& window : series->windows()) {
     lines.push_back(to_text(window.start.microseconds()) + " : " + to_text(window.sum));
   }
@@ -161,8 +161,7 @@ TEST_CASE("C13 T11 - table J du debut a la fin", "[command][journal][C13]") {
   Simulation simulation{table_j_setup(), 1, &registry};
   submit_all(simulation, table_j_commands());
   // Les trois commandes datées de 0 sont déjà faites.
-  CHECK(journal_of(simulation) ==
-        Lines(table_j_journal.begin(), table_j_journal.begin() + 3));
+  CHECK(journal_of(simulation) == Lines(table_j_journal.begin(), table_j_journal.begin() + 3));
   CHECK(energies_of(simulation) == Lines{"1 : 8", "2 : 4", "reservoir : 88"});
 
   const auto energies_at = [&](std::int64_t instant) {

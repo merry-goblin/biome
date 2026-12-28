@@ -29,29 +29,29 @@ namespace {
 using namespace alife::scenario::tests;
 using alife::command::AddParticle;
 using alife::command::JournalEntry;
-using alife::command::SetParameter;
 using alife::command::RemoveParticle;
+using alife::command::SetParameter;
 using alife::command::Simulation;
-using alife::metrics::Window;
 using alife::metrics::Registry;
 using alife::metrics::Series;
-using alife::scenario::parse_scenario;
+using alife::metrics::Window;
 using alife::scenario::Condition;
-using alife::scenario::Finding;
 using alife::scenario::Event;
+using alife::scenario::Finding;
+using alife::scenario::parse_scenario;
 using alife::scenario::run_seed;
-using alife::scenario::SeedResult;
 using alife::scenario::Scenario;
-using alife::world::Setup;
+using alife::scenario::SeedResult;
 using alife::world::Parameter;
 using alife::world::Rejection;
+using alife::world::Setup;
 
 /// « réussi ou échoué, pire valeur, date ».
 std::string finding_text(const Finding& finding) {
   return std::string{finding.passed ? "reussi, " : "echoue, "} +
-         (finding.worst
-              ? to_text(finding.worst->value) + ", " + to_text(finding.worst->instant.microseconds())
-              : "aucune");
+         (finding.worst ? to_text(finding.worst->value) + ", " +
+                              to_text(finding.worst->instant.microseconds())
+                        : "aucune");
 }
 
 Lines findings_of(const SeedResult& result) {
@@ -64,7 +64,7 @@ Lines findings_of(const SeedResult& result) {
 
 /// Une simulation ordinaire de ce scénario, tous ses événements confiés d'avance, sans avancer.
 std::unique_ptr<Simulation> plain_simulation(const Scenario& scenario, std::uint64_t seed,
-                                                 Registry* registry = nullptr) {
+                                             Registry* registry = nullptr) {
   Setup setup = scenario.setup;
   setup.seed = seed;
   auto simulation = std::make_unique<Simulation>(setup, 1, registry);
@@ -187,17 +187,17 @@ TEST_CASE("C7 T12 - table E calculee a la main", "[scenario][execution][C7]") {
   const SeedResult result = run_seed(scenario, 9, 1, registry);
   CHECK(result.seed == 9);
   CHECK(findings_of(result) == Lines{"reussi, 100, 0", "reussi, 8, 20", "reussi, 14, 30",
-                                        "reussi, 20, 50", "reussi, 3, 20", "reussi, 2, 40",
-                                        "echoue, 1, 50", "echoue, 88, 0"});
+                                     "reussi, 20, 50", "reussi, 3, 20", "reussi, 2, 40",
+                                     "echoue, 1, 50", "echoue, 88, 0"});
   Lines rejections;
   for (const JournalEntry& entry : result.rejections) {
     rejections.push_back(to_text(entry.instant.microseconds()) + " : " + to_text(entry.command) +
-                    ", refus " + to_text(static_cast<int>(entry.response.rejection)));
+                         ", refus " + to_text(static_cast<int>(entry.response.rejection)));
   }
   CHECK(rejections ==
         Lines{"25 : ajouter en (4 ; 4), vitesse (0 ; 0), 9 J, refus " +
-                   to_text(static_cast<int>(Rejection::InsufficientReservoir)),
-               "30 : retirer 1, refus " + to_text(static_cast<int>(Rejection::UnknownParticle))});
+                  to_text(static_cast<int>(Rejection::InsufficientReservoir)),
+              "30 : retirer 1, refus " + to_text(static_cast<int>(Rejection::UnknownParticle))});
   const Series* const reservoir = registry.series("energie_reservoir");
   REQUIRE(reservoir != nullptr);
   CHECK(reservoir->windows().size() == 6);
@@ -223,11 +223,11 @@ Scenario eventful_scenario(Topology topology) {
           .end = Instant{end_us},
           .seeds = {7},
           .setup = {.space = Space{{12.0F, 9.0F}, topology},
-                     .particle_count = 100,
-                     .total_energy = Energy{400.0},
-                     .max_initial_energy = Energy{2.5},
-                     .movement_period = Step{10'000},
-                     .exchange_period = Step{15'000}},
+                    .particle_count = 100,
+                    .total_energy = Energy{400.0},
+                    .max_initial_energy = Energy{2.5},
+                    .movement_period = Step{10'000},
+                    .exchange_period = Step{15'000}},
           .events = {
               {Instant{end_us}, AddParticle{{6.0F, 4.5F}, {0.5F, -1.25F}, Energy{3.0}}},
               {Instant{end_us}, AddParticle{{2.0F, 1.0F}, {}, Energy{1.0}}},
@@ -244,7 +244,7 @@ Lines samples_of(const Registry& registry) {
   for (const Series& series : registry.series_list()) {
     for (const Window& item : series.windows()) {
       lines.push_back(series.definition().name + " " + to_text(item.start.microseconds()) + " : " +
-                       to_text(item.minimum) + ", " + to_text(item.maximum));
+                      to_text(item.minimum) + ", " + to_text(item.maximum));
     }
   }
   return lines;
@@ -296,11 +296,11 @@ TEST_CASE("C7 T12 - meme hash qu une simulation ordinaire", "[scenario][executio
 TEST_CASE("C7 T12 - une date se juge sur sa seule mesure", "[scenario][execution][C7]") {
   // Un registre de deux fenêtres mélange vite les mesures : à une date, seule la sienne compte. Un
   // événement à chaque pas donne au réservoir une valeur différente à chaque date.
-  Scenario scenario{.name = "dates",
-                    .end = Instant{90'000},
-                    .seeds = {1},
-                    .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus},
-                               .total_energy = Energy{100.0}}};
+  Scenario scenario{
+      .name = "dates",
+      .end = Instant{90'000},
+      .seeds = {1},
+      .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus}, .total_energy = Energy{100.0}}};
   Lines expected_values;
   for (std::int64_t index = 9; index >= 0; --index) {
     const Instant time{index * 10'000};

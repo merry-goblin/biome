@@ -132,7 +132,7 @@ inline std::string digest(const Error& error) {
   const bool well_formed = end != std::string::npos && end + 3 < error.message.size();
   return std::to_string(error.line) + " " +
          (well_formed ? error.message.substr(0, end)
-                     : "(sans \" : \" suivi d'un texte) " + error.message);
+                      : "(sans \" : \" suivi d'un texte) " + error.message);
 }
 
 /// Toutes les fautes d'un appel, dans leur ordre ; vide s'il a réussi.
@@ -150,7 +150,7 @@ std::vector<Error> errors_from(const Call& call) {
 
 /// Les fautes d'un texte, résumées ; chacune doit citer le fichier `chemin`.
 inline Lines errors_in(std::string_view contents,
-                        const std::filesystem::path& path = "essai.toml") {
+                       const std::filesystem::path& path = "essai.toml") {
   Lines errors;
   for (const Error& item : errors_from([&] { return parse_scenario(contents, path); })) {
     errors.push_back(digest(item) + (item.file == path ? "" : " (fichier mal cite)"));
@@ -163,15 +163,15 @@ inline Lines errors_in(std::string_view contents,
 inline std::string to_text(const command::Command& command) {
   if (const auto* const addition = std::get_if<command::AddParticle>(&command)) {
     return "ajouter en (" + to_text(addition->position.x) + " ; " + to_text(addition->position.y) +
-           "), vitesse (" + to_text(addition->velocity.x) + " ; " + to_text(addition->velocity.y) + "), " +
-           to_text(addition->energy.value()) + " J";
+           "), vitesse (" + to_text(addition->velocity.x) + " ; " + to_text(addition->velocity.y) +
+           "), " + to_text(addition->energy.value()) + " J";
   }
   if (const auto* const removal = std::get_if<command::RemoveParticle>(&command)) {
     return "retirer " + to_text(removal->id.value);
   }
   const auto& change = std::get<command::SetParameter>(command);
   constexpr std::array<const char*, 4> names{"VitesseMax", "Agitation", "PorteeEchange",
-                                            "PartEchangee"};
+                                             "PartEchangee"};
   return std::string{names.at(static_cast<std::size_t>(change.parameter))} + " = " +
          to_text(change.value);
 }
@@ -207,8 +207,7 @@ inline Lines describe(const Scenario& scenario) {
     lines.push_back("graine " + to_text(seed));
   }
   for (const Event& event : scenario.events) {
-    lines.push_back("a " + to_text(event.time.microseconds()) + " us, " +
-                     to_text(event.command));
+    lines.push_back("a " + to_text(event.time.microseconds()) + " us, " + to_text(event.command));
   }
   for (const Criterion& criterion : scenario.criteria) {
     lines.push_back("critere " + to_text(criterion));

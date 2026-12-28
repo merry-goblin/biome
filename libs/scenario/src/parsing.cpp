@@ -20,9 +20,9 @@
 #include "alife/scenario/scenario.hpp"
 #include "alife/spatial/space.hpp"
 #include "document.hpp"
-#include "seeds.hpp"
 #include "particles.hpp"
 #include "section.hpp"
+#include "seeds.hpp"
 
 // Contrat : alife/scenario/lecture.hpp, « scenarios/README.md », et fiche T0.12, section 1.
 //
@@ -79,18 +79,19 @@ struct Header {
 
 /// Lit la section `scenario`. `periode` : celle des mesures, si elle est connue.
 Header read_header(Section& root, const std::filesystem::path& path,
-                    std::optional<core::Step> period, std::vector<Error>& seed_set_errors) {
+                   std::optional<core::Step> period, std::vector<Error>& seed_set_errors) {
   Header parsed;
   std::optional<Section> section = root.section("scenario", true);
   if (!section) {
     return parsed;
   }
   parsed.name = section->file_name("nom").value_or("");
-  if (const std::optional<std::int64_t> duration = section->microseconds("duree_s", allowed_duration)) {
+  if (const std::optional<std::int64_t> duration =
+          section->microseconds("duree_s", allowed_duration)) {
     if (period && *duration % period->microseconds() != 0) {
       section->reject("duree_s", "doit être un multiple de monde.periode_mouvement_s, " +
-                                      format_seconds(period->microseconds()) +
-                                      ", car l'état final est mesuré");
+                                     format_seconds(period->microseconds()) +
+                                     ", car l'état final est mesuré");
     } else {
       parsed.end = core::Instant{*duration};
     }
@@ -100,9 +101,8 @@ Header read_header(Section& root, const std::filesystem::path& path,
   return parsed;
 }
 
-std::vector<Event> read_events(Section& root,
-                                       const std::optional<spatial::Space>& space,
-                                       std::optional<core::Instant> end) {
+std::vector<Event> read_events(Section& root, const std::optional<spatial::Space>& space,
+                               std::optional<core::Instant> end) {
   std::vector<Event> events;
   for (Section& block : root.blocks("evenements", false)) {
     const std::optional<core::Instant> time = read_time(block, "date_s", end);
@@ -116,7 +116,7 @@ std::vector<Event> read_events(Section& root,
 
 /// `series` : celles que mesure le monde ; aucune si on ne le connaît pas.
 Criterion read_criterion(Section& block, const std::vector<metrics::SeriesDefinition>& series_list,
-                     bool period_known, std::optional<core::Instant> end) {
+                         bool period_known, std::optional<core::Instant> end) {
   constexpr std::array<std::string_view, 3> conditions{"au_moins", "au_plus", "constant_a"};
   Criterion criterion;
 
@@ -158,16 +158,14 @@ Criterion read_criterion(Section& block, const std::vector<metrics::SeriesDefini
     }
   }
 
-  constexpr Domain proportion{just_above_zero, 1.0,
-                               "doit être plus grande que 0, et 1 au plus"};
-  criterion.min_seed_fraction =
-      block.real("proportion_graines_min", proportion, 1.0).value_or(1.0);
+  constexpr Domain proportion{just_above_zero, 1.0, "doit être plus grande que 0, et 1 au plus"};
+  criterion.min_seed_fraction = block.real("proportion_graines_min", proportion, 1.0).value_or(1.0);
   block.reject_unknown_keys();
   return criterion;
 }
 
 std::vector<Criterion> read_criteria(Section& root, const std::optional<ParsedSetup>& world,
-                                   std::optional<core::Instant> end) {
+                                     std::optional<core::Instant> end) {
   const std::vector<metrics::SeriesDefinition> series_list =
       world ? recorded_series(*world) : std::vector<metrics::SeriesDefinition>{};
   const bool period_known = world && world->movement_period;
@@ -181,7 +179,7 @@ std::vector<Criterion> read_criteria(Section& root, const std::optional<ParsedSe
 /// Lit tout le fichier. Vide si une faute empêche même de construire le scénario ; plein, il n'est
 /// juste que si aucune faute n'est notée.
 std::optional<Scenario> read_root(Section& root, const std::filesystem::path& path,
-                                    std::vector<Error>& seed_set_errors) {
+                                  std::vector<Error>& seed_set_errors) {
   for (const char* const key :
        {"scenario", "monde", "population_initiale", "evenements", "criteres"}) {
     root.mark_known(key);
@@ -198,11 +196,11 @@ std::optional<Scenario> read_root(Section& root, const std::filesystem::path& pa
   std::optional<Scenario> parsed;
   if (world && header.end) {
     parsed = Scenario{.name = std::move(header.name),
-                  .end = *header.end,
-                  .seeds = std::move(header.seeds),
-                  .setup = world->setup,
-                  .events = events,
-                  .criteria = criteria};
+                      .end = *header.end,
+                      .seeds = std::move(header.seeds),
+                      .setup = world->setup,
+                      .events = events,
+                      .criteria = criteria};
   }
   return parsed;
 }
@@ -212,8 +210,8 @@ std::optional<Scenario> read_root(Section& root, const std::filesystem::path& pa
 // --- Erreurs ------------------------------------------------------------------------------------
 
 std::string error_text(const Error& error) {
-  return to_utf8(error.file) + (error.line == 0 ? "" : ":" + std::to_string(error.line)) +
-         ": " + error.message;
+  return to_utf8(error.file) + (error.line == 0 ? "" : ":" + std::to_string(error.line)) + ": " +
+         error.message;
 }
 
 ScenarioRejected::ScenarioRejected(std::vector<Error> list)

@@ -12,18 +12,18 @@
 #include "alife/core/vector.hpp"
 #include "alife/spatial/space.hpp"
 #include "alife/world/particles.hpp"
-#include "world_helpers.hpp"
 #include "naive_reference.hpp"
+#include "world_helpers.hpp"
 
 namespace {
 
 using namespace alife::world::tests;
-using alife::world::Setup;
-using alife::world::ParticleWorld;
 using alife::world::Parameter;
 using alife::world::Particle;
+using alife::world::ParticleWorld;
 using alife::world::Rejection;
 using alife::world::Response;
+using alife::world::Setup;
 
 /// Deux périodes, et un avancement assez petit pour s'arrêter après chaque pas de l'une ou de
 /// l'autre, et parfois entre deux. En microsecondes.
@@ -41,10 +41,7 @@ constexpr Pace unusual{7'000, 11'000, 1'000};
 class Lockstep {
  public:
   explicit Lockstep(const Setup& setup)
-      : space_{setup.space},
-        reference_{setup},
-        one_thread_{setup, 1},
-        eight_threads_{setup, 8} {}
+      : space_{setup.space}, reference_{setup}, one_thread_{setup, 1}, eight_threads_{setup, 8} {}
 
   /// Applique la même modification aux trois, et compare les réponses et les hash.
   template <class Change>
@@ -67,7 +64,8 @@ class Lockstep {
   }
 
   void set_parameter(Parameter parameter, double value) {
-    const Response response = modify([&](auto& world) { return world.set_parameter(parameter, value); });
+    const Response response =
+        modify([&](auto& world) { return world.set_parameter(parameter, value); });
     CHECK(response.rejection == Rejection::None);
   }
 
@@ -172,13 +170,13 @@ TEST_CASE("C5 T11 - meme hash que la reference naive a chaque pas", "[world][ref
     ++seed;
     CAPTURE(name_of(topology), count, seed, pace.movement, pace.exchange);
     Lockstep lockstep{{.seed = seed,
-                     .space = Space{{20.0F, 11.3F}, topology},
-                     .parameters = {.max_speed = 5.3, .agitation = 0.3, .exchange_fraction = 0.7},
-                     .particle_count = count,
-                     .total_energy = Energy{4.0 * static_cast<double>(count + 50)},
-                     .max_initial_energy = Energy{4.0},
-                     .movement_period = Step{pace.movement},
-                     .exchange_period = Step{pace.exchange}}};
+                       .space = Space{{20.0F, 11.3F}, topology},
+                       .parameters = {.max_speed = 5.3, .agitation = 0.3, .exchange_fraction = 0.7},
+                       .particle_count = count,
+                       .total_energy = Energy{4.0 * static_cast<double>(count + 50)},
+                       .max_initial_energy = Energy{4.0},
+                       .movement_period = Step{pace.movement},
+                       .exchange_period = Step{pace.exchange}}};
     Draws draws{seed};
     follow_reference(lockstep, draws, pace.stride);
   };
@@ -194,12 +192,12 @@ TEST_CASE("C5 T11 - meme hash que la reference naive a chaque pas", "[world][ref
 TEST_CASE("C9 T11 - meme hash avec 1 2 8 et 16 threads", "[world][reference][C9]") {
   for (const Topology topology : both_topologies) {
     const Setup setup{.seed = 900,
-                        .space = Space{{30.0F, 25.0F}, topology},
-                        .particle_count = 1000,
-                        .total_energy = Energy{4000.0},
-                        .max_initial_energy = Energy{4.0},
-                        .movement_period = Step{usual.movement},
-                        .exchange_period = Step{usual.exchange}};
+                      .space = Space{{30.0F, 25.0F}, topology},
+                      .particle_count = 1000,
+                      .total_energy = Energy{4000.0},
+                      .max_initial_energy = Energy{4.0},
+                      .movement_period = Step{usual.movement},
+                      .exchange_period = Step{usual.exchange}};
     ParticleWorld single{setup, 1};
     ParticleWorld two{setup, 2};
     ParticleWorld eight{setup, 8};

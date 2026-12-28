@@ -34,9 +34,9 @@ namespace {
 
 namespace fs = std::filesystem;
 using namespace alife::headless::tests;
-using alife::headless::code_request;
 using alife::headless::code_error;
 using alife::headless::code_passed;
+using alife::headless::code_request;
 
 /// Un dossier de sortie, et de quoi y lancer un scénario nommé « essai ».
 class TestBench {
@@ -44,9 +44,8 @@ class TestBench {
   TestBench() {
     write_file(file("premier"), test_scenario());
     // Même nom, une seule graine commune, une autre durée : aucun fichier de même contenu.
-    write_file(
-        file("second"),
-        test_scenario({.seeds = "[2, 9]", .criterion = "valeur = 201", .duration = "0.2"}));
+    write_file(file("second"),
+               test_scenario({.seeds = "[2, 9]", .criterion = "valeur = 201", .duration = "0.2"}));
   }
 
   [[nodiscard]] fs::path output() const { return temporary_.path() / "sortie"; }
@@ -54,7 +53,7 @@ class TestBench {
 
   /// Lance l'un des deux scénarios vers ce dossier.
   [[nodiscard]] Outcome run_into(const fs::path& where, const std::string& scenario,
-                                  bool replace) const {
+                                 bool replace) const {
     std::vector<std::string> words{
         "run", file(scenario).string(), "--sortie", where.string(), "--threads", "2"};
     if (replace) {
@@ -285,7 +284,7 @@ TEST_CASE("C14 T12 - renommage impossible sans rien perdre", "[headless][dossier
   const fs::path staging = bench.output() / "essai.tmp";
   // Un calcul assez long pour que le dossier ait le temps d'apparaître.
   write_file(root / "long.toml",
-                 test_scenario({.seeds = "[2, 9, 4, 6, 8, 10]", .duration = "0.5"}));
+             test_scenario({.seeds = "[2, 9, 4, 6, 8, 10]", .duration = "0.5"}));
   const Contents fresh = bench.fresh_result("long");
   constexpr int max_attempts = 100;
   for (const bool replace : {true, false}) {
@@ -397,7 +396,7 @@ TEST_CASE("C14 T12 - disque plein", "[headless][dossier][C14]") {
     criteria += "\n[[criteres]]\nmetrique = \"particules\"\ncondition = \"au_plus\"\nvaleur = 99\n";
   }
   write_file(bench.output().parent_path() / "bavard.toml",
-                 test_scenario({.criterion = criteria, .duration = "0.02"}));
+             test_scenario({.criterion = criteria, .duration = "0.02"}));
   check_failure("bavard", 4000);
   // Sans limite, il s'exécute ; ses mesures tenaient, pas son verdict.
   CHECK(bench.execute("bavard", true).code == code_passed);
@@ -455,7 +454,7 @@ bool permissions_enforced() {
 struct Disturbance {
   bool replace{};   ///< un ancien résultat, « premier », est à remplacer par « second »
   bool on_erase{};  ///< effacer l'ancien résultat ; sinon, renommer
-  bool endless{};    ///< sinon, un instant : 0,3 s
+  bool endless{};   ///< sinon, un instant : 0,3 s
 };
 
 /// Ce qu'on trouve après l'exécution.
@@ -599,9 +598,8 @@ TEST_CASE("C14 T12 - refus sans fin", "[headless][dossier][C14]") {
   const TestBench bench;
   const Contents first = bench.fresh_result("premier");
   const Contents second = bench.fresh_result("second");
-  const std::vector<Aftermath> all =
-      publish_together({{.replace = true, .endless = true},
-                        {.replace = true, .on_erase = true, .endless = true}});
+  const std::vector<Aftermath> all = publish_together(
+      {{.replace = true, .endless = true}, {.replace = true, .on_erase = true, .endless = true}});
   {
     INFO("renommage refuse");
     const Aftermath& aftermath = all[0];

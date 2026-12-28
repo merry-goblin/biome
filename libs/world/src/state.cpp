@@ -7,9 +7,9 @@
 #include <stdexcept>
 #include <string>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/vector.hpp"
 #include "alife/world/particles.hpp"
 
@@ -34,7 +34,7 @@ constexpr std::array<Domain, 4> domains{{
 void require_valid_energy(const std::string& name, core::Energy energy) {
   if (!std::isfinite(energy.value()) || energy.value() < 0.0) {
     reject(name + " vaut " + std::to_string(energy.value()) +
-            " J ; il faut un nombre fini, positif ou nul");
+           " J ; il faut un nombre fini, positif ou nul");
   }
 }
 
@@ -44,19 +44,18 @@ const Setup& require_valid(const Setup& setup) {
     const double value = setup.parameters.*domain.field;
     if (!domain.contains(value)) {
       reject(std::string{domain.name} + " vaut " + std::to_string(value) +
-              " ; il faut un nombre de 0 à " + std::to_string(domain.maximum));
+             " ; il faut un nombre de 0 à " + std::to_string(domain.maximum));
     }
   }
   require_valid_energy("energie_totale", setup.total_energy);
   require_valid_energy("energie_max_initiale", setup.max_initial_energy);
   // Le réservoir paie les particules du départ : cette limite, qui ne dépend pas des tirages,
   // garantit qu'il peut toutes les payer.
-  if (static_cast<double>(setup.particle_count) * setup.max_initial_energy >
-      setup.total_energy) {
+  if (static_cast<double>(setup.particle_count) * setup.max_initial_energy > setup.total_energy) {
     reject(std::to_string(setup.particle_count) + " particules d'au plus " +
-            std::to_string(setup.max_initial_energy.value()) +
-            " J peuvent dépasser l'énergie totale, " +
-            std::to_string(setup.total_energy.value()) + " J");
+           std::to_string(setup.max_initial_energy.value()) +
+           " J peuvent dépasser l'énergie totale, " + std::to_string(setup.total_energy.value()) +
+           " J");
   }
   return setup;
 }

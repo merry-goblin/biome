@@ -41,9 +41,10 @@ std::string name_of(scenario::Condition condition) {
   return "constant_a";
 }
 
-std::string criterion_block(const scenario::Criterion& criterion, const scenario::CriterionSummary& summary) {
+std::string criterion_block(const scenario::Criterion& criterion,
+                            const scenario::CriterionSummary& summary) {
   std::string block = "\n[[criteres]]\nmetrique = \"" + criterion.metric + "\"\ncondition = \"" +
-                     name_of(criterion.condition) + "\"\nvaleur = " + real(criterion.value) + "\n";
+                      name_of(criterion.condition) + "\"\nvaleur = " + real(criterion.value) + "\n";
   if (criterion.condition == scenario::Condition::EqualTo) {
     block += "tolerance_relative = " + real(criterion.relative_tolerance) + "\n";
   }
@@ -71,10 +72,11 @@ std::string seed_block(const scenario::SeedResult& result) {
 }  // namespace
 
 std::string verdict_text(const scenario::Scenario& scenario,
-                          std::span<const scenario::SeedResult> results) {
+                         std::span<const scenario::SeedResult> results) {
   const scenario::Summary summary = summarize(scenario, results);
-  std::string contents = "scenario = \"" + scenario.name + "\"\nreussi = " + boolean_text(summary.passed) +
-                        "\nduree_us = " + std::to_string(scenario.end.microseconds()) + "\n";
+  std::string contents = "scenario = \"" + scenario.name +
+                         "\"\nreussi = " + boolean_text(summary.passed) +
+                         "\nduree_us = " + std::to_string(scenario.end.microseconds()) + "\n";
   for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
     contents += criterion_block(scenario.criteria[index], summary.criteria[index]);
   }

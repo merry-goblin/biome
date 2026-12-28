@@ -12,10 +12,10 @@
 #include <cstdint>
 #include <vector>
 
-#include "alife/core/random.hpp"
-#include "alife/core/hashing.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/hashing.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/core/vector.hpp"
 #include "alife/spatial/space.hpp"
@@ -174,7 +174,7 @@ class NaiveWorld {
   }
 
   static void advance_on_axis(float& p, float& v, float u, float limit, float randomness,
-                                 float dt) {
+                              float dt) {
     const float c = limit * (2.0F * u - 1.0F);
     v = std::clamp((1.0F - randomness) * v + randomness * c, -limit, limit);
     p = p + v * dt;
@@ -217,7 +217,7 @@ class NaiveWorld {
       const double divisor =
           1.0 + static_cast<double>(std::max(neighbors[pair.i], neighbors[pair.j]));
       amounts.push_back(state_.settings.exchange_fraction *
-                          (all[pair.i].energy - all[pair.j].energy).value() / divisor);
+                        (all[pair.i].energy - all[pair.j].energy).value() / divisor);
     }
     for (std::size_t index = 0; index < pairs.size(); ++index) {
       all[pairs[index].i].energy -= Energy{amounts[index]};

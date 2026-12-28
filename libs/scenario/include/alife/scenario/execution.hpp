@@ -36,14 +36,16 @@ struct Finding {
 /// chacune remplissent la condition : c'est exactement dire que chaque mesure la remplit, même
 /// quand une fenêtre en résume plusieurs. Un NaN ne remplit aucune condition, un critère sans
 /// mesure échoue. Ne regarde ni `metrique`, ni `date`, ni `proportion_graines_min`.
-[[nodiscard]] Finding evaluate(const Criterion& criterion, std::span<const metrics::Window> windows);
+[[nodiscard]] Finding evaluate(const Criterion& criterion,
+                               std::span<const metrics::Window> windows);
 
 /// Ce que donne une graine.
 struct SeedResult {
   std::uint64_t seed{};
-  std::uint64_t hash{};                  ///< du monde à l'instant `fin` (world, hash)
-  std::vector<Finding> findings{};       ///< un par critère, dans l'ordre du scénario
-  std::vector<command::JournalEntry> rejections{};  ///< événements refusés par le monde, dans leur ordre
+  std::uint64_t hash{};             ///< du monde à l'instant `fin` (world, hash)
+  std::vector<Finding> findings{};  ///< un par critère, dans l'ordre du scénario
+  std::vector<command::JournalEntry>
+      rejections{};  ///< événements refusés par le monde, dans leur ordre
 };
 
 /// Simule ce scénario avec cette graine, et juge ses critères.
@@ -62,7 +64,7 @@ struct SeedResult {
 ///
 /// Lève ce que lève command::Simulation ; std::invalid_argument si une métrique n'existe pas.
 [[nodiscard]] SeedResult run_seed(const Scenario& scenario, std::uint64_t seed,
-                                             std::size_t thread_count, metrics::Registry& registry);
+                                  std::size_t thread_count, metrics::Registry& registry);
 
 /// Bilan d'un critère sur toutes les graines.
 struct CriterionSummary {
@@ -80,7 +82,6 @@ struct Summary {
 
 /// `resultats` : un par graine du scénario. Lève std::invalid_argument si la liste est vide, ou si
 /// un résultat n'a pas un constat par critère.
-[[nodiscard]] Summary summarize(const Scenario& scenario,
-                                  std::span<const SeedResult> results);
+[[nodiscard]] Summary summarize(const Scenario& scenario, std::span<const SeedResult> results);
 
 }  // namespace alife::scenario

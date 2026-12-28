@@ -216,7 +216,7 @@ TEMPLATE_TEST_CASE("C2 rotation - quarts de tour et demi-tour", "[core][vecteur]
     // z non nul : inchangé exactement.
     check_close(rotation_z(Vec3<T>{1, 0, 7}, pi / T{2}), Vec3<T>{0, 1, 7}, tolerance);
     check_close(rotation_z(Vec3<T>{0, 1, -T{3} / T{4}}, pi), Vec3<T>{0, -1, -T{3} / T{4}},
-                    tolerance);
+                tolerance);
   }
 
   SECTION("C2 Vec2 : un angle positif tourne de X vers Y") {

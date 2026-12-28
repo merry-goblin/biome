@@ -22,9 +22,9 @@
 namespace {
 
 using namespace alife::headless::tests;
-using alife::headless::code_request;
 using alife::headless::code_failed;
 using alife::headless::code_passed;
+using alife::headless::code_request;
 
 bool contains(const std::string& contents, const std::string& piece) {
   return contents.find(piece) != std::string::npos;
@@ -41,7 +41,7 @@ TEST_CASE("C11 T12 - table A demandes refusees", "[headless][commande][C11]") {
   const WorkingDirectory here{root};
   write_file(root / "s.toml", test_scenario());
   write_file(root / "faux.toml",
-                 test_scenario({.seeds = "[1, 1]", .criterion = "valeur = 3\nx = 1"}));
+             test_scenario({.seeds = "[1, 1]", .criterion = "valeur = 3\nx = 1"}));
   write_file(root / "occupe", "a garder");
   std::filesystem::create_directory(root / "dossier");
   const Contents before = contents_of(root);
@@ -178,7 +178,7 @@ TEST_CASE("C12 T12 - fichiers produits et verdict affiche", "[headless][commande
       // Tous les critères sont remplis, mais un événement est refusé.
       {"refus",
        {.event = "[[evenements]]\ndate_s = 0.05\ntype = \"retirer_particule\"\n"
-                     "particule = 999\n"},
+                 "particule = 999\n"},
        code_failed,
        "VERDICT echoue"},
   };
@@ -213,18 +213,17 @@ TEST_CASE("C13 T12 - memes octets avec 1 2 et 8 graines a la fois", "[headless][
   const TemporaryDirectory temporary;
   const std::filesystem::path scenario = temporary.path() / "s.toml";
   // Neuf graines, plus que de threads, et des événements, dont un refusé : tout y est écrit.
-  write_file(
-      scenario,
-      test_scenario({.seeds = "[11, 3, 1099511627781, 5, 8, 1, 21, 2, 4294967297]",
-                        .event = "[[evenements]]\ndate_s = 0.2\ntype = \"ajouter_particule\"\n"
+  write_file(scenario,
+             test_scenario({.seeds = "[11, 3, 1099511627781, 5, 8, 1, 21, 2, 4294967297]",
+                            .event = "[[evenements]]\ndate_s = 0.2\ntype = \"ajouter_particule\"\n"
                                      "position_m = [2, 3]\nenergie_j = 5\n\n"
                                      "[[evenements]]\ndate_s = 0.25\ntype = \"retirer_particule\"\n"
                                      "particule = 40\n",
-                        .duration = "0.5"}));
+                            .duration = "0.5"}));
   const auto result = [&](const std::string& threads, const std::string& threads_per_seed) {
     const std::filesystem::path output = temporary.path() / (threads + "-" + threads_per_seed);
     CHECK(run({"run", scenario.string(), "--sortie", output.string(), "--threads", threads,
-                  "--threads-par-graine", threads_per_seed})
+               "--threads-par-graine", threads_per_seed})
               .code == code_failed);
     return result_in(output / "essai");
   };

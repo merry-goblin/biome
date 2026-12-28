@@ -23,9 +23,9 @@
 namespace {
 
 using namespace alife::sched::tests;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 
 }  // namespace
@@ -38,7 +38,8 @@ TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][boucle
     std::size_t expected_chunks{};
     std::size_t chunks_done{};      ///< au retour de la boucle
     std::size_t matching_chunks{};  ///< reçus une seule fois, avec les bornes de Decoupage
-    std::size_t outside_caller{};  ///< phases, et lots s'il n'y a qu'un thread, dans un autre thread
+    std::size_t
+        outside_caller{};  ///< phases, et lots s'il n'y a qu'un thread, dans un autre thread
   };
   for (const std::size_t thread_count : thread_counts) {
     INFO(thread_count << " threads");
@@ -63,8 +64,9 @@ TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][boucle
       tally.chunks_done += done;
       ++tally.loops;
       tally.expected_chunks += count;
-      tally.matching_chunks += static_cast<std::size_t>(
-          std::count_if(received_counts.begin(), received_counts.end(), [](const auto& repeat) { return repeat == 1; }));
+      tally.matching_chunks +=
+          static_cast<std::size_t>(std::count_if(received_counts.begin(), received_counts.end(),
+                                                 [](const auto& repeat) { return repeat == 1; }));
       tally.outside_caller += thread_count == 1 ? elsewhere.load() : 0U;
     };
     const auto run_all_loops = [&](const Context& context) {
@@ -76,12 +78,11 @@ TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][boucle
       }
     };
     TestSystem system{{.on_prepare = run_all_loops,
-                           .on_resolve =
-                               [&](const Context&) {
-                                 tally.outside_caller +=
-                                     std::this_thread::get_id() == caller ? 0U : 1U;
-                               },
-                           .on_apply = run_all_loops}};
+                       .on_resolve =
+                           [&](const Context&) {
+                             tally.outside_caller += std::this_thread::get_id() == caller ? 0U : 1U;
+                           },
+                       .on_apply = run_all_loops}};
     Scheduler scheduler{thread_count};
     scheduler.add({.name = "essai", .period = Step{1}}, system);
     scheduler.advance_to(Instant{1});
@@ -165,8 +166,7 @@ double inner_partial(std::size_t outer, const Chunk& chunk) {
 double expected_inner_sum(std::size_t outer) {
   double sum = 0.1;
   for (std::size_t start = 0; start < 100; start += 7) {
-    sum =
-        sum + inner_partial(outer, Chunk{0, start, (std::min)(start + 7, std::size_t{100})});
+    sum = sum + inner_partial(outer, Chunk{0, start, (std::min)(start + 7, std::size_t{100})});
   }
   return sum;
 }
@@ -199,8 +199,9 @@ TEST_CASE("C13 T09 - boucles lancees depuis un lot", "[sched][boucles][C13]") {
         context.for_each_chunk(Partition{slots.size(), 2}, [&](const Chunk& impl) {
           snapshot.elsewhere += std::this_thread::get_id() == here ? 0U : 1U;
           for (std::size_t index = impl.start; index < impl.end; ++index) {
-            slots[index] = context.sum_chunks(Partition{index, 3}, outer.number,
-                                          [](const Chunk& chunk) { return chunk.end - chunk.start; });
+            slots[index] =
+                context.sum_chunks(Partition{index, 3}, outer.number,
+                                   [](const Chunk& chunk) { return chunk.end - chunk.start; });
           }
         });
         for (std::size_t index = 0; index < slots.size(); ++index) {
@@ -240,7 +241,7 @@ TEST_CASE("C13 T09 - erreurs dans des boucles lancees depuis un lot", "[sched][b
             ++inner_done[number];
             if (fails && impl.number >= 3) {
               throw TestError{"lot " + std::to_string(number) + ", lot interne " +
-                                 std::to_string(impl.number)};
+                              std::to_string(impl.number)};
             }
           });
           ++completed[number];
@@ -250,7 +251,7 @@ TEST_CASE("C13 T09 - erreurs dans des boucles lancees depuis un lot", "[sched][b
     CHECK(message == "lot 5, lot interne 3");
     CHECK(std::all_of(inner_done.begin(), inner_done.end(),
                       [](const auto& done) { return done == static_cast<int>(inner_chunks); }));
-    CHECK(std::count_if(completed.begin(), completed.end(), [](const auto& repeat) { return repeat == 1; }) ==
-          29);
+    CHECK(std::count_if(completed.begin(), completed.end(),
+                        [](const auto& repeat) { return repeat == 1; }) == 29);
   }
 }

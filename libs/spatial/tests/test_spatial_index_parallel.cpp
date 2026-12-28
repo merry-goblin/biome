@@ -19,8 +19,8 @@
 namespace {
 
 using namespace alife::spatial::tests;
-using alife::spatial::SpatialIndex;
 using alife::spatial::Result;
+using alife::spatial::SpatialIndex;
 using alife::spatial::Topology;
 
 constexpr std::uint64_t seed = 1608;

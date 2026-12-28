@@ -91,8 +91,7 @@ TEST_CASE("C5 T10 - evenements gardes ou refuses", "[metrics][evenements][C5]") 
   }
 
   // L'ordre des dates ne compte que dans un même type.
-  EventLog& showers =
-      registry.add_event_log({.name = "averse", .description = "pluie sur tous"});
+  EventLog& showers = registry.add_event_log({.name = "averse", .description = "pluie sur tous"});
   CHECK(error_from([&] { showers.append(Instant{3}, EntityId{}, {1.0}); }) ==
         Error::InvalidArgument);
   showers.append(Instant{3}, EntityId{}, {});

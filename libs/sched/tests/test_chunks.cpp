@@ -16,8 +16,8 @@
 namespace {
 
 using namespace alife::sched::tests;
-using alife::sched::Partition;
 using alife::sched::Chunk;
+using alife::sched::Partition;
 
 /// 2^64 - 1.
 constexpr std::size_t max_int = (std::numeric_limits<std::size_t>::max)();
@@ -37,10 +37,7 @@ TEST_CASE("C1 T09 - lots de la table L", "[sched][lots][C1]") {
       {10, 4, 3, {{0, 0, 4}, {1, 4, 8}, {2, 8, 10}}},
       {10, max_int, 1, {{0, 0, 10}}},
       {max_int, max_int - 1, 2, {{0, 0, max_int - 1}, {1, max_int - 1, max_int}}},
-      {max_int,
-       2,
-       max_int / 2 + 1,
-       {{0, 0, 2}, {max_int / 2, max_int - 1, max_int}}},
+      {max_int, 2, max_int / 2 + 1, {{0, 0, 2}, {max_int / 2, max_int - 1, max_int}}},
       {max_int, 1, max_int, {{0, 0, 1}, {max_int - 1, max_int - 1, max_int}}},
   };
   for (const Row& row : table) {
@@ -58,8 +55,7 @@ TEST_CASE("C1 T09 - lots de la table L", "[sched][lots][C1]") {
 
 TEST_CASE("C1 T09 - taille de lot nulle refusee", "[sched][lots][C1]") {
   for (const std::size_t elements : {std::size_t{0}, std::size_t{10}, max_int}) {
-    CHECK(error_from([&] { static_cast<void>(Partition{elements, 0}); }) ==
-          Error::InvalidArgument);
+    CHECK(error_from([&] { static_cast<void>(Partition{elements, 0}); }) == Error::InvalidArgument);
   }
 }
 
@@ -68,9 +64,9 @@ TEST_CASE("C1 T09 - propriete - les lots se suivent sans trou", "[sched][lots][C
     const auto elements =
         *rc::gen::resize(100, rc::gen::inRange<std::size_t>(0, 2001)).as("éléments");
     const auto size = *rc::gen::resize(100, rc::gen::weightedOneOf<std::size_t>(
-                                                  {{1, rc::gen::inRange<std::size_t>(1, 20)},
-                                                   {1, rc::gen::inRange<std::size_t>(1, 2501)}}))
-                             .as("taille de lot");
+                                                {{1, rc::gen::inRange<std::size_t>(1, 20)},
+                                                 {1, rc::gen::inRange<std::size_t>(1, 2501)}}))
+                           .as("taille de lot");
     const Partition partition{elements, size};
     std::size_t next = 0;  // premier élément qui n'est encore dans aucun lot
     for (std::size_t number = 0; number < partition.chunk_count(); ++number) {

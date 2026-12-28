@@ -13,8 +13,8 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/vector.hpp"
 #include "alife/spatial/space.hpp"
 #include "alife/spatial/spatial_index.hpp"
@@ -22,17 +22,17 @@
 
 namespace {
 
+using alife::core::EntityId;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::EntityId;
 using alife::core::StepNumber;
 using alife::core::Usage;
 using alife::core::Vec2;
 using alife::spatial::Element;
-using alife::spatial::Space;
 using alife::spatial::Filter;
-using alife::spatial::SpatialIndex;
 using alife::spatial::Result;
+using alife::spatial::Space;
+using alife::spatial::SpatialIndex;
 using alife::spatial::Topology;
 
 constexpr std::uint64_t seed = 20261209;
@@ -54,7 +54,7 @@ std::vector<Element> fifty_thousand_elements() {
 
 SpatialIndex empty_index() {
   return SpatialIndex{Space{{side, side}, Topology::Torus},
-               {.max_range = 20.0F, .max_radius = element_radius, .cell_size = 2.5F}};
+                      {.max_range = 20.0F, .max_radius = element_radius, .cell_size = 2.5F}};
 }
 
 /// Écart sur un axe du tore : contrat de Espace::ecart.
@@ -81,7 +81,7 @@ std::size_t count_in_disk(const std::vector<Element>& elements, Vec2<float> cent
 /// Distance du premier disque touché par ce regard, en les examinant tous : contrat de
 /// Index::premier_impact.
 std::optional<float> find_hit(const std::vector<Element>& elements, const Element& eye,
-                                     Vec2<float> direction, float range) {
+                              Vec2<float> direction, float range) {
   const Vec2<float> u = alife::core::normalized(direction);
   std::optional<float> nearest;
   for (const Element& element : elements) {
@@ -159,8 +159,8 @@ TEST_CASE("10000 rayons de 20 m", "[spatial][index][C17]") {
 
   CACHEGRIND_START_INSTRUMENTATION;
   for (std::size_t i = 0; i < ray_count; ++i) {
-    hits[i] =
-        spatial_index.first_hit(elements[i].position, directions[i], 20.0F, {.excluded = elements[i].id});
+    hits[i] = spatial_index.first_hit(elements[i].position, directions[i], 20.0F,
+                                      {.excluded = elements[i].id});
   }
   CACHEGRIND_STOP_INSTRUMENTATION;
 
@@ -168,8 +168,7 @@ TEST_CASE("10000 rayons de 20 m", "[spatial][index][C17]") {
   std::size_t hit_count = 0;
   for (std::size_t i = 0; i < sample_size; ++i) {
     const auto expected = find_hit(elements, elements[i], directions[i], 20.0F);
-    const auto actual =
-        hits[i] ? std::optional<float>{hits[i]->distance} : std::optional<float>{};
+    const auto actual = hits[i] ? std::optional<float>{hits[i]->distance} : std::optional<float>{};
     differences += actual == expected ? 0U : 1U;
     hit_count += expected ? 1U : 0U;
   }

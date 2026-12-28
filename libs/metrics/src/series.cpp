@@ -118,13 +118,13 @@ const SeriesDefinition& Series::definition() const noexcept {
 void Series::record(core::Instant instant, double value) {
   if (instant.microseconds() % definition_.period.microseconds() != 0) {
     reject("« " + definition_.name + " » : l'instant " + std::to_string(instant.microseconds()) +
-            " µs n'est pas un multiple de la période (" +
-            std::to_string(definition_.period.microseconds()) + " µs)");
+           " µs n'est pas un multiple de la période (" +
+           std::to_string(definition_.period.microseconds()) + " µs)");
   }
   if (last_ && instant <= last_->instant) {
     reject("« " + definition_.name + " » : l'instant " + std::to_string(instant.microseconds()) +
-            " µs n'est pas après celui de la mesure précédente (" +
-            std::to_string(last_->instant.microseconds()) + " µs)");
+           " µs n'est pas après celui de la mesure précédente (" +
+           std::to_string(last_->instant.microseconds()) + " µs)");
   }
 
   // On ne double que si la mesure tombe après la dernière fenêtre : la durée est alors au plus
@@ -139,11 +139,11 @@ void Series::record(core::Instant instant, double value) {
 
   const double received = received_value(value);
   const Window sample{.start = start,
-                       .end = end_of(start, duration_),
-                       .count = 1,
-                       .sum = received,
-                       .minimum = received,
-                       .maximum = received};
+                      .end = end_of(start, duration_),
+                      .count = 1,
+                      .sum = received,
+                      .minimum = received,
+                      .maximum = received};
   if (!windows_.empty() && windows_.back().start == start) {
     merge(windows_.back(), sample);
   } else {

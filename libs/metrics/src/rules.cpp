@@ -46,15 +46,15 @@ void check_name(std::string_view what, std::string_view name) {
   if (name.empty() || name.size() > max_name_length || !is_letter(name.front()) ||
       !std::all_of(name.begin(), name.end(), allowed_in_name)) {
     reject(what, name,
-            "une lettre minuscule, puis des lettres minuscules, des chiffres ou « _ », sans "
-            "accent, 64 caractères au plus");
+           "une lettre minuscule, puis des lettres minuscules, des chiffres ou « _ », sans "
+           "accent, 64 caractères au plus");
   }
 }
 
 void check_text(std::string_view what, std::string_view contents) {
   if (contents.empty() || !std::all_of(contents.begin(), contents.end(), allowed_in_text)) {
     reject(what, contents,
-            "au moins un caractère, sans accent, virgule, guillemet ni fin de ligne");
+           "au moins un caractère, sans accent, virgule, guillemet ni fin de ligne");
   }
 }
 

@@ -12,9 +12,9 @@
 
 namespace {
 
+using alife::core::philox4x32_10;
 using alife::core::PhiloxBlock;
 using alife::core::PhiloxKey;
-using alife::core::philox4x32_10;
 
 constexpr PhiloxBlock counter_v1{0U, 0U, 0U, 0U};
 constexpr PhiloxKey key_v1{0U, 0U};

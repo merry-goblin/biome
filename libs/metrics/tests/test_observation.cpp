@@ -12,9 +12,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
-#include "alife/core/hashing.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/hashing.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/metrics/events.hpp"
 #include "alife/metrics/export.hpp"
@@ -25,9 +25,9 @@
 namespace {
 
 using namespace alife::metrics::tests;
+using alife::core::IdGenerator;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::IdGenerator;
 using alife::core::StateHasher;
 using alife::core::StepNumber;
 using alife::core::Usage;
@@ -67,7 +67,8 @@ void advance(World& world, std::uint64_t step) {
   const double mean = total_energy(world) / static_cast<double>(world.creatures.size());
   const std::size_t count = world.creatures.size();
   for (std::size_t index = 0; index < count; ++index) {
-    RandomStream stream = Random{1010}.stream(world.creatures[index].id, Usage::Test, StepNumber{step});
+    RandomStream stream =
+        Random{1010}.stream(world.creatures[index].id, Usage::Test, StepNumber{step});
     const double intake = stream.uniform() / 3.0;
     world.reservoir -= intake;
     world.creatures[index].energy = 0.9 * world.creatures[index].energy + 0.1 * mean + intake;
@@ -97,8 +98,7 @@ template <class Function>
 std::vector<std::uint64_t> simulate(const Function& before_step) {
   World world;
   for (std::size_t index = 0; index < initial_population; ++index) {
-    world.creatures.push_back(
-        {world.ids.next(), EntityId{}, 1.0 / static_cast<double>(index + 1)});
+    world.creatures.push_back({world.ids.next(), EntityId{}, 1.0 / static_cast<double>(index + 1)});
   }
   std::vector<std::uint64_t> hash;
   for (std::uint64_t step = 0; step < step_count; ++step) {
@@ -123,7 +123,8 @@ class Observer {
     odd_.record(instant, odd_values[step % odd_values.size()]);
     for (; seen_ < world.creatures.size(); ++seen_) {
       const Creature& creature = world.creatures[seen_];
-      births_.append(instant, creature.id, {static_cast<double>(creature.parent.value), creature.energy});
+      births_.append(instant, creature.id,
+                     {static_cast<double>(creature.parent.value), creature.energy});
     }
     if (step % 20 == 10) {
       export_csv(registry_, root_ / std::to_string(step));

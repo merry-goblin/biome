@@ -14,9 +14,9 @@
 
 #include <rapidcheck/catch.h>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
 #include "alife/core/philox.hpp"
+#include "alife/core/random.hpp"
 
 namespace alife::core::tests {
 
@@ -44,8 +44,7 @@ inline constexpr Arguments base{1, 1, Usage::Test, 0, 0};
 inline constexpr Arguments last_block{1, 1, Usage::Test, 0, 0xFFFFFFFFU};
 
 /// Table V, V-max : les quatre premiers mots valent 2^32 - 1.
-inline constexpr Arguments v_max{159, 0xE21A4D5B78ULL, Usage::Test, 0xDAA505576FF7ULL,
-                                 0x9DEDE39BU};
+inline constexpr Arguments v_max{159, 0xE21A4D5B78ULL, Usage::Test, 0xDAA505576FF7ULL, 0x9DEDE39BU};
 
 /// Table V, V-zéro : les quatre premiers mots sont nuls.
 inline constexpr Arguments v_zero{209, 0x1DBBA91448ULL, Usage::Test, 0x825F22788428ULL,
@@ -57,8 +56,7 @@ inline constexpr std::array<std::uint32_t, 12> base_words{
     0xCCF791C6U, 0x0C9C1EE8U, 0xC6CBC8F4U, 0x24FC5241U, 0xB60BE283U, 0x168445FDU};
 
 /// Mots du dernier bloc du flux de base (V-l).
-inline constexpr PhiloxBlock last_block_words{0x0C7BF0A2U, 0x1A119353U, 0x0C29E13FU,
-                                                 0xF541F931U};
+inline constexpr PhiloxBlock last_block_words{0x0C7BF0A2U, 0x1A119353U, 0x0C29E13FU, 0xF541F931U};
 
 /// Les quatre mots suivants du flux.
 inline PhiloxBlock read_block(RandomStream& stream) {
@@ -90,7 +88,8 @@ inline PhiloxBlock counter_formula(const Arguments& a) {
     return static_cast<std::uint32_t>((field >> first) & ((std::uint64_t{1} << count) - 1U));
   };
   const auto usage = static_cast<std::uint32_t>(a.usage);
-  return {a.block, (bits(a.step, 24, 8) << 24U) | (bits(a.step, 16, 8) << 16U) | bits(a.step, 0, 16),
+  return {a.block,
+          (bits(a.step, 24, 8) << 24U) | (bits(a.step, 16, 8) << 16U) | bits(a.step, 0, 16),
           (bits(a.entity, 8, 8) << 24U) | (bits(a.entity, 0, 8) << 16U) | bits(a.step, 32, 16),
           (usage << 24U) | (bits(a.entity, 32, 8) << 16U) | bits(a.entity, 16, 16)};
 }

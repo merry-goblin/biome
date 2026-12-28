@@ -16,8 +16,8 @@
 #include <catch2/catch_tostring.hpp>
 #include <rapidcheck/catch.h>
 
-#include "alife/core/random.hpp"
 #include "alife/core/calendar.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "test_helpers.hpp"
 
@@ -40,21 +40,21 @@ inline constexpr std::int64_t max_day = 86'400'000'000;
 inline rc::Gen<std::int64_t> gen_int(std::int64_t minimum, std::int64_t maximum) {
   const auto extent = static_cast<std::uint64_t>(maximum - minimum);
   const int bits = extent == 0U ? 1 : static_cast<int>(std::bit_width(extent));
-  return rc::gen::resize(
-      100, rc::gen::apply(
-               [=](int choice, int width, std::uint64_t raw) -> std::int64_t {
-                 if (choice == 0) {
-                   return minimum;
-                 }
-                 if (choice == 1) {
-                   return maximum;
-                 }
-                 const std::uint64_t count =
-                     raw & (~std::uint64_t{0} >> static_cast<unsigned>(64 - width));
-                 return minimum + static_cast<std::int64_t>(count % (extent + 1U));
-               },
-               rc::gen::inRange(0, 12), rc::gen::inRange(1, bits + 1),
-               rc::gen::arbitrary<std::uint64_t>()));
+  return rc::gen::resize(100,
+                         rc::gen::apply(
+                             [=](int choice, int width, std::uint64_t raw) -> std::int64_t {
+                               if (choice == 0) {
+                                 return minimum;
+                               }
+                               if (choice == 1) {
+                                 return maximum;
+                               }
+                               const std::uint64_t count =
+                                   raw & (~std::uint64_t{0} >> static_cast<unsigned>(64 - width));
+                               return minimum + static_cast<std::int64_t>(count % (extent + 1U));
+                             },
+                             rc::gen::inRange(0, 12), rc::gen::inRange(1, bits + 1),
+                             rc::gen::arbitrary<std::uint64_t>()));
 }
 
 /// Réglages d'un calendrier, en nombres.

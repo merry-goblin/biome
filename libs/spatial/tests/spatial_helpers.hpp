@@ -29,8 +29,8 @@
 #include <catch2/catch_tostring.hpp>
 #include <rapidcheck/catch.h>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/vector.hpp"
 #include "alife/spatial/space.hpp"
 #include "alife/spatial/spatial_index.hpp"
@@ -111,17 +111,16 @@ inline SpatialIndex build(const World& world) {
 
 enum class Kind { Disk, KNearest, Cone, FirstHit };
 
-inline constexpr Kind all_kinds[] = {Kind::Disk, Kind::KNearest, Kind::Cone,
-                                              Kind::FirstHit};
+inline constexpr Kind all_kinds[] = {Kind::Disk, Kind::KNearest, Kind::Cone, Kind::FirstHit};
 
 /// Paramètres des quatre requêtes à la fois : chacune prend les siens.
 struct Query {
   Vec2<float> from{};
-  float radius{};                      ///< disque
+  float radius{};                     ///< disque
   std::size_t k{};                    ///< k_plus_proches
   Vec2<float> direction{1.0F, 0.0F};  ///< cone, premier_impact
   float half_angle{};                 ///< cone
-  float range{};                     ///< cone, premier_impact
+  float range{};                      ///< cone, premier_impact
   Filter filter{};
 };
 
@@ -180,7 +179,7 @@ inline float displacement_formula(float from, float to, float side) {
 }
 
 inline Vec2<float> displacement_formula(Vec2<float> from, Vec2<float> to, Vec2<float> sides,
-                                 Topology shape) {
+                                        Topology shape) {
   if (shape == Topology::Walls) {
     return {to.x - from.x, to.y - from.y};
   }
@@ -198,8 +197,7 @@ inline std::optional<float> verdict(Kind kind, const Query& r, Vec2<float> e, Ve
     case Kind::KNearest:
       return d;
     case Kind::Cone: {
-      const bool within_angle =
-          r.half_angle >= pi || core::dot(e, u) >= std::cos(r.half_angle) * d;
+      const bool within_angle = r.half_angle >= pi || core::dot(e, u) >= std::cos(r.half_angle) * d;
       return d <= r.range && within_angle ? std::optional<float>{d} : std::nullopt;
     }
     case Kind::FirstHit: {
@@ -234,9 +232,9 @@ inline std::vector<Result> exhaustive(Kind kind, const World& world, const Query
   std::sort(found_count.begin(), found_count.end(), [](const Result& a, const Result& b) {
     return std::tie(a.distance, a.id, a.index) < std::tie(b.distance, b.id, b.index);
   });
-  const std::size_t kept = kind == Kind::FirstHit  ? 1
-                             : kind == Kind::KNearest ? r.k
-                                                            : found_count.size();
+  const std::size_t kept = kind == Kind::FirstHit   ? 1
+                           : kind == Kind::KNearest ? r.k
+                                                    : found_count.size();
   if (found_count.size() > kept) {
     found_count.resize(kept);
   }
@@ -272,8 +270,8 @@ class Dice {
 
 /// Dés d'un monde pour le tirage de ce rang : un rang par élément, par requête, etc.
 inline Dice make_dice(std::uint64_t seed, std::uint64_t family, std::uint64_t index) {
-  return Dice{core::Random{seed}.stream(EntityId{family + 1U}, core::Usage::Test,
-                                          core::StepNumber{index})};
+  return Dice{
+      core::Random{seed}.stream(EntityId{family + 1U}, core::Usage::Test, core::StepNumber{index})};
 }
 
 inline constexpr std::uint64_t world_family = 0;
@@ -354,7 +352,9 @@ inline Query draw_query(std::uint64_t seed, std::uint64_t index, const DrawnWorl
   Dice dice = make_dice(seed, query_family, index);
   const World& world = m.world;
   const auto count = static_cast<std::uint32_t>(world.elements.size());
-  const auto pick_element = [&]() -> const Element& { return world.elements[dice.uniform_int(count)]; };
+  const auto pick_element = [&]() -> const Element& {
+    return world.elements[dice.uniform_int(count)];
+  };
   const float smaller = std::min(world.sides.x, world.sides.y);
   const auto round_to_grid = [&](float x) { return m.on_grid ? snap_to_grid(x) : x; };
 
@@ -368,13 +368,13 @@ inline Query draw_query(std::uint64_t seed, std::uint64_t index, const DrawnWorl
 
   Vec2<float> aim{};
   if (count > 0U) {
-    aim = displacement_formula(wrap_formula(r.from, world.sides, world.shape), pick_element().position,
-                         world.sides, world.shape);
+    aim = displacement_formula(wrap_formula(r.from, world.sides, world.shape),
+                               pick_element().position, world.sides, world.shape);
   }
   const bool at_limit = count > 0U && dice.one_in(4);
   r.radius = at_limit ? core::norm(aim) : round_to_grid(dice.between(0.0F, 1.5F * smaller));
   r.range = at_limit ? std::min(core::norm(aim), world.settings.max_range)
-                         : round_to_grid(dice.between(0.0F, world.settings.max_range));
+                     : round_to_grid(dice.between(0.0F, world.settings.max_range));
   r.k = dice.one_in(2) ? dice.uniform_int(4) : dice.uniform_int(count + 3U);
 
   constexpr Vec2<float> axes[] = {{1.0F, 0.0F}, {-1.0F, 0.0F}, {0.0F, 1.0F}, {0.0F, -1.0F}};
@@ -431,15 +431,15 @@ inline std::string to_text(const World& world) {
 }
 
 inline std::string to_text(const Query& r) {
-  return "depart " + to_text(r.from) + ", rayon " + to_text(r.radius) + ", k " + std::to_string(r.k) +
-         ", direction " + to_text(r.direction) + ", demi_angle " + to_text(r.half_angle) + ", portee " +
-         to_text(r.range) + ", categories " + std::to_string(r.filter.categories) + ", sauf " +
-         std::to_string(r.filter.excluded.value);
+  return "depart " + to_text(r.from) + ", rayon " + to_text(r.radius) + ", k " +
+         std::to_string(r.k) + ", direction " + to_text(r.direction) + ", demi_angle " +
+         to_text(r.half_angle) + ", portee " + to_text(r.range) + ", categories " +
+         std::to_string(r.filter.categories) + ", sauf " + std::to_string(r.filter.excluded.value);
 }
 
 /// Échec de la propriété, avec tout ce qu'il faut pour refaire le cas, si les listes diffèrent.
 inline void require_equal(const std::vector<Result>& actual, const std::vector<Result>& expected,
-                        const World& world, const Query& query) {
+                          const World& world, const Query& query) {
   if (actual != expected) {
     RC_LOG() << to_text(world) << to_text(query) << "\nobtenu " << to_text(actual) << "\nattendu "
              << to_text(expected) << '\n';

@@ -38,10 +38,10 @@ using alife::headless::report_text;
 using alife::headless::verdict_text;
 using alife::metrics::Sample;
 using alife::scenario::Condition;
-using alife::scenario::Finding;
 using alife::scenario::Criterion;
-using alife::scenario::SeedResult;
+using alife::scenario::Finding;
 using alife::scenario::Scenario;
+using alife::scenario::SeedResult;
 using alife::spatial::Space;
 using alife::spatial::Topology;
 using alife::world::Rejection;
@@ -56,26 +56,26 @@ Finding finding(bool passed, double worst, std::int64_t time = 0) {
 }
 
 JournalEntry removal_rejection(std::int64_t time, std::uint64_t particle,
-                        Rejection reason = Rejection::UnknownParticle) {
+                               Rejection reason = Rejection::UnknownParticle) {
   return {Instant{time}, RemoveParticle{EntityId{particle}}, {.rejection = reason}};
 }
 
 Scenario table_v_scenario() {
-  return {.name = "exemple",
-          .end = Instant{2'000'000},
-          .seeds = {7, 9'223'372'036'854'775'807U},
-          .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus}},
-          .criteria = {
-              {.metric = "energie_totale",
-               .condition = Condition::EqualTo,
-               .value = 100.0,
-               .relative_tolerance = 1e-12},
-              {.metric = "particules",
-               .condition = Condition::AtLeast,
-               .value = 2.5,
-               .time = Instant{500'000},
-               .min_seed_fraction = 0.5},
-              {.metric = "energie_reservoir", .condition = Condition::AtMost, .value = 1e23}}};
+  return {
+      .name = "exemple",
+      .end = Instant{2'000'000},
+      .seeds = {7, 9'223'372'036'854'775'807U},
+      .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus}},
+      .criteria = {{.metric = "energie_totale",
+                    .condition = Condition::EqualTo,
+                    .value = 100.0,
+                    .relative_tolerance = 1e-12},
+                   {.metric = "particules",
+                    .condition = Condition::AtLeast,
+                    .value = 2.5,
+                    .time = Instant{500'000},
+                    .min_seed_fraction = 0.5},
+                   {.metric = "energie_reservoir", .condition = Condition::AtMost, .value = 1e23}}};
 }
 
 std::vector<SeedResult> table_v_results() {
@@ -195,7 +195,8 @@ TEST_CASE("C9 T12 - un reel reste un reel une fois relu", "[headless][sorties][C
     INFO(table[index].written);
     const std::optional<double> parsed = (*values)[index].value_exact<double>();
     REQUIRE(parsed.has_value());
-    CHECK((*parsed == table[index].value || (std::isnan(*parsed) && std::isnan(table[index].value))));
+    CHECK(
+        (*parsed == table[index].value || (std::isnan(*parsed) && std::isnan(table[index].value))));
   }
   CHECK(read_back["criteres"][0]["valeur"].value_exact<double>() == 1.0);
   CHECK(read_back["criteres"][0]["proportion_graines_min"].value_exact<double>() == 1.0);
@@ -229,7 +230,7 @@ TEST_CASE("C10 T12 - contenu du rapport", "[headless][sorties][C10]") {
     CHECK(contains(report, criterion.metric));
   }
   for (const char* const piece : {"9223372036854775807", "000000000000002a", "fedcba9876543210",
-                                    "100.00000000000001", "3.25", "1234.5", "-0.5"}) {
+                                  "100.00000000000001", "3.25", "1234.5", "-0.5"}) {
     INFO(piece);
     CHECK(contains(report, piece));
   }

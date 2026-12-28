@@ -23,9 +23,9 @@
 namespace {
 
 using namespace alife::sched::tests;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 
 constexpr std::size_t chunk_count = 64;
@@ -60,11 +60,11 @@ class FaultySimulation {
 
   /// Vérifie, dans le thread du test, l'arrêt définitif à l'instant 20.
   void check_stopped() {
-    CHECK(steps_before_ == 5);                            // instants 0, 5, 10, 15 et 20
-    CHECK(steps_after_ == 2);                            // instants 0 et 10
-    CHECK(phases_ == 2 * 3 + 1 + phase_);              // rien après la phase en erreur
-    CHECK(scheduler_.now() == Instant{20});  // et non 1000
-    for (const std::int64_t end : {0, 20, 1000}) {     // quel que soit T
+    CHECK(steps_before_ == 5);                      // instants 0, 5, 10, 15 et 20
+    CHECK(steps_after_ == 2);                       // instants 0 et 10
+    CHECK(phases_ == 2 * 3 + 1 + phase_);           // rien après la phase en erreur
+    CHECK(scheduler_.now() == Instant{20});         // et non 1000
+    for (const std::int64_t end : {0, 20, 1000}) {  // quel que soit T
       CHECK(error_from([&] { advance(end); }) == Error::Logic);
     }
     CHECK(error_from([&] { scheduler_.add({.name = "tard", .period = Step{1}}, late_); }) ==
@@ -158,8 +158,8 @@ TEST_CASE("C12 T09 - erreur hors d une boucle", "[sched][erreurs][C12]") {
   for (const std::size_t thread_count : {1U, 8U}) {
     for (const int phase : {0, 1, 2}) {
       INFO(thread_count << " threads, phase " << phase);
-      FaultySimulation simulation{
-          thread_count, phase, [](const Context&) { throw TestError{"hors d'une boucle"}; }};
+      FaultySimulation simulation{thread_count, phase,
+                                  [](const Context&) { throw TestError{"hors d'une boucle"}; }};
       REQUIRE(test_error_message([&] { simulation.advance(1000); }) == "hors d'une boucle");
       simulation.check_stopped();
     }
@@ -172,23 +172,23 @@ TEST_CASE("C12 T09 - erreur attrapee par le systeme", "[sched][erreurs][C12]") {
     std::string messages;
     int correct_sums = 0;
     int resolve = 0;
-    TestSystem system{
-        {.on_prepare =
-             [&](const Context& context) {
-               messages += test_error_message([&] {
-                 context.for_each_chunk(Partition{chunk_count, 1},
-                                          [](const Chunk& chunk) { fail_if_faulty(chunk.number); });
-               });
-               messages += ' ';
-             },
-         .on_resolve = [&](const Context&) { ++resolve; },
-         .on_apply =
-             [&](const Context& context) {
-               const auto sum =
-                   context.sum_chunks(Partition{chunk_count, 1}, std::uint64_t{0},
-                                   [](const Chunk& chunk) { return std::uint64_t{chunk.number}; });
-               correct_sums += sum == 2016U ? 1 : 0;  // 0 + 1 + … + 63
-             }}};
+    TestSystem system{{.on_prepare =
+                           [&](const Context& context) {
+                             messages += test_error_message([&] {
+                               context.for_each_chunk(
+                                   Partition{chunk_count, 1},
+                                   [](const Chunk& chunk) { fail_if_faulty(chunk.number); });
+                             });
+                             messages += ' ';
+                           },
+                       .on_resolve = [&](const Context&) { ++resolve; },
+                       .on_apply =
+                           [&](const Context& context) {
+                             const auto sum = context.sum_chunks(
+                                 Partition{chunk_count, 1}, std::uint64_t{0},
+                                 [](const Chunk& chunk) { return std::uint64_t{chunk.number}; });
+                             correct_sums += sum == 2016U ? 1 : 0;  // 0 + 1 + … + 63
+                           }}};
     Scheduler scheduler{thread_count};
     scheduler.add({.name = "prudent", .period = Step{10}}, system);
     scheduler.advance_to(Instant{25});

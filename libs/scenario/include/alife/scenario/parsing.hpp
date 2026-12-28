@@ -79,8 +79,7 @@ class ScenarioRejected : public std::runtime_error {
 /// place. Avec une liste écrite dans le scénario, aucun fichier n'est ouvert.
 ///
 /// Lève ScenarioRefuse.
-[[nodiscard]] Scenario parse_scenario(std::string_view contents,
-                                         const std::filesystem::path& path);
+[[nodiscard]] Scenario parse_scenario(std::string_view contents, const std::filesystem::path& path);
 
 /// Lit le fichier, puis analyser_scenario. Lève ScenarioRefuse, y compris si le fichier est absent,
 /// illisible, ou si c'est un dossier.

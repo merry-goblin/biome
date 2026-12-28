@@ -22,10 +22,10 @@ namespace {
 
 using namespace alife::metrics::tests;
 using alife::metrics::EventDefinition;
-using alife::metrics::SeriesDefinition;
 using alife::metrics::EventLog;
 using alife::metrics::Registry;
 using alife::metrics::Series;
+using alife::metrics::SeriesDefinition;
 
 constexpr std::size_t field_count = 4;
 
@@ -179,15 +179,15 @@ class RegistryInUse {
 
 TEST_CASE("C1 T10 - textes refuses puis corriges", "[metrics][declarations][C1]") {
   const std::vector<std::string> rejected_names{"",
-                                              std::string(65, 'a'),
-                                              "Energie",
-                                              "énergie",
-                                              "energie-totale",
-                                              "energie.totale",
-                                              "energie totale",
-                                              std::string{"ener\0gie", 8},
-                                              "2energie",
-                                              "_energie"};
+                                                std::string(65, 'a'),
+                                                "Energie",
+                                                "énergie",
+                                                "energie-totale",
+                                                "energie.totale",
+                                                "energie totale",
+                                                std::string{"ener\0gie", 8},
+                                                "2energie",
+                                                "_energie"};
   const std::vector<std::string> rejected_texts{"",     "un, deux", "dit \"plume\"", "unité",
                                                 "a\nb", "a\r\n",    "a\x7F"};
   for_each_slot([&](const TextSlot& slot, std::size_t index) {
@@ -209,9 +209,9 @@ TEST_CASE("C1 T10 - chaque caractere accepte ou refuse", "[metrics][declarations
       int first = -1;  // du groupe en cours, ou -1
       for (int code = 0; code <= 256; ++code) {
         const bool accepted =
-            code < 256 && build(slot, index,
-                                     start + static_cast<char>(static_cast<unsigned char>(code)) +
-                                         "z") == Error::None;
+            code < 256 &&
+            build(slot, index, start + static_cast<char>(static_cast<unsigned char>(code)) + "z") ==
+                Error::None;
         if (accepted && first < 0) {
           first = code;
         }
@@ -236,7 +236,8 @@ TEST_CASE("C1 T10 - chaque caractere accepte ou refuse", "[metrics][declarations
 TEST_CASE("C1 T10 - noms deja pris et reglages refuses", "[metrics][declarations][C1]") {
   SECTION("aucune fenetre") {
     CHECK(error_from([] { const Registry registry{0}; }) == Error::InvalidArgument);
-    CHECK(error_from([] { const Series series{Definitions{}.series, 0}; }) == Error::InvalidArgument);
+    CHECK(error_from([] { const Series series{Definitions{}.series, 0}; }) ==
+          Error::InvalidArgument);
   }
   SECTION("noms deja pris") {
     // Par le premier inscrit, le deuxième ou le dernier.
@@ -261,8 +262,7 @@ TEST_CASE("C1 T10 - noms deja pris et reglages refuses", "[metrics][declarations
       Definitions definitions;
       definitions.type.fields[index].name = name;
       CHECK(registry.add(definitions.type) == Error::InvalidArgument);
-      CHECK(error_from([&] { const EventLog events{definitions.type}; }) ==
-            Error::InvalidArgument);
+      CHECK(error_from([&] { const EventLog events{definitions.type}; }) == Error::InvalidArgument);
     };
     for (std::size_t index = 0; index < field_count; ++index) {
       reject(index, "t_us");
@@ -283,13 +283,12 @@ TEST_CASE("C1 T10 - declarations acceptees et relues", "[metrics][declarations][
   Registry registry{1};
   const Series& con_series =
       registry.add_series({.name = "con",  // nom réservé par Windows : le préfixe l'écarte
-                              .unit = "m/s",
-                              .description = " ~!#%()",
-                              .period = Step{250}});
-  const Series& long_series = registry.add_series(
-      {.name = long_name, .unit = "1", .description = "x", .period = Step{1}});
-  const EventLog& con_events =
-      registry.add_event_log({.name = "con", .description = "sans champ"});
+                           .unit = "m/s",
+                           .description = " ~!#%()",
+                           .period = Step{250}});
+  const Series& long_series =
+      registry.add_series({.name = long_name, .unit = "1", .description = "x", .period = Step{1}});
+  const EventLog& con_events = registry.add_event_log({.name = "con", .description = "sans champ"});
   const EventLog& birth = registry.add_event_log(Definitions{}.type);
 
   // Un nom de 64 caractères est permis partout.

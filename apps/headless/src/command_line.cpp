@@ -17,9 +17,9 @@
 #include "alife/scenario/scenario.hpp"
 #include "arguments.hpp"
 #include "campaign.hpp"
-#include "result_directory.hpp"
 #include "formatting.hpp"
 #include "messages.hpp"
+#include "result_directory.hpp"
 
 // Contrat : alife/headless/commande.hpp, et fiche T0.12, section 1. Chaque étape est dans son
 // fichier ; ici, leur enchaînement.
@@ -40,22 +40,23 @@ std::string now() {
   return std::to_string(static_cast<int>(day.year())) + "-" +
          two_digits(static_cast<unsigned>(day.month())) + "-" +
          two_digits(static_cast<unsigned>(day.day())) + " " +
-         two_digits(time_of_day.hours().count()) + ":" + two_digits(time_of_day.minutes().count()) + ":" +
-         two_digits(time_of_day.seconds().count()) + " UTC";
+         two_digits(time_of_day.hours().count()) + ":" + two_digits(time_of_day.minutes().count()) +
+         ":" + two_digits(time_of_day.seconds().count()) + " UTC";
 }
 
 /// Ce qui s'affiche : une ligne par critère, le dossier, le verdict.
 std::string make_digest(const scenario::Scenario& scenario,
-                    const std::vector<scenario::SeedResult>& results,
-                    const scenario::Summary& summary, const std::filesystem::path& directory) {
+                        const std::vector<scenario::SeedResult>& results,
+                        const scenario::Summary& summary, const std::filesystem::path& directory) {
   std::string lines;
   for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
     const scenario::Criterion& criterion = scenario.criteria[index];
     const scenario::CriterionSummary& finding = summary.criteria[index];
     lines += std::string{finding.passed ? "rempli      " : "NON REMPLI  "} + criterion.metric +
-              ", " + requirement(criterion) + ", " + when(criterion) +
-              " ; graines : " + std::to_string(finding.passed_seeds) + " sur " +
-              std::to_string(results.size()) + ", part exigée " + required_fraction(criterion) + "\n";
+             ", " + requirement(criterion) + ", " + when(criterion) +
+             " ; graines : " + std::to_string(finding.passed_seeds) + " sur " +
+             std::to_string(results.size()) + ", part exigée " + required_fraction(criterion) +
+             "\n";
   }
   std::size_t rejection_count = 0;
   for (const scenario::SeedResult& result : results) {
@@ -63,8 +64,8 @@ std::string make_digest(const scenario::Scenario& scenario,
   }
   lines += "Résultats : " + to_utf8(directory);
   if (rejection_count > 0) {
-    lines +=
-        " (événements refusés par le monde : " + std::to_string(rejection_count) + ", voir rapport.md)";
+    lines += " (événements refusés par le monde : " + std::to_string(rejection_count) +
+             ", voir rapport.md)";
   }
   return lines + "\nVERDICT " + (summary.passed ? "reussi" : "echoue") + "\n";
 }
@@ -105,7 +106,7 @@ int execute(std::span<const char* const> arguments, std::ostream& output, std::o
     }
   } catch (const std::exception&) {
     errors << "biome-headless : avertissement : le nouveau résultat est en place, mais l'ancien, "
-            << old << ", n'est peut-être pas effacé en entier\n";
+           << old << ", n'est peut-être pas effacé en entier\n";
   }
   return summary.passed ? code_passed : code_failed;
 }
@@ -113,7 +114,7 @@ int execute(std::span<const char* const> arguments, std::ostream& output, std::o
 }  // namespace
 
 int run_command_line(std::span<const char* const> arguments, std::ostream& output,
-                      std::ostream& errors) {
+                     std::ostream& errors) {
   try {
     return execute(arguments, output, errors);
   } catch (const scenario::ScenarioRejected& rejection) {

@@ -17,8 +17,8 @@
 #include <catch2/catch_test_macros.hpp>
 #include <rapidcheck/catch.h>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/metrics/events.hpp"
 #include "alife/metrics/export.hpp"
@@ -29,14 +29,14 @@
 namespace {
 
 using namespace alife::metrics::tests;
-using alife::metrics::EventField;
-using alife::metrics::EventDefinition;
 using alife::metrics::Event;
+using alife::metrics::EventDefinition;
+using alife::metrics::EventField;
 using alife::metrics::EventLog;
 using alife::metrics::export_csv;
-using alife::metrics::Window;
 using alife::metrics::Registry;
 using alife::metrics::Series;
+using alife::metrics::Window;
 
 // --- Lecture ------------------------------------------------------------------------------------
 
@@ -110,9 +110,9 @@ std::map<std::string, Table> tables_of(const Registry& registry) {
     Table& table = tables["serie_" + series.definition().name + ".csv"];
     for (const Window& window : series.windows()) {
       table.push_back({integer(static_cast<std::uint64_t>(window.start.microseconds())),
-                         integer(static_cast<std::uint64_t>(window.end.microseconds())),
-                         integer(window.count), real(window.mean()), real(window.minimum),
-                         real(window.maximum)});
+                       integer(static_cast<std::uint64_t>(window.end.microseconds())),
+                       integer(window.count), real(window.mean()), real(window.minimum),
+                       real(window.maximum)});
     }
   }
   for (const EventLog& events : registry.event_logs()) {
@@ -120,7 +120,7 @@ std::map<std::string, Table> tables_of(const Registry& registry) {
     for (std::size_t index = 0; index < events.count(); ++index) {
       const Event event = events.event(index);
       table.push_back({integer(static_cast<std::uint64_t>(event.instant.microseconds())),
-                         integer(event.entity.value)});
+                       integer(event.entity.value)});
       for (const double value : event.values) {
         table.back().push_back(real(value));
       }
@@ -139,7 +139,7 @@ struct Column {
 /// Contrôle un fichier : ses colonnes d'après le schéma, ses valeurs d'après la mémoire. Rend le
 /// premier défaut, en clair, ou un texte vide.
 std::string file_defect(const std::string& bytes, const std::vector<Column>& columns,
-                              const Table& table) {
+                        const Table& table) {
   const std::vector<std::string_view> lines = lines_of(bytes);
   if (lines.size() != table.size() + 1) {
     return std::to_string(lines.size()) + " lignes, pour " + std::to_string(table.size()) +
@@ -289,9 +289,9 @@ TEST_CASE("C8 T10 - propriete - fichiers relus contre leur schema", "[metrics][e
     Registry registry{max_windows};
     for (std::size_t number = 0; number < series_count; ++number) {
       Series& series = registry.add_series({.name = "s" + std::to_string(number),
-                                             .unit = "1",
-                                             .description = "essai",
-                                             .period = Step{250}});
+                                            .unit = "1",
+                                            .description = "essai",
+                                            .period = Step{250}});
       std::int64_t instant = 0;
       for (const double value : *rc::gen::container<std::vector<double>>(gen_double())) {
         series.record(Instant{instant}, value);

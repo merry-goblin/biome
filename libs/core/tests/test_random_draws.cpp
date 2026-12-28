@@ -23,14 +23,14 @@ namespace {
 using alife::core::RandomStream;
 using alife::core::tests::Arguments;
 using alife::core::tests::base;
-using alife::core::tests::gen_field;
+using alife::core::tests::base_words;
+using alife::core::tests::draw_arguments;
 using alife::core::tests::gen_coordinate;
 using alife::core::tests::gen_decimal;
-using alife::core::tests::base_words;
+using alife::core::tests::gen_field;
 using alife::core::tests::open_stream;
 using alife::core::tests::skip;
 using alife::core::tests::to_text;
-using alife::core::tests::draw_arguments;
 using alife::core::tests::uniform_formula;
 using alife::core::tests::v_max;
 using alife::core::tests::v_zero;
@@ -66,8 +66,8 @@ TEST_CASE("C7 aleatoire - uniformes - suites exactes", "[core][aleatoire][C7]") 
 
   SECTION("C7 uniforme, table E") {
     constexpr std::array<double, 6> expected_values{0x1.44380d1439f78p-4, 0x1.4f7dee444f95fp-1,
-                                             0x1.d31696e48be07p-1, 0x1.9383dd199ef20p-5,
-                                             0x1.27e2920e365e4p-3, 0x1.68445fdb60be0p-4};
+                                                    0x1.d31696e48be07p-1, 0x1.9383dd199ef20p-5,
+                                                    0x1.27e2920e365e4p-3, 0x1.68445fdb60be0p-4};
     for (const double expected : expected_values) {
       CHECK(stream.uniform() == expected);
     }
@@ -75,7 +75,7 @@ TEST_CASE("C7 aleatoire - uniformes - suites exactes", "[core][aleatoire][C7]") 
 
   SECTION("C7 uniformef, table E") {
     constexpr std::array<float, 4> expected_values{0x1.0e7de4p-2F, 0x1.4438p-4F, 0x1.3e57d8p-3F,
-                                            0x1.4f7deep-1F};
+                                                   0x1.4f7deep-1F};
     for (const float expected : expected_values) {
       CHECK(stream.uniformf() == expected);
     }

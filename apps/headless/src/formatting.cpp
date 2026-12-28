@@ -23,7 +23,7 @@ std::string shortest(Real number) {
   std::array<char, 32> digits{};  // 24 au plus pour un double
   // `general`, comme l'exige le contrat : pour 100000, la forme sans format écrirait « 1e+05 ».
   const auto written = std::to_chars(digits.data(), digits.data() + digits.size(), number,
-                                   std::chars_format::general);
+                                     std::chars_format::general);
   return {digits.data(), written.ptr};
 }
 

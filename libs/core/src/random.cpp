@@ -32,7 +32,7 @@ void check_step(StepNumber step) {
 
 /// Table B. Champs déjà vérifiés : entite < 2^40 (0 pour le monde) et pas < 2^48.
 PhiloxBlock pack_counter(std::uint64_t entity, Usage usage, StepNumber step,
-                    std::uint32_t first_block) noexcept {
+                         std::uint32_t first_block) noexcept {
   const std::uint64_t wide_usage = static_cast<std::uint8_t>(usage);
   return {first_block, static_cast<std::uint32_t>(step.value & 0xFFFFFFFFU),
           static_cast<std::uint32_t>((step.value >> 32U) | ((entity & 0xFFFFU) << 16U)),
@@ -139,7 +139,7 @@ double RandomStream::normal(double mean, double standard_deviation) {
   const double u1 = uniform();
   const double u2 = uniform();
   return mean + standard_deviation * (std::sqrt(-2.0 * std::log(1.0 - u1)) *
-                                 std::cos((2.0 * std::numbers::pi) * u2));
+                                      std::cos((2.0 * std::numbers::pi) * u2));
 }
 
 // Inversion (Devroye 1986 ; fiche, question 6). « 0 - ln » et non « -ln » : jamais -0.
@@ -178,7 +178,7 @@ Random::Random(std::uint64_t seed) noexcept
            static_cast<std::uint32_t>(seed >> 32U)} {}
 
 RandomStream Random::stream(EntityId entity, Usage usage, StepNumber step,
-                              std::uint32_t first_block) const {
+                            std::uint32_t first_block) const {
   if (entity == EntityId{}) {
     throw std::invalid_argument("Aleatoire::flux : entité 0 (tirage du monde : flux_monde)");
   }

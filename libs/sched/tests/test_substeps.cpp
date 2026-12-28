@@ -14,9 +14,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
-#include "alife/core/hashing.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/hashing.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/sched/chunks.hpp"
 #include "alife/sched/scheduler.hpp"
@@ -26,13 +26,13 @@
 namespace {
 
 using namespace alife::sched::tests;
+using alife::core::EntityId;
 using alife::core::Random;
 using alife::core::StateHasher;
-using alife::core::EntityId;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
 using alife::sched::Registration;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 using alife::sched::System;
 
@@ -45,8 +45,8 @@ struct State {
   std::array<double, entity_count> positions{};
   std::array<double, entity_count> inputs{};
   std::array<double, entity_count> outputs{};
-  double shared{};  ///< variante « somme commune »
-  double accumulated{};    ///< variantes avec un lecteur
+  double shared{};       ///< variante « somme commune »
+  double accumulated{};  ///< variantes avec un lecteur
 };
 
 /// Fonction bornée sans exponentielle : mêmes valeurs sur toutes les plateformes.
@@ -161,12 +161,11 @@ std::vector<std::uint64_t> follow(const Variant& variant, std::uint64_t seed, bo
   Reader reader{state};
 
   Scheduler scheduler{thread_count};
-  scheduler.add({.name = "corps", .period = Step{period}, .priority = body_priority},
-                       body);
+  scheduler.add({.name = "corps", .period = Step{period}, .priority = body_priority}, body);
   Registration registration{.name = "cerveaux",
-                          .period = fine_clock,
-                          .priority = variant.brain_priority,
-                          .usages = {Usage::NeuralNoise}};
+                            .period = fine_clock,
+                            .priority = variant.brain_priority,
+                            .usages = {Usage::NeuralNoise}};
   if (substepped) {
     registration.period = Step{period};
     registration.fine_period = fine_clock;
@@ -174,9 +173,9 @@ std::vector<std::uint64_t> follow(const Variant& variant, std::uint64_t seed, bo
   scheduler.add(registration, brains);
   if (variant.reader) {
     scheduler.add({.name = "lecteur",
-                          .period = Step{period * variant.reader->half_periods / 2},
-                          .priority = variant.reader->priority},
-                         reader);
+                   .period = Step{period * variant.reader->half_periods / 2},
+                   .priority = variant.reader->priority},
+                  reader);
   }
 
   std::vector<std::uint64_t> hash;

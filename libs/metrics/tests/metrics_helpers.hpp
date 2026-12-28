@@ -103,16 +103,15 @@ inline std::string to_text(double number) {
   }
   std::array<char, 32> buffer{};
   const auto written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), number,
-                                   std::chars_format::general);
+                                     std::chars_format::general);
   return {buffer.data(), written.ptr};
 }
 
 /// Fenêtre dans la notation de la table F : « [début, fin[ nombre ; somme ; minimum ; maximum ».
 inline std::string to_text(const Window& window) {
   return "[" + std::to_string(window.start.microseconds()) + ", " +
-         std::to_string(window.end.microseconds()) + "[ " + std::to_string(window.count) +
-         " ; " + to_text(window.sum) + " ; " + to_text(window.minimum) + " ; " +
-         to_text(window.maximum);
+         std::to_string(window.end.microseconds()) + "[ " + std::to_string(window.count) + " ; " +
+         to_text(window.sum) + " ; " + to_text(window.minimum) + " ; " + to_text(window.maximum);
 }
 
 inline std::vector<std::string> windows_of(const Series& series) {
@@ -136,8 +135,8 @@ inline std::vector<std::string> events_of(const EventLog& events) {
   std::vector<std::string> texts;
   for (std::size_t index = 0; index < events.count(); ++index) {
     const Event event = events.event(index);
-    std::string line = std::to_string(event.instant.microseconds()) + " ; " +
-                        std::to_string(event.entity.value);
+    std::string line =
+        std::to_string(event.instant.microseconds()) + " ; " + std::to_string(event.entity.value);
     for (const double value : event.values) {
       line += " ; " + to_text(value);
     }
@@ -232,7 +231,8 @@ inline std::string difference(const Contents& actual, const Contents& expected) 
     const std::string& actual_bytes = found->second;
     if (actual_bytes != bytes) {
       std::size_t index = 0;
-      while (index < actual_bytes.size() && index < bytes.size() && actual_bytes[index] == bytes[index]) {
+      while (index < actual_bytes.size() && index < bytes.size() &&
+             actual_bytes[index] == bytes[index]) {
         ++index;
       }
       return name + ", octet " + std::to_string(index) + " sur " + std::to_string(bytes.size()) +
@@ -258,9 +258,9 @@ inline constexpr std::array<double, 9> table_f_samples{5, 3, 8, 8, 1, 9, 2, 7, 4
 /// Remplit ce registre vide, de `fenetres_table_x` fenêtres, comme le dit la table X.
 inline void fill_table_x(Registry& registry) {
   Series& energy = registry.add_series({.name = "energie",
-                                           .unit = "J",
-                                           .description = "particules et reservoir",
-                                           .period = Step{10}});
+                                        .unit = "J",
+                                        .description = "particules et reservoir",
+                                        .period = Step{10}});
   std::int64_t instant = 0;
   for (const double value : table_f_samples) {
     energy.record(Instant{instant}, value);
@@ -286,8 +286,7 @@ struct ExpectedFile {
   std::string_view bytes;
 };
 
-inline constexpr std::string_view schema_header =
-    "fichier,colonne,type,unite,description\n";
+inline constexpr std::string_view schema_header = "fichier,colonne,type,unite,description\n";
 
 /// Les cinq fichiers de la table X, recopiés de la fiche.
 inline constexpr std::array<ExpectedFile, 5> table_x{{

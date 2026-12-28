@@ -25,10 +25,10 @@ using namespace alife::spatial::tests;
 using alife::core::EntityId;
 using alife::core::Vec2;
 using alife::spatial::Element;
-using alife::spatial::Space;
 using alife::spatial::Filter;
-using alife::spatial::SpatialIndex;
 using alife::spatial::Result;
+using alife::spatial::Space;
+using alife::spatial::SpatialIndex;
 using alife::spatial::Topology;
 
 constexpr std::uint32_t max_elements = 300;
@@ -41,8 +41,8 @@ void check_against_exhaustive(Kind kind) {
   const SpatialIndex spatial_index = build(drawn.world);
   for (std::uint64_t index = 0; index < queries_per_world; ++index) {
     const Query query = draw_query(seed, index, drawn);
-    require_equal(run_query(kind, spatial_index, query), exhaustive(kind, drawn.world, query), drawn.world,
-                query);
+    require_equal(run_query(kind, spatial_index, query), exhaustive(kind, drawn.world, query),
+                  drawn.world, query);
   }
 }
 
@@ -93,8 +93,7 @@ GridWorld draw_grid_world(std::uint64_t seed, std::uint32_t count) {
   const std::uint32_t min_n = 4U << exponent;  // côté de 4 m
   const std::uint32_t max_n = std::min(260U << std::min(exponent, 20U), 1U << 23U);
   const auto draw_side = [&] {
-    const std::uint32_t n =
-        dice.one_in(4) ? max_n : min_n + dice.uniform_int(max_n - min_n + 1U);
+    const std::uint32_t n = dice.one_in(4) ? max_n : min_n + dice.uniform_int(max_n - min_n + 1U);
     return n - n % 2U;
   };
   m.nx = draw_side();
@@ -214,14 +213,16 @@ TEST_CASE("C12 T08 - translation sans effet sur un tore", "[spatial][index][C12]
       const Vec2<float> displacement = space.displacement(query.from, landmark);
       const Vec2<float> translated_displacement =
           space.displacement(space.wrap(translated_query.from), space.wrap(landmark + t));
-      RC_LOG() << "translation " << to_text(t) << ", ecart " << to_text(displacement) << ", translate "
-               << to_text(translated_displacement) << '\n';
-      RC_ASSERT(same_bits(displacement, displacement_formula(query.from, landmark, world.sides, world.shape)));
+      RC_LOG() << "translation " << to_text(t) << ", ecart " << to_text(displacement)
+               << ", translate " << to_text(translated_displacement) << '\n';
+      RC_ASSERT(same_bits(displacement,
+                          displacement_formula(query.from, landmark, world.sides, world.shape)));
       RC_ASSERT(same_bits(translated_displacement, displacement));
       for (const Kind kind : all_kinds) {
         const std::vector<Result> expected = exhaustive(kind, world, query);
         require_equal(run_query(kind, before, query), expected, world, query);
-        require_equal(run_query(kind, after, translated_query), expected, translated, translated_query);
+        require_equal(run_query(kind, after, translated_query), expected, translated,
+                      translated_query);
       }
     }
   });

@@ -40,37 +40,37 @@ std::vector<metrics::EventField> event_fields(const std::string& energy_meaning)
 
 void append(metrics::EventLog& events, core::Instant instant, const Particle& particle) {
   events.append(instant, particle.id,
-                   {particle.energy.value(), static_cast<double>(particle.position.x),
-                    static_cast<double>(particle.position.y)});
+                {particle.energy.value(), static_cast<double>(particle.position.x),
+                 static_cast<double>(particle.position.y)});
 }
 
 }  // namespace
 
-MeasurementSystem::Definitions MeasurementSystem::checked_definitions(const metrics::Registry& registry,
-                                                             core::Step sampling_period) {
+MeasurementSystem::Definitions MeasurementSystem::checked_definitions(
+    const metrics::Registry& registry, core::Step sampling_period) {
   Definitions definitions{
       .series_list = {{{.name = "energie_totale",
-                   .unit = "J",
-                   .description = "reservoir et particules",
-                   .period = sampling_period},
-                  {.name = "energie_reservoir",
-                   .unit = "J",
-                   .description = "energie disponible pour les ajouts",
-                   .period = sampling_period},
-                  {.name = "particules",
-                   .unit = "1",
-                   .description = "nombre de particules",
-                   .period = sampling_period},
-                  {.name = "particules_hors_monde",
-                   .unit = "1",
-                   .description = "particules hors de l espace ; toujours 0",
-                   .period = sampling_period}}},
+                        .unit = "J",
+                        .description = "reservoir et particules",
+                        .period = sampling_period},
+                       {.name = "energie_reservoir",
+                        .unit = "J",
+                        .description = "energie disponible pour les ajouts",
+                        .period = sampling_period},
+                       {.name = "particules",
+                        .unit = "1",
+                        .description = "nombre de particules",
+                        .period = sampling_period},
+                       {.name = "particules_hors_monde",
+                        .unit = "1",
+                        .description = "particules hors de l espace ; toujours 0",
+                        .period = sampling_period}}},
       .events = {{{.name = "ajout",
-                       .description = "particule ajoutee par une commande",
-                       .fields = event_fields("payee par le reservoir")},
-                      {.name = "retrait",
-                       .description = "particule retiree par une commande",
-                       .fields = event_fields("rendue au reservoir")}}}};
+                   .description = "particule ajoutee par une commande",
+                   .fields = event_fields("payee par le reservoir")},
+                  {.name = "retrait",
+                   .description = "particule retiree par une commande",
+                   .fields = event_fields("rendue au reservoir")}}}};
   for (const metrics::SeriesDefinition& definition : definitions.series_list) {
     if (registry.series(definition.name) != nullptr) {
       reject_name(definition.name);
@@ -88,10 +88,11 @@ MeasurementSystem::Definitions MeasurementSystem::checked_definitions(const metr
 }
 
 MeasurementSystem::MeasurementSystem(const State& state, metrics::Registry& registry)
-    : MeasurementSystem{state, registry, checked_definitions(registry, state.setup.movement_period)} {}
+    : MeasurementSystem{state, registry,
+                        checked_definitions(registry, state.setup.movement_period)} {}
 
 MeasurementSystem::MeasurementSystem(const State& state, metrics::Registry& registry,
-                             const Definitions& definitions)
+                                     const Definitions& definitions)
     : state_{state},
       total_energy_{registry.add_series(definitions.series_list[0])},
       reservoir_energy_{registry.add_series(definitions.series_list[1])},

@@ -45,7 +45,7 @@ struct NeuralSecond {};
 /// Seconde de temps écologique : bilans d'énergie et de matière, physiologie, croissance.
 struct EcologicalSecond {};
 
-}  // namespace unite
+}  // namespace unit
 
 /// Grandeur d'unité Unite, de valeur numérique T (float ou double).
 template <class Unit, class T = double>

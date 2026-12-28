@@ -19,8 +19,8 @@
 namespace {
 
 using namespace alife::world::tests;
-using alife::world::ParticleWorld;
 using alife::world::Particle;
+using alife::world::ParticleWorld;
 using alife::world::Rejection;
 
 // --- Table Q ------------------------------------------------------------------------------------
@@ -63,14 +63,14 @@ std::vector<RowQ> table_q() {
 /// Énergies après un pas, puis, en dernier, celle du réservoir, qui part de 100 J.
 std::vector<double> energies_after(const RowQ& row, Topology topology) {
   ParticleWorld world{{.seed = 5,
-                         .space = Space{{8.0F, 8.0F}, topology},
-                         .parameters = {.max_speed = 0.0,
-                                        .exchange_range = row.range,
-                                        .exchange_fraction = row.fraction},
-                         .total_energy = Energy{100.0},
-                         .movement_period = Step{10},
-                         .exchange_period = Step{10}},
-                        1};
+                       .space = Space{{8.0F, 8.0F}, topology},
+                       .parameters = {.max_speed = 0.0,
+                                      .exchange_range = row.range,
+                                      .exchange_fraction = row.fraction},
+                       .total_energy = Energy{100.0},
+                       .movement_period = Step{10},
+                       .exchange_period = Step{10}},
+                      1};
   for (std::size_t index = 0; index < row.positions.size(); ++index) {
     REQUIRE(world.add(row.positions[index], {}, Energy{row.before[index]}).rejection ==
             Rejection::None);
@@ -87,9 +87,9 @@ std::vector<double> energies_after(const RowQ& row, Topology topology) {
 // --- Conservation -------------------------------------------------------------------------------
 
 struct Summary {
-  double relative_error{};    ///< |réservoir + particules - énergie totale|, en relatif
-  double minimum{};  ///< plus petite énergie, réservoir compris
-  double maximum{};  ///< plus grande énergie d'une particule
+  double relative_error{};  ///< |réservoir + particules - énergie totale|, en relatif
+  double minimum{};         ///< plus petite énergie, réservoir compris
+  double maximum{};         ///< plus grande énergie d'une particule
 };
 
 Summary summary_of(const ParticleWorld& world) {
@@ -138,11 +138,11 @@ TEST_CASE("C6 T11 - energie conservee avec une commande a chaque pas", "[world][
     for (std::uint64_t seed = 1; seed <= seed_count; ++seed) {
       const Space space{{8.0F, 9.0F}, topology};
       ParticleWorld world{{.seed = seed,
-                             .space = space,
-                             .particle_count = count,
-                             .total_energy = Energy{4.0 * static_cast<double>(count)},
-                             .max_initial_energy = Energy{4.0}},
-                            1};
+                           .space = space,
+                           .particle_count = count,
+                           .total_energy = Energy{4.0 * static_cast<double>(count)},
+                           .max_initial_energy = Energy{4.0}},
+                          1};
       Draws draws{seed};
       std::uint64_t last = count;
       const auto check = [&](std::int64_t number) {
@@ -175,13 +175,13 @@ TEST_CASE("C6 T11 - energie conservee dans une foule", "[world][echange][C6]") {
   for (const Topology topology : both_topologies) {
     for (std::uint64_t seed = 1; seed <= seed_count; ++seed) {
       ParticleWorld world{{.seed = seed,
-                             .space = Space{{30.0F, 30.0F}, topology},
-                             .parameters = {.exchange_range = 8.0, .exchange_fraction = 1.0},
-                             .particle_count = 300,
-                             .total_energy = Energy{1200.0},
-                             .max_initial_energy = Energy{4.0},
-                             .exchange_period = Step{10'000}},
-                            1};
+                           .space = Space{{30.0F, 30.0F}, topology},
+                           .parameters = {.exchange_range = 8.0, .exchange_fraction = 1.0},
+                           .particle_count = 300,
+                           .total_energy = Energy{1200.0},
+                           .max_initial_energy = Energy{4.0},
+                           .exchange_period = Step{10'000}},
+                          1};
       const double largest = summary_of(world).maximum;
       for (std::int64_t number = 0; number < 2; ++number) {
         world.advance_to(Instant{(number + 1) * 10'000});

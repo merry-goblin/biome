@@ -48,8 +48,8 @@ namespace alife::world {
 struct Particle {
   core::EntityId id{};
   core::Vec3<float> position{};  ///< en mètres, dans l'espace du monde (spatial::Espace::contient)
-  core::Vec3<float> velocity{};   ///< en mètres par seconde neuronale
-  core::Energy energy{};       ///< jamais négative
+  core::Vec3<float> velocity{};  ///< en mètres par seconde neuronale
+  core::Energy energy{};         ///< jamais négative
 
   friend bool operator==(const Particle&, const Particle&) = default;
 };
@@ -113,13 +113,13 @@ struct Setup {
 
 /// Pourquoi une modification est refusée. S'il y a plusieurs raisons, la première dans cet ordre.
 enum class Rejection : std::uint8_t {
-  None,                 ///< modification faite
+  None,                   ///< modification faite
   PositionOutsideWorld,   ///< Espace::contient est faux ; NaN et infinis compris
-  InvalidVelocity,       ///< NaN ou infinie
-  InvalidEnergy,       ///< négative, NaN ou infinie
+  InvalidVelocity,        ///< NaN ou infinie
+  InvalidEnergy,          ///< négative, NaN ou infinie
   InsufficientReservoir,  ///< le réservoir contient moins que l'énergie demandée
-  UnknownParticle,     ///< identifiant jamais attribué, ou particule déjà retirée
-  InvalidValue,        ///< hors du domaine écrit dans Parametres ; NaN compris
+  UnknownParticle,        ///< identifiant jamais attribué, ou particule déjà retirée
+  InvalidValue,           ///< hors du domaine écrit dans Parametres ; NaN compris
 };
 
 /// Ce que donne une modification.
@@ -160,7 +160,7 @@ class ParticleWorld {
   /// corriger ce qui est refusé et réessayer avec lui. Il peut contenir d'autres séries et d'autres
   /// types d'événements ; le monde n'y touche jamais.
   ParticleWorld(const Setup& world_setup, std::size_t thread_count,
-                  metrics::Registry* registry = nullptr);
+                metrics::Registry* registry = nullptr);
 
   /// Ni copiable ni déplaçable.
   ParticleWorld(const ParticleWorld&) = delete;

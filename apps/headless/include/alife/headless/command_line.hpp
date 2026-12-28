@@ -18,7 +18,7 @@ namespace alife::headless {
 inline constexpr int code_passed = 0;  ///< tous les critères sont remplis, aucun refus ; ou aide
 inline constexpr int code_failed = 1;  ///< un critère au moins échoue, ou un événement est refusé
 inline constexpr int code_request = 2;  ///< demande impossible : arguments, scénario, dossier
-inline constexpr int code_error = 4;   ///< erreur en cours de route : disque, mémoire, défaut
+inline constexpr int code_error = 4;    ///< erreur en cours de route : disque, mémoire, défaut
 
 /// Exécute la commande que décrivent ces arguments, sans le nom du programme, et rend le code de
 /// sortie. Ne lève rien qui dérive de std::exception.
@@ -95,6 +95,6 @@ inline constexpr int code_error = 4;   ///< erreur en cours de route : disque, m
 /// scénario par ligne (scenario::texte), et l'avertissement ci-dessus ; rien d'autre. Les deux en
 /// UTF-8, et écrits par le seul thread appelant, une fois le calcul fini.
 [[nodiscard]] int run_command_line(std::span<const char* const> arguments, std::ostream& output,
-                                    std::ostream& errors);
+                                   std::ostream& errors);
 
 }  // namespace alife::headless

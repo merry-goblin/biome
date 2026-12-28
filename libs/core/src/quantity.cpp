@@ -17,9 +17,9 @@ namespace alife::core {
 // --- Quantite<unite::Metre, float> -----------------------------------------------------------
 template class Quantity<unit::Meter, float>;
 template Quantity<unit::Meter, float> operator+(Quantity<unit::Meter, float>,
-                                                 Quantity<unit::Meter, float>) noexcept;
+                                                Quantity<unit::Meter, float>) noexcept;
 template Quantity<unit::Meter, float> operator-(Quantity<unit::Meter, float>,
-                                                 Quantity<unit::Meter, float>) noexcept;
+                                                Quantity<unit::Meter, float>) noexcept;
 template Quantity<unit::Meter, float> operator-(Quantity<unit::Meter, float>) noexcept;
 template Quantity<unit::Meter, float> operator*(Quantity<unit::Meter, float>, float) noexcept;
 template Quantity<unit::Meter, float> operator*(float, Quantity<unit::Meter, float>) noexcept;
@@ -29,9 +29,9 @@ template float operator/(Quantity<unit::Meter, float>, Quantity<unit::Meter, flo
 // --- Quantite<unite::Metre, double> ----------------------------------------------------------
 template class Quantity<unit::Meter, double>;
 template Quantity<unit::Meter, double> operator+(Quantity<unit::Meter, double>,
-                                                  Quantity<unit::Meter, double>) noexcept;
+                                                 Quantity<unit::Meter, double>) noexcept;
 template Quantity<unit::Meter, double> operator-(Quantity<unit::Meter, double>,
-                                                  Quantity<unit::Meter, double>) noexcept;
+                                                 Quantity<unit::Meter, double>) noexcept;
 template Quantity<unit::Meter, double> operator-(Quantity<unit::Meter, double>) noexcept;
 template Quantity<unit::Meter, double> operator*(Quantity<unit::Meter, double>, double) noexcept;
 template Quantity<unit::Meter, double> operator*(double, Quantity<unit::Meter, double>) noexcept;

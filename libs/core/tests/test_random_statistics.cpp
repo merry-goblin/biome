@@ -17,15 +17,15 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "random_helpers.hpp"
 
 namespace {
 
+using alife::core::EntityId;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::EntityId;
 using alife::core::StepNumber;
 using alife::core::Usage;
 using alife::core::tests::open_stream;
@@ -53,9 +53,7 @@ class Moments {
   double mean() const { return center_ + sum_ / count_; }
 
   /// Variance empirique, diviseur N - 1.
-  double variance() const {
-    return (sum_of_squares_ - sum_ * sum_ / count_) / (count_ - 1.0);
-  }
+  double variance() const { return (sum_of_squares_ - sum_ * sum_ / count_) / (count_ - 1.0); }
 
  private:
   double center_;
@@ -156,8 +154,7 @@ TEST_CASE("C14 aleatoire - moyenne - bernoulli", "[core][aleatoire][C14]") {
     check_mean(m, {0.01, 4.975e-4});
   }
   SECTION("C14 ligne 7 : bernoulli(0,3)") {
-    const Moments m =
-        measure(7, 0.3, [](RandomStream& f) { return f.bernoulli(0.3) ? 1.0 : 0.0; });
+    const Moments m = measure(7, 0.3, [](RandomStream& f) { return f.bernoulli(0.3) ? 1.0 : 0.0; });
     check_mean(m, {0.3, 2.291e-3});
   }
 }
@@ -311,13 +308,13 @@ constexpr double ks_threshold = 8.52e-3;
 
 TEST_CASE("C15 aleatoire - khi-deux des entiers", "[core][aleatoire][C15]") {
   SECTION("C15 pas 20 : entier(6)") {
-    const double k =
-        chi_squared(20, equal_bins(6), [](RandomStream& f) { return std::size_t{f.uniform_int(6)}; });
+    const double k = chi_squared(20, equal_bins(6),
+                                 [](RandomStream& f) { return std::size_t{f.uniform_int(6)}; });
     CHECK(k < 35.89);
   }
   SECTION("C15 pas 21 : entier(100)") {
     const double k = chi_squared(21, equal_bins(100),
-                              [](RandomStream& f) { return std::size_t{f.uniform_int(100)}; });
+                                 [](RandomStream& f) { return std::size_t{f.uniform_int(100)}; });
     CHECK(k > 45.8);
     CHECK(k < 180.79);
   }

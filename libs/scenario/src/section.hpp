@@ -39,11 +39,11 @@ struct IntegerDomain {
 inline constexpr double just_above_zero = std::numeric_limits<double>::denorm_min();
 
 inline constexpr Domain finite_number{std::numeric_limits<double>::lowest(),
-                                     (std::numeric_limits<double>::max)(),
-                                     "doit être un nombre fini"};
+                                      (std::numeric_limits<double>::max)(),
+                                      "doit être un nombre fini"};
 inline constexpr Domain zero_to_one{0.0, 1.0, "doit aller de 0 à 1"};
 inline constexpr Domain allowed_duration{just_above_zero, 1e9,
-                                       "doit être plus grand que 0, et 1 000 000 000 s au plus"};
+                                         "doit être plus grand que 0, et 1 000 000 000 s au plus"};
 inline constexpr Domain allowed_time{0.0, 1e9, "doit aller de 0 à 1 000 000 000 s"};
 
 /// Un réel dans un message, sans exposant tant qu'il reste lisible ; toujours reconnaissable comme
@@ -80,7 +80,7 @@ class Section {
       std::optional<std::array<double, 2>> default_value = std::nullopt);
 
   [[nodiscard]] std::optional<std::int64_t> integer(std::string_view key,
-                                                   const IntegerDomain& domain);
+                                                    const IntegerDomain& domain);
 
   /// Une durée ou une date écrite en secondes, rendue en microsecondes.
   [[nodiscard]] std::optional<std::int64_t> microseconds(
@@ -91,9 +91,9 @@ class Section {
   [[nodiscard]] std::optional<std::string> file_name(std::string_view key);
 
   /// Un texte parmi ceux-ci : son rang.
-  [[nodiscard]] std::optional<std::size_t> choice(std::string_view key,
-                                                 std::span<const std::string_view> choices,
-                                                 std::optional<std::size_t> default_value = std::nullopt);
+  [[nodiscard]] std::optional<std::size_t> choice(
+      std::string_view key, std::span<const std::string_view> choices,
+      std::optional<std::size_t> default_value = std::nullopt);
 
   /// La section [cle].
   [[nodiscard]] std::optional<Section> section(std::string_view key, bool is_required);
@@ -126,7 +126,7 @@ class Section {
 
   /// Le réel écrit dans cette valeur, s'il est permis.
   std::optional<double> real_in(const toml::node& value, std::string_view key,
-                                  const Domain& domain);
+                                const Domain& domain);
 
   const toml::table* table_;
   std::string prefix_{};

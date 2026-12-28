@@ -47,8 +47,8 @@ struct WrittenFile {
 }
 
 /// Écrit les mesures d'une graine dans `dossier`/<graine>, et retient ce qui est écrit.
-std::vector<WrittenFile> export_seed(const metrics::Registry& registry,
-                                             const fs::path& directory, std::uint64_t seed) {
+std::vector<WrittenFile> export_seed(const metrics::Registry& registry, const fs::path& directory,
+                                     std::uint64_t seed) {
   // Créer soi-même ce dossier : metrics recréerait le dossier provisoire s'il a disparu, et ne dit
   // pas si une autre exécution vient de commencer la même graine.
   const fs::path own_directory = directory / std::to_string(seed);
@@ -84,15 +84,15 @@ std::vector<WrittenFile> export_seed(const metrics::Registry& registry,
 
 /// Ce qui n'est plus comme cette exécution l'a laissé ; vide si tout y est, et rien de trop.
 std::string find_change(const std::vector<std::vector<WrittenFile>>& written_files,
-                                   const scenario::Scenario& scenario, const fs::path& directory) {
+                        const scenario::Scenario& scenario, const fs::path& directory) {
   for (const std::vector<WrittenFile>& seed : written_files) {
     for (const WrittenFile& file : seed) {
       std::error_code error;
       if (size(file.path, error) != file.bytes || error) {
         return quote(file.path) + (!error ? " a changé de taille"
-                                        : error == std::errc::no_such_file_or_directory
-                                            ? " n'y est plus"
-                                            : " : " + reason(error));
+                                   : error == std::errc::no_such_file_or_directory
+                                       ? " n'y est plus"
+                                       : " : " + reason(error));
       }
     }
   }
@@ -117,9 +117,9 @@ std::string find_change(const std::vector<std::vector<WrittenFile>>& written_fil
 }  // namespace
 
 std::vector<scenario::SeedResult> run_all_seeds(const scenario::Scenario& scenario,
-                                                          const std::filesystem::path& directory,
-                                                          std::size_t parallel_seeds,
-                                                          std::size_t threads_per_seed) {
+                                                const std::filesystem::path& directory,
+                                                std::size_t parallel_seeds,
+                                                std::size_t threads_per_seed) {
   const std::size_t count = scenario.seeds.size();
   // Une case par graine : deux threads n'écrivent jamais dans la même.
   std::vector<scenario::SeedResult> results(count);
@@ -139,8 +139,7 @@ std::vector<scenario::SeedResult> run_all_seeds(const scenario::Scenario& scenar
       try {
         // Libéré à chaque tour : la mémoire ne croît pas avec le nombre de graines.
         metrics::Registry registry;
-        results[index] =
-            run_seed(scenario, scenario.seeds[index], threads_per_seed, registry);
+        results[index] = run_seed(scenario, scenario.seeds[index], threads_per_seed, registry);
         written_files[index] = export_seed(registry, directory, scenario.seeds[index]);
       } catch (...) {
         // Une exception qui sortirait d'un thread arrêterait le programme.
@@ -161,7 +160,7 @@ std::vector<scenario::SeedResult> run_all_seeds(const scenario::Scenario& scenar
     } catch (const std::exception& cause) {
       stop = true;
       failure = "impossible de créer un thread de plus (" + explain(cause) +
-              ") ; en demander moins avec --threads";
+                ") ; en demander moins avec --threads";
     }
     work();
   }

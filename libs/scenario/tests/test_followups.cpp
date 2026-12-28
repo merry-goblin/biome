@@ -21,9 +21,9 @@ namespace {
 namespace fs = std::filesystem;
 using namespace alife::scenario::tests;
 using alife::scenario::Error;
+using alife::scenario::error_text;
 using alife::scenario::read_scenario;
 using alife::scenario::Scenario;
-using alife::scenario::error_text;
 
 /// La racine du dépôt, d'après l'endroit où ce fichier de test a été compilé.
 fs::path repository_root() {
@@ -33,7 +33,7 @@ fs::path repository_root() {
 /// « temoins », « vitesse », et « p0 », « p1 »… : les dossiers de scenarios/ qui en contiennent.
 bool is_scenario_directory(const std::string& name) {
   const bool is_stage = name.size() > 1 && name.front() == 'p' &&
-                      name.find_first_not_of("0123456789", 1) == std::string::npos;
+                        name.find_first_not_of("0123456789", 1) == std::string::npos;
   return is_stage || name == "temoins" || name == "vitesse";
 }
 
@@ -58,7 +58,7 @@ TEST_CASE("C5 T13 - chaque scenario du depot se lit et a son nom", "[scenario][d
     for (const Error& item : errors_from([&] {
            const Scenario parsed = read_scenario(file);
            by_name[parsed.name].push_back(file.parent_path().filename().string() + "/" +
-                                     file.filename().string());
+                                          file.filename().string());
            return 0;
          })) {
       errors.push_back(error_text(item));

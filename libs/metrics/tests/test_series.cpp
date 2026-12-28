@@ -22,11 +22,11 @@
 namespace {
 
 using namespace alife::metrics::tests;
+using alife::metrics::Registry;
+using alife::metrics::Sample;
+using alife::metrics::Series;
 using alife::metrics::SeriesDefinition;
 using alife::metrics::Window;
-using alife::metrics::Sample;
-using alife::metrics::Registry;
-using alife::metrics::Series;
 
 using Texts = std::vector<std::string>;
 
@@ -54,13 +54,13 @@ TEST_CASE("C2 T10 - table F etape par etape", "[metrics][series][C2]") {
     };
     record_until(4);
     CHECK(windows_of(series) == Texts{"[0, 10[ 1 ; 5 ; 5 ; 5", "[10, 20[ 1 ; 3 ; 3 ; 3",
-                                       "[20, 30[ 1 ; 8 ; 8 ; 8", "[30, 40[ 1 ; 8 ; 8 ; 8"});
+                                      "[20, 30[ 1 ; 8 ; 8 ; 8", "[30, 40[ 1 ; 8 ; 8 ; 8"});
     record_until(5);
     CHECK(windows_of(series) ==
           Texts{"[0, 20[ 2 ; 8 ; 3 ; 5", "[20, 40[ 2 ; 16 ; 8 ; 8", "[40, 60[ 1 ; 1 ; 1 ; 1"});
     record_until(8);
     CHECK(windows_of(series) == Texts{"[0, 20[ 2 ; 8 ; 3 ; 5", "[20, 40[ 2 ; 16 ; 8 ; 8",
-                                       "[40, 60[ 2 ; 10 ; 1 ; 9", "[60, 80[ 2 ; 9 ; 2 ; 7"});
+                                      "[40, 60[ 2 ; 10 ; 1 ; 9", "[60, 80[ 2 ; 9 ; 2 ; 7"});
     record_until(9);
     CHECK(windows_of(series) ==
           Texts{"[0, 40[ 4 ; 24 ; 3 ; 8", "[40, 80[ 4 ; 19 ; 1 ; 9", "[80, 120[ 1 ; 4 ; 4 ; 4"});
@@ -77,8 +77,8 @@ TEST_CASE("C2 T10 - table F etape par etape", "[metrics][series][C2]") {
     CHECK(windows_of(series) ==
           Texts{"[30, 40[ 1 ; 2 ; 2 ; 2", "[50, 60[ 1 ; 6 ; 6 ; 6", "[60, 70[ 1 ; -4 ; -4 ; -4"});
     series.record(Instant{200}, 10.0);
-    CHECK(windows_of(series) == Texts{"[0, 40[ 1 ; 2 ; 2 ; 2", "[40, 80[ 2 ; 2 ; -4 ; 6",
-                                       "[200, 240[ 1 ; 10 ; 10 ; 10"});
+    CHECK(windows_of(series) ==
+          Texts{"[0, 40[ 1 ; 2 ; 2 ; 2", "[40, 80[ 2 ; 2 ; -4 ; 6", "[200, 240[ 1 ; 10 ; 10 ; 10"});
   }
   SECTION("bornes du temps") {
     constexpr std::int64_t last_instant = (std::numeric_limits<std::int64_t>::max)();
@@ -91,9 +91,8 @@ TEST_CASE("C2 T10 - table F etape par etape", "[metrics][series][C2]") {
     Series huge{with_period(half), 2};
     huge.record(Instant{0}, 1.0);
     huge.record(Instant{half}, 3.0);
-    CHECK(windows_of(huge) ==
-          Texts{"[0, 4611686018427387904[ 1 ; 1 ; 1 ; 1",
-                 "[4611686018427387904, 9223372036854775807[ 1 ; 3 ; 3 ; 3"});
+    CHECK(windows_of(huge) == Texts{"[0, 4611686018427387904[ 1 ; 1 ; 1 ; 1",
+                                    "[4611686018427387904, 9223372036854775807[ 1 ; 3 ; 3 ; 3"});
   }
 }
 
@@ -127,16 +126,16 @@ namespace {
 /// Définition des fenêtres (Serie::fenetres), appliquée à la liste complète des mesures : la plus
 /// petite durée période × 2^k qui donne au plus C fenêtres non vides.
 std::vector<Window> compute_directly(const std::vector<Sample>& samples, std::int64_t period,
-                                   std::size_t max_windows) {
+                                     std::size_t max_windows) {
   for (std::int64_t duration = period;; duration *= 2) {
     std::vector<Window> windows;
     for (const Sample& sample : samples) {
       const std::int64_t start = sample.instant.microseconds() / duration * duration;
       if (windows.empty() || windows.back().start != Instant{start}) {
         windows.push_back({.start = Instant{start},
-                            .end = Instant{start + duration},
-                            .minimum = sample.value,
-                            .maximum = sample.value});
+                           .end = Instant{start + duration},
+                           .minimum = sample.value,
+                           .maximum = sample.value});
       }
       Window& window = windows.back();
       ++window.count;
@@ -172,8 +171,8 @@ TEST_CASE("C3 T10 - propriete - fenetres du calcul direct", "[metrics][series][C
     const auto differences =
         *rc::gen::container<std::vector<std::int64_t>>(count, gen_gap()).as("écarts");
     const auto values = *rc::gen::container<std::vector<int>>(
-                              count, rc::gen::resize(100, rc::gen::inRange(-1000, 1001)))
-                              .as("valeurs");
+                             count, rc::gen::resize(100, rc::gen::inRange(-1000, 1001)))
+                             .as("valeurs");
 
     Series series{with_period(period), max_windows};
     std::vector<Sample> samples;

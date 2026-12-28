@@ -15,11 +15,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
 #include "alife/core/calendar.hpp"
-#include "alife/core/hashing.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/hashing.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/core/vector.hpp"
 
@@ -280,8 +280,7 @@ TEST_CASE("C16 T07 - calendrier et facteurs", "[core][calendrier][C16]") {
     CHECK_FALSE(std::is_convertible_v<AnnualFactor, KFactor>);
     CHECK_FALSE(std::is_convertible_v<KFactor, AnnualFactor>);
     CHECK(std::is_same_v<decltype(std::declval<const Calendar&>().k_factor()), KFactor>);
-    CHECK(std::is_same_v<decltype(std::declval<const Calendar&>().annual_factor()),
-                         AnnualFactor>);
+    CHECK(std::is_same_v<decltype(std::declval<const Calendar&>().annual_factor()), AnnualFactor>);
   }
 
   SECTION("C16 facteur annuel et nombre : conversion explicite seulement") {
@@ -373,8 +372,7 @@ TEST_CASE("C16 T07 - noexcept", "[core][temps][C16]") {
     CHECK_FALSE(noexcept(std::declval<Instant>() + std::declval<Step>()));
     CHECK_FALSE(noexcept(step_start(std::declval<StepNumber>(), std::declval<Step>())));
     CHECK_FALSE(noexcept(to_step(std::declval<NeuralDuration>())));
-    CHECK_FALSE(
-        noexcept(std::declval<const Calendar&>().day_start(std::declval<std::int64_t>())));
+    CHECK_FALSE(noexcept(std::declval<const Calendar&>().day_start(std::declval<std::int64_t>())));
     CHECK_FALSE(std::is_nothrow_constructible_v<Step, std::int64_t>);
   }
 }

@@ -27,17 +27,17 @@ namespace {
 using namespace alife::scenario::tests;
 using alife::command::JournalEntry;
 using alife::command::RemoveParticle;
-using alife::metrics::Window;
 using alife::metrics::Sample;
 using alife::metrics::Series;
-using alife::scenario::Summary;
+using alife::metrics::Window;
 using alife::scenario::Condition;
-using alife::scenario::Finding;
 using alife::scenario::Criterion;
-using alife::scenario::summarize;
 using alife::scenario::evaluate;
-using alife::scenario::SeedResult;
+using alife::scenario::Finding;
 using alife::scenario::Scenario;
+using alife::scenario::SeedResult;
+using alife::scenario::summarize;
+using alife::scenario::Summary;
 using alife::world::Rejection;
 
 constexpr double infinity = std::numeric_limits<double>::infinity();
@@ -66,9 +66,9 @@ Criterion equal_to(double value, double tolerance) {
 /// « réussi ou échoué, pire valeur, date », comme dans la table J.
 std::string finding_text(const Finding& finding) {
   return std::string{finding.passed ? "reussi, " : "echoue, "} +
-         (finding.worst
-              ? to_text(finding.worst->value) + ", " + to_text(finding.worst->instant.microseconds())
-              : "aucune");
+         (finding.worst ? to_text(finding.worst->value) + ", " +
+                              to_text(finding.worst->instant.microseconds())
+                        : "aucune");
 }
 
 struct RowJ {
@@ -102,13 +102,10 @@ std::vector<RowJ> table_j() {
       {equal_to(3, 1), {}, "echoue, aucune"},
       // Hors de la fiche. Sans tolérance, le nombre voisin échoue ; la valeur, elle, réussit.
       {equal_to(0.1, 0), {window(0, 0.1, 0.1)}, "reussi, 0.1, 0"},
-      {equal_to(0.1, 0),
-       {window(0, 0.1, 0.10000000000000002)},
-       "echoue, 0.10000000000000002, 0"},
+      {equal_to(0.1, 0), {window(0, 0.1, 0.10000000000000002)}, "echoue, 0.10000000000000002, 0"},
       // Un NaN reste le pire, même suivi de l'infini ; de deux NaN, le premier.
       {at_most(3),
-       {window(0, quiet_nan, quiet_nan), window(10, 1, infinity),
-        window(20, quiet_nan, quiet_nan)},
+       {window(0, quiet_nan, quiet_nan), window(10, 1, infinity), window(20, quiet_nan, quiet_nan)},
        "echoue, nan, 0"},
   };
 }
@@ -120,7 +117,7 @@ TEST_CASE("C6 T12 - table J", "[scenario][jugement][C6]") {
     std::string windows;
     for (const Window& item : row.windows) {
       windows += to_text(item.start.microseconds()) + " : " + to_text(item.minimum) + ", " +
-                  to_text(item.maximum) + " ; ";
+                 to_text(item.maximum) + " ; ";
     }
     INFO(to_text(row.criterion) << " ; fenetres " << windows);
     CHECK(finding_text(evaluate(row.criterion, row.windows)) == row.expected);
@@ -172,8 +169,8 @@ TEST_CASE("C6 T12 - fenetres jugees comme chaque mesure", "[scenario][jugement][
     const auto criterion = *rc::gen::apply(
         [](Condition condition, double threshold, double tolerance) {
           return Criterion{.condition = condition,
-                         .value = threshold,
-                         .relative_tolerance = condition == Condition::EqualTo ? tolerance : 0.0};
+                           .value = threshold,
+                           .relative_tolerance = condition == Condition::EqualTo ? tolerance : 0.0};
         },
         rc::gen::element(Condition::AtLeast, Condition::AtMost, Condition::EqualTo),
         rc::gen::element(-3.0, 0.0, 1.0, 3.0, 4.0), rc::gen::element(0.0, 0.5, 1.0));
@@ -182,7 +179,7 @@ TEST_CASE("C6 T12 - fenetres jugees comme chaque mesure", "[scenario][jugement][
     const auto samples = *rc::gen::container<std::vector<double>>(count, value);
 
     Series series{{.name = "essai", .unit = "1", .description = "essai", .period = Step{10}},
-                max_windows};
+                  max_windows};
     std::int64_t instant = 0;
     bool all = true;
     double worst = -infinity;
@@ -190,8 +187,8 @@ TEST_CASE("C6 T12 - fenetres jugees comme chaque mesure", "[scenario][jugement][
       series.record(Instant{instant}, x);
       instant += 10;
       all = all && is_satisfied(criterion, x);
-      worst =
-          std::isnan(worst) || std::isnan(x) ? quiet_nan : (std::max)(worst, severity(criterion, x));
+      worst = std::isnan(worst) || std::isnan(x) ? quiet_nan
+                                                 : (std::max)(worst, severity(criterion, x));
     }
     const Finding finding = evaluate(criterion, series.windows());
     RC_LOG() << to_text(criterion) << ", " << max_windows << " fenetres au plus ; "
@@ -225,7 +222,7 @@ Scenario scenario_with(const std::vector<double>& proportions) {
 /// Résultats de `total` graines, dont les premières remplissent chaque critère : `reussies[c]` pour
 /// le critère c.
 std::vector<SeedResult> results_with(std::size_t total,
-                                         const std::vector<std::size_t>& passed_counts) {
+                                     const std::vector<std::size_t>& passed_counts) {
   std::vector<SeedResult> results(total);
   for (std::size_t index = 0; index < total; ++index) {
     results[index].seed = index;
@@ -249,7 +246,7 @@ std::string summary_text(const Summary& summary) {
 
 TEST_CASE("C8 T12 - proportion de graines", "[scenario][bilan][C8]") {
   const auto summary = [](const std::vector<double>& proportions, std::size_t total,
-                        const std::vector<std::size_t>& passed_counts) {
+                          const std::vector<std::size_t>& passed_counts) {
     return summary_text(summarize(scenario_with(proportions), results_with(total, passed_counts)));
   };
   CHECK(summary({0.95}, 20, {19}) == "reussi : 19 oui");
@@ -271,8 +268,8 @@ TEST_CASE("C8 T12 - un refus fait echouer", "[scenario][bilan][C8]") {
   std::vector<SeedResult> results = results_with(5, {4, 5});
   REQUIRE(summary_text(summarize(scenario, results)) == "reussi : 4 oui 5 oui");
   // Une seule fois, dans une seule graine : tous les critères restent remplis.
-  results[2].rejections.push_back(
-      JournalEntry{Instant{30}, RemoveParticle{EntityId{1}}, {.rejection = Rejection::UnknownParticle}});
+  results[2].rejections.push_back(JournalEntry{
+      Instant{30}, RemoveParticle{EntityId{1}}, {.rejection = Rejection::UnknownParticle}});
   CHECK(summary_text(summarize(scenario, results)) == "echoue : 4 oui 5 oui");
 }
 

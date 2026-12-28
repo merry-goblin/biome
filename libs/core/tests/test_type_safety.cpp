@@ -166,18 +166,18 @@ TEST_CASE("C11 typage - T1 addition soustraction et comparaisons", "[core][typag
   }
 
   SECTION("C11 T1 : L avec Lf, dans les deux ordres, invalide ; Lf avec Lf valide") {
-    constexpr bool l_lf[] = {addition<L, Lf>, subtraction<L, Lf>, add_assign<L, Lf>,
-                             subtract_assign<L, Lf>,  equality<L, Lf>,      less_than<L, Lf>};
-    constexpr bool lf_l[] = {addition<Lf, L>, subtraction<Lf, L>, add_assign<Lf, L>,
-                             subtract_assign<Lf, L>,  equality<Lf, L>,      less_than<Lf, L>};
+    constexpr bool l_lf[] = {addition<L, Lf>,        subtraction<L, Lf>, add_assign<L, Lf>,
+                             subtract_assign<L, Lf>, equality<L, Lf>,    less_than<L, Lf>};
+    constexpr bool lf_l[] = {addition<Lf, L>,        subtraction<Lf, L>, add_assign<Lf, L>,
+                             subtract_assign<Lf, L>, equality<Lf, L>,    less_than<Lf, L>};
     for (const bool valid : l_lf) {
       CHECK_FALSE(valid);
     }
     for (const bool valid : lf_l) {
       CHECK_FALSE(valid);
     }
-    constexpr bool lf_lf[] = {addition<Lf, Lf>, subtraction<Lf, Lf>, add_assign<Lf, Lf>,
-                              subtract_assign<Lf, Lf>,  equality<Lf, Lf>,      less_than<Lf, Lf>};
+    constexpr bool lf_lf[] = {addition<Lf, Lf>,        subtraction<Lf, Lf>, add_assign<Lf, Lf>,
+                              subtract_assign<Lf, Lf>, equality<Lf, Lf>,    less_than<Lf, Lf>};
     for (const bool valid : lf_lf) {
       CHECK(valid);
     }

@@ -32,7 +32,7 @@ namespace alife::metrics {
 namespace {
 
 [[noreturn]] void reject(const std::string& reason, const std::filesystem::path& culprit,
-                          std::error_code code) {
+                         std::error_code code) {
   throw std::filesystem::filesystem_error("alife::metrics, export : " + reason, culprit, code);
 }
 
@@ -57,7 +57,7 @@ void append_real(std::string& text, double number) {
   Digits digits{};
   // Format explicite : la règle de la forme sans format va changer (fiche C, section 4).
   const auto written = std::to_chars(digits.data(), digits.data() + digits.size(), number,
-                                   std::chars_format::general);
+                                     std::chars_format::general);
   text.append(digits.data(), written.ptr);
 }
 
@@ -211,7 +211,7 @@ void prepare_directory(const std::filesystem::path& directory) {
   // Avant is_empty, qui accepte un fichier vide.
   if (!std::filesystem::is_directory(directory, error)) {
     reject("ce chemin n'est pas celui d'un dossier", directory,
-            error ? error : std::make_error_code(std::errc::not_a_directory));
+           error ? error : std::make_error_code(std::errc::not_a_directory));
   }
   const bool empty = std::filesystem::is_empty(directory, error);
   if (error) {
@@ -219,7 +219,7 @@ void prepare_directory(const std::filesystem::path& directory) {
   }
   if (!empty) {
     reject("ce dossier contient déjà quelque chose", directory,
-            std::make_error_code(std::errc::directory_not_empty));
+           std::make_error_code(std::errc::directory_not_empty));
   }
 }
 

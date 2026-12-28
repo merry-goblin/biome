@@ -13,9 +13,9 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
-#include "alife/core/hashing.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/hashing.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/sched/chunks.hpp"
 #include "alife/sched/scheduler.hpp"
@@ -25,14 +25,14 @@
 namespace {
 
 using namespace alife::sched::tests;
+using alife::core::EntityId;
+using alife::core::IdGenerator;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::IdGenerator;
 using alife::core::StateHasher;
-using alife::core::EntityId;
+using alife::sched::Chunk;
 using alife::sched::Context;
 using alife::sched::Partition;
-using alife::sched::Chunk;
 using alife::sched::Scheduler;
 using alife::sched::System;
 
@@ -159,8 +159,7 @@ struct Summary {
 Summary simulate(std::uint64_t seed, std::size_t thread_count, std::size_t chunk_size) {
   Population population;
   for (std::size_t index = 0; index < initial_population; ++index) {
-    population.creatures.push_back(
-        {population.ids.next(), 1.0 / static_cast<double>(index + 1)});
+    population.creatures.push_back({population.ids.next(), 1.0 / static_cast<double>(index + 1)});
   }
   Growth growth{population, seed, chunk_size};
   Exchange exchange{population, seed, chunk_size};
@@ -225,7 +224,8 @@ std::vector<Birth> naive_births() {
   for (std::uint64_t step = 0; step < generations; ++step) {
     const std::uint64_t last_parent = last;
     for (std::uint64_t parent = 1; parent <= last_parent; ++parent) {
-      for (std::uint32_t remaining = child_count(EntityId{parent}, StepNumber{step}); remaining > 0; --remaining) {
+      for (std::uint32_t remaining = child_count(EntityId{parent}, StepNumber{step}); remaining > 0;
+           --remaining) {
         births.emplace_back(++last, parent);
       }
     }
@@ -264,7 +264,7 @@ std::vector<Birth> births_by_chunks(std::size_t thread_count, std::size_t chunk_
            }}};
   Scheduler scheduler{thread_count};
   scheduler.add({.name = "reproduction", .period = Step{1000}, .usages = {Usage::Test}},
-                       reproduction);
+                reproduction);
   scheduler.advance_to(Instant{4000});
   return births;
 }
@@ -307,8 +307,9 @@ TEST_CASE("C15 T09 - trois mille boucles tres courtes", "[sched][determinisme][C
       // d'une boucle y écrirait.
       std::array<std::size_t, max_chunks> slots{};
       const std::size_t count = loop % (max_chunks + 1);
-      context.for_each_chunk(Partition{count, 1},
-                               [&](const Chunk& chunk) { slots[chunk.number] += loop + chunk.number; });
+      context.for_each_chunk(Partition{count, 1}, [&](const Chunk& chunk) {
+        slots[chunk.number] += loop + chunk.number;
+      });
       bool is_correct = true;
       for (std::size_t number = 0; number < max_chunks; ++number) {
         is_correct = is_correct && slots[number] == (number < count ? loop + number : 0U);

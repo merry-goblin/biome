@@ -51,7 +51,7 @@ class Space {
   /// core::norme(ecart(a, b)), la même dans les deux sens au bit près.
   /// Si un point est hors de l'espace, résultat de ces formules, sans garantie.
   [[nodiscard]] core::Vec2<float> displacement(core::Vec2<float> from,
-                                        core::Vec2<float> to) const noexcept;
+                                               core::Vec2<float> to) const noexcept;
 
  private:
   core::Vec2<float> size_{};

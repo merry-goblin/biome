@@ -26,8 +26,8 @@ using namespace alife::command::tests;
 using alife::command::AddParticle;
 using alife::command::Command;
 using alife::command::JournalEntry;
-using alife::command::SetParameter;
 using alife::command::RemoveParticle;
+using alife::command::SetParameter;
 using alife::command::Simulation;
 using alife::metrics::Registry;
 using alife::world::ParticleWorld;
@@ -75,14 +75,14 @@ constexpr std::int64_t small_step = 5'000;
 
 TEST_CASE("C11 T11 - table D date exacte", "[command][dates][C11]") {
   constexpr std::array<RowD, 9> table_d{{{0, 5.0F, 6.0F},
-                                           {1, 4.0F, 5.0F},
-                                           {500'000, 4.0F, 5.0F},
-                                           {500'001, 3.0F, 4.0F},
-                                           {750'000, 3.0F, 4.0F},
-                                           {1'500'000, 2.0F, 3.0F},
-                                           {1'500'001, 1.0F, 2.0F},
-                                           {2'000'000, 1.0F, 2.0F},
-                                           {2'000'001, 0.0F, 1.0F}}};
+                                         {1, 4.0F, 5.0F},
+                                         {500'000, 4.0F, 5.0F},
+                                         {500'001, 3.0F, 4.0F},
+                                         {750'000, 3.0F, 4.0F},
+                                         {1'500'000, 2.0F, 3.0F},
+                                         {1'500'001, 1.0F, 2.0F},
+                                         {2'000'000, 1.0F, 2.0F},
+                                         {2'000'001, 0.0F, 1.0F}}};
   for (const RowD& row : table_d) {
     CAPTURE(row.time);
     const Instant time{row.time};
@@ -111,9 +111,7 @@ TEST_CASE("C12 T11 - ordre des appels a date egale", "[command][dates][C12]") {
   const auto submit = [&](std::int64_t time, const Command& command) {
     simulation.submit(Instant{time}, command);
   };
-  const auto add = [](double joules) {
-    return AddParticle{{4.0F, 4.0F}, {}, Energy{joules}};
-  };
+  const auto add = [](double joules) { return AddParticle{{4.0F, 4.0F}, {}, Energy{joules}}; };
   submit(9, RemoveParticle{EntityId{1}});
   submit(7, add(6.0));
   submit(9, RemoveParticle{EntityId{1}});
@@ -135,17 +133,17 @@ TEST_CASE("C12 T11 - ordre des appels a date egale", "[command][dates][C12]") {
     lines.push_back(to_text(entry));
   }
   CHECK(lines == std::vector<std::string>{
-                      "7 : ajouter en (4 ; 4), 6 J -> acceptee, particule 1",
-                      "7 : ajouter en (4 ; 4), 5 J -> ReservoirInsuffisant",
-                      "7 : ajouter en (4 ; 4), 3 J -> acceptee, particule 2",
-                      "8 : ajouter en (4 ; 4), 2 J -> ReservoirInsuffisant",
-                      "8 : ajouter en (4 ; 4), 1 J -> acceptee, particule 3",
-                      "9 : retirer 1 -> acceptee, particule 1",
-                      "9 : retirer 1 -> ParticuleInconnue",
-                      "9 : Agitation = 0.25 -> acceptee",
-                      "9 : ajouter en (4 ; 4), 5.5 J -> acceptee, particule 4",
-                      "9 : Agitation = 0.75 -> acceptee",
-                  });
+                     "7 : ajouter en (4 ; 4), 6 J -> acceptee, particule 1",
+                     "7 : ajouter en (4 ; 4), 5 J -> ReservoirInsuffisant",
+                     "7 : ajouter en (4 ; 4), 3 J -> acceptee, particule 2",
+                     "8 : ajouter en (4 ; 4), 2 J -> ReservoirInsuffisant",
+                     "8 : ajouter en (4 ; 4), 1 J -> acceptee, particule 3",
+                     "9 : retirer 1 -> acceptee, particule 1",
+                     "9 : retirer 1 -> ParticuleInconnue",
+                     "9 : Agitation = 0.25 -> acceptee",
+                     "9 : ajouter en (4 ; 4), 5.5 J -> acceptee, particule 4",
+                     "9 : Agitation = 0.75 -> acceptee",
+                 });
   CHECK(simulation.world().parameters().agitation == 0.75);
 }
 
@@ -210,11 +208,9 @@ TEST_CASE("C14 T11 - dates refusees sans rien changer", "[command][dates][C14]")
   CHECK(journal.size() == 1);
   for (const std::int64_t past : {0, 500'000, 599'999}) {
     CAPTURE(past);
-    CHECK(error_from([&] { simulation.submit(Instant{past}, launch); }) ==
-          Error::InvalidArgument);
+    CHECK(error_from([&] { simulation.submit(Instant{past}, launch); }) == Error::InvalidArgument);
     CHECK(nothing_changed());
-    CHECK(error_from([&] { simulation.advance_to(Instant{past}); }) ==
-          Error::InvalidArgument);
+    CHECK(error_from([&] { simulation.advance_to(Instant{past}); }) == Error::InvalidArgument);
     CHECK(nothing_changed());
   }
   // Avancer jusqu'à maintenant est permis, et ne fait rien.

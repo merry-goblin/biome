@@ -53,7 +53,7 @@ struct Inventory {
 /// Donne à ce dossier un nom libre. Si le nom est pris (std::errc::file_exists), ou s'il n'y a rien
 /// à renommer, l'échec est immédiat.
 void rename_with_retry(const std::filesystem::path& from, const std::filesystem::path& to,
-              std::error_code& error);
+                       std::error_code& error);
 
 /// Efface d'un dossier de résultats ce que ce programme écrit, puis chaque dossier resté vide. S'il
 /// y reste quelque chose d'étranger, l'échec est immédiat (std::errc::directory_not_empty).

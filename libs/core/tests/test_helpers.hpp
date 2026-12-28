@@ -188,12 +188,16 @@ namespace Catch {
 
 template <class T>
 struct StringMaker<alife::core::Vec2<T>> {
-  static std::string convert(const alife::core::Vec2<T>& v) { return alife::core::tests::to_text(v); }
+  static std::string convert(const alife::core::Vec2<T>& v) {
+    return alife::core::tests::to_text(v);
+  }
 };
 
 template <class T>
 struct StringMaker<alife::core::Vec3<T>> {
-  static std::string convert(const alife::core::Vec3<T>& v) { return alife::core::tests::to_text(v); }
+  static std::string convert(const alife::core::Vec3<T>& v) {
+    return alife::core::tests::to_text(v);
+  }
 };
 
 template <class U, class T>

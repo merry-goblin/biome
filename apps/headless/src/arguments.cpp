@@ -34,7 +34,7 @@ std::size_t read_threads(std::string_view option, std::string_view word) {
   const auto [stop, error] = std::from_chars(word.data(), end, count);
   if (error != std::errc{} || stop != end || count < 1 || count > max_threads) {
     reject(std::string{option} + " attend un nombre entier de 1 à " + std::to_string(max_threads) +
-            " (lu : " + quote(word) + ")");
+           " (lu : " + quote(word) + ")");
   }
   return count;
 }
@@ -57,8 +57,8 @@ class Reader {
         store(word, replace_, word);
       } else if (word.starts_with("-")) {
         reject("option inconnue : " + quote(word) +
-                " ; possibles : --sortie <dossier>, --remplacer, --threads <N> ou "
-                "--threads-par-graine <M>");
+               " ; possibles : --sortie <dossier>, --remplacer, --threads <N> ou "
+               "--threads-par-graine <M>");
       } else if (scenario_) {
         reject("un seul scénario à la fois : " + quote(*scenario_) + ", puis " + quote(word));
       } else {

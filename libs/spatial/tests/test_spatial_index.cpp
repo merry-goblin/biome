@@ -25,10 +25,10 @@ using namespace alife::spatial::tests;
 using alife::core::EntityId;
 using alife::core::Vec2;
 using alife::spatial::Element;
+using alife::spatial::Result;
 using alife::spatial::Space;
 using alife::spatial::SpatialIndex;
 using alife::spatial::SpatialIndexSettings;
-using alife::spatial::Result;
 using alife::spatial::Topology;
 
 Space torus_100() {
@@ -50,14 +50,15 @@ std::vector<Element> forty_elements() {
 
 /// Une requête de chaque sorte qui trouve plusieurs des quarante éléments.
 constexpr Query usual_query{.from = {45.5F, 50.0F},
-                                  .radius = 8.0F,
-                                  .k = 3,
-                                  .direction = {1.0F, 0.0F},
-                                  .half_angle = 0.5F,
-                                  .range = 10.0F};
+                            .radius = 8.0F,
+                            .k = 3,
+                            .direction = {1.0F, 0.0F},
+                            .half_angle = 0.5F,
+                            .range = 10.0F};
 
 /// Réponses aux quatre sortes de requêtes, à la suite.
-std::vector<std::vector<Result>> four_answers(const SpatialIndex& spatial_index, const Query& query) {
+std::vector<std::vector<Result>> four_answers(const SpatialIndex& spatial_index,
+                                              const Query& query) {
   std::vector<std::vector<Result>> answers;
   for (const Kind kind : all_kinds) {
     answers.push_back(run_query(kind, spatial_index, query));
@@ -103,7 +104,7 @@ std::string rejection_message(Action action) {
 TEST_CASE("C5 T08 - reglages et mondes acceptes", "[spatial][index][C5]") {
   const auto is_accepted = [](Vec2<float> sides, Topology shape, SpatialIndexSettings settings) {
     INFO(to_text(sides) << ", portee " << settings.max_range << ", rayon " << settings.max_radius
-                      << ", cellule " << settings.cell_size);
+                        << ", cellule " << settings.cell_size);
     CHECK_NOTHROW((SpatialIndex{Space{sides, shape}, settings}));
   };
   is_accepted({just_above(22.0F), 23.0F}, Topology::Torus, {10.0F, 1.0F, 5.0F});
@@ -132,8 +133,9 @@ TEST_CASE("C5 T08 - reglage invalide refuse", "[spatial][index][C5]") {
 
 TEST_CASE("C5 T08 - monde trop petit refuse en tore avec son message", "[spatial][index][C5]") {
   const auto message = [](Vec2<float> sides) {
-    return rejection_message(
-        [&] { const SpatialIndex spatial_index{Space{sides, Topology::Torus}, {10.0F, 1.0F, 5.0F}}; });
+    return rejection_message([&] {
+      const SpatialIndex spatial_index{Space{sides, Topology::Torus}, {10.0F, 1.0F, 5.0F}};
+    });
   };
   // Vingt mètres suffiraient à la règle « deux fois la portée » : le rayon compte aussi (ADR-0046).
   for (const Vec2<float> sides :
@@ -273,15 +275,17 @@ TEST_CASE("C14 T08 - parametre invalide refuse et sortie intacte", "[spatial][in
     std::vector<Result> output = before;
     switch (kind) {
       case Kind::Disk:
-        CHECK_THROWS_AS(spatial_index.disk(r.from, r.radius, r.filter, output), std::invalid_argument);
+        CHECK_THROWS_AS(spatial_index.disk(r.from, r.radius, r.filter, output),
+                        std::invalid_argument);
         break;
       case Kind::KNearest:
         CHECK_THROWS_AS(spatial_index.k_nearest(r.from, r.k, r.filter, output),
                         std::invalid_argument);
         break;
       case Kind::Cone:
-        CHECK_THROWS_AS(spatial_index.cone(r.from, r.direction, r.half_angle, r.range, r.filter, output),
-                        std::invalid_argument);
+        CHECK_THROWS_AS(
+            spatial_index.cone(r.from, r.direction, r.half_angle, r.range, r.filter, output),
+            std::invalid_argument);
         break;
       case Kind::FirstHit:
         CHECK_THROWS_AS(spatial_index.first_hit(r.from, r.direction, r.range, r.filter),
@@ -308,15 +312,16 @@ TEST_CASE("C14 T08 - parametre invalide refuse et sortie intacte", "[spatial][in
           is_rejected(kind, *spatial_index, with([&](Query& r) { r.from.y = wrong; }));
         }
         is_rejected(Kind::KNearest, *spatial_index, with([&](Query& r) {
-                 r.from.x = wrong;
-                 r.k = 0;
-               }));
+                      r.from.x = wrong;
+                      r.k = 0;
+                    }));
         is_rejected(Kind::Disk, *spatial_index, with([&](Query& r) { r.radius = wrong; }));
         is_rejected(Kind::Cone, *spatial_index, with([&](Query& r) { r.half_angle = wrong; }));
       }
       is_rejected(Kind::Disk, *spatial_index, with([](Query& r) { r.radius = -1.0F; }));
       is_rejected(Kind::Cone, *spatial_index, with([](Query& r) { r.half_angle = -0.1F; }));
-      is_rejected(Kind::Cone, *spatial_index, with([](Query& r) { r.half_angle = just_above(pi); }));
+      is_rejected(Kind::Cone, *spatial_index,
+                  with([](Query& r) { r.half_angle = just_above(pi); }));
       for (const Kind kind : {Kind::Cone, Kind::FirstHit}) {
         for (const float wrong : {quiet_nan, infinity, -1.0F, just_above(10.0F)}) {
           is_rejected(kind, *spatial_index, with([&](Query& r) { r.range = wrong; }));

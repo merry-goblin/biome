@@ -41,10 +41,9 @@ Simulation::Simulation(const world::Setup& setup, std::size_t thread_count,
 void Simulation::submit(core::Instant instant, const Command& command) {
   const core::Instant reached = world_.now();
   if (instant < reached) {
-    throw std::invalid_argument("alife::command, simulation : commande datée de " +
-                                std::to_string(instant.microseconds()) +
-                                " µs, mais la simulation en est déjà à " +
-                                std::to_string(reached.microseconds()) + " µs");
+    throw std::invalid_argument(
+        "alife::command, simulation : commande datée de " + std::to_string(instant.microseconds()) +
+        " µs, mais la simulation en est déjà à " + std::to_string(reached.microseconds()) + " µs");
   }
   // Aucune autre n'attend à cette date, sauf si la mémoire a manqué pour l'appliquer : la nouvelle
   // attend alors derrière elle.

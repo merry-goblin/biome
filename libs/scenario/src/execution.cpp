@@ -62,7 +62,7 @@ constexpr core::Step one_microsecond{1};
 
 /// La série que juge chaque critère.
 std::vector<const metrics::Series*> evaluated_series(const Scenario& scenario,
-                                                 const metrics::Registry& registry) {
+                                                     const metrics::Registry& registry) {
   std::vector<const metrics::Series*> series_list;
   for (const Criterion& criterion : scenario.criteria) {
     const metrics::Series* const series = registry.series(criterion.metric);
@@ -77,7 +77,8 @@ std::vector<const metrics::Series*> evaluated_series(const Scenario& scenario,
 
 /// Juge la mesure de cette date, qui vient d'être faite. Une fenêtre de la série pourrait en
 /// résumer plusieurs : seule la dernière mesure est encore entière.
-Finding evaluate_last(const Criterion& criterion, const metrics::Series& series, core::Instant time) {
+Finding evaluate_last(const Criterion& criterion, const metrics::Series& series,
+                      core::Instant time) {
   const std::optional<metrics::Sample> last = series.last();
   if (!last || last->instant != time) {
     return evaluate(criterion, {});
@@ -116,8 +117,8 @@ Finding evaluate(const Criterion& criterion, std::span<const metrics::Window> wi
   return finding;
 }
 
-SeedResult run_seed(const Scenario& scenario, std::uint64_t seed,
-                               std::size_t thread_count, metrics::Registry& registry) {
+SeedResult run_seed(const Scenario& scenario, std::uint64_t seed, std::size_t thread_count,
+                    metrics::Registry& registry) {
   world::Setup setup = scenario.setup;
   setup.seed = seed;
   command::Simulation simulation{setup, thread_count, &registry};
@@ -166,7 +167,8 @@ Summary summarize(const Scenario& scenario, std::span<const SeedResult> results)
   if (results.empty()) {
     throw std::invalid_argument("dresser_bilan : aucun résultat");
   }
-  Summary summary{.criteria = std::vector<CriterionSummary>(scenario.criteria.size()), .passed = true};
+  Summary summary{.criteria = std::vector<CriterionSummary>(scenario.criteria.size()),
+                  .passed = true};
   for (const SeedResult& result : results) {
     if (result.findings.size() != scenario.criteria.size()) {
       throw std::invalid_argument("dresser_bilan : la graine " + std::to_string(result.seed) +

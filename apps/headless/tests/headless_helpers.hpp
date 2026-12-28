@@ -193,7 +193,8 @@ inline std::string difference(const Contents& actual, const Contents& expected) 
       const Lines parsed_values = lines_of(found->second);
       const Lines wanted = lines_of(bytes);
       std::size_t index = 0;
-      while (index < parsed_values.size() && index < wanted.size() && parsed_values[index] == wanted[index]) {
+      while (index < parsed_values.size() && index < wanted.size() &&
+             parsed_values[index] == wanted[index]) {
         ++index;
       }
       return name + ", ligne " + std::to_string(index + 1) + " : obtenu <" +
@@ -236,7 +237,7 @@ inline Contents result_in(const std::filesystem::path& directory) {
 struct Trial {
   std::string seeds{"[1, 2, 3]"};
   std::string criterion{"valeur = 200"};  ///< fin du critère « au plus » de particules
-  std::string event{};              ///< bloc entier, facultatif
+  std::string event{};                    ///< bloc entier, facultatif
   std::string duration{"0.1"};
 };
 

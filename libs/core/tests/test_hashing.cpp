@@ -91,7 +91,7 @@ constexpr std::uint64_t negative_nan_bits = 0xFFF8'0000'0000'0000U;
 /// Valeur de l'un des types acceptés, donnée par ses bits de poids faible.
 struct Value {
   int kind{};  ///< 0 : bool ; 1 à 4 : signés de 8 à 64 bits ; 5 à 8 : non signés ; 9 et 10 : float
-                ///< et double
+               ///< et double
   std::uint64_t raw{};
 };
 
@@ -99,8 +99,8 @@ constexpr int kind_count = 11;
 
 /// Pour RapidCheck : affichage d'un contre-exemple.
 void showValue(const Value& value, std::ostream& stream) {  // NOLINT(readability-identifier-naming)
-  constexpr std::array<const char*, kind_count> names{
-      "bool", "i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "float", "double"};
+  constexpr std::array<const char*, kind_count> names{"bool", "i8",  "i16", "i32",   "i64",   "u8",
+                                                      "u16",  "u32", "u64", "float", "double"};
   stream << names[static_cast<std::size_t>(value.kind)] << " de bits " << value.raw;
 }
 

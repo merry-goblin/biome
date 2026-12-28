@@ -178,7 +178,7 @@ Inventory take_inventory(const std::filesystem::path& directory) {
 // --- Renommer, effacer, mesurer -----------------------------------------------------------------
 
 void rename_with_retry(const std::filesystem::path& from, const std::filesystem::path& to,
-              std::error_code& error) {
+                       std::error_code& error) {
   retry([&] {
     // Un dossier vide serait remplacé sans bruit par Linux ; et sous Windows, un nom pris et un
     // fichier tenu donnent parfois la même erreur. Seul le nom dit s'il faut insister.

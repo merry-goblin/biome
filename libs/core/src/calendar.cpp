@@ -25,7 +25,8 @@ constexpr std::int64_t seasons_per_year = 4;
 
 Calendar::Calendar() : Calendar{Step{240'000'000}, 24} {}
 
-Calendar::Calendar(Step duration, std::int64_t days) : day_duration_{duration}, days_per_year_{days} {
+Calendar::Calendar(Step duration, std::int64_t days)
+    : day_duration_{duration}, days_per_year_{days} {
   if (duration > real_day) {
     throw std::invalid_argument("Calendrier : un jour ne peut pas durer plus de 86 400 secondes");
   }
@@ -74,7 +75,7 @@ Instant Calendar::day_start(std::int64_t number) const {
 // K = jour réel / jour simulé (ADR-0019, ADR-0029).
 KFactor Calendar::k_factor() const {
   return KFactor{static_cast<double>(real_day.microseconds()) /
-                  static_cast<double>(day_duration_.microseconds())};
+                 static_cast<double>(day_duration_.microseconds())};
 }
 
 // f_an = 365 / jours par an (ADR-0029, point 3).

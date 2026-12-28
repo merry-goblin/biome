@@ -17,19 +17,19 @@
 #include "alife/core/vector.hpp"
 #include "alife/spatial/space.hpp"
 #include "alife/world/particles.hpp"
-#include "world_helpers.hpp"
 #include "naive_reference.hpp"
+#include "world_helpers.hpp"
 
 namespace {
 
 using namespace alife::world::tests;
-using alife::world::Setup;
-using alife::world::ParticleWorld;
 using alife::world::Parameter;
 using alife::world::Parameters;
 using alife::world::Particle;
+using alife::world::ParticleWorld;
 using alife::world::Rejection;
 using alife::world::Response;
+using alife::world::Setup;
 
 /// Monde de 8 m sur 6 m, sans particule, avec 10 J.
 Setup ten_joule_setup(Topology topology) {
@@ -49,7 +49,7 @@ struct Trial {
 std::vector<Trial> table_r_rejections(Topology topology) {
   std::vector<Trial> trials;
   const auto addition = [&](const std::string& reason, Rejection expected, Vec2<float> position,
-                         Vec2<float> velocity, double joules) {
+                            Vec2<float> velocity, double joules) {
     trials.push_back({reason, expected, [=](ParticleWorld& world) {
                         return world.add(position, velocity, Energy{joules});
                       }});
@@ -74,7 +74,7 @@ std::vector<Trial> table_r_rejections(Topology topology) {
     addition("energie " + to_text(joules), Rejection::InvalidEnergy, here, at_rest, joules);
   }
   addition("energie au dessus du reservoir", Rejection::InsufficientReservoir, here, at_rest,
-        std::nextafter(6.0, 7.0));
+           std::nextafter(6.0, 7.0));
   // Plusieurs raisons à la fois : la première dans l'ordre de l'énumération.
   constexpr Vec2<float> outside{-1.0F, 1.0F};
   constexpr Vec2<float> wild{quiet_nan_f, 0.0F};
@@ -222,11 +222,11 @@ TEST_CASE("C7 T11 - reglages acceptes sans toucher au depart", "[world][modifica
 TEST_CASE("C8 T11 - hash recalcule d apres le contrat", "[world][modifications][C8]") {
   for (const Topology topology : both_topologies) {
     ParticleWorld world{{.seed = 77,
-                           .space = Space{{9.0F, 7.0F}, topology},
-                           .particle_count = 20,
-                           .total_energy = Energy{100.0},
-                           .max_initial_energy = Energy{4.0}},
-                          1};
+                         .space = Space{{9.0F, 7.0F}, topology},
+                         .particle_count = 20,
+                         .total_energy = Energy{100.0},
+                         .max_initial_energy = Energy{4.0}},
+                        1};
     std::uint64_t last = 20;
     std::vector<std::uint64_t> seen_hashes;
     const auto check = [&](const char* when) {

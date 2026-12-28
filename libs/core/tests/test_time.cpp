@@ -13,30 +13,30 @@
 #include <catch2/catch_test_macros.hpp>
 #include <rapidcheck/catch.h>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
-#include "time_helpers.hpp"
 #include "test_helpers.hpp"
+#include "time_helpers.hpp"
 
 namespace {
 
-using alife::core::Random;
-using alife::core::step_start;
-using alife::core::NeuralDuration;
 using alife::core::EntityId;
 using alife::core::Instant;
-using alife::core::step_number;
-using alife::core::StepNumber;
+using alife::core::NeuralDuration;
+using alife::core::Random;
 using alife::core::Step;
-using alife::core::Usage;
+using alife::core::step_number;
+using alife::core::step_start;
+using alife::core::StepNumber;
 using alife::core::to_duration;
 using alife::core::to_step;
-using alife::core::tests::max_int;
-using alife::core::tests::min_int;
+using alife::core::Usage;
 using alife::core::tests::gen_int;
 using alife::core::tests::hide_from_compiler;
+using alife::core::tests::max_int;
+using alife::core::tests::min_int;
 using alife::core::tests::to_text;
 
 }  // namespace
@@ -200,7 +200,8 @@ TEST_CASE("C3 T07 - debut d un pas - table P", "[core][temps][C3]") {
     }};
     for (const Rejection& test_case : rejection) {
       CAPTURE(test_case.number, test_case.period);
-      CHECK_THROWS_AS(step_start(StepNumber{test_case.number}, Step{test_case.period}), std::overflow_error);
+      CHECK_THROWS_AS(step_start(StepNumber{test_case.number}, Step{test_case.period}),
+                      std::overflow_error);
     }
   }
 }
@@ -276,8 +277,8 @@ TEST_CASE("C4 T07 - microsecondes vers secondes - table S", "[core][temps][C4]")
   for (const Row& row : table) {
     const double from_step = to_duration(Step{row.microseconds}).value();
     const double from_instant = to_duration(Instant{row.microseconds}).value();
-    INFO(row.microseconds << " µs : pas " << to_text(from_step) << ", instant " << to_text(from_instant)
-                             << ", attendu " << to_text(row.seconds));
+    INFO(row.microseconds << " µs : pas " << to_text(from_step) << ", instant "
+                          << to_text(from_instant) << ", attendu " << to_text(row.seconds));
     CHECK(from_step == row.seconds);
     CHECK(from_instant == row.seconds);
   }
@@ -329,7 +330,7 @@ TEST_CASE("C5 T07 - secondes refusees - table S", "[core][temps][C5]") {
 
   SECTION("C5 durées sans valeur en microsecondes") {
     for (const double seconds : {0.0, -0.0, -1.0, 1e-9, 0x1.0c6f7a0b5ed8cp-21, positive_nan,
-                                  negative_nan, positive_infinity, -positive_infinity}) {
+                                 negative_nan, positive_infinity, -positive_infinity}) {
       CAPTURE(seconds);
       CHECK_THROWS_AS(to_step(NeuralDuration{seconds}), std::invalid_argument);
     }

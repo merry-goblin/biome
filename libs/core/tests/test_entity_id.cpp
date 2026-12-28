@@ -18,8 +18,8 @@
 
 namespace {
 
-using alife::core::IdGenerator;
 using alife::core::EntityId;
+using alife::core::IdGenerator;
 using State = alife::core::IdGenerator::State;
 
 constexpr std::uint64_t maximum = std::numeric_limits<std::uint64_t>::max();  // 2^64 - 1

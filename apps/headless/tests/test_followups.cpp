@@ -45,21 +45,21 @@ namespace {
 namespace fs = std::filesystem;
 using namespace alife::headless::tests;
 using alife::command::AddParticle;
-using alife::command::SetParameter;
 using alife::command::RemoveParticle;
+using alife::command::SetParameter;
 using alife::core::Energy;
 using alife::core::EntityId;
 using alife::core::Instant;
-using alife::headless::code_request;
-using alife::headless::code_failed;
 using alife::headless::code_error;
+using alife::headless::code_failed;
 using alife::headless::code_passed;
+using alife::headless::code_request;
 using alife::headless::report_text;
 using alife::metrics::Sample;
 using alife::scenario::Condition;
 using alife::scenario::Finding;
-using alife::scenario::SeedResult;
 using alife::scenario::Scenario;
+using alife::scenario::SeedResult;
 using alife::spatial::Space;
 using alife::spatial::Topology;
 using alife::world::Parameter;
@@ -73,21 +73,21 @@ bool contains(const std::string& contents, std::string_view piece) {
 
 /// Le scénario et les résultats de la table V de T0.12, avec deux refus de plus.
 Scenario table_r_scenario(std::int64_t end = 2'000'000) {
-  return {.name = "exemple",
-          .end = Instant{end},
-          .seeds = {7, 9'223'372'036'854'775'807U},
-          .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus}},
-          .criteria = {
-              {.metric = "energie_totale",
-               .condition = Condition::EqualTo,
-               .value = 100.0,
-               .relative_tolerance = 1e-12},
-              {.metric = "particules",
-               .condition = Condition::AtLeast,
-               .value = 2.5,
-               .time = Instant{500'000},
-               .min_seed_fraction = 0.5},
-              {.metric = "energie_reservoir", .condition = Condition::AtMost, .value = 1e23}}};
+  return {
+      .name = "exemple",
+      .end = Instant{end},
+      .seeds = {7, 9'223'372'036'854'775'807U},
+      .setup = {.space = Space{{8.0F, 8.0F}, Topology::Torus}},
+      .criteria = {{.metric = "energie_totale",
+                    .condition = Condition::EqualTo,
+                    .value = 100.0,
+                    .relative_tolerance = 1e-12},
+                   {.metric = "particules",
+                    .condition = Condition::AtLeast,
+                    .value = 2.5,
+                    .time = Instant{500'000},
+                    .min_seed_fraction = 0.5},
+                   {.metric = "energie_reservoir", .condition = Condition::AtMost, .value = 1e23}}};
 }
 
 Finding finding(bool passed, double worst, std::int64_t time = 0) {
@@ -105,12 +105,12 @@ std::vector<SeedResult> table_r_results() {
                         {false, std::nullopt},
                         finding(true, -0.5)},
            .rejections = {{Instant{30}, RemoveParticle{EntityId{1}}, {Rejection::UnknownParticle}},
-                     {Instant{1'234'567},
-                      AddParticle{{1.0F, 1.5F}, {0.0F, -0.25F}, Energy{9.0}},
-                      {Rejection::InsufficientReservoir}},
-                     {Instant{2'000'000},
-                      SetParameter{Parameter::ExchangeFraction, 2.0},
-                      {Rejection::InvalidValue}}}}};
+                          {Instant{1'234'567},
+                           AddParticle{{1.0F, 1.5F}, {0.0F, -0.25F}, Energy{9.0}},
+                           {Rejection::InsufficientReservoir}},
+                          {Instant{2'000'000},
+                           SetParameter{Parameter::ExchangeFraction, 2.0},
+                           {Rejection::InvalidValue}}}}};
 }
 
 /// Combien de fois cette ligne entière est dans le texte.
@@ -122,8 +122,7 @@ std::ptrdiff_t count_matches(const std::string& contents, const std::string& lin
 }  // namespace
 
 TEST_CASE("C6 T13 - table R ligne par ligne", "[headless][sorties][C6]") {
-  const std::string report =
-      report_text(table_r_scenario(), table_r_results(), "un jour");
+  const std::string report = report_text(table_r_scenario(), table_r_results(), "un jour");
   for (const char* const line : {
            "> [!failure] Échoué",
            "> Critères remplis : 2 sur 3. Événements refusés par le monde : 3.",
@@ -153,8 +152,8 @@ TEST_CASE("C6 T13 - table R ligne par ligne", "[headless][sorties][C6]") {
   only_one.pop_back();
   const std::string passed = report_text(table_r_scenario(), only_one, "un jour");
   CHECK(count_matches(passed, "> [!success] Réussi") == 1);
-  CHECK(count_matches(passed, "> Critères remplis : 3 sur 3. Événements refusés par le monde : aucun.") ==
-        1);
+  CHECK(count_matches(
+            passed, "> Critères remplis : 3 sur 3. Événements refusés par le monde : aucun.") == 1);
   CHECK_FALSE(contains(passed, "Échoué"));
 }
 
@@ -221,8 +220,7 @@ class RunningJob {
  public:
   explicit RunningJob(bool old_result) : old_result_{old_result} {
     write_file(root() / "ancien.toml", test_scenario({.seeds = "[1, 2]"}));
-    write_file(root() / "nouveau.toml",
-                   test_scenario({.seeds = run_seeds, .duration = "2"}));
+    write_file(root() / "nouveau.toml", test_scenario({.seeds = run_seeds, .duration = "2"}));
     CHECK(execute("nouveau", root() / "neuf").code == code_passed);
     fresh_ = result_in(root() / "neuf" / "essai");
   }
@@ -243,7 +241,8 @@ class RunningJob {
   /// `gene_a_preparer` : fichiers à mettre dans gene(). `calcul` : où était le dossier provisoire
   /// quand le geste a été fait, s'il a changé de place.
   [[nodiscard]] Outcome disturb(const std::vector<std::string>& prepared_obstacles,
-                               const std::function<bool()>& action, const fs::path& run_directory = {}) {
+                                const std::function<bool()>& action,
+                                const fs::path& run_directory = {}) {
     constexpr int max_attempts = 100;
     const fs::path seeds = run_directory.empty() ? staging() : run_directory;
     for (int attempt = 0; attempt < max_attempts; ++attempt) {
@@ -284,7 +283,7 @@ class RunningJob {
  private:
   [[nodiscard]] Outcome execute(const std::string& scenario, const fs::path& where) const {
     return run({"run", (root() / (scenario + ".toml")).string(), "--sortie", where.string(),
-                   "--threads", "2", "--remplacer"});
+                "--threads", "2", "--remplacer"});
   }
 
   void prepare(const std::vector<std::string>& prepared_obstacles) const {
@@ -338,16 +337,16 @@ TEST_CASE("C8 T13 - une note posee dans le dossier provisoire reste", "[headless
   // Un dossier nommé comme le rapport : celui-ci ne peut pas s'écrire, c'est une erreur en cours de
   // route. Le programme efface alors ce qu'il a écrit, mais jamais la note, et dit où elle est.
   RunningJob job{false};
-  const Outcome outcome = job.disturb({"notes.txt"}, [&] {
-    return move_path(job.disturbance(), job.staging() / "rapport.md");
-  });
+  const Outcome outcome = job.disturb(
+      {"notes.txt"}, [&] { return move_path(job.disturbance(), job.staging() / "rapport.md"); });
   check_error(outcome);
   CHECK(difference(contents_of(job.staging()),
                    {{"rapport.md", "un dossier"}, {"rapport.md/notes.txt", "a garder"}}) == "");
   // La première ligne dit ce qui a échoué ; une autre, où est ce qui reste.
   const Lines lines = lines_of(outcome.errors);
-  CHECK(std::any_of(std::next(lines.begin(), lines.empty() ? 0 : 1), lines.end(),
-                    [](const std::string& item) { return contains(item, "essai.tmp/rapport.md"); }));
+  CHECK(
+      std::any_of(std::next(lines.begin(), lines.empty() ? 0 : 1), lines.end(),
+                  [](const std::string& item) { return contains(item, "essai.tmp/rapport.md"); }));
   CHECK_FALSE(path_exists(job.result()));
 }
 
@@ -355,8 +354,8 @@ TEST_CASE("C8 T13 - un resultat ampute n est pas publie", "[headless][dossier][C
   // Une graine déjà finie disparaît pendant que les autres se calculent. Déplacée plutôt
   // qu'effacée : d'un coup, donc jamais à cheval sur la fin du calcul.
   RunningJob job{false};
-  const Outcome outcome = job.disturb(
-      {}, [&] { return move_path(job.staging() / first_seed, job.disturbance()); });
+  const Outcome outcome =
+      job.disturb({}, [&] { return move_path(job.staging() / first_seed, job.disturbance()); });
   check_error(outcome);
   CHECK(outcome.errors != "");
   CHECK_FALSE(path_exists(job.result()));

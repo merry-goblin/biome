@@ -37,18 +37,19 @@ std::string criterion_title(const scenario::Scenario& scenario, std::size_t inde
 // --- Verdict ------------------------------------------------------------------------------------
 
 std::string banner(const scenario::Summary& summary, std::size_t rejection_count) {
-  const auto satisfied_count = std::ranges::count(summary.criteria, true, &scenario::CriterionSummary::passed);
+  const auto satisfied_count =
+      std::ranges::count(summary.criteria, true, &scenario::CriterionSummary::passed);
   const std::string rejection = rejection_count == 0 ? "aucun" : std::to_string(rejection_count);
   return std::string{summary.passed ? "> [!success] Réussi\n" : "> [!failure] Échoué\n"} +
          "> Critères remplis : " + std::to_string(satisfied_count) + " sur " +
-         std::to_string(summary.criteria.size()) + ". Événements refusés par le monde : " + rejection +
-         ".\n";
+         std::to_string(summary.criteria.size()) +
+         ". Événements refusés par le monde : " + rejection + ".\n";
 }
 
 // --- Critères -----------------------------------------------------------------------------------
 
 std::string criteria_table(const scenario::Scenario& scenario, const scenario::Summary& summary,
-                                 std::size_t seed_count) {
+                           std::size_t seed_count) {
   std::string table =
       "## Critères\n\n"
       "| Critère | Exigence | Mesures jugées | Graines qui le remplissent | Part exigée | Verdict "
@@ -56,9 +57,9 @@ std::string criteria_table(const scenario::Scenario& scenario, const scenario::S
   for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
     const scenario::Criterion& criterion = scenario.criteria[index];
     table += "| " + criterion_title(scenario, index) + " | " + requirement(criterion) + " | " +
-               when(criterion) + " | " + std::to_string(summary.criteria[index].passed_seeds) +
-               " sur " + std::to_string(seed_count) + " | " + required_fraction(criterion) + " | " +
-               (summary.criteria[index].passed ? "rempli" : "**non rempli**") + " |\n";
+             when(criterion) + " | " + std::to_string(summary.criteria[index].passed_seeds) +
+             " sur " + std::to_string(seed_count) + " | " + required_fraction(criterion) + " | " +
+             (summary.criteria[index].passed ? "rempli" : "**non rempli**") + " |\n";
   }
   return table;
 }
@@ -68,7 +69,7 @@ std::string criteria_table(const scenario::Scenario& scenario, const scenario::S
 std::string cell(const scenario::Finding& finding) {
   const std::string sample =
       finding.worst ? to_text(finding.worst->value) + " à " + to_text(finding.worst->instant)
-                   : "aucune mesure";
+                    : "aucune mesure";
   return finding.passed ? sample : "**non** : " + sample;
 }
 
@@ -94,7 +95,8 @@ std::string times_note(const scenario::Scenario& scenario) {
     return {};
   }
   const std::string duration_text = to_text(core::Instant{duration.microseconds()});
-  return "Cette simulation est longue : ses mesures sont résumées par fenêtres de " + duration_text +
+  return "Cette simulation est longue : ses mesures sont résumées par fenêtres de " +
+         duration_text +
          ". La date donnée est alors celle du début de la fenêtre ; la valeur a été mesurée à "
          "cette "
          "date, ou dans les " +
@@ -102,7 +104,7 @@ std::string times_note(const scenario::Scenario& scenario) {
 }
 
 std::string seeds_table(const scenario::Scenario& scenario,
-                                std::span<const scenario::SeedResult> results) {
+                        std::span<const scenario::SeedResult> results) {
   std::string table =
       "## Graines\n\n"
       "Pour chaque critère, la valeur mesurée la plus défavorable, et sa date. « **non** » : cette "
@@ -120,7 +122,7 @@ std::string seeds_table(const scenario::Scenario& scenario,
       table += " " + cell(finding) + " |";
     }
     table += " " + std::to_string(result.rejections.size()) + " | " +
-               code(format_hash(result.hash)) + " |\n";
+             code(format_hash(result.hash)) + " |\n";
   }
   return table;
 }
@@ -188,8 +190,8 @@ std::string rejections_table(std::span<const scenario::SeedResult> results) {
   for (const scenario::SeedResult& result : results) {
     for (const command::JournalEntry& entry : result.rejections) {
       table += "| " + std::to_string(result.seed) + " | " + to_text(entry.instant) + " | " +
-                 std::visit(CommandText{}, entry.command) + " | " + why(entry.response.rejection) +
-                 " |\n";
+               std::visit(CommandText{}, entry.command) + " | " + why(entry.response.rejection) +
+               " |\n";
     }
   }
   return table;
@@ -198,8 +200,7 @@ std::string rejections_table(std::span<const scenario::SeedResult> results) {
 }  // namespace
 
 std::string report_text(const scenario::Scenario& scenario,
-                          std::span<const scenario::SeedResult> results,
-                          std::string_view date) {
+                        std::span<const scenario::SeedResult> results, std::string_view date) {
   const scenario::Summary summary = summarize(scenario, results);
   std::size_t rejection_count = 0;
   for (const scenario::SeedResult& result : results) {
@@ -208,8 +209,7 @@ std::string report_text(const scenario::Scenario& scenario,
   return "# Rapport du scénario " + scenario.name + "\n\n" + banner(summary, rejection_count) +
          "\nDate : " + std::string{date} + "\n\nDurée simulée : " + to_text(scenario.end) +
          ". Graines : " + std::to_string(results.size()) + ".\n\n" +
-         criteria_table(scenario, summary, results.size()) + "\n" +
-         seeds_table(scenario, results) +
+         criteria_table(scenario, summary, results.size()) + "\n" + seeds_table(scenario, results) +
          (rejection_count == 0 ? std::string{} : rejections_table(results));
 }
 

@@ -21,9 +21,9 @@
 
 #include "alife/command/commands.hpp"
 #include "alife/command/simulation.hpp"
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
 #include "alife/core/quantity.hpp"
+#include "alife/core/random.hpp"
 #include "alife/core/time.hpp"
 #include "alife/core/vector.hpp"
 #include "alife/spatial/space.hpp"
@@ -38,9 +38,9 @@ using core::Step;
 using core::Vec2;
 using spatial::Space;
 using spatial::Topology;
-using world::Setup;
 using world::Parameter;
 using world::Rejection;
+using world::Setup;
 
 inline constexpr std::array<Topology, 2> both_topologies{Topology::Torus, Topology::Walls};
 
@@ -59,8 +59,7 @@ Error error_from(const Call& call) {
   try {
     call();
   } catch (const std::exception& error) {
-    return typeid(error) == typeid(std::invalid_argument) ? Error::InvalidArgument
-                                                           : Error::Other;
+    return typeid(error) == typeid(std::invalid_argument) ? Error::InvalidArgument : Error::Other;
   }
   return Error::None;
 }
@@ -77,18 +76,19 @@ std::string to_text(Number count) {
 inline std::string to_text(const Command& command) {
   if (const auto* const addition = std::get_if<AddParticle>(&command)) {
     const std::string text = "ajouter en (" + to_text(addition->position.x) + " ; " +
-                              to_text(addition->position.y) + "), " + to_text(addition->energy.value()) +
-                              " J";
-    return addition->velocity == Vec2<float>{} ? text
-                                           : text + ", vitesse (" + to_text(addition->velocity.x) +
-                                                 " ; " + to_text(addition->velocity.y) + ")";
+                             to_text(addition->position.y) + "), " +
+                             to_text(addition->energy.value()) + " J";
+    return addition->velocity == Vec2<float>{}
+               ? text
+               : text + ", vitesse (" + to_text(addition->velocity.x) + " ; " +
+                     to_text(addition->velocity.y) + ")";
   }
   if (const auto* const removal = std::get_if<RemoveParticle>(&command)) {
     return "retirer " + to_text(removal->id.value);
   }
   const auto& change = std::get<SetParameter>(command);
   constexpr std::array<const char*, 4> names{"VitesseMax", "Agitation", "PorteeEchange",
-                                            "PartEchangee"};
+                                             "PartEchangee"};
   return std::string{names.at(static_cast<std::size_t>(change.parameter))} + " = " +
          to_text(change.value);
 }
@@ -100,7 +100,7 @@ inline std::string to_text(const world::Response& response) {
       "ValeurInvalide"};
   const std::string text = names.at(static_cast<std::size_t>(response.rejection));
   return response.entity == EntityId{} ? text
-                                      : text + ", particule " + to_text(response.entity.value);
+                                       : text + ", particule " + to_text(response.entity.value);
 }
 
 /// Une ligne du journal : « date : commande -> réponse ».
@@ -126,9 +126,9 @@ inline std::string difference(const std::vector<JournalEntry>& actual,
 }
 
 inline std::size_t rejection_count(const std::vector<JournalEntry>& journal) {
-  return static_cast<std::size_t>(
-      std::count_if(journal.begin(), journal.end(),
-                    [](const JournalEntry& entry) { return entry.response.rejection != Rejection::None; }));
+  return static_cast<std::size_t>(std::count_if(
+      journal.begin(), journal.end(),
+      [](const JournalEntry& entry) { return entry.response.rejection != Rejection::None; }));
 }
 
 // --- Commandes au hasard ------------------------------------------------------------------------

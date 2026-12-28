@@ -13,21 +13,21 @@
 
 #include <catch2/catch_test_macros.hpp>
 
-#include "alife/core/random.hpp"
 #include "alife/core/entity_id.hpp"
+#include "alife/core/random.hpp"
 #include "random_helpers.hpp"
 
 namespace {
 
+using alife::core::EntityId;
 using alife::core::Random;
 using alife::core::RandomStream;
-using alife::core::EntityId;
 using alife::core::StepNumber;
 using alife::core::Usage;
+using alife::core::tests::draw_kind;
+using alife::core::tests::draw_snapshot;
 using alife::core::tests::kind_count;
 using alife::core::tests::Snapshot;
-using alife::core::tests::draw_snapshot;
-using alife::core::tests::draw_kind;
 
 constexpr std::size_t entity_count = 1000;
 constexpr std::uint64_t seed = 20261222;
