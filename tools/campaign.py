@@ -355,15 +355,19 @@ def find_previous_history(output: Path, repository: Path) -> Path | None:
       est le dossier par défaut (``<repository>/runs/campaigns``), ``<repository>/runs/campagnes/historique.csv``. (H2)
     - Aucun des deux : ``None``.
 
-    Regarde seulement quels fichiers existent. Ce qu'en fait l'étape « historique » :
+    Regarde seulement quels fichiers existent, jamais ce qu'ils contiennent. Ce qu'en fait l'étape « historique » :
 
     - les lignes reprises, puis celles de la campagne, vont dans ``history.csv``, écrit d'un seul coup par
       ``_replace`` ; l'ancien fichier n'est jamais modifié, déplacé ni effacé (H4, H5) ;
-    - un ancien fichier vide ou illisible est un point à regarder, qui le nomme : code 1, et ``history.csv`` n'est pas
-      créé (H6) ;
+    - un ancien fichier vide ou illisible est un point à regarder, qui donne son chemin, passé par
+      ``without_directories`` comme tout chemin du rapport : code 1, et ``history.csv`` n'est pas créé (H6) ;
     - les lignes reprises comptent comme les autres : référence, ralentissement, dernières campagnes (H7) ;
-    - ``history.csv`` vide ou illisible : le point à regarder dit que le renommer ouvre une série neuve ; si l'un des
-      deux anciens fichiers de H2 existe, il le nomme et dit de le renommer aussi, sinon il serait repris (H8).
+    - ``history.csv`` vide ou illisible : le point à regarder dit que le renommer ouvre une série neuve. Si un ancien
+      fichier existe aux endroits de H2, lisible ou non, il serait alors repris : le message donne le chemin de tous
+      ceux qui existent, un ou deux, et dit de les renommer aussi (H8). Cette fonction n'y suffit pas : elle rend
+      ``None`` dès que ``history.csv`` existe ;
+    - vitesse pas mesurée : l'étape « historique » n'a pas lieu. Rien n'est repris, ``history.csv`` n'est pas créé,
+      l'ancien fichier reste tel quel, et la première campagne mesurée le reprendra (H9).
     """
     raise NotImplementedError("reprise de l'historique : T0.19, après la porte")
 
