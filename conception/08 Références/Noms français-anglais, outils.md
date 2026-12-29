@@ -7,7 +7,7 @@ date: 2026-12-28
 
 La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais dans le code]], [[T0.19 - Noms en anglais, les outils]]) : Python de `tools/` et d'`apps/headless/tests/`, CMake, C++ des projets d'essai. Celle du C++ de Biome est [[Noms français-anglais]]. Elle sert à deux choses :
 - **retrouver un nom** cité par une fiche fermée, un ADR, le journal ou un audit, qui gardent les noms de leur époque ;
-- **prouver** que le renommage n'a changé que des noms : `sandbox/rename/rename_tools.py` et `prove_tools.py` la lisent telle quelle. Elle ne se modifie donc plus à la main ; ces scripts partent à la clôture de T0.19, la table reste.
+- **prouver** que le renommage n'a changé que des noms : `sandbox/rename/rename_tools.py` et `prove_tools.py` la lisaient telle quelle. Ils sont supprimés depuis la clôture de T0.19 ; l'historique git les garde (`c2ebc20`). La table reste.
 
 **En chiffres** : 1230 noms Python, dont 1035 changent ; 195 étaient déjà bons ; 57 se traduisent de plusieurs façons selon l'endroit ; 96 arrivent à un nom que porte aussi un autre. 109 noms de CMake, 64 de C++, 83 fichiers et dossiers.
 
@@ -16,7 +16,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 - *Nouveau* : le même nom s'il ne change pas. Tout nom déclaré par le projet est ici, pour qu'un oubli se voie.
 - *Portée* : vide, partout ; sinon, les fichiers dont le chemin commence ainsi, puis, après `::`, la classe et la fonction. Nouveaux noms. La ligne la plus précise l'emporte : ce qui porte le nom d'abord, puis l'endroit.
 - *Étape* : « interne », ce que rien ne voit du dehors ; « visible », ce qui suit une option, une colonne, un mot-clé ou un nom de fichier, et change plus tard.
-- *Remarque* : « fusion » quand plusieurs anciens noms arrivent au même. Accord (`attendu`, `attendus`) ou même sens (`tete`, `cible`) ; `prove_tools.py` vérifie que deux d'entre eux ne se rencontrent jamais dans une même fonction.
+- *Remarque* : « fusion » quand plusieurs anciens noms arrivent au même. Accord (`attendu`, `attendus`) ou même sens (`tete`, `cible`) ; `prove_tools.py` vérifiait que deux d'entre eux ne se rencontrent jamais dans une même fonction.
 
 ## Python
 | Ancien | Nouveau | Portée | Étape | Remarque |
@@ -1705,7 +1705,7 @@ Une chaîne est un texte : elle ne change pas, sauf ici. *Portée* : le fichier 
 | `sandbox/verificateur-pool/lancer.sh` | `sandbox/pool-checker/run.sh` |
 
 ## Noms nouveaux
-Écrits par T0.19 elle-même, pour la reprise de l'historique : ils n'ont pas d'ancien nom. *Quoi* : « définition », au premier niveau d'un module ; « nom », à l'intérieur de l'une d'elles ; « fonction changée », dont le corps n'est plus celui d'avant. `verify` les connaît ; `prove_tools.py python` nomme les définitions et la fonction changée, et ne les compare pas. **Un test ajouté à la reprise ajoute ses noms ici.**
+Écrits par T0.19 elle-même, pour la reprise de l'historique : ils n'ont pas d'ancien nom. *Quoi* : « définition », au premier niveau d'un module ; « nom », à l'intérieur de l'une d'elles ; « fonction changée », dont le corps n'est plus celui d'avant. `verify` les connaissait ; `prove_tools.py python` nommait les définitions et la fonction changée, sans les comparer.
 
 | Nom | Fichier | Quoi | Remarque |
 |---|---|---|---|
@@ -1742,7 +1742,7 @@ Une chaîne est un texte : elle ne change pas, sauf ici. *Portée* : le fichier 
 | `same` | `tools/tests/test_campagne.py` | nom |  |
 
 ## Noms visibles
-Ce qui se tape, se lit dans un fichier ou se cite dans la CI, et n'est donc pas un nom déclaré en Python. Le script ne lit pas cette section : ces noms se changent à la main au commit 4 de la tranche, ou avec les noms de l'étape « visible » qui en dépendent.
+Ce qui se tape, se lit dans un fichier ou se cite dans la CI, et n'est donc pas un nom déclaré en Python. Le script ne lisait pas cette section : ces noms se sont changés à la main au commit 4 de la tranche, ou avec les noms de l'étape « visible » qui en dépendent.
 
 **Sous-commandes et options**
 

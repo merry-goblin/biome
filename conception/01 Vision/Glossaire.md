@@ -18,11 +18,11 @@ Les noms « Code : » sont ceux à employer en C++ et dans les formats ([[ADR-00
 | **Caduque, persistante** | Plante qui perd ses feuilles à la mauvaise saison (caduque) ou qui les garde (persistante). Voir [[ADR-0034 Économie et phénologie des feuilles]]. |
 | **Calcicole, calcifuge** | Plante qui préfère un sol calcaire (calcicole) ou qui le fuit et préfère un sol acide (calcifuge). Voir [[ADR-0031 Acidité du sol]]. |
 | **Calendrier** | Durée d'un jour en temps neuronal et nombre de jours par an. Voir [[ADR-0019 Calendrier compressé]]. Code : `Calendar` ; saison : `Season`. |
-| **Campagne** | Série de mesures lancée à la main sur un ordinateur : compiler, rejouer les scénarios, chronométrer, rapporter. Pour le palier 0 : `tools/campagne.py`. Voir [[ADR-0052 États de référence et campagne sur un ordinateur]]. |
+| **Campagne** | Série de mesures lancée à la main sur un ordinateur : compiler, rejouer les scénarios, chronométrer, rapporter. Pour le palier 0 : `tools/campaign.py`. Voir [[ADR-0052 États de référence et campagne sur un ordinateur]]. Code : *campaign* ; une ligne de l'historique : `Measurement`. |
 | **Champ** | Grandeur continue dans l'espace (eau du sol, nutriments, odeurs…), calculée sur un maillage grossier. Voir [[Espace 2D et champs]]. Code : `field`, réservé à la brique `fields` ; le champ d'un événement est un `EventField`. |
 | **Choix de pilotage** | Choix d'Alexandre qui organise le travail : ordre et moment des tranches, statuts, passage d'une phase à l'autre, destinations de dette. Consigné dans le journal et la note du palier, sans ADR. Voir [[ADR-0044 Changements de documentation hors tranche]], point 5. |
 | **Commande** | Action datée demandée au monde (ajouter, retirer, régler), appliquée exactement à sa date. Seule voie pour le modifier. Voir [[ADR-0050 Commandes datées, journal et rejeu]]. Code : `Command` (`AddParticle`, `RemoveParticle`, `SetParameter`). La ligne de commande du terminal est la *command line* (`run_command_line`). |
-| **Commit de la porte** | Commit des tests validés à la porte, inscrit dans le champ `porte2_commit` de la fiche de tranche. La CI vérifie qu'aucun fichier du périmètre gelé n'a changé depuis. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
+| **Commit de la porte** | Commit des tests validés à la porte, inscrit dans le champ `porte2_commit` de la fiche de tranche. La CI vérifie qu'aucun fichier du périmètre gelé n'a changé depuis. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. Code : *gate commit*. |
 | **Compartiment** | Morceau de neurone (soma ou portion de dendrite) avec son propre voltage, son calcium et ses populations de canaux. |
 | **Critère** | Exigence écrite dans un scénario : une série mesurée, une condition (au moins, au plus, constant à), à une date ou à tout instant, et la part des graines qui doit la remplir. Voir [[ADR-0051 Format des scénarios et des verdicts]]. Code : `Criterion` ; conditions `at_least`, `at_most`, `equal_to`. |
 | **DEB** | Théorie des budgets énergétiques dynamiques : cadre du métabolisme (réserves, structure, entretien, reproduction). |
@@ -71,7 +71,7 @@ Les noms « Code : » sont ceux à employer en C++ et dans les formats ([[ADR-00
 | **Palier** | Étape majeure de la feuille de route, validée par des tests de scénario. Voir [[Feuille de route]]. |
 | **Paramètre, réglages** | Ce qu'on règle dans le monde (`parameter`) ; ce qu'on fixe à la construction (*settings*). |
 | **Pas** | Durée d'un saut d'une horloge. Code : `Step` ; son numéro : `StepNumber` ; un pas plus fin : *substep*. |
-| **Périmètre gelé** | Fichiers qui ne doivent plus changer après le commit de la porte (tests, scénarios, fichiers CMake, `tools/`, `.github/`, `.claude/`…), sauf les exceptions déclarées à la porte. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. |
+| **Périmètre gelé** | Fichiers qui ne doivent plus changer après le commit de la porte (tests, scénarios, fichiers CMake, `tools/`, `.github/`, `.claude/`…), sauf les exceptions déclarées à la porte. Voir [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]. Code : *frozen* (`is_frozen`) ; une exception à la porte : *exemption*. |
 | **pH du sol** | Acidité du sol, de 3,5 (très acide) à 8,5 (calcaire). Règle la tolérance des plantes et la décomposition. Voir [[ADR-0031 Acidité du sol]]. |
 | **Phase (A, B, C)** | Degré d'automatisation du pilotage des tranches : A, manuel (Alexandre déclenche chaque étape) ; B, orchestré (Alexandre n'intervient qu'aux portes) ; C, parallèle. Voir [[Agents et orchestration]], « Montée en puissance ». |
 | **Phases** | Les trois temps d'un système : préparer, résoudre, appliquer. Code : `prepare`, `resolve`, `apply`. |
@@ -82,7 +82,7 @@ Les noms « Code : » sont ceux à employer en C++ et dans les formats ([[ADR-00
 | **Plasticité synaptique** | Modification durable de l'efficacité d'une synapse. |
 | **Pollinisation** | Choix du père d'une semence : une plante voisine compatible, en fleur, dans le rayon de pollinisation. Voir [[ADR-0032 Espèces fondatrices et pollinisation]]. |
 | **Population de canaux** | Ensemble des canaux d'un même type dans un compartiment, décrit par un effectif et une fraction ouverte commune. |
-| **Porte** | Point de validation humaine dans le cycle d'une tranche ; leur nombre dépend de la nature de la tranche. Voir [[ADR-0026 Méthode révisée après audit]]. |
+| **Porte** | Point de validation humaine dans le cycle d'une tranche ; leur nombre dépend de la nature de la tranche. Voir [[ADR-0026 Méthode révisée après audit]]. Code : *gate* (`check_gate.py`). |
 | **PR** | *Pull request* : demande de fusion d'une branche dans `main` sur GitHub. Une par tranche, ou par branche `docs/` ; la fusion d'une PR de tranche par Alexandre vaut porte 3. |
 | **Pré-croissance** | Phase où la végétation pousse seule, très vite, avant l'introduction des animaux. |
 | **Profil** | Jeu de paramètres cohérent (`mini`, `standard`, `grand`) fixant taille du monde et effectifs. |
@@ -105,7 +105,7 @@ Les noms « Code : » sont ceux à employer en C++ et dans les formats ([[ADR-00
 | **Texture du sol** | Parts de sable, de limon et d'argile ; décide de l'eau retenue, du drainage et de la richesse. Voir [[ADR-0033 Texture et profondeur du sol]]. |
 | **Tore** | Monde sans bords : ce qui sort d'un côté revient de l'autre. Code : `Topology::Torus` ; l'autre forme, les murs : `Topology::Walls`. |
 | **Trace d'éligibilité** | Marque temporaire laissée sur une synapse, consolidée seulement si un neuromodulateur arrive à temps. |
-| **Tranche** | Plus petite unité de livraison : une capacité testable, une PR. |
+| **Tranche** | Plus petite unité de livraison : une capacité testable, une PR. Code : *slice* ; sa fiche : *note* (`find_note`). |
 | **Trouée** | Ouverture dans la canopée après la chute d'un arbre ; la lumière y atteint le sol. |
 | **Verdict** | Réponse « réussi » ou « échoué », pour chaque critère puis pour le scénario. Un événement refusé par le monde fait aussi échouer. Code : `passed` (réussi) ; échoué : `code_failed`. |
 | **Vitesse** | Vecteur : `velocity`. Grandeur ou borne : `speed` (`max_speed`). |

@@ -19,7 +19,7 @@
 - Les ouvriers n'affichent rien ; le thread appelant écrit tout, une fois le calcul fini.
 
 ## Commandes
-- Tests : `ctest --preset debug -R "^headless:"`. Ceux qui lancent le vrai programme (modules Python, étiquette `fumee`) : `ctest --preset debug -L fumee`.
+- Tests : `ctest --preset debug -R "^headless:"`. Ceux qui lancent le vrai programme (modules Python, étiquette `smoke`) : `ctest --preset debug -L smoke`.
 - Aussi sous ThreadSanitizer (preset `tsan`) : plusieurs graines tournent à la fois.
 
 ## Pièges connus

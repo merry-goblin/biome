@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: critères remplis le 2026-12-28 ; T0.18 terminée, T0.19 en cours avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
+statut: critères remplis le 2026-12-28 ; T0.18 terminée, T0.19 livrée avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -60,7 +60,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 - `CMakePresets.json` : `debug`, `release`, `asan` (ASan + UBSan, Linux/Clang), `tsan` (Linux/Clang), `bench`, `win-debug`, `win-release` (MSVC).
 - `vcpkg.json` (manifeste) : `catch2`, `rapidcheck`, `tomlplusplus`.
 - `.clang-format`, `.clang-tidy`.
-- Fonction CMake **`alife_add_brick(nom COUCHE n DEPENDS ...)`** : crée la bibliothèque, sa cible de tests et de benchmarks, et enregistre sa couche (utilisée par T0.3).
+- Fonction CMake **`alife_add_brick(nom LAYER n DEPENDS ...)`** : crée la bibliothèque, sa cible de tests et de benchmarks, et enregistre sa couche (utilisée par T0.3).
 - Brique `core` vide, avec un test trivial.
 - Workflow `ci.yml` (à chaque push et à chaque PR) : Linux/Clang en `asan`, `tsan`, `release` ; Windows/MSVC en `win-release`.
 
@@ -92,15 +92,15 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 ## T0.3 Garde-fous
 > [!success] Terminée le 2026-12-14 (PR #2, porte 3)
-> Fiche : [[T0.3 - Garde-fous]]. Essai à blanc des blocages réussi le 2026-12-14. Écarts avec le contenu ci-dessous, validés à la porte : comparaison des noms de tests (et non du nombre), périmètre gelé élargi ([[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]), formatage vérifié sur tous les fichiers C++, contrôle des inclusions, troisième script `tools/verifier_style.py`, ordre de déclaration des briques non vérifié.
+> Fiche : [[T0.3 - Garde-fous]]. Essai à blanc des blocages réussi le 2026-12-14. Écarts avec le contenu ci-dessous, validés à la porte : comparaison des noms de tests (et non du nombre), périmètre gelé élargi ([[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]), formatage vérifié sur tous les fichiers C++, contrôle des inclusions, troisième script `tools/check_style.py`, ordre de déclaration des briques non vérifié.
 
 **But.** Rendre les règles de la méthode **vérifiables par la machine**, pas seulement par la revue.
 
 **Contenu**
 - **Règle des couches à la configuration CMake** : `alife_add_brick` refuse une dépendance vers une brique de couche supérieure, ou vers une brique non encore déclarée. Les briques sont déclarées par couche croissante, ce qui rend les cycles impossibles.
 - **En-têtes privés inaccessibles** : seul `include/` est public ; inclure le `src/` d'une autre brique ne compile pas.
-- **`tools/check_porte2.py`** : lit le commit de la porte dans la fiche de tranche, et échoue si, depuis ce commit, un fichier sous `libs/*/tests/`, un critère de scénario, un fichier CMake ou `vcpkg.json` a changé, ou si un test découvert a disparu (noms comparés, [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]). Lancé par la CI sur chaque PR de tranche.
-- **Blocages des agents** (hooks `PreToolUse` dans `.claude/agents/`, script `tools/hooks/garde_chemins.py`) : l'implémenteur ne peut pas modifier `tests/`, `scenarios/` ni les fichiers CMake ; le rédacteur de tests ne peut pas lire `src/`. Actifs dans Claude Code, une fois le dossier déclaré de confiance.
+- **`tools/check_gate.py`** : lit le commit de la porte dans la fiche de tranche, et échoue si, depuis ce commit, un fichier sous `libs/*/tests/`, un critère de scénario, un fichier CMake ou `vcpkg.json` a changé, ou si un test découvert a disparu (noms comparés, [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]). Lancé par la CI sur chaque PR de tranche.
+- **Blocages des agents** (hooks `PreToolUse` dans `.claude/agents/`, script `tools/hooks/guard_paths.py`) : l'implémenteur ne peut pas modifier `tests/`, `scenarios/` ni les fichiers CMake ; le rédacteur de tests ne peut pas lire `src/`. Actifs dans Claude Code, une fois le dossier déclaré de confiance.
 - **Graine fixe de RapidCheck** (`RC_PARAMS="seed=…"`) posée par `alife_add_brick` pour tous les tests, et affichée en cas d'échec.
 - **Options de compilation** : options flottantes appliquées à tout le projet (y compris les briques réduites à des en-têtes et les applications) ; avertissements de conversion (`-Wconversion`, `-Wfloat-conversion`, `-Wdouble-promotion`, `-Wshadow` et équivalents MSVC).
 - **Hygiène de la CI** : permissions minimales, actions épinglées par hash, délais maximaux, version de Clang explicite, commit de vcpkg défini à un seul endroit.
@@ -108,7 +108,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 **Critères d'acceptation**
 - [x] Un projet de test où une brique de couche 0 dépend d'une brique de couche 1 échoue à la configuration, avec un message clair (C1).
-- [x] Dans un dépôt git de test, `check_porte2.py` détecte la modification d'un test, d'un fichier CMake ou la disparition d'un test après le commit de la porte, et laisse passer une modification de `src/` (C10, C11, C13).
+- [x] Dans un dépôt git de test, `check_gate.py` détecte la modification d'un test, d'un fichier CMake ou la disparition d'un test après le commit de la porte, et laisse passer une modification de `src/` (C10, C11, C13).
 - [x] Le script de blocage refuse à l'implémenteur une écriture sous `tests/` et l'autorise sous `src/` (tests du script, C15).
 - [x] Un test de propriétés lancé deux fois tire les mêmes cas (C7).
 - [x] Un fichier mal formaté fait échouer la CI (C19 pour le script, C21 pour la présence du contrôle dans le workflow). L'épreuve réelle sera la PR de T0.3.
@@ -123,7 +123,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 
 **Contenu** (sources : fiche [[T0.3 - Garde-fous]], sections 4 et 6 ; fiche [[T0.2 - Agents et procédure]])
 - Ajustements des définitions d'agents (`chercheur`, `validateur`, `greffier`, et les autres si besoin) et du skill `tranche`, tirés du déroulement de T0.3 : par exemple, le rédacteur passe le contrôle de format sur ses fichiers avant la porte ; procédure quand le commit de la porte change après l'implémentation ; particularités du mode conversation (aller-retour par bundle, fichiers remis à Alexandre et vérifiés par empreinte) ; formulation de l'essai à blanc.
-- Blocages (`tools/hooks/garde_chemins.py`) : commandes du rédacteur qui atteignent `src/` sans refus (recherche récursive sur `libs` ou sur le dépôt, `git grep`, `git show <révision>:libs/…/src/…`) ; formes de chemin Windows non reconnues (`\\?\`, `\\localhost\c$`, noms courts) ; `python -B <script>` refusé à tort à l'implémenteur.
+- Blocages (`tools/hooks/guard_paths.py`) : commandes du rédacteur qui atteignent `src/` sans refus (recherche récursive sur `libs` ou sur le dépôt, `git grep`, `git show <révision>:libs/…/src/…`) ; formes de chemin Windows non reconnues (`\\?\`, `\\localhost\c$`, noms courts) ; `python -B <script>` refusé à tort à l'implémenteur.
 - Autres suggestions des revues : absence de la cible `rapidcheck_catch` tolérée sans message ; réglages `.clang-format` et `.clang-tidy` de sous-dossiers non gelés (révision de [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]).
 - ADR-0042 : décisions de T0.3 restées sans ADR (Python 3.10 ou plus obligatoire, PowerShell traité comme Bash, Monitor refusé, refus quand le blocage tombe en panne, ajustements des agents en PR séparée).
 
@@ -501,7 +501,7 @@ Les autres critères sont fixés par l'architecte dans la fiche de tranche.
 ---
 
 ## T0.19 Noms en anglais : les outils
-> [!info] En cours, ouverte le 2026-12-28
+> [!success] Livrée le 2026-12-29 (commit `c2ebc20`), PR à ouvrir
 > Fiche : [[T0.19 - Noms en anglais, les outils]]. Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
 
 **But.** La même chose pour `tools/` : environ 12 700 lignes de Python, dont 9 000 de tests. Séparée de T0.18, parce que ces outils la contrôlent.
@@ -520,9 +520,11 @@ Les autres critères sont fixés par l'architecte dans la fiche de tranche.
 **À traiter à la spécification**
 - Les noms des scripts et leurs options sont cités par `.github/workflows/ci.yml`, `.claude/`, `CLAUDE.md` et CMake : fichiers à déposer par Alexandre, essai à blanc des blocages.
 - `historique.csv`, sur les ordinateurs d'Alexandre : garder les campagnes déjà notées.
-- La dette de `tools/campagne.py` (R6, R8, R9, R11 de T0.13) n'y est pas traitée : un renommage ne corrige rien d'autre. Elle reste au palier 1.
+- La dette de `tools/campaign.py` (R6, R8, R9, R11 de T0.13) n'y est pas traitée : un renommage ne corrige rien d'autre. Elle reste au palier 1.
 
-**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche.
+**Critères d'acceptation** : fixés par l'architecte dans la fiche de tranche (C1 à C16).
+
+**Livré** : voir la section 6 de la fiche, qui dit ce qui reste à constater sur la PR. Les listes ci-dessus parlent des noms d'avant la tranche.
 
 ---
 

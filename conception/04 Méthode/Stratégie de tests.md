@@ -21,11 +21,11 @@ Deux familles répondent à deux questions :
 ## Trois étages d'exécution
 | Étage | Durée | Où | Contenu |
 |---|---|---|---|
-| **Fumée** | moins de 10 min | CI, à chaque PR | scénarios courts, lancés par ctest (étiquette `fumee`) ; en profil `mini` quand les profils existeront. Au palier 0 : les deux [[Glossaire\|scénarios témoins]] |
-| **Nocturne** | moins d'une nuit | PC d'Alexandre, `tools/campagne.py`, lancé à la main | scénarios des paliers, temps réel d'une simulation entière, historique des mesures |
+| **Fumée** | moins de 10 min | CI, à chaque PR | scénarios courts, lancés par ctest (étiquette `smoke`) ; en profil `mini` quand les profils existeront. Au palier 0 : les deux [[Glossaire\|scénarios témoins]] |
+| **Nocturne** | moins d'une nuit | PC d'Alexandre, `tools/campaign.py`, lancé à la main | scénarios des paliers, temps réel d'une simulation entière, historique des mesures |
 | **Acceptation de palier** | heures à jours | PC fixe, campagne lancée à la main | critères du palier, rapport versionné dans `scenarios/rapports/` |
 
-**La campagne** (T0.13) : `python tools/campagne.py`, mode d'emploi dans `tools/README.md`. Au palier 0, elle dure une à deux minutes une fois les dépendances compilées. Empêcher la veille et programmer un lancement attendent le palier 1. L'acceptation du palier 0 : `scenarios/rapports/palier-0.md`.
+**La campagne** (T0.13) : `python tools/campaign.py`, mode d'emploi dans `tools/README.md`. Au palier 0, elle dure une à deux minutes une fois les dépendances compilées. Empêcher la veille et programmer un lancement attendent le palier 1. L'acceptation du palier 0 : `scenarios/rapports/palier-0.md`.
 
 Pas de runner GitHub auto-hébergé : sur un dépôt public, du code proposé par n'importe qui pourrait s'exécuter sur la machine ([[ADR-0026 Méthode révisée après audit]]).
 
@@ -35,7 +35,7 @@ Les états finaux des scénarios de palier sont inscrits dans `scenarios/referen
 ## Sobriété et durée
 La règle : [[ADR-0045 Sobriété et durée des tests]]. En pratique :
 - **Budget par brique** : mesuré sous Linux, dans l'espace de travail des agents, et écrit dans la section 2 de la fiche.
-- **Limite par test de brique** : 60 s ; `DELAI_TESTS` pour en demander plus (`tools/README.md`, « Tests »).
+- **Limite par test de brique** : 60 s ; `TEST_TIMEOUT` pour en demander plus (`tools/README.md`, « Tests »).
 - **Garde-fous** : en CI, une fois par plateforme. Commandes et moment de les lancer en local : `CLAUDE.md`.
 - **Chercher la cause d'un échec** : après un passage complet, `Testing/Temporary/LastTest.log` est inutilisable (`outils:porte_tests` et `outils:durees` le réécrivent) ; lire la sortie à l'écran.
 
@@ -72,9 +72,9 @@ Les dates en jours, les profils, le climat et les conditions d'équilibre n'exis
 ## Outillage retenu
 - **Catch2 v3** : tests N1 à N3, avec une syntaxe en sections lisible comme une spécification et des micro-benchmarks intégrés.
 - **RapidCheck** : tests de propriétés N2, avec une **graine fixe** pour tous les tests (posée par `alife_add_brick`), affichée en cas d'échec. Les propriétés en flottant précisent leurs tolérances.
-- **Graine de Catch2** : fixe aussi (`BIOME_GRAINE_CATCH2`, 20261209 par défaut, entier de 0 à 2³² − 1 ; `--rng-seed=<graine>` posé par `alife_add_brick`) ; `Randomness seeded to: <graine>` apparaît dans la sortie de chaque cas (T0.15). Les valeurs tirées par Catch2 ne sont jamais figées dans un test : elles diffèrent d'une version de Catch2 à l'autre.
+- **Graine de Catch2** : fixe aussi (`BIOME_CATCH2_SEED`, 20261209 par défaut, entier de 0 à 2³² − 1 ; `--rng-seed=<graine>` posé par `alife_add_brick`) ; `Randomness seeded to: <graine>` apparaît dans la sortie de chaque cas (T0.15). Les valeurs tirées par Catch2 ne sont jamais figées dans un test : elles diffèrent d'une version de Catch2 à l'autre.
 - **CI Windows** : le job `windows` compile et teste en Release puis en Debug ; le test `outils:debug_release` compare Debug et Release (calcul du projet, fonctions mathématiques hors MSVC, valeurs exactes de `sin` et `cos` en ±0) ([[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]).
 - **Google Benchmark** : budgets N6, si les micro-benchmarks de Catch2 ne suffisent pas. En CI, mesure en nombre d'instructions (cachegrind) : les runners partagés sont trop instables pour mesurer un temps.
-- **app-headless** : exécute N4 et N5 et produit un rapport (verdicts et tableaux ; les courbes se tracent depuis les CSV, puis viendront avec le visualiseur). Voir [[Applications]]. Pour l'étage nocturne, `tools/campagne.py` l'appelle.
+- **app-headless** : exécute N4 et N5 et produit un rapport (verdicts et tableaux ; les courbes se tracent depuis les CSV, puis viendront avec le visualiseur). Voir [[Applications]]. Pour l'étage nocturne, `tools/campaign.py` l'appelle.
 - **Sanitizers** : ASan, UBSan et TSan sous Linux/Clang. TSan est indispensable pour le parallélisme.
 - **Couverture** : llvm-cov, à titre indicatif (pas d'objectif chiffré imposé).

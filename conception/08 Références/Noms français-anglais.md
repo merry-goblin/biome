@@ -7,7 +7,7 @@ date: 2026-12-28
 
 La table qui a servi à passer le code en anglais ([[ADR-0054 Noms en anglais dans le code]], [[T0.18 - Noms en anglais, C++ et formats]]). Elle sert à deux choses :
 - **retrouver un nom** cité par une fiche fermée, un ADR, un audit, le journal, les rapports de `scenarios/rapports/` ou une autre note de `08 Références/` (des relevés datés), qui gardent tous les noms de leur époque ;
-- **prouver** que le renommage n'a changé que des noms : `sandbox/rename/` la lit telle quelle. Elle ne se modifie donc plus à la main ; ces scripts partent à la clôture de T0.19, la table reste.
+- **prouver** que le renommage n'a changé que des noms : les scripts de `sandbox/rename/` la lisaient telle quelle. Ils sont supprimés depuis la clôture de T0.19 ; l'historique git les garde (`c2ebc20`). La table reste.
 
 Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le choix des mots est expliqué dans la synthèse de la fiche.
 
@@ -2759,7 +2759,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `sandbox/verificateur-pool/modele.hpp` | `sandbox/verificateur-pool/model.hpp` |
 
 ## Formats
-Les noms écrits dans les fichiers et sur la ligne de commande. `rename.py` ne lit pas cette partie : une chaîne se change à la main. Seuls les noms qui changent sont ici ; la liste de ceux qui ne changent pas est dans la fiche (partie A6).
+Les noms écrits dans les fichiers et sur la ligne de commande. `rename.py` ne lisait pas cette partie : une chaîne se change à la main. Seuls les noms qui changent sont ici ; la liste de ceux qui ne changent pas est dans la fiche (partie A6).
 
 | Où | Ancien | Nouveau |
 |---|---|---|

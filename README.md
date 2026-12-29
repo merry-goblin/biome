@@ -34,7 +34,7 @@ Simulation d'un biome en 2D continu, puis en 3D : une flore plastique et une fau
 
 Autres configurations : `win-release` ; sous Linux `release`, `asan` (AddressSanitizer + UndefinedBehaviorSanitizer), `tsan` (ThreadSanitizer), `bench` (benchmarks).
 
-Les tests des garde-fous (règles d'architecture, blocages des agents, contrôle de la porte) s'appellent `outils:<nom>` : `ctest --preset debug -R "^outils:"` pour eux seuls, `ctest --preset debug -LE outils` (`win-debug` sous Windows) pour tout le reste, au quotidien. Voir [`tools/README.md`](tools/README.md).
+Les tests des garde-fous (règles d'architecture, blocages des agents, contrôle de la porte) s'appellent `outils:<nom>` : `ctest --preset debug -R "^outils:"` pour eux seuls, `ctest --preset debug -LE tools` (`win-debug` sous Windows) pour tout le reste, au quotidien. Voir [`tools/README.md`](tools/README.md).
 
 **Avec Visual Studio 2026**, les presets `win-debug` et `win-release`, écrits pour la version 2022 comme la CI, demandent une option de plus à la configuration (CMake 4.2 ou plus) ; compiler et tester ne changent pas :
 ```sh
@@ -87,9 +87,9 @@ Une fois par ordinateur, dans PowerShell ou dans Git Bash : les commandes ci-des
    Puis compiler et tester :
    ```sh
    cmake --build --preset win-release
-   ctest --preset win-release -LE outils
+   ctest --preset win-release -LE tools
    ```
-   Ensuite, pour mesurer l'ordinateur : `python tools/campagne.py`. Mode d'emploi : « Mesurer un ordinateur », plus bas.
+   Ensuite, pour mesurer l'ordinateur : `python tools/campaign.py`. Mode d'emploi : « Mesurer un ordinateur », plus bas.
 
 Détails et pièges : `conception/08 Références/Compiler sous Windows avec Visual Studio 2026.md`.
 
@@ -102,9 +102,9 @@ build/release/apps/headless/biome-headless run scenarios/selfcheck/pass.toml    
 Les résultats vont dans `runs/`. Format : [`scenarios/README.md`](scenarios/README.md) ; options et codes de sortie : [`apps/headless/README.md`](apps/headless/README.md).
 
 ### Mesurer un ordinateur
-`python tools/campagne.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campagnes/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
+`python tools/campaign.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campaigns/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
 
-Jusqu'à la fin de la campagne, ne pas toucher au dépôt : ni fichier enregistré, ni commit. Lancer une seule campagne à la fois. Un arrêt brutal peut laisser un fichier `historique.csv.<date>.tmp` dans `runs/campagnes/` : il peut être supprimé.
+Jusqu'à la fin de la campagne, ne pas toucher au dépôt : ni fichier enregistré, ni commit. Lancer une seule campagne à la fois. Un arrêt brutal peut laisser un fichier `history.csv.<date>.tmp` dans `runs/campaigns/` : il peut être supprimé.
 
 ## Organisation
 | Dossier | Contenu |

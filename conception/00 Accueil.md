@@ -6,7 +6,7 @@ tags: [moc]
 Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur métabolisme et sont en compétition involontaire. Le comportement des animaux émerge à la fois de l'**évolution** et d'un **apprentissage neurophysiologique** au cours de leur vie.
 
 > [!info] Statut
-> **Palier 0 : critères remplis** (fondations, 2026-12-28). Avant le palier 1, deux tranches d'outillage, les noms du code en anglais : T0.18 (C++ et formats) est terminée, T0.19 (`tools/`) est en cours. L'état de chaque tranche est suivi dans [[Palier 0 - Fondations]] ; l'ordre des paliers est dans [[Feuille de route]]. Une tranche « livrée » peut déjà être fusionnée : l'historique de `main` sur GitHub fait foi.
+> **Palier 0 : critères remplis** (fondations, 2026-12-28). Avant le palier 1, deux tranches d'outillage, les noms du code en anglais : T0.18 (C++ et formats) est terminée, T0.19 (`tools/`) est livrée. L'état de chaque tranche est suivi dans [[Palier 0 - Fondations]] ; l'ordre des paliers est dans [[Feuille de route]]. Une tranche « livrée » peut déjà être fusionnée : l'historique de `main` sur GitHub fait foi.
 
 ## Vue d'ensemble visuelle
 [Whiteboard « Architecture et méthode »](https://claude.ai/artifact/VoohMpomJYbKS55axXqhNe) : briques en couches, cycle énergie et matière, chaîne de production d'une tranche, feuille de route, horloges.
@@ -38,7 +38,7 @@ Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur méta
 - Documentation hors tranche : [[ADR-0044 Changements de documentation hors tranche]]
 
 ## Pilotage
-- [[Feuille de route]] et [[Palier 0 - Fondations]] (critères remplis ; T0.18 terminée, T0.19 en cours)
+- [[Feuille de route]] et [[Palier 0 - Fondations]] (critères remplis ; T0.18 terminée, T0.19 livrée)
 - Fiches de tranche : dossier `07 Tranches`
 - Fiches d'expérience (voie d'exploration) : [[Expériences]]
 - Fiches de référence scientifiques : dossier `08 Références` (créé par l'agent chercheur)
