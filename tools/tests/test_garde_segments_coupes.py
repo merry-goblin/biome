@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Nom court derrière un segment coupé par « : » dans un jeton de commande (T0.15, règle S12, critère C5).
 
-``garde_chemins.py`` appelé dans le processus des tests (``main(argv, entree)``),
+``garde_chemins.py`` appelé dans le processus des tests (``main(argv, raw_input)``),
 avec Bash puis PowerShell. Racines RW ``C:\\depot\\biome`` et RL
 ``/depot/biome`` ; la table vient de la fiche « T0.15 - Dette des
 garde-fous », section 1, « Tables de référence des blocages », lignes S12.
@@ -107,7 +107,7 @@ class CutSegments(unittest.TestCase):
 
 
 class S12Invariant(unittest.TestCase):
-    """Invariant S12, entrées tirées avec la graine du projet (``commun.generateur()``)."""
+    """Invariant S12, entrées tirées avec la graine du projet (``commun.random_generator()``)."""
 
     def test_P_segment_coupe_insere(self):
         """Pour un nom court de fichier gelé suivi d'un point final, insérer avant lui un segment <nom>:<nom> suivi de

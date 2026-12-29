@@ -56,7 +56,7 @@ def full_input(tool: str, tool_input: dict, **others) -> dict:
 
 
 class DecideInvariants(unittest.TestCase):
-    """Propriétés de ``decider``."""
+    """Propriétés de ``decide``."""
 
     def test_P_sources_lecture_refusee_ecriture_autorisee(self):
         """Invariant : sous libs/<b>/src/, Read est refusé au rédacteur et Write autorisé à l'implémenteur."""
@@ -172,10 +172,10 @@ def random_json(dice, depth: int = 0):
 
 
 class DefaultRejectionInvariants(unittest.TestCase):
-    """``decider`` renvoie toujours une décision ; ``main`` renvoie 0 ou 2 sans rien écrire sur la sortie standard."""
+    """``decide`` renvoie toujours une décision ; ``main`` renvoie 0 ou 2 sans rien écrire sur la sortie standard."""
 
     def test_P_decider_ne_leve_jamais(self):
-        """Invariant : pour toute valeur JSON générée, decider renvoie une Decision sans lever."""
+        """Invariant : pour toute valeur JSON générée, decide renvoie une Decision sans lever."""
         dice = commun.random_generator()
         for _ in range(commun.CASE_COUNT):
             value = random_json(dice)

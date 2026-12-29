@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Mots nus de l'implémenteur terminés par une fin de segment Windows (T0.15, règle S10, critères C3 et C4).
 
-``jetons_de_chemin`` (fonction pure) et ``garde_chemins.py --role
-implementeur`` appelé dans le processus des tests (``main(argv, entree)``),
+``path_tokens`` (fonction pure) et ``garde_chemins.py --role
+implementeur`` appelé dans le processus des tests (``main(argv, raw_input)``),
 avec Bash puis PowerShell, racines RL ``/depot/biome`` et RW
 ``C:\\depot\\biome``. Les tables viennent de la fiche « T0.15 - Dette des
 garde-fous », section 1, interface S10 et « Tables de référence des
@@ -23,7 +23,7 @@ WINDOWS_ROOT = commun.FAKE_WINDOWS_ROOT
 TOOLS = ("Bash", "PowerShell")
 ROOTS = (LINUX_ROOT, WINDOWS_ROOT)
 
-#: Table S10 de ``jetons_de_chemin`` : commande → jetons examinés.
+#: Table S10 de ``path_tokens`` : commande → jetons examinés.
 S10_TABLE = {
     "Set-Content vcpkg.json. x": ["vcpkg.json."],
     "Set-Content vcpkg.json::$DATA x": ["vcpkg.json::$DATA"],
@@ -66,7 +66,7 @@ S10_ALLOWED = (
     "python -B tools/check_porte2.py fichiers",
 )
 
-#: NOMS_EXAMINES (T0.3) ; « .cmake » est une fin de nom : un nom de base tiré le précède (voir l'invariant).
+#: EXAMINED_NAMES (T0.3) ; « .cmake » est une fin de nom : un nom de base tiré le précède (voir l'invariant).
 EXAMINED_NAMES = ("CMakeLists.txt", "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json", ".clang-format",
                   ".clang-tidy", ".cmake")
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
@@ -104,7 +104,7 @@ def random_ending(dice) -> str:
 
 
 class S10Function(unittest.TestCase):
-    """C3 : ``jetons_de_chemin``."""
+    """C3 : ``path_tokens``."""
 
     def test_C3_table_S10(self):
         """C3 : chaque entrée de la table S10 (point final, flux NTFS, suffixe nommé, casse, mot ordinaire, HEAD~1)."""
@@ -148,10 +148,10 @@ class S10Guard(unittest.TestCase):
 
 
 class S10Invariant(unittest.TestCase):
-    """Invariant S10, entrées tirées avec la graine du projet (``commun.generateur()``)."""
+    """Invariant S10, entrées tirées avec la graine du projet (``commun.random_generator()``)."""
 
     def test_P_fins_d_un_mot_nu(self):
-        """Pour chaque nom de NOMS_EXAMINES (casse tirée) et une fin tirée (., .., ::$DATA, :$DATA, :<nom>,
+        """Pour chaque nom de EXAMINED_NAMES (casse tirée) et une fin tirée (., .., ::$DATA, :$DATA, :<nom>,
         :<nom>:$DATA, .::$DATA), le mot nu est examiné et « Set-Content <mot> x » est refusé à l'implémenteur
         (RL et RW, Bash et PowerShell). « .cmake » étant une fin de nom, il est précédé d'un nom de base tiré."""
         dice = commun.random_generator()

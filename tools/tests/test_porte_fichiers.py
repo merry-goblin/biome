@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Contrôle des fichiers gelés depuis la porte : ``check_porte2.py fichiers`` et ``commit``
-(T0.3, interfaces D et H, critères C10, C11, C12, C14, invariants de ``verifier_fichiers``).
+(T0.3, interfaces D et H, critères C10, C11, C12, C14, invariants de ``check_files``).
 
 Chaque test construit un dépôt git sous le dossier de travail : branche
 ``main`` avec un état initial, branche de tranche ``tranche/T9.1-essai``,
@@ -41,7 +41,7 @@ INITIAL_STATE = {
 
 
 def note_text(commit: str = "", exemptions: str = "") -> str:
-    """Fiche de tranche ; ``exceptions`` est le texte YAML qui suit ``porte2_exceptions:``."""
+    """Fiche de tranche ; ``exemptions`` est le texte YAML qui suit ``porte2_exceptions:``."""
     return (
         "---\n"
         "tags: [tranche]\n"
@@ -471,7 +471,7 @@ class PureFunctions(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Invariants de verifier_fichiers (propriétés)
+# Invariants de check_files (propriétés)
 # ---------------------------------------------------------------------------
 
 PATHS = ("libs/core/tests/t.cpp", "libs/core/bench/b.cpp", "apps/a/tests/t.cpp", "tools/tests/test_y.py",
@@ -490,7 +490,7 @@ def random_changes(dice) -> list[tuple[str, str]]:
 
 
 class CheckFilesInvariants(unittest.TestCase):
-    """Monotonie et cohérence de ``verifier_fichiers``."""
+    """Monotonie et cohérence de ``check_files``."""
 
     def test_P_ajouter_une_exception_n_ajoute_aucune_violation(self):
         """Invariant : ajouter une exception n'ajoute jamais de violation."""

@@ -2,7 +2,7 @@
 """CI Windows en Release puis en Debug : job ``windows`` de ``.github/workflows/ci.yml`` (T0.15, interface G2, critère C14).
 
 Vérification textuelle, sans bibliothèque YAML, avec le découpage en jobs du
-module ``test_ci`` (T0.3, inchangé). La fonction ``defauts_windows`` rend la
+module ``test_ci`` (T0.3, inchangé). La fonction ``windows_defects`` rend la
 liste des manquements du job ``windows`` d'un texte de workflow ; elle est
 appliquée au fichier du dépôt de travail, et contrôlée sur un workflow
 synthétique conforme et sur des variantes fautives (une des six commandes

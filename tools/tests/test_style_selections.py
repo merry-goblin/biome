@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Sélections et contrôle des inclusions de ``tools/verifier_style.py`` (T0.3, interface F,
-critère C20, invariant de ``selectionner_pour_tidy``, codes de sortie de ``tidy``).
+critère C20, invariant de ``select_for_tidy``, codes de sortie de ``tidy``).
 """
 
 from __future__ import annotations
@@ -13,7 +13,7 @@ import commun
 style = commun.import_tool("verifier_style")
 SCRIPT = commun.script("verifier_style")
 
-#: Table de ``selectionner_pour_format`` (interface F).
+#: Table de ``select_for_format`` (interface F).
 FORMAT_INPUT = (
     "libs/core/src/version.cpp", "libs/core/include/alife/core/version.hpp", "libs/core/tests/test_version.cpp",
     "libs/core/src/detail.h", "libs/core/src/impl.ipp", "apps/x/main.cpp", "tools/tests/projets/a/src/a.cpp",
@@ -24,7 +24,7 @@ EXPECTED_FORMAT = sorted((
     "libs/core/src/detail.h", "libs/core/src/impl.ipp", "apps/x/main.cpp", "tools/tests/projets/a/src/a.cpp",
 ))
 
-#: Fichiers suivis du dépôt fictif de la table de ``selectionner_pour_tidy``.
+#: Fichiers suivis du dépôt fictif de la table de ``select_for_tidy``.
 TIDY_TRACKED = (
     "libs/core/src/version.cpp", "libs/core/src/autre.cpp", "libs/core/src/interne.hpp",
     "libs/core/include/alife/core/version.hpp", "libs/core/tests/test_version.cpp", "libs/core/bench/b.cpp",
@@ -34,7 +34,7 @@ TIDY_TRACKED = (
 )
 ALL_CORE_CPP = ["libs/core/src/autre.cpp", "libs/core/src/version.cpp"]
 
-#: Table de ``inclusions_interdites`` (interface F).
+#: Table de ``forbidden_includes`` (interface F).
 FORBIDDEN = (
     '#include "../src/interne.hpp"',
     '#include "../../bas/src/x.hpp"',
@@ -60,18 +60,18 @@ class Selections(unittest.TestCase):
     """C20 : tables de l'interface F."""
 
     def test_C20_selectionner_pour_format(self):
-        """C20 : selectionner_pour_format garde les sept fichiers C++ hors sandbox/, triés."""
+        """C20 : select_for_format garde les sept fichiers C++ hors sandbox/, triés."""
         self.assertEqual(style.select_for_format(FORMAT_INPUT), EXPECTED_FORMAT)
         self.assertEqual(style.select_for_format(list(reversed(FORMAT_INPUT)) + list(FORMAT_INPUT)),
                          EXPECTED_FORMAT)
 
     def test_F_selectionner_pour_inclusions(self):
-        """Interface F : parmi les fichiers de selectionner_pour_format, ceux sous libs/ et apps/."""
+        """Interface F : parmi les fichiers de select_for_format, ceux sous libs/ et apps/."""
         expected = [c for c in EXPECTED_FORMAT if c.startswith(("libs/", "apps/"))]
         self.assertEqual(style.select_for_includes(FORMAT_INPUT), expected)
 
     def test_C20_selectionner_pour_tidy(self):
-        """C20 : table de selectionner_pour_tidy (source, en-tête public ou privé, application, rien, non suivi)."""
+        """C20 : table de select_for_tidy (source, en-tête public ou privé, application, rien, non suivi)."""
         cases = (
             (["libs/core/src/version.cpp"], ["libs/core/src/version.cpp"]),
             (["libs/core/include/alife/core/version.hpp"], ALL_CORE_CPP),
@@ -117,7 +117,7 @@ class Selections(unittest.TestCase):
 
 
 class TidyInvariant(unittest.TestCase):
-    """Invariant de ``selectionner_pour_tidy``."""
+    """Invariant de ``select_for_tidy``."""
 
     def test_P_selectionner_pour_tidy(self):
         """Invariant : seulement des .cpp suivis sous libs/*/src/ ou apps/ hors tests, triés, sans doublon, indépendants de l'ordre."""

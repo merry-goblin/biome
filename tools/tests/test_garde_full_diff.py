@@ -2,7 +2,7 @@
 """Conseil du refus lié à ``--full-diff`` (T0.15, règle S13, critère C6).
 
 ``garde_chemins.py --role redacteur-tests`` appelé dans le processus des tests
-(``main(argv, entree)``), avec Bash puis PowerShell, racine RL
+(``main(argv, raw_input)``), avec Bash puis PowerShell, racine RL
 ``/depot/biome``, sans ``cwd``. La table vient de la fiche « T0.15 - Dette des
 garde-fous », section 1, « Tables de référence des blocages », table S13. La
 décision (refus) ne change pas ; seul le conseil donné dans la raison change.

@@ -2,7 +2,7 @@
 """Implémenteur : options de l'interpréteur Python, règle I1 (T0.14, interface E2, critère C5).
 
 ``garde_chemins.py --role implementeur`` dans le processus des tests, racine
-fictive ``/depot/biome``, avec Bash puis PowerShell ; ``jetons_de_chemin``
+fictive ``/depot/biome``, avec Bash puis PowerShell ; ``path_tokens``
 appelée directement.
 """
 
@@ -64,7 +64,7 @@ class InterpreterOptions(unittest.TestCase):
                     self.assertEqual(call.output + call.error_output, b"")
 
     def test_C5_jetons_de_chemin_exemples_du_critere(self):
-        """C5 : jetons_de_chemin("python -B tools/verifier_style.py format") vaut [] ; avec -B -u … a/b : ["a/b"]."""
+        """C5 : path_tokens("python -B tools/verifier_style.py format") vaut [] ; avec -B -u … a/b : ["a/b"]."""
         self.assertEqual(guard.path_tokens("python -B tools/verifier_style.py format"), [])
         self.assertEqual(guard.path_tokens("python -B -u tools/x.py a/b"), ["a/b"])
 

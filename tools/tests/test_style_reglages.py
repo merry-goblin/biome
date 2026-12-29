@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Réglages de formatage et d'analyse hors de la racine (T0.14, interface F2, critère C11).
 
-``verifier_style.reglages_hors_racine`` (fonction pure) et la commande
+``verifier_style.settings_outside_root`` (fonction pure) et la commande
 ``verifier_style.py format`` lancée comme processus dans des dépôts git de
 test, avec un outil de formatage introuvable : le contrôle des réglages vient
 en premier, avant la recherche de l'outil. Les fichiers de réglages sont créés
@@ -23,12 +23,12 @@ SETTINGS_TEXT = "# réglage d'essai\n"
 
 
 def lines(res: commun.Result, prefix: str) -> list[str]:
-    """Lignes des deux sorties qui commencent par ``prefixe`` (sortie standard, puis sortie d'erreur)."""
+    """Lignes des deux sorties qui commencent par ``prefix`` (sortie standard, puis sortie d'erreur)."""
     return [l.rstrip("\r") for l in (res.output + "\n" + res.error_output).splitlines() if l.startswith(prefix)]
 
 
 class SettingsOutsideRoot(unittest.TestCase):
-    """C11 : table de ``reglages_hors_racine`` et commande ``format``."""
+    """C11 : table de ``settings_outside_root`` et commande ``format``."""
 
     def test_C11_table_reglages_hors_racine(self):
         """C11 : les trois lignes de la table de l'interface F2."""

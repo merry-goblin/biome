@@ -220,7 +220,7 @@ class BreakdownAndEncoding(unittest.TestCase):
 
 
 class PathFunctions(unittest.TestCase):
-    """``racine_par_defaut`` et ``chemin_dans_depot`` (docstrings de l'interface E)."""
+    """``default_root`` et ``path_in_repository`` (docstrings de l'interface E)."""
 
     def test_E_racine_par_defaut(self):
         """Interface E : la racine par défaut est deux dossiers au-dessus du script, c'est-à-dire le dépôt."""

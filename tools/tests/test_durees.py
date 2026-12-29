@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Durée des tests : presets, délai de chaque test et CI (T0.17, interfaces P, D et G, critères C1, C2 et C4).
 
-Trois fonctions rendent la liste des manquements d'un texte : ``defauts_presets``
-(``CMakePresets.json``), ``defauts_delais`` (liste JSON de ctest de la
-construction en cours) et ``defauts_etapes`` (``ci.yml``, découpé par les
+Trois fonctions rendent la liste des manquements d'un texte : ``preset_defects``
+(``CMakePresets.json``), ``timeout_defects`` (liste JSON de ctest de la
+construction en cours) et ``step_defects`` (``ci.yml``, découpé par les
 modules ``test_ci`` et ``test_ci_windows``, inchangés). Chacune est appliquée au
 dépôt de travail, et contrôlée sur un texte conforme et quelques variantes
 fautives. Ni le nom des étapes ni l'ordre des arguments de ctest ne comptent.

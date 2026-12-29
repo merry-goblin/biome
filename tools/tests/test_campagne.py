@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Campagne sur un ordinateur : ``tools/campagne.py`` (T0.13, critères C9 à C12).
 
-Aucune compilation, aucun vrai ``biome-headless`` : un seul script, ``FAUX``, joue ``cmake`` et le programme. Il lit ce
+Aucune compilation, aucun vrai ``biome-headless`` : un seul script, ``FAKE``, joue ``cmake`` et le programme. Il lit ce
 qu'il doit faire dans ``situation.json``, note chaque appel dans ``appels.jsonl``, et rend le code demandé. Le vrai
 programme est lancé par ``headless:campagne``.
 
@@ -40,7 +40,7 @@ SYSTEM = platform.system().lower()
 OTHER_SYSTEM = "linux" if SYSTEM == "windows" else "windows"
 PROCESSOR = platform.processor() or platform.machine()
 
-#: Ce que FAUX écrit pendant une compilation : des octets qui ne sont pas de l'UTF-8, comme un compilateur en français
+#: Ce que FAKE écrit pendant une compilation : des octets qui ne sont pas de l'UTF-8, comme un compilateur en français
 #: sous Windows, et des fins de ligne de Windows.
 NOISE = b"g\xe9n\xe9ration du code\r\nfini \xff\n"
 
@@ -131,7 +131,7 @@ def states(name: str, *seeds: int) -> dict[int, str]:
     return {seed: f"0x{(seed * 0x9E3779B97F4A7C15 + sum(name.encode())) % 2**64:016x}" for seed in seeds}
 
 
-#: États finaux que FAUX rend, scénario par scénario ; les graines de ``p0_bille`` ne sont pas dans l'ordre croissant.
+#: États finaux que FAKE rend, scénario par scénario ; les graines de ``p0_bille`` ne sont pas dans l'ordre croissant.
 STATES = {
     "p0_bille": states("p0_bille", 7, 9223372036854775807, 2),
     "p0_chute": states("p0_chute", *range(1, 91)),
@@ -209,7 +209,7 @@ class Outcome:
     screen: list[str]  #: lignes de la sortie standard
     directory: Path  #: de la campagne
     report: str
-    calls: list[dict]  #: ceux de FAUX, dans l'ordre
+    calls: list[dict]  #: ceux de FAKE, dans l'ordre
 
     @property
     def first_line(self) -> str:
@@ -231,7 +231,7 @@ class Outcome:
 
 
 def fake_clock(directory: Path) -> Callable[[], float]:
-    """Une horloge que seul FAUX avance, par huitièmes de seconde : tous les temps sont exacts en binaire."""
+    """Une horloge que seul FAKE avance, par huitièmes de seconde : tous les temps sont exacts en binaire."""
     def read() -> float:
         file = directory / "horloge"
         return int(file.read_text(encoding="utf-8")) / 8 if file.exists() else 0.0
@@ -245,7 +245,7 @@ class CampaignTestCase(unittest.TestCase):
 
     @staticmethod
     def prepare(*rules: dict) -> Path:
-        """Un dossier neuf pour FAUX. Une règle vaut pour un ``nom``, au besoin pour un nombre de ``threads`` et un
+        """Un dossier neuf pour FAKE. Une règle vaut pour un ``nom``, au besoin pour un nombre de ``threads`` et un
         ``rang`` parmi les lancements de ce nom avec ce nombre ; elle dit ``code``, ``sortie``, ``erreurs``,
         ``etats``, ``valeur``, ``duree`` ou ``bloque``."""
         directory = Path(tempfile.mkdtemp(prefix="essai-", dir=_Module.base))
@@ -274,7 +274,7 @@ class CampaignTestCase(unittest.TestCase):
                      screen: type[io.TextIOWrapper] = io.TextIOWrapper) -> Outcome:
         """Mène une campagne dans le dépôt d'essai et vérifie son issue. ``points`` : nombre annoncé de points à
         regarder, ``None`` si le contrat ne le fixe pas ; ``code`` : par défaut, 0 sans point, 1 sinon ;
-        ``programme`` : faux pour laisser le script chercher celui de la compilation."""
+        ``program`` : faux pour laisser le script chercher celui de la compilation."""
         directory = self.prepare(*rules)
         output = directory / "mes résultats" / "campagnes"
         if history is not None:
@@ -337,7 +337,7 @@ class CampaignTestCase(unittest.TestCase):
 
 
 def measurement(**fields) -> campaign_tool.Measurement:
-    """Une mesure de la série que donne ``Essais.mener`` avec un seul processeur."""
+    """Une mesure de la série que donne ``CampaignTestCase.run_campaign`` avec un seul processeur."""
     return dataclasses.replace(
         campaign_tool.Measurement(date="2025-03-04_050607", commit="0123456789ab", modifie=False, processeur=PROCESSOR, processeurs=1,
                                   compilateur="Faux 1.2.3", scenario="vitesse_foule", threads=1, meilleur_ms=10**9, median_ms=10**9),
@@ -685,7 +685,7 @@ class CampaignsToReview(CampaignTestCase):
     """C12 : un cas à la fois ; le rapport est écrit chaque fois, et dit ce qui s'est passé."""
 
     def check_history(self, outcome: Outcome, before: bytes, added_count: int) -> None:
-        """Rien n'a changé dans ce qu'il y avait avant ; ``ajoutees`` : lignes de cette campagne."""
+        """Rien n'a changé dans ce qu'il y avait avant ; ``added_count`` : lignes de cette campagne."""
         after = (outcome.directory.parent / "historique.csv").read_bytes()
         self.assertEqual(after[:len(before)], before)
         self.assertEqual(after[len(before):].count(b"\n"), added_count)
@@ -792,7 +792,7 @@ class CampaignsToReview(CampaignTestCase):
         self.check_history(outcome, before, 0)
 
     def reject(self, expected: str, repository: Path, output: Path, directory: Path, cmake: list[str] | None = None) -> None:
-        """La campagne est impossible, le message contient ``attendu``, et rien n'a été lancé."""
+        """La campagne est impossible, le message contient ``expected``, et rien n'a été lancé."""
         with mock.patch.object(sys, "stdout", io.StringIO()), self.assertRaisesRegex(campaign_tool.CampaignError, expected):
             campaign_tool.run_campaign(repository, output, cmake=cmake or self.command("cmake", directory),
                                        program=self.command("programme", directory), processeurs=1, rounds=1)

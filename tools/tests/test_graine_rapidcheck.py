@@ -16,7 +16,7 @@ RapidCheck écrit alors ``Using configuration: seed=<graine>``).
 
 Les comportements sans zéros de tête restent vérifiés par ``test_graine.py``
 (T0.3), inchangé. La variable ``RC_PARAMS`` est retirée de l'environnement des
-processus lancés (``commun.environnement``).
+processus lancés (``commun.environment``).
 """
 
 from __future__ import annotations

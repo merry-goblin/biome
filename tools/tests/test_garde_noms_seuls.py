@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Option « noms seuls » accompagnée d'une option de contenu (T0.15, règle A5, critères C1 et C2).
 
-``recherche_recursive_implicite`` (fonction pure) et ``garde_chemins.py --role
-redacteur-tests`` appelé dans le processus des tests (``main(argv, entree)``),
+``implicit_recursive_search`` (fonction pure) et ``garde_chemins.py --role
+redacteur-tests`` appelé dans le processus des tests (``main(argv, raw_input)``),
 avec Bash puis PowerShell. Racine fictive RL ``/depot/biome`` ; les tables
 viennent de la fiche « T0.15 - Dette des garde-fous », section 1, interface A5
 et « Tables de référence des blocages ».
@@ -26,7 +26,7 @@ TOOLS = ("Bash", "PowerShell")
 #: Dossiers courants de la ligne A5 de la table de référence : sans cwd, puis RL/libs/core/tests.
 CWDS = (None, f"{LINUX_ROOT}/libs/core/tests")
 
-#: Table A5 de ``recherche_recursive_implicite`` : commande → résultat attendu.
+#: Table A5 de ``implicit_recursive_search`` : commande → résultat attendu.
 A5_TABLE = {
     "git log -p --stat": "git log",
     "git log -p --shortstat": "git log",
@@ -65,7 +65,7 @@ A5_ALLOWED = (
     "git log -p --stat -- libs/core/tests/",
 )
 
-#: Options « noms seuls » (T0.14, OPTIONS_GIT_NOMS_SEULS) et options de contenu générées (invariant A5).
+#: Options « noms seuls » (T0.14, GIT_NAME_ONLY_OPTIONS) et options de contenu générées (invariant A5).
 NAME_ONLY = ("--stat", "--shortstat", "--numstat", "--name-only", "--name-status")
 SUBCOMMANDS = ("show", "diff", "log")
 
@@ -113,7 +113,7 @@ def precise_directory(dice) -> str:
 
 
 class A5Function(unittest.TestCase):
-    """C1 : ``recherche_recursive_implicite`` donne les résultats de la table A5."""
+    """C1 : ``implicit_recursive_search`` donne les résultats de la table A5."""
 
     def test_C1_table_A5(self):
         """C1 : chaque entrée de la table A5 (option de contenu avec une option « noms seuls », dossier précis, autre segment)."""
@@ -150,7 +150,7 @@ class A5Guard(unittest.TestCase):
 
 
 class A5Invariant(unittest.TestCase):
-    """Invariant A5, entrées tirées avec la graine du projet (``commun.generateur()``)."""
+    """Invariant A5, entrées tirées avec la graine du projet (``commun.random_generator()``)."""
 
     def test_P_option_de_contenu_ajoutee(self):
         """git <show|diff|log> <options « noms seuls »> [révision], sans « -- » : ajouter une option de contenu (-p, --patch,

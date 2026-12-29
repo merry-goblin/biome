@@ -5,7 +5,7 @@ critères C18 et C19).
 Aucune compilation, aucun appel au vrai Valgrind : un faux Valgrind et un faux
 benchmark, écrits en Python, jouent chaque situation d'après le nom du cas. Le
 texte des messages n'est pas figé, sauf les préfixes et les lignes écrits dans le
-contrat (en-tête du script). La fonction ``defauts_cout`` vérifie l'étape de CI ;
+contrat (en-tête du script). La fonction ``cost_defects`` vérifie l'étape de CI ;
 elle est appliquée au fichier du dépôt de travail, et contrôlée sur le workflow
 conforme de ``outils:ci_conditions`` et sur des variantes fautives.
 """

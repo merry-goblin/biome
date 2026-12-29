@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Comparaison des tests découverts : ``check_porte2.py tests`` (T0.3, interface D, critère C13,
-invariant de ``comparer_tests``).
+invariant de ``compare_tests``).
 
 Les listes sont des fichiers au format de ``ctest --show-only=json-v1``,
 écrits sous le dossier de travail ; un test lit aussi la vraie liste du build
@@ -154,7 +154,7 @@ class ComparisonOfTests(unittest.TestCase):
 
 
 class PureFunctions(unittest.TestCase):
-    """``lire_tests_ctest`` et ``comparer_tests`` (interface D)."""
+    """``read_ctest_tests`` et ``compare_tests`` (interface D)."""
 
     def test_D_lire_tests_ctest(self):
         """Interface D : noms extraits ; texte non JSON, tests absent ou mal formé : ErreurConfiguration."""

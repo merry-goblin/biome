@@ -195,7 +195,7 @@ class ImplementerCommands(unittest.TestCase):
 
 
 class PathTokens(unittest.TestCase):
-    """Découpage des commandes en jetons de chemin (interface E, docstring de ``jetons_de_chemin``)."""
+    """Découpage des commandes en jetons de chemin (interface E, docstring de ``path_tokens``)."""
 
     def test_E_jetons_de_chemin(self):
         """Interface E : séparateurs, jeton qui suit l'interpréteur ignoré, jetons examinés (« / », « \\ », noms protégés)."""

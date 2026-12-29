@@ -2,7 +2,7 @@
 """Conditions des étapes de la CI : ``.github/workflows/ci.yml`` (T0.8, interface W, critère C20 ; report de T0.17).
 
 Vérifie que les étapes de contrôle tournent bien, et qu'aucun échec n'est
-avalé. La fonction ``defauts_conditions`` procède par liste fermée : toute
+avalé. La fonction ``condition_defects`` procède par liste fermée : toute
 condition ``if`` non prévue par l'interface W est un manquement, quelle que soit
 sa forme. Vérification textuelle, avec le découpage des modules ``test_ci``,
 ``test_ci_windows`` et ``test_durees``, inchangés. Elle est appliquée au fichier
@@ -79,7 +79,7 @@ def job_conditions(lines: list[str]) -> list[str]:
 
 
 def is_allowed_condition(condition: str, job: str, previous_ids: set[str]) -> bool:
-    """La condition d'une étape est-elle prévue par l'interface W ? ``precedentes`` : identifiants des étapes déjà
+    """La condition d'une étape est-elle prévue par l'interface W ? ``previous_ids`` : identifiants des étapes déjà
     passées dans ce job."""
     if condition in COMMON_CONDITIONS:
         return True

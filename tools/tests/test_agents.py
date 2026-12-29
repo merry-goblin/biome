@@ -3,7 +3,7 @@
 
 Vérification textuelle de l'en-tête YAML (entre les deux premières lignes
 ``---``) de ``.claude/agents/implementeur.md`` et ``.claude/agents/redacteur-tests.md``,
-sans bibliothèque YAML. La fonction ``defauts_agent`` est contrôlée sur des
+sans bibliothèque YAML. La fonction ``agent_defects`` est contrôlée sur des
 en-têtes synthétiques conformes (forme shell et forme ``command`` + ``args``)
 et sur des variantes fautives.
 """

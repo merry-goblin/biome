@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Périmètre gelé de ``tools/check_porte2.py`` (T0.3, interface D, critère C9, invariants).
 
-Fonctions pures : ``normaliser_chemin``, ``correspond``, ``est_protege``.
+Fonctions pures : ``normalize_path``, ``matches``, ``is_frozen``.
 Les tables viennent de la fiche (table de C9) et des docstrings du squelette.
 """
 
@@ -31,9 +31,9 @@ UNFROZEN = (
     "CLAUDE.md", "LICENSE", ".gitignore", "sandbox/proto/main.cpp", "apps/viewer/src/main.cpp",
     "CMakeLists.txt.bak", "docs/cmake.md", "build/debug/libs/core/tests/x.cpp",
 )
-#: Table de C9 : gelés seulement avec ignorer_casse.
+#: Table de C9 : gelés seulement avec ignore_case.
 FROZEN_IGNORING_CASE = ("LIBS/Core/Tests/x.cpp", "cmakelists.txt", "Scenarios/p0/a.toml")
-#: Table de C9 : gelé avec ou sans ignorer_casse (le « \\ » est toujours un séparateur).
+#: Table de C9 : gelé avec ou sans ignore_case (le « \\ » est toujours un séparateur).
 FROZEN_WITH_BACKSLASH = "libs\\core\\tests\\x.cpp"
 
 
@@ -43,23 +43,23 @@ def case_variant(path: str) -> str:
 
 
 class C9Tables(unittest.TestCase):
-    """Table de C9 appliquée à ``est_protege``."""
+    """Table de C9 appliquée à ``is_frozen``."""
 
     def test_C9_chemins_geles(self):
-        """C9 : est_protege répond vrai pour chaque chemin de la table « gelés »."""
+        """C9 : is_frozen répond vrai pour chaque chemin de la table « gelés »."""
         for path in FROZEN:
             with self.subTest(path=path):
                 self.assertTrue(gate_tool.is_frozen(path))
 
     def test_C9_chemins_libres(self):
-        """C9 : est_protege répond faux pour chaque chemin de la table « libres »."""
+        """C9 : is_frozen répond faux pour chaque chemin de la table « libres »."""
         for path in UNFROZEN:
             with self.subTest(path=path):
                 self.assertFalse(gate_tool.is_frozen(path))
                 self.assertFalse(gate_tool.is_frozen(path, ignore_case=True))
 
     def test_C9_variantes_avec_ignorer_casse(self):
-        """C9 : avec ignorer_casse, les variantes de casse et à « \\ » des chemins gelés sont gelées."""
+        """C9 : avec ignore_case, les variantes de casse et à « \\ » des chemins gelés sont gelées."""
         for path in FROZEN:
             for variant in (path.upper(), path.lower(), case_variant(path), path.replace("/", "\\"),
                             case_variant(path).replace("/", "\\")):
@@ -67,20 +67,20 @@ class C9Tables(unittest.TestCase):
                     self.assertTrue(gate_tool.is_frozen(variant, ignore_case=True))
 
     def test_C9_geles_seulement_avec_ignorer_casse(self):
-        """C9 : LIBS/Core/Tests/x.cpp, cmakelists.txt, Scenarios/p0/a.toml : gelés avec ignorer_casse seulement."""
+        """C9 : LIBS/Core/Tests/x.cpp, cmakelists.txt, Scenarios/p0/a.toml : gelés avec ignore_case seulement."""
         for path in FROZEN_IGNORING_CASE:
             with self.subTest(path=path):
                 self.assertFalse(gate_tool.is_frozen(path))
                 self.assertTrue(gate_tool.is_frozen(path, ignore_case=True))
 
     def test_C9_antislash_toujours_separateur(self):
-        """C9 : libs\\core\\tests\\x.cpp est gelé avec ou sans ignorer_casse."""
+        """C9 : libs\\core\\tests\\x.cpp est gelé avec ou sans ignore_case."""
         self.assertTrue(gate_tool.is_frozen(FROZEN_WITH_BACKSLASH))
         self.assertTrue(gate_tool.is_frozen(FROZEN_WITH_BACKSLASH, ignore_case=True))
 
 
 class NormalizationAndPatterns(unittest.TestCase):
-    """Exemples des docstrings de ``normaliser_chemin`` et ``correspond`` (interface D)."""
+    """Exemples des docstrings de ``normalize_path`` et ``matches`` (interface D)."""
 
     def test_D_normaliser_chemin_exemples(self):
         """Interface D : forme normale d'un chemin (séparateurs, « . », « .. », « / » final, racine)."""
@@ -132,7 +132,7 @@ class NormalizationAndPatterns(unittest.TestCase):
                 self.assertEqual(gate_tool.matches(path, pattern), expected)
 
     def test_D_correspond_ignorer_casse(self):
-        """Interface D : avec ignorer_casse, la comparaison ignore la casse ; sinon elle la respecte."""
+        """Interface D : avec ignore_case, la comparaison ignore la casse ; sinon elle la respecte."""
         self.assertFalse(gate_tool.matches("LIBS/core/TESTS/x.cpp", "libs/*/tests/**"))
         self.assertTrue(gate_tool.matches("LIBS/core/TESTS/x.cpp", "libs/*/tests/**", ignore_case=True))
 
@@ -182,10 +182,10 @@ def random_case(dice, path: str) -> str:
 
 
 class NormalizationInvariants(unittest.TestCase):
-    """Propriétés de ``normaliser_chemin``, ``correspond`` et ``est_protege``."""
+    """Propriétés de ``normalize_path``, ``matches`` et ``is_frozen``."""
 
     def test_P_normaliser_idempotente(self):
-        """Invariant : normaliser_chemin est idempotente."""
+        """Invariant : normalize_path est idempotente."""
         dice = commun.random_generator()
         bricks = SEGMENTS + (".", "..", "", "a b", "é")
         for _ in range(commun.CASE_COUNT):
@@ -197,7 +197,7 @@ class NormalizationInvariants(unittest.TestCase):
                 self.assertEqual(gate_tool.normalize_path(once), once)
 
     def test_P_ecritures_equivalentes_meme_resultat(self):
-        """Invariant : est_protege et correspond donnent le même résultat pour des écritures équivalentes."""
+        """Invariant : is_frozen et matches donnent le même résultat pour des écritures équivalentes."""
         dice = commun.random_generator()
         patterns = gate_tool.FROZEN_PATTERNS + EXTRA_PATTERNS
         for _ in range(commun.CASE_COUNT):
@@ -210,7 +210,7 @@ class NormalizationInvariants(unittest.TestCase):
                     self.assertEqual(gate_tool.matches(other, pattern), gate_tool.matches(path, pattern), pattern)
 
     def test_P_variantes_de_casse_avec_ignorer_casse(self):
-        """Invariant : avec ignorer_casse, toute variante de casse donne le même résultat."""
+        """Invariant : avec ignore_case, toute variante de casse donne le même résultat."""
         dice = commun.random_generator()
         patterns = gate_tool.FROZEN_PATTERNS + EXTRA_PATTERNS
         for _ in range(commun.CASE_COUNT):

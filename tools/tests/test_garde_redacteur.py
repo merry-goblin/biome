@@ -153,7 +153,7 @@ class TestWriter(unittest.TestCase):
 
 
 class SourceFunctions(unittest.TestCase):
-    """``est_source`` et ``est_ancetre_de_sources`` (docstrings de l'interface E)."""
+    """``is_source`` et ``is_source_ancestor`` (docstrings de l'interface E)."""
 
     def test_E_est_source(self):
         """Interface E : vrai sous libs/<x>/src/ et apps/<x>/src/, dossier src compris, casse ignorée."""

@@ -2,7 +2,7 @@
 """Commandes du rédacteur de tests : règles R1 à R3 (T0.14, interface E2, critères C1 à C4).
 
 ``garde_chemins.py --role redacteur-tests``, appelé dans le processus des tests
-(``main(argv, entree)``), avec Bash puis PowerShell. Racine fictive
+(``main(argv, raw_input)``), avec Bash puis PowerShell. Racine fictive
 ``/depot/biome`` (RL), sans ``cwd`` sauf mention ; les tables viennent de la
 fiche « T0.14 - Ajustements des agents », section 1, « Tables de référence ».
 

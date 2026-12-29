@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Formes de chemin Windows, règles W1 à W3, pour les deux rôles (T0.14, interface E2, critères C6 à C8).
 
-``garde_chemins.py`` appelé dans le processus des tests (``main(argv, entree)``).
+``garde_chemins.py`` appelé dans le processus des tests (``main(argv, raw_input)``).
 Racines : RW ``C:\\depot\\biome``, ``C:\\Projets perso\\biome-principal``, sa
 forme en noms courts ``C:\\PROJET~1\\BIOME-~1``, et RL ``/depot/biome``.
 Traitement textuel : ces chemins n'ont pas besoin d'exister.

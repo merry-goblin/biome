@@ -371,7 +371,7 @@ class Call:
 
 
 def call_main(module, argv: Sequence[str], hook_stdin: bytes) -> Call:
-    """Appelle ``module.main(argv, entree)`` en capturant les sorties standard et d'erreur (octets)."""
+    """Appelle ``module.main(argv, hook_stdin)`` en capturant les sorties standard et d'erreur (octets)."""
     output, error_output = io.BytesIO(), io.BytesIO()
     old_stdout, old_stderr = sys.stdout, sys.stderr
     new_stdout = io.TextIOWrapper(output, encoding="utf-8", write_through=True)

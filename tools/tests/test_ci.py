@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Hygiène du workflow de CI : ``.github/workflows/ci.yml`` (T0.3, interface G, critère C21).
 
-Vérification textuelle, sans bibliothèque YAML. La fonction ``defauts_ci``
+Vérification textuelle, sans bibliothèque YAML. La fonction ``ci_defects``
 rend la liste des manquements d'un texte de workflow ; elle est appliquée au
 fichier du dépôt de travail, et contrôlée sur un workflow synthétique
 conforme et sur des variantes fautives (pour qu'un manquement ne puisse pas

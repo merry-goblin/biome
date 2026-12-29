@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Nouvelles fonctions de ``garde_chemins`` (T0.14, interface E2, « Tables des nouvelles fonctions », critère C9).
 
-``jetons_du_redacteur``, ``recherche_recursive_implicite``, ``est_nom_court``,
-``abrege`` et ``forme_simple_windows`` : fonctions pures, appelées directement.
+``test_writer_tokens``, ``implicit_recursive_search``, ``is_short_name``,
+``abbreviates`` et ``simple_windows_form`` : fonctions pures, appelées directement.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ guard = commun.import_tool("garde_chemins")
 
 
 class TestWriterTokens(unittest.TestCase):
-    """C9 : ``jetons_du_redacteur``."""
+    """C9 : ``test_writer_tokens``."""
 
     def test_C9_jetons_du_redacteur(self):
         """C9 : table de l'interface E2 (chaque jeton, y compris celui qui suit un interpréteur ; partie après le premier « : » ; commande vide)."""
@@ -34,7 +34,7 @@ class TestWriterTokens(unittest.TestCase):
                 self.assertEqual(guard.test_writer_tokens(command), expected)
 
     def test_E2_jetons_du_redacteur_decoupage(self):
-        """Interface E2 : découpage aux mêmes séparateurs que jetons_de_chemin, pas au « \\ »."""
+        """Interface E2 : découpage aux mêmes séparateurs que path_tokens, pas au « \\ »."""
         cases = {
             "cat a\\b;ls|wc": [("cat", False), ("a\\b", False), ("ls", False), ("wc", False)],
             "x=libs (y) `z`": [("x", False), ("libs", False), ("y", False), ("z", False)],
@@ -47,7 +47,7 @@ class TestWriterTokens(unittest.TestCase):
 
 
 class ImplicitRecursiveSearch(unittest.TestCase):
-    """C9 : ``recherche_recursive_implicite``."""
+    """C9 : ``implicit_recursive_search``."""
 
     def test_C9_recherches_reconnues(self):
         """C9 : git grep, grep -rn, rg, GREP.EXE -r, git log -p, git diff, ls a/b && grep -r x."""
@@ -113,7 +113,7 @@ class ImplicitRecursiveSearch(unittest.TestCase):
 
 
 class ShortNames(unittest.TestCase):
-    """C9 : ``est_nom_court`` et ``abrege``."""
+    """C9 : ``is_short_name`` et ``abbreviates``."""
 
     def test_C9_est_nom_court_vrai(self):
         """C9 : BIOME~1, PROGRA~1, VERSIO~1.CPP, GITHUB~12, a~1, biome-~1."""
@@ -151,7 +151,7 @@ class ShortNames(unittest.TestCase):
 
 
 class SimpleWindowsForm(unittest.TestCase):
-    """C9 : ``forme_simple_windows``."""
+    """C9 : ``simple_windows_form``."""
 
     def test_C9_formes_simplifiees(self):
         """C9 : préfixes \\\\?\\, //?/, \\\\.\\, \\\\?\\UNC\\ et partages administratifs."""
