@@ -60,3 +60,6 @@ Voir [[ADR-0021 Trajectoire vers la 3D]], [[ADR-0020 Corps articulés et muscles
 - Vision et odorat sur des scènes géométriques connues.
 - Bilan de digestion conforme (énergie ingérée = assimilée + rejetée).
 - Un animal immobile meurt de faim au bout de la durée prévue par son métabolisme.
+
+## Références
+- Herbivores et plantes, oscillations et persistance (palier 1) : [[Dynamique plantes-herbivores]].

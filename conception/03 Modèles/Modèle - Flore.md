@@ -68,6 +68,7 @@ Seuils et pentes des normes de réaction, hauteur maximale, lignification, densi
 ## Références (à compléter par l'agent chercheur)
 - Modèles forestiers à trouées : JABOWA (Botkin et collègues, 1972), SORTIE (Pacala et collègues, 1996).
 - Budgets énergétiques dynamiques (Kooijman, 2010).
+- Repousse logistique et broutage (palier 1) : [[Dynamique plantes-herbivores]].
 - Normes de réaction et plasticité végétale : à documenter.
 - Acidité du sol et populations végétales : voir les références de [[ADR-0031 Acidité du sol]].
 
