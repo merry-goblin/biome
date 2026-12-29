@@ -185,6 +185,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `changements_aleatoires` | `random_changes` |  | interne |  |
 | `changer` | `change` |  | interne |  |
 | `changes` | `changes` |  | interne | fusion : même sens que changements |
+| `changes` | `changed_count` | `tools/campaign.py::_compare_states` | interne |  |
 | `changes` | `changes_text` | `tools/campaign.py::_conditions_section` | interne |  |
 | `.changes` | `changes` | `tools/campaign.py::_conditions_section` | interne | fusion : même sens que changements |
 | `check_porte2` | `check_gate` |  | visible |  |

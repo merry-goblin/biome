@@ -31,7 +31,8 @@ dossier courant ; sans elle, ``OUTPUT``, dans le dépôt. Étapes, dans cet ordr
 6. **Historique** : ``<sortie>/history.csv`` reçoit une ligne par niveau (``Measurement``), seulement si tous les
    lancements de l'étape 5 ont réussi, avec le même résultat ; une mesure ralentie est notée comme une autre. Lu avant
    d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé ; il reprend alors les lignes de l'ancien
-   ``historique.csv``, s'il y en a un (``find_previous_history``, ``convert_history`` ; T0.19, partie E).
+   ``historique.csv``, s'il y en a un (reprise provisoire : ``find_previous_history``, ``convert_history`` ; T0.19,
+   partie E).
 
 Un programme **échoue** s'il rend un autre code que 0, si ``TIMEOUT`` l'arrête, ou s'il ne peut pas être lancé ; dans
 ces deux derniers cas, la raison tient lieu de code.
@@ -777,17 +778,17 @@ def _compare_states(campaign: _Campaign, file: str, result: tuple[str, bytes] | 
     if expected is None:
         return "sans référence"
     seeds = expected.keys() | actual.keys()
-    changes = sum(expected.get(seed) != actual.get(seed) for seed in seeds)
+    changed_count = sum(expected.get(seed) != actual.get(seed) for seed in seeds)
     details = [_count_text(len(difference), *words) for difference, words in (
         (expected.keys() - actual.keys(), ("graine attendue manque", "graines attendues manquent")),
         (actual.keys() - expected.keys(), ("graine est en trop", "graines sont en trop"))) if difference]
     campaign.points.append(
-        f"`{file}` : {_count_text(changes, 'état final', 'états finaux')} sur {len(seeds)} "
-        f"{'diffèrent' if changes > 1 else 'diffère'} de la référence"
+        f"`{file}` : {_count_text(changed_count, 'état final', 'états finaux')} sur {len(seeds)} "
+        f"{'diffèrent' if changed_count > 1 else 'diffère'} de la référence"
         f"{' (' + ', '.join(details) + ')' if details else ''}. La simulation n'est plus la même : c'est une "
         "régression, sauf si la tranche en cours l'a annoncé (`scenarios/README.md`, « États de référence »). La table "
         "obtenue est plus bas.")
-    return f"**{changes} sur {len(seeds)} {'diffèrent' if changes > 1 else 'diffère'}**"
+    return f"**{changed_count} sur {len(seeds)} {'diffèrent' if changed_count > 1 else 'diffère'}**"
 
 
 def _measure_speed(campaign: _Campaign) -> bool:
@@ -837,11 +838,11 @@ def _processor_name() -> str:
     return platform.processor() or platform.machine()
 
 
-def _renaming_advice(campaign: _Campaign, others: Sequence[Path]) -> str:
+def _renaming_advice(campaign: _Campaign, others: Sequence[Path], default: str) -> str:
     """Après « ou le renommer » : ce que fera la prochaine campagne. ``others`` : les anciens historiques qu'elle
-    reprendrait alors ; provisoire, seul le premier cas reste après la reprise."""
+    reprendrait alors ; ``default`` : la phrase à dire s'il n'y en a pas. Provisoire, comme la reprise."""
     if not others:
-        return " : la prochaine campagne en commencera un autre."
+        return default
     return (f". Pour repartir de zéro, renommer aussi {' et '.join(campaign.quote(file.as_posix()) for file in others)}"
             " : sinon, la prochaine campagne y reprendrait les temps notés par une version plus ancienne de ce script.")
 
@@ -860,7 +861,9 @@ def _update_history(campaign: _Campaign) -> None:
         campaign.points.append(
             f"L'historique des vitesses, `{path.name}`, ne se lit pas : {exc}. Il n'a pas été touché, et les temps "
             "de cette campagne n'y sont pas. Le corriger (un tableur l'a peut-être réenregistré), le remplacer par une "
-            f"copie, ou le renommer{_renaming_advice(campaign, _previous_histories(path.parent, campaign.repository))}")
+            "copie, ou le renommer"
+            + _renaming_advice(campaign, _previous_histories(path.parent, campaign.repository),
+                               " : la prochaine campagne en commencera un autre."))
         return
     # Reprise de l'historique d'avant T0.19, provisoire : ce bloc part avec ``find_previous_history``.
     if previous := find_previous_history(path.parent, campaign.repository):
@@ -872,7 +875,8 @@ def _update_history(campaign: _Campaign) -> None:
                 f"L'ancien historique des vitesses, {campaign.quote(previous.as_posix())}, ne se lit pas : {exc}. Il "
                 f"n'a pas été touché. `{path.name}`, qui doit le prolonger, n'a pas été créé : les temps de cette "
                 "campagne ne sont pas notés. Corriger l'ancien (un tableur l'a peut-être réenregistré), le remplacer "
-                f"par une copie, ou le renommer{_renaming_advice(campaign, others)}")
+                "par une copie, ou le renommer"
+                + _renaming_advice(campaign, others, " : la prochaine campagne repartira de zéro."))
             return
     campaign.measurements = [(measurement, compare(past_measurements, measurement)) for measurement in new_measurements]
     campaign.known_measurements = [*past_measurements, *new_measurements]
