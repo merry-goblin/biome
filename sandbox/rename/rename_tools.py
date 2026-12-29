@@ -108,14 +108,30 @@ class Names:
         return None
 
 
+@dataclass(frozen=True)
+class Added:
+    """Un nom écrit par T0.19 elle-même, sans ancien nom. ``what`` : « définition », au premier niveau d'un module ;
+    « nom », à l'intérieur de l'une d'elles ; « fonction changée », ``Classe.fonction`` dont le corps a changé."""
+
+    name: str
+    path: str  #: nouveau chemin du fichier
+    what: str
+
+
 @dataclass
 class Table:
     python: Names = field(default_factory=Names)
     cpp: Names = field(default_factory=Names)
     cmake: Names = field(default_factory=Names)
     strings: list[Row] = field(default_factory=list)  #: contenus de chaînes Python ; ``scope`` : un fichier
+    added: list[Added] = field(default_factory=list)
     files: dict[str, str] = field(default_factory=dict)  #: ancien chemin -> nouveau chemin, fichiers et dossiers
     library: frozenset[str] = frozenset()  #: noms de Python que le projet emploie sans les déclarer
+
+    def is_added(self, name: str, path: str) -> bool:
+        """Une définition se cite partout ; un nom, dans son fichier seulement."""
+        return any(row.name == name and (row.what == "définition" or (row.what == "nom" and row.path == path))
+                   for row in self.added)
 
     def new_path(self, path: str) -> str:
         """Nouveau chemin d'un fichier, dossiers compris ; le plus précis d'abord."""
@@ -173,6 +189,11 @@ def read_table(path: Path) -> Table:
             texts = [re.sub(r"^`|`$", "", cell) for cell in cells]
             if section == "Fichiers et dossiers":
                 table.files[texts[0]] = texts[1]
+                continue
+            if section == "Noms nouveaux":
+                if len(cells) != 4 or texts[2] not in ("définition", "nom", "fonction changée"):
+                    raise TableError(f"ligne {number} : nom, fichier, « définition », « nom » ou « fonction changée »")
+                table.added.append(Added(*texts[:3]))
                 continue
             names = {"Python": table.python.rows, "C++ des projets d'essai": table.cpp.rows, "CMake": table.cmake.rows,
                      "Chaînes qui portent un nom": table.strings}.get(section)
@@ -439,6 +460,9 @@ def table_defects(table: Table) -> list[str]:
             if len(olds) > 1:
                 defects += [f"{label} : « {row.old} » -> « {new} » : fusion non marquée avec {', '.join(olds - {row.old})}"
                             for row in names.rows if row.new == new and "fusion" not in row.note]
+    changed = {row.old for row in table.python.rows if row.new != row.old} - {row.new for row in table.python.rows}
+    defects += [f"« {row.name} » est donné comme nouveau, mais c'est un ancien nom" for row in table.added
+                if row.name in changed]
     return defects
 
 
@@ -474,12 +498,18 @@ def verify(root: Path, table: Table, step: str, only: str) -> list[str]:
     defects = []
     new_names = {row.new for row in table.python.rows}
     waiting = {row.old for row in table.python.rows if not wanted(row, step)}
+    seen: set[tuple[str, str]] = set()
     for path in sources(root, PYTHON_FILES, only):
         for use in python_uses((root / path).read_text(encoding="utf-8")):
+            seen.add((path, use.name))
             known = (use.name in new_names or use.name in waiting or use.name in table.library or is_test_name(use)
-                     or use.name in FOUND_BY_NAME or re.fullmatch(r"__\w+__|_+", use.name))
+                     or use.name in FOUND_BY_NAME or re.fullmatch(r"__\w+__|_+", use.name)
+                     or table.is_added(use.name, path))
             if not known:
                 defects.append(f"{path}:{use.line} : « {use.name} »")
+    if step == "all" and not only:
+        defects += [f"nom nouveau sans emploi : « {row.name} » dans {row.path}" for row in table.added
+                    if (row.path, row.name.split(".")[-1]) not in seen]
     for path, function in renamers(root, only):
         if function is not rename_python:
             _, count = function((root / path).read_text(encoding="utf-8"), path, table, step)  # type: ignore[operator]
@@ -572,7 +602,8 @@ def main() -> int:
         print(f"ECHEC : {len(defects)} défaut(s)")
         return 1
     print(f"OK : {len(table.python.rows)} ligne(s) de Python, {len(table.cpp.rows)} de C++, "
-          f"{len(table.cmake.rows)} de CMake, {len(table.strings)} chaîne(s), {len(table.files)} fichier(s) et dossier(s)")
+          f"{len(table.cmake.rows)} de CMake, {len(table.strings)} chaîne(s), {len(table.files)} fichier(s) et dossier(s), "
+          f"{len(table.added)} nom(s) nouveau(x)")
     return 0
 
 

@@ -212,15 +212,15 @@ class TidyCommand(unittest.TestCase):
         repository, build = self.prepare("tidy_erreurs")
         repository.write_files({"libs/core/src/a.cpp": "int a();\nint b();\n"})
         repository.commit("source modifiée")
-        with_options = common.fresh_directory("style_selections", "tidy_erreurs", "build_avec")
-        (with_options / "compile_commands.json").write_text("[]\n", encoding="utf-8")
+        with_commands = common.fresh_directory("style_selections", "tidy_erreurs", "build_avec")
+        (with_commands / "compile_commands.json").write_text("[]\n", encoding="utf-8")
         not_a_repository = common.fresh_directory("style_selections", "tidy_erreurs", "pas_un_depot")
         env = common.environment({"GIT_CEILING_DIRECTORIES": str(not_a_repository.parent)})
         cases = (
             ("compile_commands.json absent", ("--build", str(build), "--base", "HEAD~1", "--tool", sys.executable)),
-            ("révision inconnue", ("--build", str(with_options), "--base", "revision-inexistante", "--tool",
+            ("révision inconnue", ("--build", str(with_commands), "--base", "revision-inexistante", "--tool",
                                    sys.executable)),
-            ("outil introuvable", ("--build", str(with_options), "--base", "HEAD~1", "--tool",
+            ("outil introuvable", ("--build", str(with_commands), "--base", "HEAD~1", "--tool",
                                    "outil-introuvable-biome")),
         )
         for name, args in cases:

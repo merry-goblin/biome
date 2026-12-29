@@ -562,13 +562,13 @@ class History(unittest.TestCase):
         """C10 : une autre première ligne, une colonne en moins ou en trop, un texte à la place d'un nombre."""
         names, line, _ = campaign_tool.history_text([measurement(processor="P")]).split("\n")
         columns = line.split(",")
-        def with_options(index: int, value: str) -> str:
+        def with_value(index: int, value: str) -> str:
             return "\n".join([names, line, ",".join([*columns[:index], value, *columns[index + 1:]]), ""])
         cases = {"sans la ligne de noms": f"{line}\n", "autre nom": f"{names.replace('threads', 'fils')}\n{line}\n",
                  "points-virgules": f"{names}\n{line}\n".replace(",", ";"),
                  "colonne manquante": f"{names}\n{','.join(columns[:-1])}\n", "colonne en trop": f"{names}\n{line},1\n",
-                 "ni oui ni non": with_options(2, "peut-être"),
-                 **{f"colonne {index} : {value}": with_options(index, value)
+                 "ni oui ni non": with_value(2, "peut-être"),
+                 **{f"colonne {index} : {value}": with_value(index, value)
                     for index in (4, 7, 8, 9) for value in ("vite", "1.5")}}
         for name, text in cases.items():
             with self.subTest(case=name), self.assertRaises(campaign_tool.CampaignError):

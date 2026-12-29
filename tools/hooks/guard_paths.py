@@ -361,7 +361,7 @@ def _short_name_paths(token: str, root: str | Sequence[str], cwd: str | None = N
     prise pour un nom court (consigne R8 de T0.14) ; mais dans
     ``C:\\depot\\biome\\a:b\\..\\VCPKG~1.JSO.``, le point final de
     ``VCPKG~1.JSO.`` est retiré et le nom court reconnu. La partie qui suit
-    ``<révision>:`` reste jugée à part (rédacteur, ``test_writer_tokens`` ;
+    ``<révision>:`` reste jugée à part (rédacteur, ``tokens_for_test_writer`` ;
     ``HEAD:libs/X~1/a`` reste refusé).
 
     Refus par défaut : si l'un des suffixes coupés contient un ``$`` (flux
@@ -421,7 +421,7 @@ def _examine_test_writer_command(role: str, tool: str, tool_input: dict, root: s
     if not isinstance(command, str):
         return _rejection(role, tool, None, "entrée illisible : command absent ou non textuel")
     whole_token = ""
-    for token, both_bases in test_writer_tokens(command):
+    for token, both_bases in tokens_for_test_writer(command):
         if both_bases:
             # R2 : partie qui suit « <révision>: », ramenée depuis la racine ET depuis le cwd ;
             # le jeton entier est cité.
@@ -815,7 +815,7 @@ GIT_CONTENT_SUBCOMMANDS: tuple[str, ...] = ("grep", "show", "diff", "log")
 GIT_NAME_ONLY_OPTIONS: tuple[str, ...] = ("--stat", "--shortstat", "--numstat", "--name-only", "--name-status")
 
 
-def test_writer_tokens(command: str) -> list[tuple[str, bool]]:
+def tokens_for_test_writer(command: str) -> list[tuple[str, bool]]:
     """Chemins examinés dans une commande du rédacteur de tests, dans l'ordre.
 
     1. La commande est découpée comme dans ``path_tokens`` (blancs et
@@ -1171,7 +1171,7 @@ def decide(role: str, hook_input: Any, root: str | Sequence[str]) -> Decision:
         l'entrée, à défaut la racine ; refus si ``is_source(p)`` ou
         ``is_source_ancestor(p)`` ;
       - outils de ``COMMAND_TOOLS`` (T0.14) : refus si l'une des règles
-        refuse, évaluées dans cet ordre : jetons de ``test_writer_tokens``
+        refuse, évaluées dans cet ordre : jetons de ``tokens_for_test_writer``
         dans l'ordre de la commande, chacun ramené au dépôt (R1 : jeton
         ramené par rapport au ``cwd``, à défaut la racine ; R2 : partie
         ``<révision>:<chemin>`` ramenée depuis la racine et depuis le

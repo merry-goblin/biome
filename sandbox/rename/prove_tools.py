@@ -9,8 +9,9 @@
     python sandbox/rename/prove_tools.py integrity [--branch BRANCHE] [--work DOSSIER]
 
 python : arbres ``ast`` comparés nœud à nœud, noms traduits par la table ; puis portées ``symtable`` : deux anciens noms
-d'une même fonction ou classe ne deviennent pas le même ; enfin, noms, attributs et
-arguments nommés que rien ne déclare. ``--strings`` affiche chaque chaîne changée, à lire.
+d'une même fonction ou classe ne deviennent pas le même ; enfin, noms, attributs et arguments nommés que rien ne déclare.
+Ce que T0.19 a écrit, d'après la section « Noms nouveaux » de la table, est affiché et non comparé. ``--strings`` affiche
+chaque chaîne changée, à lire.
 cpp, cmake : la table est rejouée à l'endroit sur le code d'avant ; il doit être celui d'après, commentaires à part. Les
 chaînes changées à la main avec les noms visibles sont comptées, et affichées par ``--strings``.
 build : liste JSON de ctest et compile_commands.json, aux nouveaux noms près.
@@ -348,9 +349,37 @@ def undefined(source: str) -> list[str]:
     return [f"« {name} » est lu, jamais défini" for name in sorted(missing) if not name.startswith("__")]
 
 
+def without_added(source: str, path: str, table: Table, is_before: bool) -> tuple[str, list[str]]:
+    """Le source sans ce que T0.19 y a écrit, d'après « Noms nouveaux » : définitions nouvelles, et fonctions dont le
+    corps a changé, ôtées des deux côtés. Leurs lignes deviennent vides : les numéros des autres ne bougent pas."""
+    new_path = table.new_path(path) if is_before else path
+    rows = [row for row in table.added if row.path == new_path]
+    added = {row.name for row in rows if row.what == "définition"}
+    changed = {row.name for row in rows if row.what == "fonction changée"}
+    lines = source.split("\n")
+    removed: list[str] = []
+
+    def visit(body: list[ast.stmt], chain: tuple[str, ...]) -> None:
+        for node in body:
+            names = [node.name] if isinstance(node, (ast.FunctionDef, ast.ClassDef)) else \
+                [target.id for target in node.targets if isinstance(target, ast.Name)] if isinstance(node, ast.Assign) else []
+            inner = (*chain, *names[:1])
+            where = ".".join(table.new_chain(path, inner) if is_before else inner)
+            if (not is_before and not chain and added & set(names)) or where in changed:
+                first = min([node.lineno, *(item.lineno for item in getattr(node, "decorator_list", []))])
+                lines[first - 1:node.end_lineno] = [""] * ((node.end_lineno or first) - first + 1)
+                removed.append(where)
+            elif isinstance(node, ast.ClassDef):
+                visit(node.body, inner)
+
+    if rows:
+        visit(ast.parse(source).body, ())
+    return "\n".join(lines), removed
+
+
 def prove_python(before: dict[str, str], after: dict[str, str], table: Table, arguments: argparse.Namespace) -> int:
     files, gaps = pairs(before, after, table, tools.PYTHON_FILES, arguments.only)
-    nodes = scopes = strings = docstrings = 0
+    nodes = scopes = strings = docstrings = aside = 0
     translations: dict[str, set[str]] = defaultdict(set)
     for row in table.python.rows:
         translations[row.old].add(row.new if tools.wanted(row, arguments.step) else row.old)
@@ -358,10 +387,16 @@ def prove_python(before: dict[str, str], after: dict[str, str], table: Table, ar
     known, reachable = parameters(sources), members(sources)
     for old, new in files:
         trees = Trees(table, old, arguments.step)
-        trees.compare(ast.parse(before[old]), ast.parse(after[new]))
-        count, found = scope_gaps(before[old], after[new], translations)
-        found = trees.gaps + found + attribute_gaps(before[old], after[new]) + undefined(after[new])
-        found += keyword_gaps(before[old], after[new], known) + member_gaps(before[old], after[new], reachable)
+        one, changed = without_added(before[old], old, table, is_before=True)
+        other, removed = without_added(after[new], new, table, is_before=False)
+        if removed:
+            aside += len(removed)
+            print(f"NOUVEAU {new} : {', '.join(removed)}"
+                  + (f" ; corps changé : {', '.join(changed)}" if changed else "") + " : non comparé")
+        trees.compare(ast.parse(one), ast.parse(other))
+        count, found = scope_gaps(one, other, translations)
+        found = trees.gaps + found + attribute_gaps(one, other) + undefined(after[new])
+        found += keyword_gaps(one, other, known) + member_gaps(one, other, reachable)
         for text in found[:SHOWN]:
             print(f"ECART {new} : {text}")
         if arguments.strings:
@@ -371,7 +406,8 @@ def prove_python(before: dict[str, str], after: dict[str, str], table: Table, ar
         nodes, scopes = nodes + trees.count, scopes + count
         strings, docstrings = strings + len(trees.strings), docstrings + trees.docstrings
     print(f"{'ECHEC' if gaps else 'OK'} : {len(files)} fichier(s) ; {nodes} éléments d'arbre et noms, {scopes} portées ; "
-          f"{gaps} écart(s) ; {strings} chaîne(s) et {docstrings} docstring(s) changée(s)")
+          f"{gaps} écart(s) ; {strings} chaîne(s) et {docstrings} docstring(s) changée(s)"
+          + (f" ; {aside} définition(s) de T0.19, dans la table, non comparée(s)" if aside else ""))
     return 1 if gaps else 0
 
 

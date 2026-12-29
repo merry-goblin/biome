@@ -79,7 +79,7 @@ def implementer_write(root: str, path: str) -> int:
     return call_hook("implementeur", root, "Write", {"file_path": path, "content": "x"})
 
 
-def test_writer_read(root: str, path: str) -> int:
+def read_by_test_writer(root: str, path: str) -> int:
     return call_hook("redacteur-tests", root, "Read", {"file_path": path})
 
 
@@ -198,7 +198,7 @@ class WindowsInvariants(unittest.TestCase):
             for form in forms:
                 with self.subTest(case=number, form=form):
                     self.assertEqual(implementer_write(WINDOWS_ROOT, form), expected_implementer)
-                    self.assertEqual(test_writer_read(WINDOWS_ROOT, form), expected_test_writer)
+                    self.assertEqual(read_by_test_writer(WINDOWS_ROOT, form), expected_test_writer)
 
     def test_P_noms_courts_de_la_racine(self):
         """Remplacer un segment de la racine C:\\Projets perso\\biome-principal par une abréviation (dans le chemin, puis
@@ -216,10 +216,10 @@ class WindowsInvariants(unittest.TestCase):
             short = f"{short_root}\\{backslashed}"
             with self.subTest(case=number, path=short, root=SPACED_ROOT):
                 self.assertEqual(implementer_write(SPACED_ROOT, short), expected_implementer)
-                self.assertEqual(test_writer_read(SPACED_ROOT, short), expected_test_writer)
+                self.assertEqual(read_by_test_writer(SPACED_ROOT, short), expected_test_writer)
             with self.subTest(case=number, path=long, root=short_root):
                 self.assertEqual(implementer_write(short_root, long), expected_implementer)
-                self.assertEqual(test_writer_read(short_root, long), expected_test_writer)
+                self.assertEqual(read_by_test_writer(short_root, long), expected_test_writer)
 
     def test_P_nom_court_dans_le_depot_refuse(self):
         """Insérer un segment en forme de nom court dans la partie relative d'un chemin du dépôt fait refuser
@@ -229,13 +229,13 @@ class WindowsInvariants(unittest.TestCase):
             relative_path, _, _ = random_relative_path(dice)
             pieces = relative_path.split("/")
             pieces.insert(dice.randrange(len(pieces)), random_short_name(dice))
-            with_options = "/".join(pieces)
-            forms = ((LINUX_ROOT, with_options), (LINUX_ROOT, f"{LINUX_ROOT}/{with_options}"),
-                     (WINDOWS_ROOT, "C:\\depot\\biome\\" + with_options.replace("/", "\\")))
+            with_short_name = "/".join(pieces)
+            forms = ((LINUX_ROOT, with_short_name), (LINUX_ROOT, f"{LINUX_ROOT}/{with_short_name}"),
+                     (WINDOWS_ROOT, "C:\\depot\\biome\\" + with_short_name.replace("/", "\\")))
             for root, path in forms:
                 with self.subTest(case=number, root=root, path=path):
                     self.assertEqual(implementer_write(root, path), 2)
-                    self.assertEqual(test_writer_read(root, path), 2)
+                    self.assertEqual(read_by_test_writer(root, path), 2)
 
 
 if __name__ == "__main__":

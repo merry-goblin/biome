@@ -52,6 +52,7 @@ Au commit des noms internes, `STEP` vaut `internal` ; à la fin, `all`.
 
 ### Ce que chaque preuve voit
 - **`python`** compare les arbres des programmes, nœud à nœud. Elle calcule chaque nom attendu d'après l'arbre, quand `rename_tools.py` le calcule d'après les jetons : une faute de l'un se voit par l'autre. Elle compare ensuite les portées, ce qui montre deux noms fondus en un ; enfin, elle cherche les noms, les attributs et les arguments nommés que plus rien ne déclare, et les méthodes qui en cachent une d'`unittest`.
+- **Ce que T0.19 a écrit elle-même**, la reprise de l'historique et ses tests, n'a pas d'avant : c'est dans la section « Noms nouveaux » de la table. `python` nomme ces définitions sans les comparer, avec la seule fonction de test dont le corps a changé ; `verify` refuse un nom nouveau qui n'y est pas. Un test ajouté à la reprise y ajoute ses noms.
 - **`cpp`** et **`cmake`** rejouent la table sur le code d'avant ; elles ne voient pas les commentaires. Les chaînes de CMake, elles, se changent à la main avec les noms visibles : la preuve les compte, et `--strings` les affiche.
 - **`build`** compare la liste JSON de ctest et `compile_commands.json`. Elle seule voit une variable `BIOME_TEST_…` mal écrite, que `commun.py` remplace sans rien dire par sa valeur de repli.
 - **`integrity`** échoue si une étape est sautée : une faute dans un nom de `ci.yml` rend le job vert, tout étant sauté.

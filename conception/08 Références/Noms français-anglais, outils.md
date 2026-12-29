@@ -9,7 +9,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 - **retrouver un nom** cité par une fiche fermée, un ADR, le journal ou un audit, qui gardent les noms de leur époque ;
 - **prouver** que le renommage n'a changé que des noms : `sandbox/rename/rename_tools.py` et `prove_tools.py` la lisent telle quelle. Elle ne se modifie donc plus à la main ; ces scripts partent à la clôture de T0.19, la table reste.
 
-**En chiffres** : 1230 noms Python, dont 1035 changent ; 195 étaient déjà bons ; 56 se traduisent de plusieurs façons selon l'endroit ; 96 arrivent à un nom que porte aussi un autre. 109 noms de CMake, 64 de C++, 83 fichiers et dossiers.
+**En chiffres** : 1230 noms Python, dont 1035 changent ; 195 étaient déjà bons ; 57 se traduisent de plusieurs façons selon l'endroit ; 96 arrivent à un nom que porte aussi un autre. 109 noms de CMake, 64 de C++, 83 fichiers et dossiers.
 
 **Comment lire les tables de noms**
 - *Ancien* : le nom d'avant. `arguments.depot` : seulement le `depot` écrit après `arguments.`, ou déclaré dans une classe de ce nom ; `.porte` : après un point, quel que soit ce qui le précède ; `Mesure(scenario` : argument nommé d'un appel de `Mesure`.
@@ -92,6 +92,10 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `avant` | `before` |  | interne |  |
 | `avant_toute_table` | `before_any_table` |  | interne |  |
 | `avec` | `with_options` |  | interne |  |
+| `avec` | `with_value` | `tools/tests/test_campagne.py::History.test_C10_historique_refuse` | interne |  |
+| `avec` | `with_short_name` | `tools/tests/test_garde_invariants.py::WindowsInvariants.test_P_nom_court_dans_le_depot_refuse` | interne |  |
+| `avec` | `with_cut_segment` | `tools/tests/test_garde_segments_coupes.py` | interne |  |
+| `avec` | `with_commands` | `tools/tests/test_style_selections.py` | interne |  |
 | `avec_argument` | `with_argument` |  | interne |  |
 | `avec_bash` | `with_bash` |  | interne |  |
 | `b` | `b` |  | interne |  |
@@ -738,7 +742,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `jeton_interdit` | `forbidden_token` |  | interne |  |
 | `jetons` | `tokens` |  | interne | fusion : même sens que liste |
 | `jetons_de_chemin` | `path_tokens` |  | interne |  |
-| `jetons_du_redacteur` | `test_writer_tokens` |  | interne |  |
+| `jetons_du_redacteur` | `tokens_for_test_writer` |  | interne |  |
 | `_jetons_lies` | `_linked_tokens` |  | interne |  |
 | `jetons_lies` | `linked_tokens` |  | interne |  |
 | `JetonsDeChemin` | `PathTokens` |  | interne |  |
@@ -1094,7 +1098,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `rapport` | `report` |  | interne |  |
 | `RC` | `SHORT_ROOT` |  | interne |  |
 | `rc_params` | `rc_params` |  | interne |  |
-| `read_red` | `test_writer_read` |  | interne |  |
+| `read_red` | `read_by_test_writer` |  | interne |  |
 | `recherche` | `search` |  | interne |  |
 | `_recherche_recursive` | `_recursive_search` |  | interne |  |
 | `_recherche_recursive_du_segment` | `_recursive_search_in_segment` |  | interne |  |
@@ -1699,6 +1703,36 @@ Une chaîne est un texte : elle ne change pas, sauf ici. *Portée* : le fichier 
 | `sandbox/verificateur-pool` | `sandbox/pool-checker` |
 | `sandbox/verificateur-pool/lancer.sh` | `sandbox/pool-checker/run.sh` |
 
+## Noms nouveaux
+Écrits par T0.19 elle-même, pour la reprise de l'historique : ils n'ont pas d'ancien nom. *Quoi* : « définition », au premier niveau d'un module ; « nom », à l'intérieur de l'une d'elles ; « fonction changée », dont le corps n'est plus celui d'avant. `verify` les connaît ; `prove_tools.py python` nomme les définitions et la fonction changée, et ne les compare pas. **Un test ajouté à la reprise ajoute ses noms ici.**
+
+| Nom | Fichier | Quoi | Remarque |
+|---|---|---|---|
+| `convert_history` | `tools/campaign.py` | définition | partie E |
+| `find_previous_history` | `tools/campaign.py` | définition | partie E |
+| `BEFORE` | `tools/tests/test_campagne.py` | définition | C13, C14 |
+| `NOW` | `tools/tests/test_campagne.py` | définition | C13, C14 |
+| `LAPTOP` | `tools/tests/test_campagne.py` | définition | C13, C14 |
+| `written_history` | `tools/tests/test_campagne.py` | définition | C13, C14 |
+| `PreviousHistory` | `tools/tests/test_campagne.py` | définition | C13, C14 |
+| `TakenOverHistory` | `tools/tests/test_campagne.py` | définition | C13, C14 |
+| `CampaignTestCase.run_campaign` | `tools/tests/test_campagne.py` | fonction changée | reçoit `previous` et `output` |
+| `BEFORE_BYTES` | `tools/tests/test_campagne.py` | nom |  |
+| `NOW_BYTES` | `tools/tests/test_campagne.py` | nom |  |
+| `beside` | `tools/tests/test_campagne.py` | nom |  |
+| `check_taken_over` | `tools/tests/test_campagne.py` | nom |  |
+| `crowd` | `tools/tests/test_campagne.py` | nom |  |
+| `default_output` | `tools/tests/test_campagne.py` | nom |  |
+| `eighths` | `tools/tests/test_campagne.py` | nom |  |
+| `era` | `tools/tests/test_campagne.py` | nom |  |
+| `former` | `tools/tests/test_campagne.py` | nom |  |
+| `history_bytes` | `tools/tests/test_campagne.py` | nom |  |
+| `is_warned` | `tools/tests/test_campagne.py` | nom |  |
+| `place` | `tools/tests/test_campagne.py` | nom |  |
+| `previous` | `tools/tests/test_campagne.py` | nom |  |
+| `runs` | `tools/tests/test_campagne.py` | nom |  |
+| `same` | `tools/tests/test_campagne.py` | nom |  |
+
 ## Noms visibles
 Ce qui se tape, se lit dans un fichier ou se cite dans la CI, et n'est donc pas un nom déclaré en Python. Le script ne lit pas cette section : ces noms se changent à la main au commit 4 de la tranche, ou avec les noms de l'étape « visible » qui en dépendent.
 
@@ -1758,4 +1792,4 @@ Ce qui se tape, se lit dans un fichier ou se cite dans la CI, et n'est donc pas 
 
 ## Noms des bibliothèques
 Employés par les outils, déclarés ailleurs.
-`Any` `ArgumentParser` `AssertionError` `AttributeError` `BaseException` `BinaryIO` `BytesIO` `Callable` `Collection` `CompletedProcess` `DEVNULL` `EACCES` `EEXIST` `EISDIR` `ENOENT` `ENOSPC` `ENOTDIR` `EPERM` `EROFS` `Error` `Exception` `ExitStack` `Field` `FileExistsError` `FileNotFoundError` `I` `IGNORECASE` `ImportError` `Iterable` `Iterator` `KeyError` `KeyboardInterrupt` `M` `MULTILINE` `Mapping` `ModuleType` `Namespace` `OSError` `PIPE` `Path` `PathLike` `Pattern` `PermissionError` `Popen` `Random` `RecursionError` `RuntimeError` `S` `SEEK_END` `SIGINT` `SIG_IGN` `STDOUT` `S_IWRITE` `Sequence` `StringIO` `SystemExit` `TemporaryDirectory` `TemporaryFile` `TestCase` `TextIOWrapper` `TimeoutExpired` `UnicodeDecodeError` `ValueError` `_testMethodName` `abc` `abs` `absolute` `abspath` `add` `addModuleCleanup` `add_argument` `add_mutually_exclusive_group` `add_parser` `add_subparsers` `admis` `agent_id` `agent_type` `all` `allow_abbrev` `annotations` `any` `append` `argparse` `as_posix` `assertCountEqual` `assertEqual` `assertFalse` `assertGreater` `assertGreaterEqual` `assertIn` `assertIs` `assertIsInstance` `assertIsNone` `assertIsNotNone` `assertLess` `assertLessEqual` `assertNotEqual` `assertNotIn` `assertNotRegex` `assertRaises` `assertRaisesRegex` `assertRegex` `assertTrue` `astuple` `bool` `buffer` `buffering` `bytearray` `bytes` `capture_output` `casefold` `changement` `check` `chmod` `choice` `choices` `chr` `classmethod` `clear` `collections` `communicate` `compile` `contextlib` `contextmanager` `copyfile` `count` `cpu_count` `csv` `dataclass` `dataclasses` `decode` `default` `default_factory` `dest` `detach` `dict` `dir` `divmod` `dumps` `encode` `encoding` `end` `endswith` `ensure_ascii` `enter_context` `enumerate` `errno` `errors` `escape` `exception` `executable` `exist_ok` `exists` `exit` `expanduser` `extend` `fail` `faute` `field` `fields` `file` `fileno` `findall` `finditer` `flags` `float` `flush` `format` `format_exc` `frozen` `fsync` `fullmatch` `functools` `get` `getattr` `gettempdir` `getvalue` `glob` `group` `hasattr` `hashlib` `help` `hexdigest` `ignore_cleanup_errors` `ignore_errors` `indent` `index` `input` `insert` `int` `intersection` `io` `is_absolute` `is_dir` `is_file` `isinstance` `isprintable` `isspace` `items` `iter` `iterdir` `join` `joinpath` `json` `keepends` `key` `keys` `kill` `killpg` `len` `line_num` `lineterminator` `list` `loads` `localtime` `lower` `lru_cache` `lstrip` `machine` `map` `max` `maxsize` `maxsplit` `metavar` `min` `mkdir` `mkdtemp` `mock` `mode` `monotonic` `name` `newline` `next` `normalize` `object` `onerror` `onexc` `open` `operations` `ord` `os` `parent` `parents` `parse_args` `partition` `parts` `patch` `path` `pathlib` `pathsep` `pendant` `perf_counter` `permission_mode` `pid` `platform` `poll` `pop` `prefix` `print` `processor` `prog` `property` `randint` `random` `randrange` `range` `re` `read` `read_bytes` `read_text` `reader` `reconfigure` `redirect_stdout` `relative_to` `removeprefix` `replace` `required` `resolve` `returncode` `reversed` `rfind` `rglob` `rmtree` `round` `rsplit` `rstrip` `run` `sample` `search` `seek` `set` `setdefault` `sha256` `shlex` `shuffle` `shutil` `side_effect` `signal` `skipTest` `skipUnless` `sleep` `sorted` `split` `splitlines` `start` `start_new_session` `startswith` `stat` `staticmethod` `statistics` `stdin` `stop` `str` `strerror` `strftime` `strict` `strip` `struct_time` `sub` `subTest` `subprocess` `sum` `super` `suppress` `sys` `system` `tell` `tempfile` `test_ci` `test_ci_conditions` `test_ci_windows` `test_durees` `threads_par_graine` `time` `timeout` `tool_use_id` `traceback` `transcript_path` `tuple` `type` `typing` `unicodedata` `union` `unittest` `unlink` `update` `upper` `values` `verbosity` `version_info` `which` `with_name` `write_bytes` `write_text` `write_through` `writer` `writerow` `zip`
+`Any` `ArgumentParser` `AssertionError` `AttributeError` `BaseException` `BinaryIO` `BytesIO` `Callable` `Collection` `CompletedProcess` `DEVNULL` `EACCES` `EEXIST` `EISDIR` `ENOENT` `ENOSPC` `ENOTDIR` `EPERM` `EROFS` `Error` `Exception` `ExitStack` `Field` `FileExistsError` `FileNotFoundError` `I` `IGNORECASE` `ImportError` `Iterable` `Iterator` `KeyError` `KeyboardInterrupt` `M` `MULTILINE` `Mapping` `ModuleType` `Namespace` `NotImplementedError` `OSError` `PIPE` `Path` `PathLike` `Pattern` `PermissionError` `Popen` `Random` `RecursionError` `RuntimeError` `S` `SEEK_END` `SIGINT` `SIG_IGN` `STDOUT` `S_IWRITE` `Sequence` `StringIO` `SystemExit` `TemporaryDirectory` `TemporaryFile` `TestCase` `TextIOWrapper` `TimeoutExpired` `UnicodeDecodeError` `ValueError` `_testMethodName` `abc` `abs` `absolute` `abspath` `add` `addModuleCleanup` `add_argument` `add_mutually_exclusive_group` `add_parser` `add_subparsers` `admis` `agent_id` `agent_type` `all` `allow_abbrev` `annotations` `any` `append` `argparse` `as_posix` `assertCountEqual` `assertEqual` `assertFalse` `assertGreater` `assertGreaterEqual` `assertIn` `assertIs` `assertIsInstance` `assertIsNone` `assertIsNotNone` `assertLess` `assertLessEqual` `assertNotEqual` `assertNotIn` `assertNotRegex` `assertRaises` `assertRaisesRegex` `assertRegex` `assertTrue` `astuple` `bool` `buffer` `buffering` `bytearray` `bytes` `capture_output` `casefold` `changement` `check` `chmod` `choice` `choices` `chr` `classmethod` `clear` `collections` `communicate` `compile` `contextlib` `contextmanager` `copyfile` `count` `cpu_count` `csv` `dataclass` `dataclasses` `decode` `default` `default_factory` `dest` `detach` `dict` `dir` `divmod` `dumps` `encode` `encoding` `end` `endswith` `ensure_ascii` `enter_context` `enumerate` `errno` `errors` `escape` `exception` `executable` `exist_ok` `exists` `exit` `expanduser` `extend` `fail` `faute` `field` `fields` `file` `fileno` `findall` `finditer` `flags` `float` `flush` `format` `format_exc` `fromkeys` `frozen` `fsync` `fullmatch` `functools` `get` `getattr` `gettempdir` `getvalue` `glob` `group` `hasattr` `hashlib` `help` `hexdigest` `ignore_cleanup_errors` `ignore_errors` `indent` `index` `input` `insert` `int` `intersection` `io` `is_absolute` `is_dir` `is_file` `isinstance` `isprintable` `isspace` `items` `iter` `iterdir` `join` `joinpath` `json` `keepends` `key` `keys` `kill` `killpg` `len` `line_num` `lineterminator` `list` `loads` `localtime` `lower` `lru_cache` `lstrip` `machine` `map` `max` `maxsize` `maxsplit` `metavar` `min` `mkdir` `mkdtemp` `mock` `mode` `monotonic` `name` `newline` `next` `normalize` `object` `onerror` `onexc` `open` `operations` `ord` `os` `parent` `parents` `parse_args` `partition` `parts` `patch` `path` `pathlib` `pathsep` `pendant` `perf_counter` `permission_mode` `pid` `platform` `poll` `pop` `prefix` `print` `processor` `prog` `property` `randint` `random` `randrange` `range` `re` `read` `read_bytes` `read_text` `reader` `reconfigure` `redirect_stdout` `relative_to` `removeprefix` `removesuffix` `replace` `required` `resolve` `returncode` `reversed` `rfind` `rglob` `rmtree` `round` `rsplit` `rstrip` `run` `sample` `search` `seek` `set` `setdefault` `sha256` `shlex` `shuffle` `shutil` `side_effect` `signal` `skipTest` `skipUnless` `sleep` `sorted` `split` `splitlines` `start` `start_new_session` `startswith` `stat` `staticmethod` `statistics` `stdin` `stop` `str` `strerror` `strftime` `strict` `strip` `struct_time` `sub` `subTest` `subprocess` `sum` `super` `suppress` `sys` `system` `tell` `tempfile` `test_ci` `test_ci_conditions` `test_ci_windows` `test_durees` `threads_par_graine` `time` `timeout` `tool_use_id` `traceback` `transcript_path` `tuple` `type` `typing` `unicodedata` `union` `unittest` `unlink` `update` `upper` `values` `verbosity` `version_info` `which` `with_name` `write_bytes` `write_text` `write_through` `writer` `writerow` `zip`

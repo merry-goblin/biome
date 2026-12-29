@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Nouvelles fonctions de ``guard_paths`` (T0.14, interface E2, « Tables des nouvelles fonctions », critère C9).
 
-``test_writer_tokens``, ``implicit_recursive_search``, ``is_short_name``,
+``tokens_for_test_writer``, ``implicit_recursive_search``, ``is_short_name``,
 ``abbreviates`` et ``simple_windows_form`` : fonctions pures, appelées directement.
 """
 
@@ -15,7 +15,7 @@ guard = common.import_tool("guard_paths")
 
 
 class TestWriterTokens(unittest.TestCase):
-    """C9 : ``test_writer_tokens``."""
+    """C9 : ``tokens_for_test_writer``."""
 
     def test_C9_jetons_du_redacteur(self):
         """C9 : table de l'interface E2 (chaque jeton, y compris celui qui suit un interpréteur ; partie après le premier « : » ; commande vide)."""
@@ -31,7 +31,7 @@ class TestWriterTokens(unittest.TestCase):
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
-                self.assertEqual(guard.test_writer_tokens(command), expected)
+                self.assertEqual(guard.tokens_for_test_writer(command), expected)
 
     def test_E2_jetons_du_redacteur_decoupage(self):
         """Interface E2 : découpage aux mêmes séparateurs que path_tokens, pas au « \\ »."""
@@ -43,7 +43,7 @@ class TestWriterTokens(unittest.TestCase):
         }
         for command, expected in cases.items():
             with self.subTest(command=command):
-                self.assertEqual(guard.test_writer_tokens(command), expected)
+                self.assertEqual(guard.tokens_for_test_writer(command), expected)
 
 
 class ImplicitRecursiveSearch(unittest.TestCase):

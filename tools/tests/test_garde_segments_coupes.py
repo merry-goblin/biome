@@ -126,12 +126,12 @@ class S12Invariant(unittest.TestCase):
             cut_segment = "".join(dice.choice(LETTERS) for _ in range(dice.randint(1, 8))) + ":" + "".join(
                 dice.choice(LETTERS) for _ in range(dice.randint(1, 8)))
             without = separator.join([*directories, short])
-            with_options = separator.join([*directories, cut_segment, "..", short])
+            with_cut_segment = separator.join([*directories, cut_segment, "..", short])
             for tool in TOOLS:
-                with self.subTest(case=number, tool=tool, without=without, with_options=with_options):
+                with self.subTest(case=number, tool=tool, without=without, with_cut_segment=with_cut_segment):
                     self.assertEqual(call_hook(IMPLEMENTER, tool, f"echo x > {without}", WINDOWS_ROOT).code, 2,
                                      "précondition : refus")
-                    self.assertEqual(call_hook(IMPLEMENTER, tool, f"echo x > {with_options}", WINDOWS_ROOT).code, 2)
+                    self.assertEqual(call_hook(IMPLEMENTER, tool, f"echo x > {with_cut_segment}", WINDOWS_ROOT).code, 2)
 
 
 if __name__ == "__main__":
