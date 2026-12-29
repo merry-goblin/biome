@@ -1710,6 +1710,13 @@ Une chaîne est un texte : elle ne change pas, sauf ici. *Portée* : le fichier 
 |---|---|---|---|
 | `convert_history` | `tools/campaign.py` | définition | partie E |
 | `find_previous_history` | `tools/campaign.py` | définition | partie E |
+| `_PREVIOUS_COLUMNS` | `tools/campaign.py` | définition | partie E, H3 |
+| `_PREVIOUS_VALUES` | `tools/campaign.py` | définition | partie E, H3 |
+| `_previous_histories` | `tools/campaign.py` | définition | partie E, H2 et H8 |
+| `_renaming_advice` | `tools/campaign.py` | définition | partie E, H6 et H8 |
+| `_update_history` | `tools/campaign.py` | fonction changée | reprend l'ancien historique |
+| `converted` | `tools/campaign.py` | nom |  |
+| `previous` | `tools/campaign.py` | nom |  |
 | `BEFORE` | `tools/tests/test_campagne.py` | définition | C13, C14 |
 | `NOW` | `tools/tests/test_campagne.py` | définition | C13, C14 |
 | `LAPTOP` | `tools/tests/test_campagne.py` | définition | C13, C14 |
