@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Contrôle des fichiers gelés depuis la porte : ``check_porte2.py fichiers`` et ``commit``
+"""Contrôle des fichiers gelés depuis la porte : ``check_gate.py files`` et ``commit``
 (T0.3, interfaces D et H, critères C10, C11, C12, C14, invariants de ``check_files``).
 
 Chaque test construit un dépôt git sous le dossier de travail : branche
@@ -14,10 +14,10 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
-gate_tool = commun.import_tool("check_porte2")
-SCRIPT = commun.script("check_porte2")
+gate_tool = common.import_tool("check_gate")
+SCRIPT = common.script("check_gate")
 
 BRANCH = "tranche/T9.1-essai"
 NOTE = "conception/07 Tranches/T9.1 - Essai.md"
@@ -28,12 +28,12 @@ INITIAL_STATE = {
     "vcpkg.json": "{\"name\": \"essai\"}\n",
     "cmake/Module.cmake": "# module\n",
     "cmake/Autre.cmake": "# autre module\n",
-    "libs/core/CMakeLists.txt": "alife_add_brick(core COUCHE 0)\n",
+    "libs/core/CMakeLists.txt": "alife_add_brick(core LAYER 0)\n",
     "libs/core/src/version.cpp": "// source\n",
     "libs/core/include/alife/core/version.hpp": "// en-tête public\n",
     "libs/core/tests/test_version.cpp": "// test\n",
     "libs/core/tests/test_autre.cpp": "// autre test\n",
-    "scenarios/p0/particules.toml": "[scenario]\n",
+    "scenarios/p0/particles.toml": "[scenario]\n",
     "tools/outil.py": "# outil\n",
     "tools/tests/test_x.py": "# test d'outil\n",
     "README.md": "# Essai\n",
@@ -66,7 +66,7 @@ class GatedRepository:
     """Dépôt de test arrivé juste après le commit qui inscrit la porte dans la fiche."""
 
     def __init__(self, name: str, exemptions: str = "", register: bool = True, short_commit: bool = False) -> None:
-        self.repository = commun.GitRepository(commun.fresh_directory("porte_fichiers", name))
+        self.repository = common.GitRepository(common.fresh_directory("porte_fichiers", name))
         self.repository.write_files(INITIAL_STATE)
         self.initial = self.repository.commit("état initial")
         self.repository.switch(BRANCH, create=True)
@@ -88,14 +88,14 @@ class GatedRepository:
             self.repository.remove_file(relative_path)
         return self.repository.commit("changement après la porte")
 
-    def run(self, *args: str, cwd=None) -> commun.Result:
-        return commun.run_python(SCRIPT, *args, cwd=cwd or self.directory)
+    def run(self, *args: str, cwd=None) -> common.Result:
+        return common.run_python(SCRIPT, *args, cwd=cwd or self.directory)
 
-    def files(self, *args: str) -> commun.Result:
-        return self.run("fichiers", "--depot", str(self.directory), *args)
+    def files(self, *args: str) -> common.Result:
+        return self.run("files", "--repository", str(self.directory), *args)
 
 
-def violations(res: commun.Result) -> list[tuple[str, str]]:
+def violations(res: common.Result) -> list[tuple[str, str]]:
     """Lignes ``VIOLATION <statut> <chemin>`` de la sortie, dans l'ordre."""
     result = []
     for line in res.output.splitlines():
@@ -105,7 +105,7 @@ def violations(res: commun.Result) -> list[tuple[str, str]]:
     return result
 
 
-def output_lines(res: commun.Result) -> list[str]:
+def output_lines(res: common.Result) -> list[str]:
     return [line.rstrip("\r") for line in res.output.splitlines() if line.strip()]
 
 
@@ -120,7 +120,7 @@ class FrozenFilesDetected(unittest.TestCase):
         (".cmake modifié", {"cmake/Module.cmake": "# changé\n"}, (), [("M", "cmake/Module.cmake")]),
         ("CMakePresets.json modifié", {"CMakePresets.json": "{}\n"}, (), [("M", "CMakePresets.json")]),
         ("vcpkg.json modifié", {"vcpkg.json": "{}\n"}, (), [("M", "vcpkg.json")]),
-        ("scénario modifié", {"scenarios/p0/particules.toml": "[autre]\n"}, (), [("M", "scenarios/p0/particules.toml")]),
+        ("scénario modifié", {"scenarios/p0/particles.toml": "[autre]\n"}, (), [("M", "scenarios/p0/particles.toml")]),
         ("script de contrôle modifié", {"tools/outil.py": "# changé\n"}, (), [("M", "tools/outil.py")]),
     )
 
@@ -276,12 +276,12 @@ class EdgeCases(unittest.TestCase):
         res = gated.files()
         self.assertEqual(res.code, 0, res.summary())
         self.assertTrue(output_lines(res) and output_lines(res)[0].startswith("SANS OBJET"), res.summary())
-        res = gated.run("commit", "--depot", str(gated.directory))
+        res = gated.run("commit", "--repository", str(gated.directory))
         self.assertEqual(res.code, 0, res.summary())
         self.assertEqual(res.output.strip(), "", res.summary())
         for branch in ("main", "exploration/E1-essai", "tranche/sans-identifiant"):
             with self.subTest(branch=branch):
-                res = gated.files("--branche", branch)
+                res = gated.files("--branch", branch)
                 self.assertEqual(res.code, 0, res.summary())
                 self.assertTrue(output_lines(res) and output_lines(res)[0].startswith("SANS OBJET"), res.summary())
 
@@ -295,7 +295,7 @@ class EdgeCases(unittest.TestCase):
         res = gated.files()
         self.assertEqual(res.code, 1, res.summary())
         self.assertTrue(any(line.startswith("ECHEC") for line in output_lines(res)), res.summary())
-        res = gated.run("commit", "--depot", str(gated.directory))
+        res = gated.run("commit", "--repository", str(gated.directory))
         self.assertEqual(res.code, 1, res.summary())
 
     def test_C14_porte_non_ancetre_de_la_cible(self):
@@ -306,9 +306,9 @@ class EdgeCases(unittest.TestCase):
         elsewhere = gated.repository.commit("commit hors de la branche")
         gated.repository.switch(BRANCH)
         gated.change({NOTE: note_text(elsewhere)})
-        for subcommand in ("fichiers", "commit"):
+        for subcommand in ("files", "commit"):
             with self.subTest(subcommand=subcommand):
-                res = gated.run(subcommand, "--depot", str(gated.directory))
+                res = gated.run(subcommand, "--repository", str(gated.directory))
                 self.assertEqual(res.code, 1, res.summary())
                 self.assertTrue(any(line.startswith("ECHEC") for line in output_lines(res)), res.summary())
 
@@ -320,15 +320,15 @@ class EdgeCases(unittest.TestCase):
         self.assertEqual(res.code, 2, res.summary())
         self.assertTrue(res.error_output.lstrip().startswith("ERREUR"), res.summary())
         other_gated = GatedRepository("c14_cible_inconnue")
-        res = other_gated.files("--cible", "revision-inexistante")
+        res = other_gated.files("--head", "revision-inexistante")
         self.assertEqual(res.code, 2, res.summary())
         self.assertTrue(res.error_output.lstrip().startswith("ERREUR"), res.summary())
 
     def test_C14_fiche_introuvable_ou_ambigue(self):
-        """C14 : fiche introuvable (branche sans fiche, --fiche inexistante) ou ambiguë : code 2, ERREUR."""
+        """C14 : fiche introuvable (branche sans fiche, --note inexistante) ou ambiguë : code 2, ERREUR."""
         gated = GatedRepository("c14_fiche")
-        cases = (("branche sans fiche", ("--branche", "tranche/T9.9-inconnue")),
-                 ("--fiche inexistante", ("--fiche", "conception/07 Tranches/T9.9 - Absente.md")))
+        cases = (("branche sans fiche", ("--branch", "tranche/T9.9-inconnue")),
+                 ("--note inexistante", ("--note", "conception/07 Tranches/T9.9 - Absente.md")))
         for name, args in cases:
             with self.subTest(case=name):
                 res = gated.files(*args)
@@ -343,26 +343,26 @@ class EdgeCases(unittest.TestCase):
     def test_C14_commit_ecrit_le_hash_complet_seul(self):
         """C14 : commit écrit le hash complet de la porte, seul, même si la fiche donne un hash court."""
         gated = GatedRepository("c14_commit", short_commit=True)
-        res = gated.run("commit", "--depot", str(gated.directory))
+        res = gated.run("commit", "--repository", str(gated.directory))
         self.assertEqual(res.code, 0, res.summary())
         self.assertEqual(res.output.split(), [gated.gate], res.summary())
         self.assertRegex(gated.gate, r"^[0-9a-f]{40}$")
 
     def test_D_fiche_branche_et_cible_explicites(self):
-        """Interface D : --fiche, --branche et --cible désignent la fiche et la révision contrôlée."""
+        """Interface D : --note, --branch et --head désignent la fiche et la révision contrôlée."""
         gated = GatedRepository("d_explicite")
         head = gated.change({"libs/core/tests/test_version.cpp": "// affaibli\n"})
         gated.repository.switch("main")
         expected = [("M", "libs/core/tests/test_version.cpp")]
-        for name, args in (("--fiche", ("--fiche", NOTE, "--cible", BRANCH)),
-                           ("--branche", ("--branche", BRANCH, "--cible", head)),
-                           ("refs/heads/", ("--branche", "refs/heads/" + BRANCH, "--cible", head[:12]))):
+        for name, args in (("--note", ("--note", NOTE, "--head", BRANCH)),
+                           ("--branch", ("--branch", BRANCH, "--head", head)),
+                           ("refs/heads/", ("--branch", "refs/heads/" + BRANCH, "--head", head[:12]))):
             with self.subTest(option=name):
                 res = gated.files(*args)
                 self.assertEqual(res.code, 1, res.summary())
                 self.assertEqual(violations(res), expected, res.summary())
-        with self.subTest(option="commit avec --branche"):
-            res = gated.run("commit", "--depot", str(gated.directory), "--branche", BRANCH, "--cible", head)
+        with self.subTest(option="commit avec --branch"):
+            res = gated.run("commit", "--repository", str(gated.directory), "--branch", BRANCH, "--head", head)
             self.assertEqual(res.code, 0, res.summary())
             self.assertEqual(res.output.split(), [gated.gate])
 
@@ -372,43 +372,43 @@ class EdgeCases(unittest.TestCase):
         before = gated.repository.hash("HEAD")
         gated.change({"vcpkg.json": "{}\n"})
         gated.repository.write_files({"cmake/Module.cmake": "# non committé\n"})
-        res = gated.files("--cible", before)
+        res = gated.files("--head", before)
         self.assertEqual(res.code, 0, res.summary())
         res = gated.files()
         self.assertEqual(res.code, 1, res.summary())
         self.assertEqual(violations(res), [("M", "vcpkg.json")], res.summary())
 
     def test_D_depot_par_defaut_dossier_courant(self):
-        """Interface D : sans --depot, le dépôt est le dossier courant."""
+        """Interface D : sans --repository, le dépôt est le dossier courant."""
         gated = GatedRepository("d_courant")
         gated.change({"cmake/Module.cmake": "# changé\n"})
-        res = gated.run("fichiers", cwd=gated.directory)
+        res = gated.run("files", cwd=gated.directory)
         self.assertEqual(res.code, 1, res.summary())
         self.assertEqual(violations(res), [("M", "cmake/Module.cmake")], res.summary())
 
     def test_D_erreurs_d_usage_et_d_environnement(self):
         """Interface D : arguments invalides, dossier qui n'est pas un dépôt, git absent : code 2, ERREUR."""
         gated = GatedRepository("d_erreurs")
-        not_a_repository = commun.fresh_directory("porte_fichiers", "pas_un_depot")
+        not_a_repository = common.fresh_directory("porte_fichiers", "pas_un_depot")
         cases = (
             ("sans sous-commande", ()),
             ("sous-commande inconnue", ("inconnue",)),
-            ("--fiche et --branche ensemble", ("fichiers", "--depot", str(gated.directory), "--fiche", NOTE,
-                                               "--branche", BRANCH)),
-            ("option inconnue", ("fichiers", "--depot", str(gated.directory), "--inconnue")),
-            ("pas un dépôt git", ("fichiers", "--depot", str(not_a_repository), "--branche", BRANCH)),
+            ("--note et --branch ensemble", ("files", "--repository", str(gated.directory), "--note", NOTE,
+                                               "--branch", BRANCH)),
+            ("option inconnue", ("files", "--repository", str(gated.directory), "--inconnue")),
+            ("pas un dépôt git", ("files", "--repository", str(not_a_repository), "--branch", BRANCH)),
         )
         # git ne cherche pas de dépôt au-dessus du dossier de travail (qui est dans le build du dépôt Biome).
-        env = commun.environment({"GIT_CEILING_DIRECTORIES": str(not_a_repository.parent)})
+        env = common.environment({"GIT_CEILING_DIRECTORIES": str(not_a_repository.parent)})
         for name, args in cases:
             with self.subTest(case=name):
-                res = commun.run_python(SCRIPT, *args, cwd=gated.directory, env=env)
+                res = common.run_python(SCRIPT, *args, cwd=gated.directory, env=env)
                 self.assertEqual(res.code, 2, res.summary())
                 self.assertIn("ERREUR", res.error_output, res.summary())
         with self.subTest(case="git absent"):
-            empty = commun.fresh_directory("porte_fichiers", "path_vide")
-            env = commun.environment({"PATH": str(empty)})
-            res = commun.run_python(SCRIPT, "fichiers", "--depot", str(gated.directory), env=env)
+            empty = common.fresh_directory("porte_fichiers", "path_vide")
+            env = common.environment({"PATH": str(empty)})
+            res = common.run_python(SCRIPT, "files", "--repository", str(gated.directory), env=env)
             self.assertEqual(res.code, 2, res.summary())
             self.assertIn("ERREUR", res.error_output, res.summary())
 
@@ -455,7 +455,8 @@ class PureFunctions(unittest.TestCase):
                          ["CMakeLists.txt", "cmake/AlifeBrick.cmake", "*.md", ".github/workflows/ci.yml"])
         self.assertEqual(gate_tool.read_list(t03_front_matter, "tags"), ["tranche"])
         inline_items = "---\nporte2_exceptions: [cmake/x.cmake, \"tools/**\" ,  'vcpkg.json']\n---\n"
-        self.assertEqual(gate_tool.read_list(inline_items, "porte2_exceptions"), ["cmake/x.cmake", "tools/**", "vcpkg.json"])
+        self.assertEqual(gate_tool.read_list(inline_items, "porte2_exceptions"),
+                         ["cmake/x.cmake", "tools/**", "vcpkg.json"])
         self.assertEqual(gate_tool.read_list("---\nporte2_exceptions:\nporte3:\n---\n", "porte2_exceptions"), [])
         self.assertEqual(gate_tool.read_list("---\nporte2_exceptions: []\n---\n", "porte2_exceptions"), [])
         self.assertEqual(gate_tool.read_list("---\nautre: x\n---\n", "porte2_exceptions"), [])
@@ -494,8 +495,8 @@ class CheckFilesInvariants(unittest.TestCase):
 
     def test_P_ajouter_une_exception_n_ajoute_aucune_violation(self):
         """Invariant : ajouter une exception n'ajoute jamais de violation."""
-        dice = commun.random_generator()
-        for _ in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for _ in range(common.CASE_COUNT):
             changes = random_changes(dice)
             exemptions = dice.sample(EXEMPTIONS, dice.randint(0, 3))
             extra = dice.choice(EXEMPTIONS)
@@ -506,8 +507,8 @@ class CheckFilesInvariants(unittest.TestCase):
 
     def test_P_retirer_un_changement_n_ajoute_aucune_violation(self):
         """Invariant : retirer un changement n'ajoute jamais de violation."""
-        dice = commun.random_generator()
-        for _ in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for _ in range(common.CASE_COUNT):
             changes = random_changes(dice)
             if not changes:
                 continue
@@ -520,8 +521,8 @@ class CheckFilesInvariants(unittest.TestCase):
 
     def test_P_violations_sur_chemins_geles_presents(self):
         """Invariant : chaque violation porte sur un chemin gelé présent dans les changements ; triées par chemin."""
-        dice = commun.random_generator()
-        for _ in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for _ in range(common.CASE_COUNT):
             changes = random_changes(dice)
             exemptions = dice.sample(EXEMPTIONS, dice.randint(0, 3))
             result = gate_tool.check_files(changes, exemptions)
@@ -533,9 +534,9 @@ class CheckFilesInvariants(unittest.TestCase):
 
     def test_P_violation_sur_un_test_subsiste(self):
         """Invariant : une violation sur un chemin de test subsiste quelles que soient les exceptions."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         tests = ("libs/core/tests/t.cpp", "libs/core/bench/b.cpp", "apps/a/tests/t.cpp", "tools/tests/test_y.py")
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             changes = random_changes(dice)
             exemptions = dice.sample(EXEMPTIONS, dice.randint(0, len(EXEMPTIONS)))
             expected = {(s, c) for s, c in changes if c in tests}

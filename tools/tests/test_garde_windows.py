@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Formes de chemin Windows, règles W1 à W3, pour les deux rôles (T0.14, interface E2, critères C6 à C8).
 
-``garde_chemins.py`` appelé dans le processus des tests (``main(argv, raw_input)``).
+``guard_paths.py`` appelé dans le processus des tests (``main(argv, raw_input)``).
 Racines : RW ``C:\\depot\\biome``, ``C:\\Projets perso\\biome-principal``, sa
 forme en noms courts ``C:\\PROJET~1\\BIOME-~1``, et RL ``/depot/biome``.
 Traitement textuel : ces chemins n'ont pas besoin d'exister.
@@ -11,11 +11,11 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
-LINUX_ROOT = commun.FAKE_ROOT
-WINDOWS_ROOT = commun.FAKE_WINDOWS_ROOT
+guard = common.import_tool("guard_paths")
+LINUX_ROOT = common.FAKE_ROOT
+WINDOWS_ROOT = common.FAKE_WINDOWS_ROOT
 SPACED_ROOT = "C:\\Projets perso\\biome-principal"
 SHORT_ROOT = "C:\\PROJET~1\\BIOME-~1"
 
@@ -83,9 +83,9 @@ def tool_input_for(tool: str, value: str) -> dict:
     return {"file_path": value}
 
 
-def call_hook(root: str, role: str, tool: str, value: str) -> commun.Call:
-    return commun.call_main(guard, ["--role", role, "--racine", root],
-                            commun.hook_stdin(tool, tool_input_for(tool, value)))
+def call_hook(root: str, role: str, tool: str, value: str) -> common.Call:
+    return common.call_main(guard, ["--role", role, "--root", root],
+                            common.hook_stdin(tool, tool_input_for(tool, value)))
 
 
 def quoted_token(tool: str, value: str) -> str:
@@ -155,8 +155,8 @@ class WindowsForms(unittest.TestCase):
         )
         for role, tool, tool_input in cases:
             with self.subTest(role=role, tool=tool, tool_input=tool_input):
-                call = commun.call_main(guard, ["--role", role, "--racine", WINDOWS_ROOT],
-                                        commun.hook_stdin(tool, tool_input))
+                call = common.call_main(guard, ["--role", role, "--root", WINDOWS_ROOT],
+                                        common.hook_stdin(tool, tool_input))
                 self.assertEqual(call.code, 2, call.message)
                 self.assertIn("nom court", call.message)
 

@@ -10,10 +10,10 @@ from __future__ import annotations
 import json
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
-LINUX_ROOT = commun.FAKE_ROOT
+guard = common.import_tool("guard_paths")
+LINUX_ROOT = common.FAKE_ROOT
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 EXTENSIONS = (".cpp", ".hpp", ".h", ".ipp", ".txt", ".md", ".toml")
 
@@ -60,26 +60,28 @@ class DecideInvariants(unittest.TestCase):
 
     def test_P_sources_lecture_refusee_ecriture_autorisee(self):
         """Invariant : sous libs/<b>/src/, Read est refusé au rédacteur et Write autorisé à l'implémenteur."""
-        dice = commun.random_generator()
-        for _ in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for _ in range(common.CASE_COUNT):
             relative_path = f"libs/{brick(dice)}/src/{subpath(dice)}"
             path = random_spelling(dice, relative_path)
             with self.subTest(path=path):
                 read_decision = guard.decide("redacteur-tests", full_input("Read", {"file_path": path}), LINUX_ROOT)
                 self.assertFalse(read_decision.allowed)
                 self.assertTrue(read_decision.message.startswith("BLOQUE"), read_decision.message)
-                written = guard.decide("implementeur", full_input("Write", {"file_path": path, "content": "x"}), LINUX_ROOT)
+                written = guard.decide("implementeur", full_input("Write", {"file_path": path, "content": "x"}),
+                                       LINUX_ROOT)
                 self.assertTrue(written.allowed, written.message)
                 self.assertEqual(written.message, "")
 
     def test_P_tests_ecriture_refusee_lecture_autorisee(self):
         """Invariant : sous libs/<b>/tests/, Write est refusé à l'implémenteur et Read autorisé au rédacteur."""
-        dice = commun.random_generator()
-        for _ in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for _ in range(common.CASE_COUNT):
             relative_path = f"libs/{brick(dice)}/tests/{subpath(dice)}"
             path = random_spelling(dice, relative_path)
             with self.subTest(path=path):
-                written = guard.decide("implementeur", full_input("Write", {"file_path": path, "content": "x"}), LINUX_ROOT)
+                written = guard.decide("implementeur", full_input("Write", {"file_path": path, "content": "x"}),
+                                       LINUX_ROOT)
                 self.assertFalse(written.allowed)
                 self.assertTrue(written.message.startswith("BLOQUE"), written.message)
                 read_decision = guard.decide("redacteur-tests", full_input("Read", {"file_path": path}), LINUX_ROOT)
@@ -87,11 +89,11 @@ class DecideInvariants(unittest.TestCase):
 
     def test_P_cles_permutees_ou_inconnues_sans_effet(self):
         """Invariant : permuter les clés de l'entrée ou ajouter des clés inconnues ne change pas la décision."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         tools = (("Write", "file_path"), ("Edit", "file_path"), ("Read", "file_path"), ("Grep", "path"),
                  ("NotebookEdit", "notebook_path"), ("Bash", "command"), ("PowerShell", "command"), ("Glob", "path"))
         prefixes = ("libs/core/src", "libs/core/tests", "cmake", "conception", "libs", "scenarios/rapports", "tools")
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             tool, field = dice.choice(tools)
             relative_path = f"{dice.choice(prefixes)}/{subpath(dice)}"
             value = ("cat " + relative_path) if field == "command" else random_spelling(dice, relative_path)
@@ -106,7 +108,8 @@ class DecideInvariants(unittest.TestCase):
             permuted["tool_input"] = dict(tool_input)
             enriched = dict(permuted)
             enriched.update({"session_id": random_name(dice), "hook_event_name": "PreToolUse", "agent_type": role,
-                             "agent_id": random_name(dice), "transcript_path": "/x/" + random_name(dice), random_name(dice) + "_inconnue": 3})
+                             "agent_id": random_name(dice), "transcript_path": "/x/" + random_name(dice),
+                             random_name(dice) + "_inconnue": 3})
             enriched["tool_input"] = dict(permuted["tool_input"], **{random_name(dice) + "_x": [1, {"a": None}]})
             with self.subTest(role=role, full_input=base):
                 self.assertEqual(guard.decide(role, permuted, LINUX_ROOT).allowed, reference.allowed)
@@ -114,12 +117,13 @@ class DecideInvariants(unittest.TestCase):
 
     def test_P_bash_et_powershell_meme_decision(self):
         """Invariant : pour toute commande générée, Bash et PowerShell reçoivent la même décision."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         prefixes = ("libs/core/src", "libs/core/tests", "cmake", "conception", "libs", "apps/x/src", "tools",
                     "scenarios", "build/debug", "/tmp", f"{LINUX_ROOT}/libs/core", "..")
-        words = ("cat", "ls", "echo", "rm", "-rf", "git", "python", "py", "x", "CMakeLists.txt", "vcpkg.json", "a.cmake")
+        words = ("cat", "ls", "echo", "rm", "-rf", "git", "python", "py", "x", "CMakeLists.txt", "vcpkg.json",
+                 "a.cmake")
         separators = (" ", " ; ", " | ", " && ", " > ", " < ", "(", ")", "'", "\"", "=", "`")
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             pieces = []
             for _ in range(dice.randint(1, 6)):
                 if dice.random() < 0.5:
@@ -176,8 +180,8 @@ class DefaultRejectionInvariants(unittest.TestCase):
 
     def test_P_decider_ne_leve_jamais(self):
         """Invariant : pour toute valeur JSON générée, decide renvoie une Decision sans lever."""
-        dice = commun.random_generator()
-        for _ in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for _ in range(common.CASE_COUNT):
             value = random_json(dice)
             role = dice.choice(("implementeur", "redacteur-tests", "relecteur", ""))
             with self.subTest(role=role, value=value):
@@ -191,8 +195,8 @@ class DefaultRejectionInvariants(unittest.TestCase):
 
     def test_P_main_octets_quelconques(self):
         """Invariant : pour toute suite d'octets générée, main renvoie 0 ou 2, sans lever, sortie standard vide."""
-        dice = commun.random_generator()
-        for i in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for i in range(common.CASE_COUNT):
             if i % 2 == 0:
                 data = bytes(dice.randrange(256) for _ in range(dice.randint(0, 64)))
             else:
@@ -205,7 +209,7 @@ class DefaultRejectionInvariants(unittest.TestCase):
             role = dice.choice(("implementeur", "redacteur-tests"))
             with self.subTest(role=role, data=data):
                 try:
-                    call = commun.call_main(guard, ["--role", role, "--racine", LINUX_ROOT], data)
+                    call = common.call_main(guard, ["--role", role, "--root", LINUX_ROOT], data)
                 except BaseException as exc:  # noqa: BLE001 - main ne doit jamais lever
                     self.fail(f"main a levé {type(exc).__name__} : {exc!r}")
                 self.assertIn(call.code, (0, 2))

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Vérification du formatage : ``verifier_style.py format`` (T0.3, interface F, critère C19).
+"""Vérification du formatage : ``check_style.py format`` (T0.3, interface F, critère C19).
 
 Ce module n'est enregistré dans ctest que si la configuration a désigné ou
 trouvé un clang-format (``BIOME_CLANG_FORMAT``). S'il est enregistré et que
@@ -14,9 +14,9 @@ from __future__ import annotations
 import shutil
 import unittest
 
-import commun
+import common
 
-SCRIPT = commun.script("verifier_style")
+SCRIPT = common.script("check_style")
 
 WELL_FORMATTED = {
     "libs/a/src/bon.cpp": "// SPDX-License-Identifier: MIT\nint f();\n",
@@ -27,7 +27,7 @@ MISFORMATTED = "// SPDX-License-Identifier: MIT\nint   f( ) ;\n"
 
 
 def tool() -> str:
-    return commun.CLANG_FORMAT
+    return common.CLANG_FORMAT
 
 
 class Formatting(unittest.TestCase):
@@ -38,15 +38,15 @@ class Formatting(unittest.TestCase):
         if not tool() or shutil.which(tool()) is None:
             raise AssertionError(f"clang-format désigné introuvable : {tool()!r}")
 
-    def repository(self, name: str, files: dict[str, str]) -> commun.GitRepository:
-        repository = commun.GitRepository(commun.fresh_directory("style_format", name))
-        repository.write_files({".clang-format": (commun.ROOT / ".clang-format").read_bytes()})
+    def repository(self, name: str, files: dict[str, str]) -> common.GitRepository:
+        repository = common.GitRepository(common.fresh_directory("style_format", name))
+        repository.write_files({".clang-format": (common.ROOT / ".clang-format").read_bytes()})
         repository.write_files(files)
         repository.commit("état")
         return repository
 
-    def run_format(self, repository: commun.GitRepository, *args: str) -> commun.Result:
-        return commun.run_python(SCRIPT, "format", "--depot", str(repository.directory), "--outil", tool(), *args)
+    def run_format(self, repository: common.GitRepository, *args: str) -> common.Result:
+        return common.run_python(SCRIPT, "format", "--repository", str(repository.directory), "--tool", tool(), *args)
 
     def test_C19_fichiers_bien_formates(self):
         """C19 : des fichiers bien formatés donnent 0 ; un fichier mal formaté sous sandbox/ ou non suivi est ignoré."""
@@ -61,7 +61,7 @@ class Formatting(unittest.TestCase):
     def test_C19_fichier_mal_formate(self):
         """C19 : un fichier C++ suivi mal formaté donne 1 et une ligne FORMAT qui le cite (et lui seul)."""
         for path in ("libs/a/src/mauvais.cpp", "libs/a/include/alife/a/mauvais.hpp", "apps/x/src/m.ipp",
-                     "tools/tests/projets/p/src/m.cpp"):
+                     "tools/tests/projects/p/src/m.cpp"):
             with self.subTest(path=path):
                 files = dict(WELL_FORMATTED)
                 files[path] = MISFORMATTED
@@ -74,7 +74,7 @@ class Formatting(unittest.TestCase):
     def test_C19_outil_introuvable(self):
         """C19 : un outil introuvable donne 2."""
         repository = self.repository("introuvable", WELL_FORMATTED)
-        res = commun.run_python(SCRIPT, "format", "--depot", str(repository.directory), "--outil",
+        res = common.run_python(SCRIPT, "format", "--repository", str(repository.directory), "--tool",
                                 "clang-format-introuvable-biome")
         self.assertEqual(res.code, 2, res.summary())
 

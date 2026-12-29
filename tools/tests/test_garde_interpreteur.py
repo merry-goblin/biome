@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Implémenteur : options de l'interpréteur Python, règle I1 (T0.14, interface E2, critère C5).
 
-``garde_chemins.py --role implementeur`` dans le processus des tests, racine
+``guard_paths.py --role implementeur`` dans le processus des tests, racine
 fictive ``/depot/biome``, avec Bash puis PowerShell ; ``path_tokens``
 appelée directement.
 """
@@ -10,11 +10,11 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
+guard = common.import_tool("guard_paths")
 ROLE = "implementeur"
-LINUX_ROOT = commun.FAKE_ROOT
+LINUX_ROOT = common.FAKE_ROOT
 TOOLS = ("Bash", "PowerShell")
 
 #: Table I1, colonne « à refuser ».
@@ -27,18 +27,18 @@ I1_REJECTED = (
 
 #: Table I1, colonne « à autoriser ».
 I1_ALLOWED = (
-    "python -B tools/verifier_style.py format",
-    "python -B -u tools/check_porte2.py fichiers",
-    "python -I tools/check_porte2.py fichiers",
-    "python -X utf8 tools/check_porte2.py fichiers",
-    "python3 -OO tools/check_porte2.py fichiers",
-    "py -3 tools/verifier_style.py inclusions",
+    "python -B tools/check_style.py format",
+    "python -B -u tools/check_gate.py files",
+    "python -I tools/check_gate.py files",
+    "python -X utf8 tools/check_gate.py files",
+    "python3 -OO tools/check_gate.py files",
+    "py -3 tools/check_style.py includes",
 )
 
 
-def call_hook(tool: str, command: str) -> commun.Call:
-    return commun.call_main(guard, ["--role", ROLE, "--racine", LINUX_ROOT],
-                            commun.hook_stdin(tool, {"command": command}))
+def call_hook(tool: str, command: str) -> common.Call:
+    return common.call_main(guard, ["--role", ROLE, "--root", LINUX_ROOT],
+                            common.hook_stdin(tool, {"command": command}))
 
 
 class InterpreterOptions(unittest.TestCase):
@@ -64,8 +64,8 @@ class InterpreterOptions(unittest.TestCase):
                     self.assertEqual(call.output + call.error_output, b"")
 
     def test_C5_jetons_de_chemin_exemples_du_critere(self):
-        """C5 : path_tokens("python -B tools/verifier_style.py format") vaut [] ; avec -B -u … a/b : ["a/b"]."""
-        self.assertEqual(guard.path_tokens("python -B tools/verifier_style.py format"), [])
+        """C5 : path_tokens("python -B tools/check_style.py format") vaut [] ; avec -B -u … a/b : ["a/b"]."""
+        self.assertEqual(guard.path_tokens("python -B tools/check_style.py format"), [])
         self.assertEqual(guard.path_tokens("python -B -u tools/x.py a/b"), ["a/b"])
 
     def test_E2_jetons_de_chemin_options_sautees(self):

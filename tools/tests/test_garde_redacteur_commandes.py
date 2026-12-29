@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Commandes du rédacteur de tests : règles R1 à R3 (T0.14, interface E2, critères C1 à C4).
 
-``garde_chemins.py --role redacteur-tests``, appelé dans le processus des tests
+``guard_paths.py --role redacteur-tests``, appelé dans le processus des tests
 (``main(argv, raw_input)``), avec Bash puis PowerShell. Racine fictive
 ``/depot/biome`` (RL), sans ``cwd`` sauf mention ; les tables viennent de la
 fiche « T0.14 - Ajustements des agents », section 1, « Tables de référence ».
@@ -17,11 +17,11 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
+guard = common.import_tool("guard_paths")
 ROLE = "redacteur-tests"
-LINUX_ROOT = commun.FAKE_ROOT
+LINUX_ROOT = common.FAKE_ROOT
 TOOLS = ("Bash", "PowerShell")
 
 #: R1 « à refuser » : (commande, cwd, citations admises).
@@ -93,9 +93,9 @@ C4_ALLOWED = (
 )
 
 
-def call_hook(tool: str, command: str, cwd: str | None = None) -> commun.Call:
-    return commun.call_main(guard, ["--role", ROLE, "--racine", LINUX_ROOT],
-                            commun.hook_stdin(tool, {"command": command}, cwd=cwd))
+def call_hook(tool: str, command: str, cwd: str | None = None) -> common.Call:
+    return common.call_main(guard, ["--role", ROLE, "--root", LINUX_ROOT],
+                            common.hook_stdin(tool, {"command": command}, cwd=cwd))
 
 
 def quoted_token(message: str, tool: str) -> str | None:
@@ -108,14 +108,14 @@ def quoted_token(message: str, tool: str) -> str | None:
 class TestWriterCommands(unittest.TestCase):
     """C1 à C4 : commandes Bash et PowerShell du rédacteur de tests."""
 
-    def check_rejected(self, call: commun.Call, tool: str) -> str | None:
+    def check_rejected(self, call: common.Call, tool: str) -> str | None:
         self.assertEqual(call.code, 2, call.message)
         self.assertEqual(call.output, b"", "rien sur la sortie standard")
         self.assertRegex(call.message, rf"^BLOQUE \[{ROLE}\] {tool} ", call.message)
         self.assertEqual(len(call.message.splitlines()), 1, "une seule ligne BLOQUE\n" + call.message)
         return quoted_token(call.message, tool)
 
-    def check_allowed(self, call: commun.Call) -> None:
+    def check_allowed(self, call: common.Call) -> None:
         self.assertEqual(call.code, 0, call.message)
         self.assertEqual(call.output + call.error_output, b"", "rien d'écrit")
 

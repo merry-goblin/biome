@@ -10,7 +10,7 @@ chaque défaut ait son échec à lui :
 - C4 : ces fichiers sont bien écrits, et parlent des bons scénarios.
 
 ctest le lance sous le nom ``headless:acceptation`` et donne, dans l'environnement : ``BIOME_HEADLESS`` (le programme),
-``BIOME_TEST_RACINE`` (les sources) et ``BIOME_TEST_TRAVAIL`` (un dossier où écrire).
+``BIOME_TEST_ROOT`` (les sources) et ``BIOME_TEST_WORK_DIR`` (un dossier où écrire).
 """
 
 from __future__ import annotations
@@ -35,8 +35,8 @@ for _stream in (sys.stdout, sys.stderr):
     _stream.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
 
 PROGRAM = os.environ["BIOME_HEADLESS"]
-SCENARIOS = Path(os.environ["BIOME_TEST_RACINE"]) / "scenarios"
-WORK_DIRECTORY = Path(os.environ["BIOME_TEST_TRAVAIL"])
+SCENARIOS = Path(os.environ["BIOME_TEST_ROOT"]) / "scenarios"
+WORK_DIRECTORY = Path(os.environ["BIOME_TEST_WORK_DIR"])
 
 ACCEPTANCE = SCENARIOS / "p0" / "particles.toml"
 NAME = "p0_particles"

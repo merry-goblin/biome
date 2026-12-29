@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Conseil du refus lié à ``--full-diff`` (T0.15, règle S13, critère C6).
 
-``garde_chemins.py --role redacteur-tests`` appelé dans le processus des tests
+``guard_paths.py --role redacteur-tests`` appelé dans le processus des tests
 (``main(argv, raw_input)``), avec Bash puis PowerShell, racine RL
 ``/depot/biome``, sans ``cwd``. La table vient de la fiche « T0.15 - Dette des
 garde-fous », section 1, « Tables de référence des blocages », table S13. La
@@ -13,11 +13,11 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
+guard = common.import_tool("guard_paths")
 ROLE = "redacteur-tests"
-LINUX_ROOT = commun.FAKE_ROOT
+LINUX_ROOT = common.FAKE_ROOT
 TOOLS = ("Bash", "PowerShell")
 FULL_DIFF_ADVICE = "retirer --full-diff"
 #: Morceaux du conseil général des sous-commandes de git, inchangé (interface S13).
@@ -32,9 +32,9 @@ S13_TABLE = (
 )
 
 
-def call_hook(tool: str, command: str) -> commun.Call:
-    return commun.call_main(guard, ["--role", ROLE, "--racine", LINUX_ROOT],
-                            commun.hook_stdin(tool, {"command": command}))
+def call_hook(tool: str, command: str) -> common.Call:
+    return common.call_main(guard, ["--role", ROLE, "--root", LINUX_ROOT],
+                            common.hook_stdin(tool, {"command": command}))
 
 
 def split(message: str, tool: str) -> tuple[str | None, str]:

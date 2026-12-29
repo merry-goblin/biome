@@ -17,7 +17,7 @@ import re
 import shlex
 import unittest
 
-import commun
+import common
 import test_ci
 import test_ci_windows
 
@@ -60,8 +60,8 @@ def timeout_defects(text: str) -> list[str]:
         timeout, labels = properties.get("TIMEOUT", 0), properties.get("LABELS", [])
         core_case = name.startswith("core:") and not labels
         core_count += core_case
-        tools_count += "outils" in labels
-        limit = 1200 if "outils" in labels else 600
+        tools_count += "tools" in labels
+        limit = 1200 if "tools" in labels else 600
         if timeout <= 0:
             defects.append(f"test sans délai : {name}")
         elif core_case and timeout != 60:
@@ -77,7 +77,7 @@ def timeout_defects(text: str) -> list[str]:
 # C4 : étapes ctest de la CI
 # ---------------------------------------------------------------------------
 
-EXCLUSION = "^outils$"
+EXCLUSION = "^tools$"
 #: Interface G : pour chaque job, les presets testés et si les garde-fous y tournent.
 STEPS = {"linux": {"release": True, "asan": False, "tsan": False},
          "windows": {"win-release": False, "win-debug": True}}
@@ -144,7 +144,8 @@ def step_defects(text: str) -> list[str]:
             matrix = re.search(r"^\s*preset\s*:\s*\[([^\]]*)\]", "\n".join(lines), flags=re.M)
             presets = {p.strip(" '\"") for p in matrix.group(1).split(",")} if matrix else set()
             if presets != set(expected_presets):
-                defects.append(f"job linux : presets de la matrice {sorted(presets)} au lieu de {sorted(expected_presets)}")
+                defects.append(f"job linux : presets de la matrice {sorted(presets)} "
+                               f"au lieu de {sorted(expected_presets)}")
         for preset, guardrails in expected_presets.items():
             calls = [parse_arguments(a) for e in steps if is_active_step(test_ci_windows.condition(e), preset)
                      for a in ctest_calls(e, preset)]
@@ -174,8 +175,8 @@ VALID_CI = test_ci_windows.VALID_EXAMPLE.replace(
     "        run: ctest --preset ${{ matrix.preset }}\n"
     "      - name: Sans\n"
     "        if: matrix.preset != 'release'\n"
-    "        run: ctest --preset ${{ matrix.preset }} -LE '^outils$'\n", 1).replace(
-    "ctest --preset win-release\n", "ctest --preset win-release -LE '^outils$'\n").replace(
+    "        run: ctest --preset ${{ matrix.preset }} -LE '^tools$'\n", 1).replace(
+    "ctest --preset win-release\n", "ctest --preset win-release -LE '^tools$'\n").replace(
     "      - run: |\n", "      - run: |\n          ctest --preset release --show-only=json-v1 > a.json\n")
 
 
@@ -199,7 +200,7 @@ class TestDuration(unittest.TestCase):
     def test_C1_presets_du_depot(self):
         """C1 : test-base a jobs 4 et noTestsAction error ; les autres presets de test en héritent, sans execution ni
         filter."""
-        self.check_none(preset_defects((commun.ROOT / "CMakePresets.json").read_text(encoding="utf-8")))
+        self.check_none(preset_defects((common.ROOT / "CMakePresets.json").read_text(encoding="utf-8")))
 
     def test_C1_controle_du_controle(self):
         """Contrôle de C1 : jobs absent ou à 0, noTestsAction absent, filtre, execution propre, héritage perdu."""
@@ -212,7 +213,7 @@ class TestDuration(unittest.TestCase):
             "jobs à 0": passed.replace('"jobs": 4', '"jobs": 0'),
             "noTestsAction absent": passed.replace('"noTestsAction": "error", ', ""),
             "filtre dans test-base": passed.replace('"hidden": true', '"filter": {}'),
-            "filtre dans un preset": passed.replace(tsan, tsan + ', "filter": {"exclude": {"label": "outils"}}'),
+            "filtre dans un preset": passed.replace(tsan, tsan + ', "filter": {"exclude": {"label": "tools"}}'),
             "execution dans un preset": passed.replace(tsan, tsan + ', "execution": {"jobs": 1}'),
             "héritage perdu": passed.replace('"inherits": "test-base", ' + tsan, tsan),
         })
@@ -220,11 +221,11 @@ class TestDuration(unittest.TestCase):
     def test_C2_construction_en_cours(self):
         """C2 : chaque test de la construction en cours a un délai ; 60 s pour un cas de core, au plus 1200 s pour un
         garde-fou et 600 s pour les autres."""
-        # Le dossier de travail est <build>/tools/tests/travail.
-        build = commun.WORK_DIRECTORY.parent.parent.parent
-        if "BIOME_TEST_TRAVAIL" not in os.environ:
+        # Le dossier de travail est <build>/tools/tests/work.
+        build = common.WORK_DIRECTORY.parent.parent.parent
+        if "BIOME_TEST_WORK_DIR" not in os.environ:
             self.skipTest("lancé hors de ctest : pas de construction en cours")
-        res = commun.execute([commun.CTEST, "--test-dir", str(build), "-C", commun.CONFIGURATION,
+        res = common.execute([common.CTEST, "--test-dir", str(build), "-C", common.CONFIGURATION,
                               "--show-only=json-v1"])
         self.assertEqual(res.code, 0, res.summary())
         self.check_none(timeout_defects(res.output))
@@ -233,19 +234,20 @@ class TestDuration(unittest.TestCase):
         """Contrôle de C2 : délai absent, nul, trop grand ou différent de 60 ; le test en cause est nommé."""
         def ctest_list(core=60.0, non_compilation=300.0, tools=1200.0) -> str:
             tests = (("core:cas", core, []), ("core:nc", non_compilation, ["non_compilation"]),
-                     ("outils:x", tools, ["outils"]))
+                     ("outils:x", tools, ["tools"]))
             return json.dumps({"tests": [{"name": name, "properties": [
                 *([{"name": "LABELS", "value": labels}] if labels else []),
                 *([{"name": "TIMEOUT", "value": timeout}] if timeout is not None else [])]}
                 for name, timeout, labels in tests]})
         self.check_variants(timeout_defects, ctest_list(), {
             "délai nul": ctest_list(tools=0.0), "core différent de 60": ctest_list(core=61.0),
-            "plus de 600 sans l'étiquette outils": ctest_list(non_compilation=601.0), "plus de 1200": ctest_list(tools=1201.0),
+            "plus de 600 sans l'étiquette tools": ctest_list(non_compilation=601.0),
+            "plus de 1200": ctest_list(tools=1201.0),
             "liste vide": '{"tests": []}'})
         self.assertRegex(" ".join(timeout_defects(ctest_list(core=None))), "sans délai : core:cas$")
 
     def test_C4_workflow_du_depot(self):
-        """C4 : garde-fous exécutés pour release et win-debug, exclus par -LE '^outils$' pour asan, tsan et
+        """C4 : garde-fous exécutés pour release et win-debug, exclus par -LE '^tools$' pour asan, tsan et
         win-release ; deux étapes ctest par job, aucun autre filtre, -j admis."""
         self.check_none(step_defects(test_ci.CI_PATH.read_text(encoding="utf-8")))
 
@@ -254,7 +256,7 @@ class TestDuration(unittest.TestCase):
         repli -j 1 admis ; exclusion absente, en trop, non ancrée ou doublée, autre filtre, condition fausse détectés."""
         self.assertEqual(test_ci.ci_defects(VALID_CI, test_ci.EXAMPLE_BASELINE), [])
         self.assertEqual(test_ci_windows.windows_defects(VALID_CI), [])
-        exclusion = " -LE '^outils$'"
+        exclusion = " -LE '^tools$'"
         linux, windows = "}}" + exclusion, "win-release" + exclusion
         for name, text in (
             ("repli Windows", VALID_CI.replace("ctest --preset win-debug", "ctest --preset win-debug -j 1")),
@@ -268,12 +270,12 @@ class TestDuration(unittest.TestCase):
             "exclusion absente sous Linux": VALID_CI.replace(linux, "}}"),
             "exclusion absente sous Windows": VALID_CI.replace(windows, "win-release"),
             "exclusion en trop": VALID_CI.replace("ctest --preset win-debug", "ctest --preset win-debug" + exclusion),
-            "motif non ancré": VALID_CI.replace(windows, "win-release -LE outils"),
+            "motif non ancré": VALID_CI.replace(windows, "win-release -LE tools"),
             "deux -LE": VALID_CI.replace(linux, linux + " -LE non_compilation"),
             "autre filtre": VALID_CI.replace(windows, windows + " -R core"),
             "-j 0": VALID_CI.replace(windows, windows + " -j 0"),
             "condition fausse": VALID_CI.replace("preset == 'release'", "preset == 'asan'"),
-            "liste du job integrite filtrée": VALID_CI.replace("--show-only", "-LE outils --show-only"),
+            "liste du job integrite filtrée": VALID_CI.replace("--show-only", "-LE tools --show-only"),
         })
 
 

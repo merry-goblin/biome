@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Isolement des briques : le ``src/`` d'une brique reste privé (T0.3, interface A, critère C5).
 
-Projet ``projets/isolement`` : ``bas`` possède un en-tête privé
-``src/bas_interne.hpp`` ; ``haut`` dépend de ``bas`` ; ``sommet`` dépend de
-``haut``. Une inclusion de ``bas_interne.hpp`` par son nom doit faire échouer
+Projet ``projects/isolation`` : ``low`` possède un en-tête privé
+``src/low_internal.hpp`` ; ``high`` dépend de ``low`` ; ``top`` dépend de
+``high``. Une inclusion de ``low_internal.hpp`` par son nom doit faire échouer
 la compilation, que l'inclusion vienne d'une brique dépendante, d'une brique
-dépendante par transitivité ou des tests de ``bas`` ; le contrôle positif,
+dépendante par transitivité ou des tests de ``low`` ; le contrôle positif,
 où tout inclut l'en-tête public, compile.
 """
 
@@ -13,18 +13,18 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-PRIVATE_HEADER = "bas_interne.hpp"
+PRIVATE_HEADER = "low_internal.hpp"
 
 
 class PrivateSources(unittest.TestCase):
     """Compilation du projet de test selon ce que chaque source inclut."""
 
-    def prepare(self, case: str) -> commun.CMakeProject:
-        build = commun.fresh_directory("isolement", case)
-        project = commun.CMakeProject(commun.project_source("isolement"), build)
-        res = project.configure({"ESSAI_CAS": case})
+    def prepare(self, case: str) -> common.CMakeProject:
+        build = common.fresh_directory("isolement", case)
+        project = common.CMakeProject(common.project_source("isolation"), build)
+        res = project.configure({"TRIAL_CASE": case})
         self.assertEqual(res.code, 0, "configuration en échec\n" + res.summary())
         return project
 
@@ -41,16 +41,16 @@ class PrivateSources(unittest.TestCase):
         self.assertEqual(res.code, 0, res.summary())
 
     def test_C5_src_prive_pour_une_brique_dependante(self):
-        """C5 : haut, qui dépend de bas, inclut par son nom l'en-tête du src/ de bas : ne compile pas, cite le fichier."""
-        self.check_failure("prive_direct", "alife_haut")
+        """C5 : high, qui dépend de low, inclut par son nom l'en-tête du src/ de low : ne compile pas, cite le fichier."""
+        self.check_failure("private_direct", "alife_high")
 
     def test_C5_src_prive_par_transitivite(self):
-        """Interface A : sommet, qui dépend de bas par transitivité, ne voit pas non plus son src/."""
-        self.check_failure("prive_transitif", "alife_sommet")
+        """Interface A : top, qui dépend de low par transitivité, ne voit pas non plus son src/."""
+        self.check_failure("private_transitive", "alife_top")
 
     def test_C5_src_prive_pour_les_tests_de_la_brique(self):
-        """Interface A : les tests de bas voient son include/ et jamais son src/."""
-        self.check_failure("prive_tests", "alife_bas_tests")
+        """Interface A : les tests de low voient son include/ et jamais son src/."""
+        self.check_failure("private_tests", "alife_low_tests")
 
 
 if __name__ == "__main__":

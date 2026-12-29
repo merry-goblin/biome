@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Coût des benchmarks en instructions : ``tools/mesurer_instructions.py`` et étape de CI (T0.8, interfaces M et G,
+"""Coût des benchmarks en instructions : ``tools/measure_instructions.py`` et étape de CI (T0.8, interfaces M et G,
 critères C18 et C19).
 
 Aucune compilation, aucun appel au vrai Valgrind : un faux Valgrind et un faux
@@ -22,12 +22,12 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-import commun
+import common
 import test_ci
 import test_ci_conditions
 import test_ci_windows
 
-instructions = commun.import_tool("mesurer_instructions")
+instructions = common.import_tool("measure_instructions")
 
 #: Interpréteur des faux programmes, sans modules d'installation : démarrage plus rapide.
 PYTHON = [sys.executable, "-ISB"]
@@ -36,32 +36,32 @@ COUNT = 2_000_000
 #: Faux Valgrind : refuse (code 97) toute autre commande que celle du contrat, puis joue le cas nommé.
 FAKE_VALGRIND = f"""#!{sys.executable} -ISB
 import os, sys, time
-suite = sys.argv[1:]
+arguments = sys.argv[1:]
 options = []
-while suite and suite[0].startswith("--"):
-    options.append(suite.pop(0))
-fichiers = [o.split("=", 1)[1] for o in options if o.startswith("--cachegrind-out-file=")]
-autres = sorted(o for o in options if not o.startswith("--cachegrind-out-file="))
-if (len(fichiers) != 1 or autres != ["--cache-sim=no", "--instr-at-start=no", "--tool=cachegrind"]
-        or len(suite) < 2 or not os.path.isfile(suite[-2])):
+while arguments and arguments[0].startswith("--"):
+    options.append(arguments.pop(0))
+files = [o.split("=", 1)[1] for o in options if o.startswith("--cachegrind-out-file=")]
+others = sorted(o for o in options if not o.startswith("--cachegrind-out-file="))
+if (len(files) != 1 or others != ["--cache-sim=no", "--instr-at-start=no", "--tool=cachegrind"]
+        or len(arguments) < 2 or not os.path.isfile(arguments[-2])):
     sys.exit(97)
-nom = suite[-1]
-if nom == "cas lent":
+name = arguments[-1]
+if name == "cas lent":
     time.sleep(3)
-if nom != "sans fichier":
-    compte = {instructions.FLOOR} - 1 if nom == "zone vide" else {COUNT}
-    with open(fichiers[0], "w", encoding="utf-8") as sortie:
-        sortie.write(f"cmd: ./banc {{nom}}\\nevents: Ir\\nfl=x\\nsummary: {{compte}}\\n")
-sys.exit(3 if nom == "plante" else 0)
+if name != "sans fichier":
+    count = {instructions.FLOOR} - 1 if name == "zone vide" else {COUNT}
+    with open(files[0], "w", encoding="utf-8") as output:
+        output.write(f"cmd: ./banc {{name}}\\nevents: Ir\\nfl=x\\nsummary: {{count}}\\n")
+sys.exit(3 if name == "plante" else 0)
 """
 
 #: Faux benchmark : refuse (code 96) tout autre appel que la liste des cas ; un premier argument facultatif choisit la
 #: situation.
 FAKE_BENCHMARK = f"""#!{sys.executable} -ISB
 import sys
-suite = sys.argv[1:]
-situation = "" if suite[:1] == ["--list-tests"] else suite.pop(0)
-if suite != ["--list-tests", "--verbosity", "quiet"]:
+arguments = sys.argv[1:]
+situation = "" if arguments[:1] == ["--list-tests"] else arguments.pop(0)
+if arguments != ["--list-tests", "--verbosity", "quiet"]:
     sys.exit(96)
 if situation != "vide":
     print("un cas")
@@ -97,8 +97,8 @@ class ReadingAndMeasuring(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.directory = commun.fresh_directory("mesure_instructions")
-        commun.write_files(cls.directory, {"valgrind.py": FAKE_VALGRIND, "banc.py": FAKE_BENCHMARK})
+        cls.directory = common.fresh_directory("mesure_instructions")
+        common.write_files(cls.directory, {"valgrind.py": FAKE_VALGRIND, "banc.py": FAKE_BENCHMARK})
         cls.valgrind = [*PYTHON, str(cls.directory / "valgrind.py")]
         cls.bench = [*PYTHON, str(cls.directory / "banc.py")]
         cls.missing_program = str(cls.directory / "programme-absent")
@@ -127,7 +127,7 @@ class ReadingAndMeasuring(unittest.TestCase):
     def test_C18_programmes(self):
         """C18 : benchmarks construits, triés par brique, avec ou sans .exe ; erreur s'il n'y en a aucun."""
         build = self.directory / "build"
-        commun.write_files(build, {"libs/spatial/alife_spatial_bench": "", "libs/core/alife_core_bench.exe": "",
+        common.write_files(build, {"libs/spatial/alife_spatial_bench": "", "libs/core/alife_core_bench.exe": "",
                                    "libs/core/alife_core_tests": "", "libs/geo/alife_core_bench": "",
                                    "apps/x/alife_x_bench": "", "libs/spatial/alife_spatial_bench.pdb": ""})
         found = instructions.programs(build)
@@ -172,13 +172,14 @@ class ReadingAndMeasuring(unittest.TestCase):
     def test_C18_main_mesurer(self):
         """C18 : code 0 et raison notée même si un benchmark ne se lance pas ; code 2 sans aucun benchmark."""
         build, output = self.directory / "build-main", self.directory / "mesures.json"
-        commun.write_files(build, {"libs/core/alife_core_bench": "pas un programme"})
-        code, text, _ = run_main("mesurer", "--build", str(build), "--sortie", str(output),
+        common.write_files(build, {"libs/core/alife_core_bench": "pas un programme"})
+        code, text, _ = run_main("measure", "--build", str(build), "--output", str(output),
                                  "--valgrind", sys.executable)
         self.assertEqual(code, 0)
         self.assertRegex(text, r"(?m)^NON MESURE core:\* : .+$")
-        self.assertEqual(set(json.loads(output.read_text(encoding="utf-8"))["echecs"]), {"core:*"})
-        code, _, error_output = run_main("mesurer", "--build", str(self.directory / "build-absent"), "--sortie", str(output))
+        self.assertEqual(set(json.loads(output.read_text(encoding="utf-8"))["failures"]), {"core:*"})
+        code, _, error_output = run_main("measure", "--build", str(self.directory / "build-absent"), "--output",
+                                         str(output))
         self.assertEqual(code, 2)
         self.assertRegex(error_output, r"(?m)^ERREUR ")
 
@@ -186,10 +187,10 @@ class ReadingAndMeasuring(unittest.TestCase):
     def test_C18_main_mesurer_complet(self):
         """C18 : la commande entière, avec un benchmark et un Valgrind qui se lancent ; Valgrind introuvable : code 2."""
         build, output = self.directory / "build-complet", self.directory / "complet.json"
-        commun.write_files(build, {"libs/core/alife_core_bench": FAKE_BENCHMARK, "valgrind": FAKE_VALGRIND})
+        common.write_files(build, {"libs/core/alife_core_bench": FAKE_BENCHMARK, "valgrind": FAKE_VALGRIND})
         for program in (build / "libs/core/alife_core_bench", build / "valgrind"):
             program.chmod(0o755)
-        arguments = ("mesurer", "--build", str(build), "--sortie", str(output), "--valgrind")
+        arguments = ("measure", "--build", str(build), "--output", str(output), "--valgrind")
         code, text, _ = run_main(*arguments, str(build / "valgrind"))
         self.assertEqual(code, 0)
         self.assertRegex(text, rf"(?m)^COMPTE core:un cas : {COUNT}$")
@@ -205,11 +206,13 @@ class ComparisonTests(unittest.TestCase):
     """C18 : juger la tête par rapport à la base, écrire et relire les mesures."""
 
     def judge(self, base: dict[str, int], head: dict[str, int], failures: dict[str, str] | None = None, **options):
-        return instructions.compare(instructions.Measurements(counts=base), instructions.Measurements(counts=head, failures=failures or {}), **options)
+        return instructions.compare(instructions.Measurements(counts=base),
+                                    instructions.Measurements(counts=head, failures=failures or {}), **options)
 
     def test_C18_comparer_lignes(self):
         """C18 : une ligne par cas, dans l'ordre des noms, avec son préfixe, ses comptes et son écart ; puis ECHEC."""
-        base = instructions.Measurements({"a:baisse": 4_000_000, "a:disparu": 5_000_000, "a:hausse": 2_000_000, "a:rate": 6_000_000},
+        base = instructions.Measurements({"a:baisse": 4_000_000, "a:disparu": 5_000_000, "a:hausse": 2_000_000,
+                                          "a:rate": 6_000_000},
                                          {"b:nouveau": "squelette"})
         head = instructions.Measurements({"b:nouveau": 1_234_567, "a:hausse": 3_000_000, "a:baisse": 3_000_000},
                                          {"a:rate": "plantage", "b:rate aussi": "plantage"})
@@ -254,30 +257,33 @@ class ComparisonTests(unittest.TestCase):
 
     def test_C18_json(self):
         """C18 : mesures relues à l'identique ; objet à deux clés ; toute autre forme refusée."""
-        measurements = instructions.Measurements({"core:un cas": 123456789012}, {"spatial:*": "code 3 : arrêt « brutal »"})
+        measurements = instructions.Measurements({"core:un cas": 123456789012},
+                                                 {"spatial:*": "code 3 : arrêt « brutal »"})
         text = instructions.measurements_text(measurements)
         self.assertEqual(instructions.read_measurements(text), measurements)
-        self.assertEqual(json.loads(text), {"comptes": measurements.counts, "echecs": measurements.failures})
-        for wrong in ("", "pas du JSON", "[]", '{"comptes": {}}', '{"echecs": {}}', '{"comptes": [], "echecs": {}}',
-                      '{"comptes": {"a": "12"}, "echecs": {}}', '{"comptes": {"a": 1.5}, "echecs": {}}',
-                      '{"comptes": {}, "echecs": {"a": 3}}'):
+        self.assertEqual(json.loads(text), {"counts": measurements.counts, "failures": measurements.failures})
+        for wrong in ("", "pas du JSON", "[]", '{"counts": {}}', '{"failures": {}}', '{"counts": [], "failures": {}}',
+                      '{"counts": {"a": "12"}, "failures": {}}', '{"counts": {"a": 1.5}, "failures": {}}',
+                      '{"counts": {}, "failures": {"a": 3}}'):
             with self.subTest(text=wrong), self.assertRaises(instructions.ConfigurationError):
                 instructions.read_measurements(wrong)
 
     def test_C18_main_comparer(self):
         """C18 : codes de sortie 0, 1 et 2 ; seuil ; ligne ERREUR pour un fichier absent ou mal formé et pour des
         arguments invalides ; même verdict en lançant le script."""
-        directory = commun.fresh_directory("mesure_instructions_comparer")
+        directory = common.fresh_directory("mesure_instructions_comparer")
         contents = {"base": {"a:x": 1_000_000}, "bonne": {"a:x": 1_100_000}, "haute": {"a:x": 1_150_000}}
-        commun.write_files(directory, {f"{name}.json": instructions.measurements_text(instructions.Measurements(counts=counts))
-                                       for name, counts in contents.items()})
-        commun.write_files(directory, {"mauvais.json": "{"})
+        common.write_files(directory, {
+            f"{name}.json": instructions.measurements_text(instructions.Measurements(counts=counts))
+            for name, counts in contents.items()})
+        common.write_files(directory, {"mauvais.json": "{"})
 
         def arguments(head: str, *others: str) -> list[str]:
-            return ["comparer", "--base", str(directory / "base.json"), "--tete", str(directory / f"{head}.json"), *others]
+            return ["compare", "--base", str(directory / "base.json"), "--head", str(directory / f"{head}.json"),
+                    *others]
 
         for expected, prefix, call in ((0, "OK", arguments("bonne")), (1, "ECHEC", arguments("haute")),
-                                       (0, "OK", arguments("haute", "--seuil", "20"))):
+                                       (0, "OK", arguments("haute", "--threshold", "20"))):
             with self.subTest(code=expected, call=call[4:]):
                 code, output, _ = run_main(*call)
                 self.assertEqual(code, expected)
@@ -287,7 +293,7 @@ class ComparisonTests(unittest.TestCase):
                 code, _, error_output = run_main(*call)
                 self.assertEqual(code, 2)
                 self.assertRegex(error_output, r"(?m)^ERREUR ")
-        res = commun.run_python(commun.script("mesurer_instructions"), *arguments("haute"))
+        res = common.run_python(common.script("measure_instructions"), *arguments("haute"))
         self.assertEqual(res.code, 1, res.summary())
         self.assertTrue(res.output_bytes.decode("utf-8").splitlines()[-1].startswith("ECHEC"), res.summary())
 
@@ -296,12 +302,12 @@ class ComparisonTests(unittest.TestCase):
 # C19 : étape de CI
 # ---------------------------------------------------------------------------
 
-SCRIPT = "tete/tools/mesurer_instructions.py"
+SCRIPT = "head/tools/measure_instructions.py"
 #: Interface G : les trois commandes de l'étape, dans l'ordre.
 COMMANDS = [
-    ["python", SCRIPT, "mesurer", "--build", "porte/build/release", "--sortie", "instructions-porte.json"],
-    ["python", SCRIPT, "mesurer", "--build", "tete/build/release", "--sortie", "instructions-tete.json"],
-    ["python", SCRIPT, "comparer", "--base", "instructions-porte.json", "--tete", "instructions-tete.json"],
+    ["python", SCRIPT, "measure", "--build", "gate/build/release", "--output", "instructions-gate.json"],
+    ["python", SCRIPT, "measure", "--build", "head/build/release", "--output", "instructions-head.json"],
+    ["python", SCRIPT, "compare", "--base", "instructions-gate.json", "--head", "instructions-head.json"],
 ]
 
 
@@ -315,7 +321,7 @@ def cost_defects(text: str) -> list[str]:
         return [k for k, lines in enumerate(commands) if any(re.search(pattern, line) for line in lines)]
 
     build_indices = indices_of(r"\bcmake --build --preset release\b")
-    measurements = indices_of(re.escape("mesurer_instructions.py"))
+    measurements = indices_of(re.escape("measure_instructions.py"))
     if len(build_indices) != 1 or len(measurements) != 1:
         return [f"{len(build_indices)} étape(s) de compilation et {len(measurements)} étape(s) de mesure au lieu d'une"]
     build_index, measure_index = build_indices[0], measurements[0]
@@ -327,8 +333,8 @@ def cost_defects(text: str) -> list[str]:
                       if re.search(r"\bcmake --preset release\b", line)]
     if not configurations or not all("-DBIOME_BUILD_BENCHMARKS=ON" in words for words in configurations):
         defects.append("benchmarks non construits (-DBIOME_BUILD_BENCHMARKS=ON absent)")
-    if not re.search(r"\bfor \w+ in (porte tete|tete porte)\b", "\n".join(commands[build_index])):
-        defects.append("les deux arbres, porte et tete, ne sont pas construits par la même étape")
+    if not re.search(r"\bfor \w+ in (gate head|head gate)\b", "\n".join(commands[build_index])):
+        defects.append("les deux arbres, gate et head, ne sont pas construits par la même étape")
     if measure_index <= build_index:
         defects.append("mesure avant la compilation")
     condition = test_ci_conditions.normalize(test_ci_windows.condition(steps[measure_index]))
@@ -361,17 +367,17 @@ class CiStep(unittest.TestCase):
             "étape absente": beginning,
             "comparaison absente": passed.replace(compare, ""),
             "comparaison en commentaire": passed.replace(compare, compare.replace("python", "# python")),
-            "base et tête échangées": passed.replace("--base instructions-porte.json --tete instructions-tete.json",
-                                                     "--base instructions-tete.json --tete instructions-porte.json"),
-            "tête mesurée deux fois": passed.replace("--build porte/build", "--build tete/build"),
+            "base et tête échangées": passed.replace("--base instructions-gate.json --head instructions-head.json",
+                                                     "--base instructions-head.json --head instructions-gate.json"),
+            "tête mesurée deux fois": passed.replace("--build gate/build", "--build head/build"),
             "comparaison avant la mesure": beginning + "".join(lines[:3] + [lines[5], *lines[3:5]]),
-            "seuil relevé": passed.replace(compare, compare.replace("\n", " --seuil 50\n")),
+            "seuil relevé": passed.replace(compare, compare.replace("\n", " --threshold 50\n")),
             "étape avant la compilation": beginning.replace(build_index, stage + build_index),
-            "étape sans condition": beginning + stage.replace("        if: steps.porte.outputs.commit != ''\n", ""),
+            "étape sans condition": beginning + stage.replace("        if: steps.gate.outputs.commit != ''\n", ""),
             "valgrind non installé": passed.replace(" valgrind\n", "\n"),
             "benchmarks non construits": passed.replace(" -DBIOME_BUILD_BENCHMARKS=ON", ""),
             "benchmarks désactivés": passed.replace("BENCHMARKS=ON", "BENCHMARKS=OFF"),
-            "un seul arbre": passed.replace("in porte tete;", "in tete;"),
+            "un seul arbre": passed.replace("in gate head;", "in head;"),
         }
         for name, text in faulty.items():
             with self.subTest(faute=name):

@@ -13,11 +13,11 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
-LINUX_ROOT = commun.FAKE_ROOT
-WINDOWS_ROOT = commun.FAKE_WINDOWS_ROOT
+guard = common.import_tool("guard_paths")
+LINUX_ROOT = common.FAKE_ROOT
+WINDOWS_ROOT = common.FAKE_WINDOWS_ROOT
 SPACED_ROOT = "C:\\Projets perso\\biome-principal"
 LETTERS = "abcdefghijklmnopqrstuvwxyz"
 EXTENSIONS = (".cpp", ".hpp", ".h", ".txt", ".md", ".toml")
@@ -68,8 +68,8 @@ def subpath(dice) -> str:
 
 
 def call_hook(role: str, root: str, tool: str, tool_input: dict) -> int:
-    call = commun.call_main(guard, ["--role", role, "--racine", root],
-                            commun.hook_stdin(tool, tool_input))
+    call = common.call_main(guard, ["--role", role, "--root", root],
+                            common.hook_stdin(tool, tool_input))
     if call.output:
         raise AssertionError("sortie standard non vide")
     return call.code
@@ -134,8 +134,8 @@ class TestWriterInvariants(unittest.TestCase):
     def test_P_monotonie_jeton_interdit_ajoute(self):
         """Ajouter un jeton interdit (., libs, apps, libs/<b>, apps/<b>, libs/<b>/src/…, HEAD:libs/<b>/src/…) à une commande
         faite de mots autorisés la fait refuser, avec Bash et avec PowerShell."""
-        dice = commun.random_generator()
-        for number in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for number in range(common.CASE_COUNT):
             if dice.random() < 0.5:
                 base = dice.choice(C4_COMMANDS)
             else:
@@ -151,14 +151,14 @@ class ImplementerInvariants(unittest.TestCase):
 
     def test_P_options_simples_sans_effet(self):
         """Insérer des options simples (-B, -u, -I, -E, -OO, -s, -W ignore, -X utf8) entre python et le script ne change pas la décision."""
-        dice = commun.random_generator()
-        scripts = ("tools/x.py", "tools/check_porte2.py", "cmake/outil.py", "libs/core/src/gen.py", "conception/a.py",
+        dice = common.random_generator()
+        scripts = ("tools/x.py", "tools/check_gate.py", "cmake/outil.py", "libs/core/src/gen.py", "conception/a.py",
                    "x.py", "/tmp/outil.py")
-        arguments = ("fichiers", "format", "-v", "cmake/AlifeBrick.cmake", "libs/core/tests/t.cpp",
+        arguments = ("files", "format", "-v", "cmake/AlifeBrick.cmake", "libs/core/tests/t.cpp",
                      "libs/core/src/x.cpp", "conception/x.md", "vcpkg.json", "build/debug", "CMakePresets.json")
         options = ("-B", "-u", "-I", "-E", "-OO", "-s", "-W ignore", "-X utf8")
         rejected_count = 0
-        for number in range(commun.CASE_COUNT):
+        for number in range(common.CASE_COUNT):
             script = dice.choice(scripts)
             args = [dice.choice(arguments) for _ in range(dice.randint(0, 3))]
             inserted = [dice.choice(options) for _ in range(dice.randint(1, 4))]
@@ -170,7 +170,7 @@ class ImplementerInvariants(unittest.TestCase):
                 self.assertEqual(call_hook("implementeur", LINUX_ROOT, "Bash", {"command": with_options}), expected)
         # Cas non dégénérés : des refus et des autorisations parmi les commandes tirées.
         self.assertGreater(rejected_count, 0)
-        self.assertLess(rejected_count, commun.CASE_COUNT)
+        self.assertLess(rejected_count, common.CASE_COUNT)
 
 
 class WindowsInvariants(unittest.TestCase):
@@ -179,8 +179,8 @@ class WindowsInvariants(unittest.TestCase):
     def test_P_formes_equivalentes(self):
         """Pour un chemin du dépôt, C:\\depot\\biome\\…, \\\\?\\C:\\…, \\\\.\\C:\\…, \\\\<hôte>\\c$\\…, \\\\?\\UNC\\<hôte>\\c$\\…
         (avec \\ ou /) donnent les mêmes décisions (Write de l'implémenteur, Read du rédacteur)."""
-        dice = commun.random_generator()
-        for number in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for number in range(common.CASE_COUNT):
             relative_path, expected_implementer, expected_test_writer = random_relative_path(dice)
             backslashed = relative_path.replace("/", "\\")
             host = dice.choice(("localhost", "127.0.0.1", "".join(dice.choice(LETTERS.upper() + "0123456789-")
@@ -203,9 +203,9 @@ class WindowsInvariants(unittest.TestCase):
     def test_P_noms_courts_de_la_racine(self):
         """Remplacer un segment de la racine C:\\Projets perso\\biome-principal par une abréviation (dans le chemin, puis
         dans la racine donnée au blocage) ne change pas la décision."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         segments = ("Projets perso", "biome-principal")
-        for number in range(commun.CASE_COUNT):
+        for number in range(common.CASE_COUNT):
             relative_path, expected_implementer, expected_test_writer = random_relative_path(dice)
             backslashed = relative_path.replace("/", "\\")
             long = f"{SPACED_ROOT}\\{backslashed}"
@@ -224,13 +224,14 @@ class WindowsInvariants(unittest.TestCase):
     def test_P_nom_court_dans_le_depot_refuse(self):
         """Insérer un segment en forme de nom court dans la partie relative d'un chemin du dépôt fait refuser
         Write (implémenteur) et Read (rédacteur)."""
-        dice = commun.random_generator()
-        for number in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for number in range(common.CASE_COUNT):
             relative_path, _, _ = random_relative_path(dice)
             pieces = relative_path.split("/")
             pieces.insert(dice.randrange(len(pieces)), random_short_name(dice))
             with_options = "/".join(pieces)
-            forms = ((LINUX_ROOT, with_options), (LINUX_ROOT, f"{LINUX_ROOT}/{with_options}"), (WINDOWS_ROOT, "C:\\depot\\biome\\" + with_options.replace("/", "\\")))
+            forms = ((LINUX_ROOT, with_options), (LINUX_ROOT, f"{LINUX_ROOT}/{with_options}"),
+                     (WINDOWS_ROOT, "C:\\depot\\biome\\" + with_options.replace("/", "\\")))
             for root, path in forms:
                 with self.subTest(case=number, root=root, path=path):
                     self.assertEqual(implementer_write(root, path), 2)

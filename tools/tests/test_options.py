@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Options de compilation sur tout le projet (T0.3, interface B, critère C6).
 
-Projet ``projets/options`` configuré avec une requête de l'API fichier de
+Projet ``projects/options`` configuré avec une requête de l'API fichier de
 CMake (``codemodel-v2``) ; on lit, pour chaque cible, les fragments de ses
 commandes de compilation et d'édition de liens. Aucune compilation n'est
 nécessaire.
@@ -13,7 +13,7 @@ import json
 import unittest
 from pathlib import Path
 
-import commun
+import common
 
 #: Options obligatoires (interface B), sans -Werror ni /WX.
 CLANG_REQUIRED = (
@@ -30,17 +30,17 @@ FORBIDDEN = (
     "-ffp-contract=on", "/fp:fast", "/fp:contract",
 )
 #: Cibles qui doivent avoir des commandes de compilation C++.
-COMPILED_TARGETS = ("alife_calcul", "alife_calcul_tests", "consommateur", "autonome")
+COMPILED_TARGETS = ("alife_arithmetic", "alife_arithmetic_tests", "consumer", "standalone")
 #: Cibles qui ont une édition de liens (exécutables).
-LINKED_TARGETS = ("alife_calcul_tests", "consommateur")
+LINKED_TARGETS = ("alife_arithmetic_tests", "consumer")
 
 
 def required() -> tuple[str, ...]:
-    return MSVC_REQUIRED if commun.is_msvc() else CLANG_REQUIRED
+    return MSVC_REQUIRED if common.is_msvc() else CLANG_REQUIRED
 
 
 def werror_option() -> str:
-    return "/WX" if commun.is_msvc() else "-Werror"
+    return "/WX" if common.is_msvc() else "-Werror"
 
 
 def tokens(fragments: list[dict]) -> list[str]:
@@ -89,11 +89,11 @@ class OptionsEverywhere(unittest.TestCase):
     """Options obligatoires et interdites dans chaque groupe de compilation de chaque cible."""
 
     def configure(self, name: str, definitions: dict[str, str] | None = None) -> CMakeModel:
-        build = commun.fresh_directory("options", name)
+        build = common.fresh_directory("options", name)
         query = build / ".cmake" / "api" / "v1" / "query"
         query.mkdir(parents=True)
         (query / "codemodel-v2").write_bytes(b"")
-        project = commun.CMakeProject(commun.project_source("options"), build)
+        project = common.CMakeProject(common.project_source("options"), build)
         res = project.configure(definitions)
         self.assertEqual(res.code, 0, "configuration en échec\n" + res.summary())
         return CMakeModel(build)
@@ -141,7 +141,7 @@ class OptionsEverywhere(unittest.TestCase):
 
     def test_B_sanitizers_compilation_et_liens(self):
         """Interface B : BIOME_SANITIZE s'applique à la compilation et à l'édition de liens de ces cibles (Clang)."""
-        if commun.is_msvc():
+        if common.is_msvc():
             self.skipTest("sanitizers : Clang et GCC seulement (interface B)")
         model = self.configure("sanitizers", {"BIOME_SANITIZE": "address,undefined"})
         self.check_targets_present(model)

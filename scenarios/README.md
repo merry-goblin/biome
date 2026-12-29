@@ -8,12 +8,12 @@ Un scénario est une expérience écrite d'avance dans un fichier TOML : d'où p
 | `p0/`, puis `p1/`… | scénarios d'acceptation d'un palier : ce qu'il doit savoir faire, avec ses vingt graines |
 | `reference/` | états finaux attendus des scénarios de palier, système par système (« États de référence ») |
 | `selfcheck/` | deux scénarios témoins, qui vérifient `biome-headless` lui-même : `pass.toml`, dont tous les critères sont remplis, doit donner « réussi » ; `fail.toml`, qui contient exprès des critères impossibles à remplir, doit donner « échoué » |
-| `vitesse/` | scénarios chronométrés par `tools/campagne.py`, qui ne jugent pas le monde |
+| `speed/` | scénarios chronométrés par `tools/campaign.py`, qui ne jugent pas le monde |
 | `rapports/` | rapports de campagne versionnés (seul dossier qui n'est pas gelé après une porte) |
 
 Deux scénarios de ces dossiers n'ont jamais le même `name`.
 
-Les clés, leurs valeurs et les métriques sont en anglais ; les textes restent en français (ADR-0054), et les dossiers `vitesse/` et `rapports/` gardent leur nom pour l'instant. Un scénario d'avant la tranche T0.18, écrit avec des clés en français (`nom`, `duree_s`, `[monde]`…), est refusé : les messages citent les noms inconnus, avec leur ligne. Ancien et nouveau nom de chacun : partie « Formats » de `conception/08 Références/Noms français-anglais.md`.
+Les clés, leurs valeurs et les métriques sont en anglais ; les textes restent en français (ADR-0054), et le dossier `rapports/` garde son nom. Un scénario d'avant la tranche T0.18, écrit avec des clés en français (`nom`, `duree_s`, `[monde]`…), est refusé : les messages citent les noms inconnus, avec leur ligne. Ancien et nouveau nom de chacun : partie « Formats » de `conception/08 Références/Noms français-anglais.md`.
 
 ## Exemple
 ```toml
@@ -140,7 +140,7 @@ Le **hash final** d'une graine résume tout l'état du monde à la fin : un seul
 ```
 Une seule table par scénario, sous son `name` ; une ligne par graine, toujours dans une table. Rien d'autre qu'une ligne vide ou un commentaire entier.
 
-- **Qui compare** : la CI, à chaque passage (test `headless:acceptation`) ; `tools/campagne.py`, sur un ordinateur.
+- **Qui compare** : la CI, à chaque passage (test `headless:acceptation`) ; `tools/campaign.py`, sur un ordinateur.
 - **Un fichier par système** : un même résultat sous Linux et sous Windows n'est pas exigé (ADR-0025), seulement constaté, en comparant les deux fichiers.
 - **Un état a changé, et la tranche ne l'avait pas annoncé** : c'est une régression. On ne touche pas à la référence, on cherche la cause.
 - **La tranche change la simulation exprès** : elle l'annonce à sa porte, avec les deux fichiers de référence parmi ses `porte2_exceptions`, et Alexandre le valide. Après l'implémentation, le test échoue et affiche la table obtenue : la recopier dans le fichier de son système. Celle de Windows se lit dans le journal de la CI.
@@ -152,5 +152,5 @@ Voir `conception/04 Méthode/Stratégie de tests.md`.
 | Étage | Quand | Quoi |
 |---|---|---|
 | Fumée | à chaque PR, avec les tests | les témoins ; `p0/particles.toml` avec 1, 2, 8 et 16 threads |
-| Campagne | à la main, sur un ordinateur : `python tools/campagne.py` | tous les scénarios de palier, la vitesse, l'historique (`tools/README.md`) |
+| Campagne | à la main, sur un ordinateur : `python tools/campaign.py` | tous les scénarios de palier, la vitesse, l'historique (`tools/README.md`) |
 | Acceptation de palier | à la fin d'un palier | une campagne, et son rapport dans `rapports/` |

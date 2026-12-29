@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Option « noms seuls » accompagnée d'une option de contenu (T0.15, règle A5, critères C1 et C2).
 
-``implicit_recursive_search`` (fonction pure) et ``garde_chemins.py --role
+``implicit_recursive_search`` (fonction pure) et ``guard_paths.py --role
 redacteur-tests`` appelé dans le processus des tests (``main(argv, raw_input)``),
 avec Bash puis PowerShell. Racine fictive RL ``/depot/biome`` ; les tables
 viennent de la fiche « T0.15 - Dette des garde-fous », section 1, interface A5
@@ -17,11 +17,11 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
+guard = common.import_tool("guard_paths")
 ROLE = "redacteur-tests"
-LINUX_ROOT = commun.FAKE_ROOT
+LINUX_ROOT = common.FAKE_ROOT
 TOOLS = ("Bash", "PowerShell")
 #: Dossiers courants de la ligne A5 de la table de référence : sans cwd, puis RL/libs/core/tests.
 CWDS = (None, f"{LINUX_ROOT}/libs/core/tests")
@@ -70,9 +70,9 @@ NAME_ONLY = ("--stat", "--shortstat", "--numstat", "--name-only", "--name-status
 SUBCOMMANDS = ("show", "diff", "log")
 
 
-def call_hook(tool: str, command: str, cwd: str | None = None) -> commun.Call:
-    return commun.call_main(guard, ["--role", ROLE, "--racine", LINUX_ROOT],
-                            commun.hook_stdin(tool, {"command": command}, cwd=cwd))
+def call_hook(tool: str, command: str, cwd: str | None = None) -> common.Call:
+    return common.call_main(guard, ["--role", ROLE, "--root", LINUX_ROOT],
+                            common.hook_stdin(tool, {"command": command}, cwd=cwd))
 
 
 def quoted_token(message: str, tool: str) -> str | None:
@@ -150,14 +150,14 @@ class A5Guard(unittest.TestCase):
 
 
 class A5Invariant(unittest.TestCase):
-    """Invariant A5, entrées tirées avec la graine du projet (``commun.random_generator()``)."""
+    """Invariant A5, entrées tirées avec la graine du projet (``common.random_generator()``)."""
 
     def test_P_option_de_contenu_ajoutee(self):
         """git <show|diff|log> <options « noms seuls »> [révision], sans « -- » : ajouter une option de contenu (-p, --patch,
         -u, -U<n>) à une place tirée après la sous-commande rend la recherche non nulle et fait refuser le rédacteur
         depuis la racine ; ajouter ensuite « -- <dossier précis> » la rend nulle."""
-        dice = commun.random_generator()
-        for number in range(commun.CASE_COUNT):
+        dice = common.random_generator()
+        for number in range(common.CASE_COUNT):
             subcommand = dice.choice(SUBCOMMANDS)
             options = [dice.choice(NAME_ONLY) for _ in range(dice.randint(1, 2))]
             if subcommand == "log" and dice.random() < 0.3:
@@ -166,7 +166,8 @@ class A5Invariant(unittest.TestCase):
             dice.shuffle(following)
             base = " ".join(["git", subcommand, *following])
             position = dice.randint(0, len(following))
-            with_options = " ".join(["git", subcommand, *following[:position], content_option(dice), *following[position:]])
+            with_options = " ".join(["git", subcommand, *following[:position], content_option(dice),
+                                     *following[position:]])
             limit = with_options + " -- " + precise_directory(dice)
             expected = f"git {subcommand}"
             with self.subTest(case=number, base=base, with_options=with_options, limit=limit):

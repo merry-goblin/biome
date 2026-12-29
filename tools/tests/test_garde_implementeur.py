@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Blocages de l'implémenteur : ``garde_chemins.py --role implementeur`` (T0.3, interface E,
+"""Blocages de l'implémenteur : ``guard_paths.py --role implementeur`` (T0.3, interface E,
 critères C15 et C16).
 
 Les tables sont appliquées à ``main`` dans le processus des tests (entrée en
@@ -13,21 +13,21 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
-SCRIPT = commun.script("hooks/garde_chemins")
+guard = common.import_tool("guard_paths")
+SCRIPT = common.script("hooks/guard_paths")
 ROLE = "implementeur"
-LINUX_ROOT = commun.FAKE_ROOT
-WINDOWS_ROOT = commun.FAKE_WINDOWS_ROOT
+LINUX_ROOT = common.FAKE_ROOT
+WINDOWS_ROOT = common.FAKE_WINDOWS_ROOT
 
 #: Chemins gelés (périmètre de l'interface D) que l'implémenteur ne peut pas écrire.
 FROZEN = (
     "libs/core/tests/test_version.cpp", "libs/core/bench/b.cpp", "apps/headless/tests/t.cpp",
     "cmake/AlifeBrick.cmake", "CMakeLists.txt", "libs/core/CMakeLists.txt", "libs/x/foo.cmake",
     "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json", ".clang-format", ".clang-tidy",
-    ".github/workflows/ci.yml", ".claude/agents/implementeur.md", "tools/check_porte2.py",
-    "tools/tests/test_x.py", "scenarios/p0/particules.toml",
+    ".github/workflows/ci.yml", ".claude/agents/implementeur.md", "tools/check_gate.py",
+    "tools/tests/test_x.py", "scenarios/p0/particles.toml",
 )
 #: Chemins libres que l'implémenteur peut écrire.
 UNFROZEN = (
@@ -40,7 +40,7 @@ WRITE_TOOLS = (("Write", "file_path"), ("Edit", "file_path"), ("NotebookEdit", "
 #: Commandes de référence de l'interface E (racine /depot/biome, sans cwd sauf mention).
 REJECTED_COMMANDS = (
     ("sed -i 's/1/2/' libs/core/tests/test_version.cpp", None),
-    ("echo x > scenarios/p0/particules.toml", None),
+    ("echo x > scenarios/p0/particles.toml", None),
     ("rm -rf libs/core/tests/", None),
     ("git checkout HEAD~1 -- libs/core/tests", None),
     ("cp /tmp/a.cmake cmake/AlifeBrick.cmake", None),
@@ -59,8 +59,8 @@ ALLOWED_COMMANDS = (
     "git status",
     "git diff --stat",
     "ctest --test-dir build/debug/libs/core",
-    "python tools/check_porte2.py fichiers",
-    "python tools/verifier_style.py format",
+    "python tools/check_gate.py files",
+    "python tools/check_style.py format",
     "cat /tmp/journal.txt",
 )
 
@@ -101,15 +101,15 @@ def is_quoted(message: str, raw: str, relative_path: str) -> bool:
     return raw.replace("\\", "/").lower() in m or relative_path.lower() in m
 
 
-def call_hook(tool: str, tool_input, root: str = LINUX_ROOT, cwd: str | None = None) -> commun.Call:
-    return commun.call_main(guard, ["--role", ROLE, "--racine", root],
-                            commun.hook_stdin(tool, tool_input, cwd=cwd))
+def call_hook(tool: str, tool_input, root: str = LINUX_ROOT, cwd: str | None = None) -> common.Call:
+    return common.call_main(guard, ["--role", ROLE, "--root", root],
+                            common.hook_stdin(tool, tool_input, cwd=cwd))
 
 
 class ImplementerWrites(unittest.TestCase):
     """C15 : Write, Edit et NotebookEdit vers un chemin gelé sont refusés, quelle que soit l'écriture du chemin."""
 
-    def check_rejected(self, call: commun.Call, tool: str, raw: str, relative_path: str) -> None:
+    def check_rejected(self, call: common.Call, tool: str, raw: str, relative_path: str) -> None:
         self.assertEqual(call.code, 2, call.message)
         self.assertEqual(call.output, b"")
         lines = [line for line in call.message.splitlines() if line.strip()]
@@ -184,8 +184,8 @@ class ImplementerCommands(unittest.TestCase):
         for tool in ("Bash", "PowerShell"):
             for command, expected in (("rm -rf libs/core/tests/", 2), ("cmake --build --preset debug", 0)):
                 with self.subTest(tool=tool, command=command):
-                    res = commun.run_python(SCRIPT, "--role", ROLE, "--racine", LINUX_ROOT,
-                                            stdin=commun.hook_stdin(tool, {"command": command}))
+                    res = common.run_python(SCRIPT, "--role", ROLE, "--root", LINUX_ROOT,
+                                            stdin=common.hook_stdin(tool, {"command": command}))
                     self.assertEqual(res.code, expected, res.summary())
                     self.assertEqual(res.output_bytes, b"", res.summary())
                     if expected == 2:
@@ -209,7 +209,7 @@ class PathTokens(unittest.TestCase):
             "notepad CMakePresets.json": ["CMakePresets.json"],
             "edit cmakelists.txt X.CMAKE .clang-format .clang-tidy vcpkg.json vcpkg-configuration.json":
                 ["cmakelists.txt", "X.CMAKE", ".clang-format", ".clang-tidy", "vcpkg.json", "vcpkg-configuration.json"],
-            "python tools/check_porte2.py fichiers": [],
+            "python tools/check_gate.py files": [],
             "python3 tools/x.py a/b": ["a/b"],
             "py tools/x.py": [],
             "PYTHON.EXE tools/x.py": [],

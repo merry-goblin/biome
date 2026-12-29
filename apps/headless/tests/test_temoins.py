@@ -6,7 +6,7 @@ code de sortie exact, les deux scénarios témoins de ``scenarios/selfcheck/``, 
 scénario mal écrit, un dossier dont le nom a un accent et une espace, des sorties en UTF-8.
 
 ctest le lance sous le nom ``headless:temoins`` et donne, dans l'environnement :
-``BIOME_HEADLESS`` (le programme), ``BIOME_TEST_RACINE`` (les sources) et ``BIOME_TEST_TRAVAIL``
+``BIOME_HEADLESS`` (le programme), ``BIOME_TEST_ROOT`` (les sources) et ``BIOME_TEST_WORK_DIR``
 (un dossier où écrire).
 """
 
@@ -25,8 +25,8 @@ for _stream in (sys.stdout, sys.stderr):
     _stream.reconfigure(errors="backslashreplace")  # type: ignore[union-attr]
 
 PROGRAM = os.environ["BIOME_HEADLESS"]
-SCENARIOS = Path(os.environ["BIOME_TEST_RACINE"]) / "scenarios"
-WORK_DIRECTORY = Path(os.environ["BIOME_TEST_TRAVAIL"])
+SCENARIOS = Path(os.environ["BIOME_TEST_ROOT"]) / "scenarios"
+WORK_DIRECTORY = Path(os.environ["BIOME_TEST_WORK_DIR"])
 
 #: Il arrête un programme bloqué ; il ne mesure pas la vitesse.
 TIMEOUT_S = 50

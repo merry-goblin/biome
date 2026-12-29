@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Périmètre gelé de ``tools/check_porte2.py`` (T0.3, interface D, critère C9, invariants).
+"""Périmètre gelé de ``tools/check_gate.py`` (T0.3, interface D, critère C9, invariants).
 
 Fonctions pures : ``normalize_path``, ``matches``, ``is_frozen``.
 Les tables viennent de la fiche (table de C9) et des docstrings du squelette.
@@ -9,15 +9,15 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-gate_tool = commun.import_tool("check_porte2")
+gate_tool = common.import_tool("check_gate")
 
 #: Table de C9 : chemins gelés.
 FROZEN = (
     "libs/core/tests/test_version.cpp", "libs/core/tests/CMakeLists.txt", "libs/core/bench/b.cpp",
-    "apps/headless/tests/t.cpp", "scenarios/p0/particules.toml", "scenarios/graines/reference_20.toml",
-    "scenarios", "tools/check_porte2.py", "tools/tests/test_x.py", "tools/hooks/garde_chemins.py",
+    "apps/headless/tests/t.cpp", "scenarios/p0/particles.toml", "scenarios/seeds/reference_20.toml",
+    "scenarios", "tools/check_gate.py", "tools/tests/test_x.py", "tools/hooks/guard_paths.py",
     "cmake/AlifeBrick.cmake", "cmake", "CMakeLists.txt", "libs/core/CMakeLists.txt", "apps/CMakeLists.txt",
     "libs/x/foo.cmake", "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json", ".clang-format",
     ".clang-tidy", ".github/workflows/ci.yml", ".claude/agents/implementeur.md",
@@ -186,9 +186,9 @@ class NormalizationInvariants(unittest.TestCase):
 
     def test_P_normaliser_idempotente(self):
         """Invariant : normalize_path est idempotente."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         bricks = SEGMENTS + (".", "..", "", "a b", "é")
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             path = "".join(dice.choice(bricks) + dice.choice(("/", "\\", "//")) for _ in range(dice.randint(0, 6)))
             # Cas exclu : chemin absolu (le contrat porte sur des chemins relatifs).
             path = path.lstrip("/\\")
@@ -198,9 +198,9 @@ class NormalizationInvariants(unittest.TestCase):
 
     def test_P_ecritures_equivalentes_meme_resultat(self):
         """Invariant : is_frozen et matches donnent le même résultat pour des écritures équivalentes."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         patterns = gate_tool.FROZEN_PATTERNS + EXTRA_PATTERNS
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             path = canonical_path(dice)
             other = equivalent_spelling(dice, path)
             with self.subTest(path=path, other=other):
@@ -211,13 +211,14 @@ class NormalizationInvariants(unittest.TestCase):
 
     def test_P_variantes_de_casse_avec_ignorer_casse(self):
         """Invariant : avec ignore_case, toute variante de casse donne le même résultat."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         patterns = gate_tool.FROZEN_PATTERNS + EXTRA_PATTERNS
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             path = canonical_path(dice)
             other = random_case(dice, path)
             with self.subTest(path=path, other=other):
-                self.assertEqual(gate_tool.is_frozen(other, ignore_case=True), gate_tool.is_frozen(path, ignore_case=True))
+                self.assertEqual(gate_tool.is_frozen(other, ignore_case=True),
+                                 gate_tool.is_frozen(path, ignore_case=True))
                 for pattern in patterns:
                     self.assertEqual(gate_tool.matches(other, pattern, ignore_case=True),
                                      gate_tool.matches(path, pattern, ignore_case=True), pattern)

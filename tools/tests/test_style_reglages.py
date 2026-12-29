@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Réglages de formatage et d'analyse hors de la racine (T0.14, interface F2, critère C11).
 
-``verifier_style.settings_outside_root`` (fonction pure) et la commande
-``verifier_style.py format`` lancée comme processus dans des dépôts git de
+``check_style.settings_outside_root`` (fonction pure) et la commande
+``check_style.py format`` lancée comme processus dans des dépôts git de
 test, avec un outil de formatage introuvable : le contrôle des réglages vient
 en premier, avant la recherche de l'outil. Les fichiers de réglages sont créés
 dans les dépôts de test, jamais versionnés dans ce dépôt (le contrôle de
@@ -13,16 +13,16 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-style = commun.import_tool("verifier_style")
-SCRIPT = commun.script("verifier_style")
+style = common.import_tool("check_style")
+SCRIPT = common.script("check_style")
 MISSING_TOOL = "clang-format-introuvable-biome"
 CPP = "// SPDX-License-Identifier: MIT\nint f();\n"
 SETTINGS_TEXT = "# réglage d'essai\n"
 
 
-def lines(res: commun.Result, prefix: str) -> list[str]:
+def lines(res: common.Result, prefix: str) -> list[str]:
     """Lignes des deux sorties qui commencent par ``prefix`` (sortie standard, puis sortie d'erreur)."""
     return [l.rstrip("\r") for l in (res.output + "\n" + res.error_output).splitlines() if l.startswith(prefix)]
 
@@ -44,16 +44,17 @@ class SettingsOutsideRoot(unittest.TestCase):
             with self.subTest(tracked=tracked):
                 self.assertEqual(style.settings_outside_root(tracked), expected)
 
-    def repository(self, name: str, tracked: dict[str, str], untracked: dict[str, str] | None = None) -> commun.GitRepository:
-        repository = commun.GitRepository(commun.fresh_directory("style_reglages", name))
+    def repository(self, name: str, tracked: dict[str, str],
+                   untracked: dict[str, str] | None = None) -> common.GitRepository:
+        repository = common.GitRepository(common.fresh_directory("style_reglages", name))
         repository.write_files({"libs/core/src/a.cpp": CPP, **tracked})
         repository.commit("état")
         if untracked:
             repository.write_files(untracked)
         return repository
 
-    def run_format(self, repository: commun.GitRepository) -> commun.Result:
-        return commun.run_python(SCRIPT, "format", "--depot", str(repository.directory), "--outil", MISSING_TOOL)
+    def run_format(self, repository: common.GitRepository) -> common.Result:
+        return common.run_python(SCRIPT, "format", "--repository", str(repository.directory), "--tool", MISSING_TOOL)
 
     def test_C11_reglage_de_sous_dossier(self):
         """C11 : libs/core/.clang-tidy suivi → code 1, ligne REGLAGES libs/core/.clang-tidy, puis une ligne ECHEC."""
@@ -103,13 +104,13 @@ class SettingsInvariants(unittest.TestCase):
     def test_P_reglages_hors_racine(self):
         """Trié, sans doublon, indépendant de l'ordre des entrées ; jamais .clang-format ni .clang-tidy de la racine,
         jamais un chemin sous sandbox/ ; chaque élément est une entrée dont le dernier segment est un nom de réglage."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         names = (".clang-format", "_clang-format", ".clang-tidy", "_clang-tidy", ".Clang-Format", "_CLANG-TIDY",
                  "clang-format.md", "a.cpp", "CMakeLists.txt", ".clang-format.bak")
         directories = ("", "", "libs/core/", "libs/core/src/", "apps/x/", "sandbox/", "sandbox/p/", "docs/",
-                       "tools/tests/projets/a/", "libs/sandbox/")
+                       "tools/tests/projects/a/", "libs/sandbox/")
         settings_names = {n.lower() for n in style.SETTINGS_NAMES}
-        for number in range(commun.CASE_COUNT):
+        for number in range(common.CASE_COUNT):
             inputs = [dice.choice(directories) + dice.choice(names) for _ in range(dice.randint(0, 12))]
             inputs += [dice.choice(inputs)] if inputs and dice.random() < 0.5 else []
             result = style.settings_outside_root(inputs)

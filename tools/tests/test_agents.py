@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
 ROLES = ("implementeur", "redacteur-tests")
 
@@ -61,7 +61,7 @@ def agent_defects(text: str, role: str) -> list[str]:
         defects.append(f"un seul gestionnaire « type: command » attendu, trouvé : {types}")
     if not re.search(r"^\s*-?\s*command\s*:", hooks, flags=re.M):
         defects.append("champ command absent")
-    for expected in ("tools/hooks/garde_chemins.py", "CLAUDE_PROJECT_DIR", "--role"):
+    for expected in ("tools/hooks/guard_paths.py", "CLAUDE_PROJECT_DIR", "--role"):
         if expected not in hooks:
             defects.append(f"la commande ne cite pas {expected}")
     if not re.search(rf"(?<![\w-]){re.escape(role)}(?![\w-])", hooks):
@@ -83,13 +83,13 @@ def definition(role: str, hooks: str) -> str:
 
 def shell_form_hooks(role: str) -> str:
     return ("hooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n"
-            f"          command: 'python \"${{CLAUDE_PROJECT_DIR}}/tools/hooks/garde_chemins.py\" --role {role}'\n"
+            f"          command: 'python \"${{CLAUDE_PROJECT_DIR}}/tools/hooks/guard_paths.py\" --role {role}'\n"
             "          onFailure: block\n")
 
 
 def args_form_hooks(role: str) -> str:
     return ("hooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n          command: py\n"
-            "          args:\n            - \"${CLAUDE_PROJECT_DIR}/tools/hooks/garde_chemins.py\"\n"
+            "          args:\n            - \"${CLAUDE_PROJECT_DIR}/tools/hooks/guard_paths.py\"\n"
             f"            - \"--role\"\n            - \"{role}\"\n          onFailure: \"block\"\n")
 
 
@@ -100,7 +100,7 @@ class GuardDeclaration(unittest.TestCase):
         """C23 : hooks, PreToolUse, groupe « - hooks: », type: command, commande qui cite le script, CLAUDE_PROJECT_DIR, --role et le rôle, onFailure: block, aucun matcher."""
         for role in ROLES:
             with self.subTest(role=role):
-                path = commun.ROOT / ".claude" / "agents" / f"{role}.md"
+                path = common.ROOT / ".claude" / "agents" / f"{role}.md"
                 defects = agent_defects(path.read_text(encoding="utf-8"), role)
                 self.assertEqual(defects, [], "\n".join(defects))
 
@@ -123,7 +123,7 @@ class GuardDeclaration(unittest.TestCase):
                 "sans CLAUDE_PROJECT_DIR": passed.replace("${CLAUDE_PROJECT_DIR}/", ""),
                 "sans --role": passed.replace(f"--role {role}", role),
                 "autre rôle": passed.replace(f"--role {role}", "--role " + [r for r in ROLES if r != role][0]),
-                "autre script": passed.replace("garde_chemins.py", "autre.py"),
+                "autre script": passed.replace("guard_paths.py", "autre.py"),
                 "type prompt": passed.replace("type: command", "type: prompt"),
                 "deux gestionnaires": passed + "        - type: command\n          command: echo\n",
                 "PostToolUse": passed.replace("PreToolUse", "PostToolUse"),

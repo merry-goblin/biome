@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Comparaison des tests découverts : ``check_porte2.py tests`` (T0.3, interface D, critère C13,
+"""Comparaison des tests découverts : ``check_gate.py tests`` (T0.3, interface D, critère C13,
 invariant de ``compare_tests``).
 
 Les listes sont des fichiers au format de ``ctest --show-only=json-v1``,
@@ -14,10 +14,10 @@ import re
 import unittest
 from pathlib import Path
 
-import commun
+import common
 
-gate_tool = commun.import_tool("check_porte2")
-SCRIPT = commun.script("check_porte2")
+gate_tool = common.import_tool("check_gate")
+SCRIPT = common.script("check_gate")
 
 
 def ctest_json(names: list[str]) -> str:
@@ -35,27 +35,27 @@ class ComparisonOfTests(unittest.TestCase):
     """C13 : un test présent à la porte ne doit pas disparaître."""
 
     def setUp(self):
-        self.directory = commun.fresh_directory("porte_tests", self._testMethodName)
+        self.directory = common.fresh_directory("porte_tests", self._testMethodName)
 
     def write_json(self, name: str, content: str | bytes) -> Path:
         path = self.directory / name
         path.write_bytes(content if isinstance(content, bytes) else content.encode("utf-8"))
         return path
 
-    def compare(self, gate: list[str] | str | bytes, head: list[str] | str | bytes) -> commun.Result:
+    def compare(self, gate: list[str] | str | bytes, head: list[str] | str | bytes) -> common.Result:
         files = []
         for name, tests in (("porte.json", gate), ("courant.json", head)):
             content = ctest_json(tests) if isinstance(tests, list) else tests
             files.append(self.write_json(name, content))
-        return commun.run_python(SCRIPT, "tests", "--porte", str(files[0]), "--courant", str(files[1]),
+        return common.run_python(SCRIPT, "tests", "--gate", str(files[0]), "--head", str(files[1]),
                                  cwd=self.directory)
 
     @staticmethod
-    def lines(res: commun.Result, prefix: str) -> list[str]:
+    def lines(res: common.Result, prefix: str) -> list[str]:
         return [line.rstrip("\r")[len(prefix) + 1:] for line in res.output.splitlines()
                 if line.startswith(prefix + " ")]
 
-    def check_counts(self, res: commun.Result, gate_count: int, head_count: int) -> None:
+    def check_counts(self, res: common.Result, gate_count: int, head_count: int) -> None:
         others = [line for line in res.output.splitlines()
                   if line.strip() and not line.startswith(("DISPARU ", "NOUVEAU "))]
         pattern = rf"(?<!\d){gate_count}(?!\d).*(?<!\d){head_count}(?!\d)"
@@ -122,33 +122,33 @@ class ComparisonOfTests(unittest.TestCase):
                     self.assertIn("ERREUR", res.error_output, res.summary())
 
     def test_D_fichier_absent_ou_arguments_manquants(self):
-        """Interface D : fichier JSON absent, ou --porte / --courant manquant : code 2, ERREUR."""
+        """Interface D : fichier JSON absent, ou --gate / --head manquant : code 2, ERREUR."""
         valid = self.write_json("bon.json", ctest_json(["core:a"]))
         cases = (
-            ("fichier absent", ("--porte", str(self.directory / "absent.json"), "--courant", str(valid))),
-            ("--courant manquant", ("--porte", str(valid))),
-            ("--porte manquant", ("--courant", str(valid))),
+            ("fichier absent", ("--gate", str(self.directory / "absent.json"), "--head", str(valid))),
+            ("--head manquant", ("--gate", str(valid))),
+            ("--gate manquant", ("--head", str(valid))),
         )
         for name, args in cases:
             with self.subTest(case=name):
-                res = commun.run_python(SCRIPT, "tests", *args, cwd=self.directory)
+                res = common.run_python(SCRIPT, "tests", *args, cwd=self.directory)
                 self.assertEqual(res.code, 2, res.summary())
                 self.assertIn("ERREUR", res.error_output, res.summary())
 
     def test_D_liste_reelle_de_ctest(self):
         """Interface D : la liste réelle de ctest --show-only=json-v1 (ce build) se lit et se compare à elle-même : 0."""
-        # Le dossier de travail est <build>/tools/tests/travail.
-        build = commun.WORK_DIRECTORY.parent.parent.parent
+        # Le dossier de travail est <build>/tools/tests/work.
+        build = common.WORK_DIRECTORY.parent.parent.parent
         if not (build / "CTestTestfile.cmake").exists():
             self.skipTest("lancé hors du build : pas de liste ctest réelle")
-        res = commun.execute([commun.CTEST, "--test-dir", str(build), "-C", commun.CONFIGURATION,
+        res = common.execute([common.CTEST, "--test-dir", str(build), "-C", common.CONFIGURATION,
                               "--show-only=json-v1"])
         self.assertEqual(res.code, 0, res.summary())
         names = gate_tool.read_ctest_tests(res.output)
         self.assertTrue(any(n.startswith("outils:") for n in names), names)
         self.assertTrue(any(n.startswith("core:") for n in names), names)
         path = self.write_json("reelle.json", res.output_bytes)
-        res = commun.run_python(SCRIPT, "tests", "--porte", str(path), "--courant", str(path), cwd=self.directory)
+        res = common.run_python(SCRIPT, "tests", "--gate", str(path), "--head", str(path), cwd=self.directory)
         self.assertEqual(res.code, 0, res.summary())
         self.check_counts(res, len(names), len(names))
 
@@ -157,8 +157,9 @@ class PureFunctions(unittest.TestCase):
     """``read_ctest_tests`` et ``compare_tests`` (interface D)."""
 
     def test_D_lire_tests_ctest(self):
-        """Interface D : noms extraits ; texte non JSON, tests absent ou mal formé : ErreurConfiguration."""
-        self.assertEqual(gate_tool.read_ctest_tests(ctest_json(["core:a", "outils:b", "core:a"])), {"core:a", "outils:b"})
+        """Interface D : noms extraits ; texte non JSON, tests absent ou mal formé : ConfigurationError."""
+        self.assertEqual(gate_tool.read_ctest_tests(ctest_json(["core:a", "outils:b", "core:a"])),
+                         {"core:a", "outils:b"})
         self.assertEqual(gate_tool.read_ctest_tests(ctest_json([])), set())
         for text in ("x", "[]", "{}", '{"tests": 3}', '{"tests": [{"nom": "a"}]}', '{"tests": [{"name": null}]}'):
             with self.subTest(text=text):
@@ -172,9 +173,9 @@ class PureFunctions(unittest.TestCase):
 
     def test_P_comparer_tests_differences_exactes(self):
         """Invariant : disparus = porte moins courant, nouveaux = l'inverse, quels que soient ordre et doublons."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         pool = [f"{b}:{c}" for b in ("core", "spatial", "outils") for c in ("a", "b", "é c", "d d", "e", "f")]
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             gate = [dice.choice(pool) for _ in range(dice.randint(0, 12))]
             head = [dice.choice(pool) for _ in range(dice.randint(0, 12))]
             result = gate_tool.compare_tests(gate, head)

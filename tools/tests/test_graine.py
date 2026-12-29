@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 """Graine fixe et affichée de RapidCheck (T0.3, interface A, critères C7 et C8).
 
-Projet ``projets/graine`` : la brique ``alea`` a deux cas Catch2,
+Projet ``projects/rapidcheck_seed`` : la brique ``dice`` a deux cas Catch2,
 « valeurs generees » (propriété qui écrit chaque valeur tirée, lignes
 ``VALEUR <n>``) et « propriete en echec ». Les tests ctest attendus s'appellent
-``alea:valeurs generees`` et ``alea:propriete en echec``.
+``dice:valeurs generees`` et ``dice:propriete en echec``.
 
 Le projet est compilé deux fois : avec la graine par défaut du module, et avec
 une autre graine donnée à la configuration. La variable ``RC_PARAMS`` est
@@ -17,26 +17,26 @@ import json
 import re
 import unittest
 
-import commun
+import common
 
 DEFAULT_SEED = "20261209"
 OTHER_SEED = "12345"
-VALUES_TEST = "alea:valeurs generees"
-FAILING_TEST = "alea:propriete en echec"
+VALUES_TEST = "dice:valeurs generees"
+FAILING_TEST = "dice:propriete en echec"
 
-_projects: dict[str, commun.CMakeProject] = {}
+_projects: dict[str, common.CMakeProject] = {}
 _failures: dict[str, str] = {}
 
 
-def project(seed: str | None) -> commun.CMakeProject:
+def project(seed: str | None) -> common.CMakeProject:
     """Projet configuré et compilé (une seule fois par graine pour tout le module)."""
     key = seed or "defaut"
     if key in _failures:
         raise AssertionError(_failures[key])
     if key not in _projects:
-        build = commun.fresh_directory("graine", key)
-        p = commun.CMakeProject(commun.project_source("graine"), build)
-        definitions = {"BIOME_GRAINE_RAPIDCHECK": seed} if seed else None
+        build = common.fresh_directory("graine", key)
+        p = common.CMakeProject(common.project_source("rapidcheck_seed"), build)
+        definitions = {"BIOME_RAPIDCHECK_SEED": seed} if seed else None
         res = p.configure(definitions)
         if res.code == 0:
             build_result = p.compile()
@@ -54,7 +54,7 @@ def exact_regex(name: str) -> str:
     return "^" + re.escape(name) + "$"
 
 
-def drawn_values(p: commun.CMakeProject) -> list[int]:
+def drawn_values(p: common.CMakeProject) -> list[int]:
     res = p.ctest("-V", "-R", exact_regex(VALUES_TEST))
     if res.code != 0:
         raise AssertionError("le test de propriétés qui réussit a échoué\n" + res.summary())
@@ -65,10 +65,10 @@ class FixedSeed(unittest.TestCase):
     """Mêmes cas tirés à chaque exécution, graine affichée en cas d'échec."""
 
     def test_A_graine_par_defaut_en_cache(self):
-        """Interface A : BIOME_GRAINE_RAPIDCHECK est une variable de cache (chaîne) qui vaut 20261209 par défaut."""
+        """Interface A : BIOME_RAPIDCHECK_SEED est une variable de cache (chaîne) qui vaut 20261209 par défaut."""
         cache = project(None).cache()
-        self.assertIn("BIOME_GRAINE_RAPIDCHECK", cache)
-        type_, value = cache["BIOME_GRAINE_RAPIDCHECK"]
+        self.assertIn("BIOME_RAPIDCHECK_SEED", cache)
+        type_, value = cache["BIOME_RAPIDCHECK_SEED"]
         self.assertEqual(value, DEFAULT_SEED)
         self.assertEqual(type_, "STRING")
 
@@ -80,7 +80,7 @@ class FixedSeed(unittest.TestCase):
         self.assertEqual(names, {VALUES_TEST, FAILING_TEST})
 
     def test_A_variable_RC_PARAMS_des_tests(self):
-        """Interface A : les tests de la brique sont exécutés avec RC_PARAMS=seed=<BIOME_GRAINE_RAPIDCHECK>."""
+        """Interface A : les tests de la brique sont exécutés avec RC_PARAMS=seed=<BIOME_RAPIDCHECK_SEED>."""
         for seed in (None, OTHER_SEED):
             with self.subTest(seed=seed):
                 res = project(seed).ctest("-V", "-R", exact_regex(VALUES_TEST))
@@ -99,12 +99,13 @@ class FixedSeed(unittest.TestCase):
         self.assertEqual(first, second)
 
     def test_C7_autre_graine_autres_cas(self):
-        """C7 : avec une autre BIOME_GRAINE_RAPIDCHECK à la configuration, la suite diffère."""
+        """C7 : avec une autre BIOME_RAPIDCHECK_SEED à la configuration, la suite diffère."""
         default = drawn_values(project(None))
         other = drawn_values(project(OTHER_SEED))
         self.assertTrue(default)
         self.assertTrue(other)
-        self.assertEqual(other, drawn_values(project(OTHER_SEED)), "la suite doit aussi être stable avec l'autre graine")
+        self.assertEqual(other, drawn_values(project(OTHER_SEED)),
+                         "la suite doit aussi être stable avec l'autre graine")
         self.assertNotEqual(default, other)
 
     def test_C8_graine_affichee_en_cas_d_echec(self):

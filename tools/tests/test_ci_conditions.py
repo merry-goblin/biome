@@ -26,7 +26,7 @@ COMMON_CONDITIONS = {"", "success() || failure()"}
 #: Même chose après un échec, mais seulement si une étape précédente du job a réussi.
 AFTER_A_STEP = re.compile(r"\(success\(\) \|\| failure\(\)\) && steps\.([\w-]+)\.outcome == 'success'")
 LINUX_CONDITIONS = {"matrix.preset == 'release'", "matrix.preset != 'release'"}
-GATE_CONDITION = "steps.porte.outputs.commit != ''"
+GATE_CONDITION = "steps.gate.outputs.commit != ''"
 #: Arguments de ctest dans le job integrite : la liste complète des tests, sans aucun filtre.
 FULL_LIST = (["--preset", "release", "--show-only=json-v1"], ["--show-only=json-v1", "--preset", "release"])
 
@@ -88,7 +88,7 @@ def is_allowed_condition(condition: str, job: str, previous_ids: set[str]) -> bo
         return after.group(1) in previous_ids
     if job == "linux":
         return condition in LINUX_CONDITIONS
-    return job == "integrite" and condition == GATE_CONDITION and "porte" in previous_ids
+    return job == "integrite" and condition == GATE_CONDITION and "gate" in previous_ids
 
 
 def condition_defects(text: str) -> list[str]:
@@ -125,38 +125,38 @@ def condition_defects(text: str) -> list[str]:
 INTEGRITY_STEPS = """\
       - uses: actions/checkout@{hash} # v4.2.2
       - name: Commit de la porte
-        id: porte
+        id: gate
         run: |
-          porte="$(python tete/tools/check_porte2.py commit --depot tete)"
-          echo "commit=$porte" >> "$GITHUB_OUTPUT"
+          gate="$(python head/tools/check_gate.py commit --repository head)"
+          echo "commit=$gate" >> "$GITHUB_OUTPUT"
       - name: Fichiers gelés depuis la porte
-        if: steps.porte.outputs.commit != ''
-        run: python tete/tools/check_porte2.py fichiers --depot tete
+        if: steps.gate.outputs.commit != ''
+        run: python head/tools/check_gate.py files --repository head
       - name: Outils de compilation
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build clang-18 clang-format-18 valgrind
       - name: Tests découverts au commit de la porte et à la tête
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         run: |
-          for arbre in porte tete; do
+          for tree in gate head; do
             (
-              cd "$arbre"
+              cd "$tree"
               cmake --preset release -DCMAKE_CXX_COMPILER=clang++-18 -DBIOME_BUILD_BENCHMARKS=ON
               cmake --build --preset release
-              ctest --preset release --show-only=json-v1 > "$GITHUB_WORKSPACE/tests-$arbre.json"
+              ctest --preset release --show-only=json-v1 > "$GITHUB_WORKSPACE/tests-$tree.json"
             )
           done
       - name: Aucun test disparu depuis la porte
-        if: steps.porte.outputs.commit != ''
-        run: python tete/tools/check_porte2.py tests --porte tests-porte.json --courant tests-tete.json
+        if: steps.gate.outputs.commit != ''
+        run: python head/tools/check_gate.py tests --gate tests-gate.json --head tests-head.json
       - name: Coût des benchmarks depuis la porte
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         run: |
-          python tete/tools/mesurer_instructions.py mesurer --build porte/build/release --sortie instructions-porte.json
-          python tete/tools/mesurer_instructions.py mesurer --build tete/build/release --sortie instructions-tete.json
-          python tete/tools/mesurer_instructions.py comparer --base instructions-porte.json --tete instructions-tete.json
+          python head/tools/measure_instructions.py measure --build gate/build/release --output instructions-gate.json
+          python head/tools/measure_instructions.py measure --build head/build/release --output instructions-head.json
+          python head/tools/measure_instructions.py compare --base instructions-gate.json --head instructions-head.json
 """.replace("{hash}", test_ci.HASH)
 
 #: Workflow conforme aux interfaces W et G : celui de ``outils:durees``, avec les conditions Debug du dépôt et les
@@ -223,18 +223,19 @@ class CiConditions(unittest.TestCase):
             "continue-on-error sous Linux": replace_once(linux_step, linux_step + "        continue-on-error: true\n"),
             "continue-on-error au niveau du job": replace_once(
                 "    runs-on: windows-2022\n", "    runs-on: windows-2022\n    continue-on-error: true\n"),
-            "job windows sauté": replace_once("    runs-on: windows-2022\n", "    runs-on: windows-2022\n    if: false\n"),
+            "job windows sauté": replace_once("    runs-on: windows-2022\n",
+                                              "    runs-on: windows-2022\n    if: false\n"),
             "job integrite toujours lancé": replace_once("    if: github.event_name == 'pull_request'\n", ""),
             "job integrite sauté": replace_once("== 'pull_request'", "== 'pull_request' && false"),
-            "étape porte absente": replace_once("        id: porte\n", ""),
+            "étape gate absente": replace_once("        id: gate\n", ""),
             "condition de la porte inversée": replace_once(gate, gate.replace("!=", "==")),
-            "--label-exclude avec une espace": replace_once(list_command, list_command + " --label-exclude outils"),
-            "--label-exclude avec =": replace_once(list_command, list_command + " --label-exclude=outils"),
-            "-LE": replace_once(list_command, list_command + " -LE outils"),
+            "--label-exclude avec une espace": replace_once(list_command, list_command + " --label-exclude tools"),
+            "--label-exclude avec =": replace_once(list_command, list_command + " --label-exclude=tools"),
+            "-LE": replace_once(list_command, list_command + " -LE tools"),
             "liste des tests absente": replace_once(list_command, "echo"),
-            "|| true": replace_once("run: ctest --preset win-release -LE '^outils$'",
-                                    "run: ctest --preset win-release -LE '^outils$' || true"),
-            "set +e": replace_once("          for arbre in", "          set +e\n          for arbre in"),
+            "|| true": replace_once("run: ctest --preset win-release -LE '^tools$'",
+                                    "run: ctest --preset win-release -LE '^tools$' || true"),
+            "set +e": replace_once("          for tree in", "          set +e\n          for tree in"),
         }
         for name, text in faulty.items():
             with self.subTest(faute=name):

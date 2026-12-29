@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Debug = Release (T0.15, interface D, critères C11 à C13 ; ADR-0043 ; essai E1 de « Précision de sin et cos »).
 
-Projet ``projets/debug_release`` : un programme compilé avec les options
+Projet ``projects/debug_release`` : un programme compilé avec les options
 communes du projet (``include(AlifeOptions)``), avec le compilateur de la
 compilation principale, **en Debug et en Release** (deux constructions avec un
 générateur à une configuration, une seule avec un générateur à plusieurs
@@ -27,7 +27,7 @@ import sys
 import unittest
 from pathlib import Path
 
-import commun
+import common
 
 CONFIGURATIONS = ("Debug", "Release")
 LINE = re.compile(r"^(B1|R1|B2|B3|I3) (\w+) (\d+) ([0-9A-F]+)$")
@@ -51,32 +51,32 @@ _failure: list[str] = []
 
 def _build_and_run() -> None:
     """Configure, compile et lance le programme dans les deux configurations (une seule fois pour le module)."""
-    source = commun.project_source("debug_release")
-    multi_config = commun.is_multi_config_generator()
+    source = common.project_source("debug_release")
+    multi_config = common.is_multi_config_generator()
     builds: dict[str, Path] = {}
     if multi_config:
-        build = commun.fresh_directory("debug_release", "multi")
-        res = commun.CMakeProject(source, build).configure()
+        build = common.fresh_directory("debug_release", "multi")
+        res = common.CMakeProject(source, build).configure()
         if res.code != 0:
             raise AssertionError("configuration en échec\n" + res.summary())
         builds = {configuration: build for configuration in CONFIGURATIONS}
     else:
         for configuration in CONFIGURATIONS:
-            build = commun.fresh_directory("debug_release", configuration.lower())
-            res = commun.CMakeProject(source, build).configure({"CMAKE_BUILD_TYPE": configuration})
+            build = common.fresh_directory("debug_release", configuration.lower())
+            res = common.CMakeProject(source, build).configure({"CMAKE_BUILD_TYPE": configuration})
             if res.code != 0:
                 raise AssertionError(f"configuration {configuration} en échec\n" + res.summary())
             builds[configuration] = build
     for configuration in CONFIGURATIONS:
         build = builds[configuration]
-        res = commun.execute([commun.CMAKE, "--build", str(build), "--config", configuration])
+        res = common.execute([common.CMAKE, "--build", str(build), "--config", configuration])
         if res.code != 0:
             raise AssertionError(f"compilation {configuration} en échec\n" + res.summary())
-        directory = build / "sortie" / configuration
+        directory = build / "output" / configuration
         programs = [p for p in (directory / "debug_release", directory / "debug_release.exe") if p.is_file()]
         if not programs:
             raise AssertionError(f"programme introuvable dans {directory}")
-        res = commun.execute([programs[0]], timeout=300)
+        res = common.execute([programs[0]], timeout=300)
         if res.code != 0:
             raise AssertionError(f"programme {configuration} en échec\n" + res.summary())
         lines = []
@@ -151,7 +151,7 @@ class MathFunctions(unittest.TestCase):
         même argument dans une même fonction) : identiques entre Debug et Release hors de MSVC ; sous MSVC, seul le
         nombre d'écarts est écrit (ADR-0043)."""
         debug, release = block("Debug", "B2"), block("Release", "B2")
-        if commun.is_msvc():
+        if common.is_msvc():
             common_values = {(n, i): bits for n, i, bits in release}
             differences = sum(1 for n, i, bits in debug if common_values.get((n, i)) != bits)
             print(f"bloc 2 sous MSVC (non comparé, ADR-0043) : {differences} écart(s) entre Debug et Release "

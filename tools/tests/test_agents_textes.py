@@ -16,7 +16,7 @@ import re
 import unicodedata
 import unittest
 
-import commun
+import common
 
 ROLES = ("architecte", "chercheur", "redacteur-tests", "implementeur", "relecteur", "validateur", "greffier")
 ROLES_WITH_HOOKS = ("implementeur", "redacteur-tests")
@@ -24,23 +24,23 @@ ROLES_WITH_HOOKS = ("implementeur", "redacteur-tests")
 ROLES_WITH_BASH = ("redacteur-tests", "implementeur", "relecteur", "validateur", "greffier")
 GIT_RULE = "Tu ne modifies ni l'index ni l'historique git"
 
-AGENTS = commun.ROOT / ".claude" / "agents"
-SKILL = commun.ROOT / ".claude" / "skills" / "tranche" / "SKILL.md"
-TEMPLATE = commun.ROOT / "conception" / "_gabarits" / "Gabarit tranche.md"
+AGENTS = common.ROOT / ".claude" / "agents"
+SKILL = common.ROOT / ".claude" / "skills" / "tranche" / "SKILL.md"
+TEMPLATE = common.ROOT / "conception" / "_gabarits" / "Gabarit tranche.md"
 
 #: Marqueurs exacts de la rubrique T, par fichier (chemin relatif à la racine).
 MARKERS: dict[str, tuple[str, ...]] = {
     ".claude/agents/architecte.md": ("réponses anticipées", "fiche de référence d'outil"),
     ".claude/agents/chercheur.md": ("fiche de référence d'outil", "non officiel", "date de consultation"),
-    ".claude/agents/redacteur-tests.md": ("python tools/verifier_style.py format",
-                                          "python tools/verifier_style.py inclusions", "Ambiguïtés relevées",
+    ".claude/agents/redacteur-tests.md": ("python tools/check_style.py format",
+                                          "python tools/check_style.py includes", "Ambiguïtés relevées",
                                           "git grep", "tools/tests/"),
-    ".claude/agents/implementeur.md": ("Consignes transmises", "git stash", "python tools/verifier_style.py inclusions"),
+    ".claude/agents/implementeur.md": ("Consignes transmises", "git stash", "python tools/check_style.py includes"),
     ".claude/agents/relecteur.md": ("Consignes transmises", "ancienne porte"),
     ".claude/agents/validateur.md": ("scenarios/rapports/",),
     ".claude/agents/greffier.md": ("sans suite", "Porte 3"),
     ".claude/skills/tranche/SKILL.md": ("Réponses anticipées", "Consignes transmises", "Point d'avancement",
-                                        "verifier_style.py inclusions", "ancienne porte", "SHA-256", "ruleset",
+                                        "check_style.py includes", "ancienne porte", "SHA-256", "ruleset",
                                         "Essai autorisé", "ne transmets jamais au rédacteur", "tranche précédente"),
     "conception/_gabarits/Gabarit tranche.md": ("Réponses anticipées", "Ambiguïtés relevées", "Consignes transmises",
                                                 "Mise en service"),
@@ -52,7 +52,7 @@ def nfc(text: str) -> str:
 
 
 def read(relative_path: str) -> str:
-    return commun.ROOT.joinpath(*relative_path.split("/")).read_text(encoding="utf-8")
+    return common.ROOT.joinpath(*relative_path.split("/")).read_text(encoding="utf-8")
 
 
 def is_header(text: str) -> str | None:
@@ -136,7 +136,7 @@ def synthetic_definition(role: str, body: str = "", tools: str = "Read, Grep, Gl
     hooks = ""
     if role in ROLES_WITH_HOOKS:
         hooks = ("hooks:\n  PreToolUse:\n    - hooks:\n        - type: command\n"
-                 f"          command: 'python \"${{CLAUDE_PROJECT_DIR}}/tools/hooks/garde_chemins.py\" --role {role}'\n"
+                 f"          command: 'python \"${{CLAUDE_PROJECT_DIR}}/tools/hooks/guard_paths.py\" --role {role}'\n"
                  "          onFailure: block\n")
     return (f"---\nname: {role}\ndescription: Agent d'essai.\ntools: {tools}\ndisallowedTools: Agent\n"
             f"model: opus\n{hooks}---\n\nTu es l'agent {role}.\n{body}\n")

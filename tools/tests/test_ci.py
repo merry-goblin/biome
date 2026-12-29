@@ -14,11 +14,11 @@ import json
 import re
 import unittest
 
-import commun
+import common
 
-CI_PATH = commun.ROOT / ".github" / "workflows" / "ci.yml"
-COMMANDS = ("check_porte2.py fichiers", "check_porte2.py tests", "verifier_style.py format",
-            "verifier_style.py inclusions", "verifier_style.py tidy")
+CI_PATH = common.ROOT / ".github" / "workflows" / "ci.yml"
+COMMANDS = ("check_gate.py files", "check_gate.py tests", "check_style.py format",
+            "check_style.py includes", "check_style.py tidy")
 EXPECTED_JOBS = {"linux": 60, "windows": 60, "style": 15, "integrite": 90}
 
 
@@ -152,7 +152,7 @@ jobs:
       - name: vcpkg
         run: echo "commit=$(jq -r '.["builtin-baseline"]' vcpkg.json)"
       - run: cmake --preset release -DCMAKE_CXX_COMPILER=clang++-18
-      - run: python tools/verifier_style.py tidy --outil clang-tidy-18 --base origin/main
+      - run: python tools/check_style.py tidy --tool clang-tidy-18 --base origin/main
   windows:
     runs-on: windows-2022
     timeout-minutes: 60
@@ -162,17 +162,17 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - run: python tools/verifier_style.py format --outil clang-format-18
-      - run: python tools/verifier_style.py inclusions
+      - run: python tools/check_style.py format --tool clang-format-18
+      - run: python tools/check_style.py includes
   integrite:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
       - run: |
-          python tools/check_porte2.py commit --branche x --cible y
-          python tools/check_porte2.py fichiers --branche x --cible y
-          python tools/check_porte2.py tests --porte a.json --courant b.json
+          python tools/check_gate.py commit --branch x --head y
+          python tools/check_gate.py files --branch x --head y
+          python tools/check_gate.py tests --gate a.json --head b.json
 """
 
 
@@ -180,7 +180,7 @@ class CiHygiene(unittest.TestCase):
     """C21 : workflow du dépôt de travail."""
 
     def baseline(self) -> str:
-        return json.loads((commun.ROOT / "vcpkg.json").read_text(encoding="utf-8"))["builtin-baseline"]
+        return json.loads((common.ROOT / "vcpkg.json").read_text(encoding="utf-8"))["builtin-baseline"]
 
     def test_C21_workflow_du_depot(self):
         """C21 : permissions en lecture, actions épinglées, délais, versions de Clang, baseline, commandes de contrôle."""
@@ -208,12 +208,12 @@ class CiHygiene(unittest.TestCase):
             "délai d'étape seulement": VALID_EXAMPLE.replace(
                 "    timeout-minutes: 15\n    steps:\n", "    steps:\n      - timeout-minutes: 15\n"),
             "clang++ sans version": VALID_EXAMPLE.replace("clang++-18", "clang++"),
-            "clang-format sans version": VALID_EXAMPLE.replace("--outil clang-format-18", "--outil clang-format"),
+            "clang-format sans version": VALID_EXAMPLE.replace("--tool clang-format-18", "--tool clang-format"),
             "clang-tidy sans version": VALID_EXAMPLE.replace("clang-tidy-18", "clang-tidy"),
             "baseline recopiée": VALID_EXAMPLE + f"env:\n  VCPKG_COMMIT: {EXAMPLE_BASELINE}\n",
             "sans builtin-baseline": VALID_EXAMPLE.replace('.["builtin-baseline"]', ".baseline"),
-            "sans tidy": VALID_EXAMPLE.replace("verifier_style.py tidy", "verifier_style.py"),
-            "sans tests": VALID_EXAMPLE.replace("check_porte2.py tests", "check_porte2.py"),
+            "sans tidy": VALID_EXAMPLE.replace("check_style.py tidy", "check_style.py"),
+            "sans tests": VALID_EXAMPLE.replace("check_gate.py tests", "check_gate.py"),
         }
         for name, text in faulty.items():
             with self.subTest(faute=name):

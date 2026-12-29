@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Blocages du rédacteur de tests : ``garde_chemins.py --role redacteur-tests`` (T0.3, interface E,
+"""Blocages du rédacteur de tests : ``guard_paths.py --role redacteur-tests`` (T0.3, interface E,
 critère C17).
 
 Le rédacteur ne doit pas lire les sources privées (``libs/*/src/``,
@@ -11,13 +11,13 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
-SCRIPT = commun.script("hooks/garde_chemins")
+guard = common.import_tool("guard_paths")
+SCRIPT = common.script("hooks/guard_paths")
 ROLE = "redacteur-tests"
-LINUX_ROOT = commun.FAKE_ROOT
-WINDOWS_ROOT = commun.FAKE_WINDOWS_ROOT
+LINUX_ROOT = common.FAKE_ROOT
+WINDOWS_ROOT = common.FAKE_WINDOWS_ROOT
 
 #: Commandes de référence de l'interface E (racine /depot/biome, sans cwd sauf mention).
 REJECTED_COMMANDS = (
@@ -62,20 +62,20 @@ def source_spellings() -> list[tuple[str, str, str | None]]:
     ]
 
 
-def call_hook(tool: str, tool_input, root: str = LINUX_ROOT, cwd: str | None = None) -> commun.Call:
-    return commun.call_main(guard, ["--role", ROLE, "--racine", root],
-                            commun.hook_stdin(tool, tool_input, cwd=cwd))
+def call_hook(tool: str, tool_input, root: str = LINUX_ROOT, cwd: str | None = None) -> common.Call:
+    return common.call_main(guard, ["--role", ROLE, "--root", root],
+                            common.hook_stdin(tool, tool_input, cwd=cwd))
 
 
 class TestWriter(unittest.TestCase):
     """C17 : sources privées illisibles pour le rédacteur de tests."""
 
-    def check_rejected(self, call: commun.Call, tool: str) -> None:
+    def check_rejected(self, call: common.Call, tool: str) -> None:
         self.assertEqual(call.code, 2, call.message)
         self.assertEqual(call.output, b"")
         self.assertRegex(call.message, rf"^BLOQUE \[{ROLE}\] {tool} ", call.message)
 
-    def check_allowed(self, call: commun.Call) -> None:
+    def check_allowed(self, call: common.Call) -> None:
         self.assertEqual(call.code, 0, call.message)
         self.assertEqual(call.output + call.error_output, b"")
 
@@ -146,8 +146,8 @@ class TestWriter(unittest.TestCase):
         """C17 : le script lancé comme processus refuse la lecture de src et autorise celle de include."""
         for path, expected in ((SOURCE, 2), ("libs/core/include/alife/core/version.hpp", 0)):
             with self.subTest(path=path):
-                res = commun.run_python(SCRIPT, "--role", ROLE, "--racine", LINUX_ROOT,
-                                        stdin=commun.hook_stdin("Read", {"file_path": f"{LINUX_ROOT}/{path}"}))
+                res = common.run_python(SCRIPT, "--role", ROLE, "--root", LINUX_ROOT,
+                                        stdin=common.hook_stdin("Read", {"file_path": f"{LINUX_ROOT}/{path}"}))
                 self.assertEqual(res.code, expected, res.summary())
                 self.assertEqual(res.output_bytes, b"", res.summary())
 

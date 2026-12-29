@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Nouvelles fonctions de ``garde_chemins`` (T0.14, interface E2, « Tables des nouvelles fonctions », critère C9).
+"""Nouvelles fonctions de ``guard_paths`` (T0.14, interface E2, « Tables des nouvelles fonctions », critère C9).
 
 ``test_writer_tokens``, ``implicit_recursive_search``, ``is_short_name``,
 ``abbreviates`` et ``simple_windows_form`` : fonctions pures, appelées directement.
@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import unittest
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
+guard = common.import_tool("guard_paths")
 
 
 class TestWriterTokens(unittest.TestCase):

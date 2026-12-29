@@ -15,10 +15,10 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 import test_ci
 
-CI_PATH = commun.ROOT / ".github" / "workflows" / "ci.yml"
+CI_PATH = common.ROOT / ".github" / "workflows" / "ci.yml"
 #: Jobs du workflow, inchangés (interface G2 : aucun job ajouté, renommé ni retiré).
 JOBS = {"linux", "windows", "style", "integrite"}
 #: Les six commandes de l'interface G2, dans l'ordre : Release, puis Debug.

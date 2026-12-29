@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Sélections et contrôle des inclusions de ``tools/verifier_style.py`` (T0.3, interface F,
+"""Sélections et contrôle des inclusions de ``tools/check_style.py`` (T0.3, interface F,
 critère C20, invariant de ``select_for_tidy``, codes de sortie de ``tidy``).
 """
 
@@ -8,20 +8,20 @@ from __future__ import annotations
 import sys
 import unittest
 
-import commun
+import common
 
-style = commun.import_tool("verifier_style")
-SCRIPT = commun.script("verifier_style")
+style = common.import_tool("check_style")
+SCRIPT = common.script("check_style")
 
 #: Table de ``select_for_format`` (interface F).
 FORMAT_INPUT = (
     "libs/core/src/version.cpp", "libs/core/include/alife/core/version.hpp", "libs/core/tests/test_version.cpp",
-    "libs/core/src/detail.h", "libs/core/src/impl.ipp", "apps/x/main.cpp", "tools/tests/projets/a/src/a.cpp",
+    "libs/core/src/detail.h", "libs/core/src/impl.ipp", "apps/x/main.cpp", "tools/tests/projects/a/src/a.cpp",
     "sandbox/proto/p.cpp", "README.md", "cmake/AlifeBrick.cmake",
 )
 EXPECTED_FORMAT = sorted((
     "libs/core/src/version.cpp", "libs/core/include/alife/core/version.hpp", "libs/core/tests/test_version.cpp",
-    "libs/core/src/detail.h", "libs/core/src/impl.ipp", "apps/x/main.cpp", "tools/tests/projets/a/src/a.cpp",
+    "libs/core/src/detail.h", "libs/core/src/impl.ipp", "apps/x/main.cpp", "tools/tests/projects/a/src/a.cpp",
 ))
 
 #: Fichiers suivis du dépôt fictif de la table de ``select_for_tidy``.
@@ -30,7 +30,7 @@ TIDY_TRACKED = (
     "libs/core/include/alife/core/version.hpp", "libs/core/tests/test_version.cpp", "libs/core/bench/b.cpp",
     "libs/spatial/src/grille.cpp", "libs/spatial/include/alife/spatial/grille.hpp",
     "apps/headless/src/main.cpp", "apps/headless/main.cpp", "apps/headless/tests/t.cpp",
-    "README.md", "cmake/AlifeBrick.cmake", "sandbox/p.cpp", "tools/tests/projets/a/src/a.cpp",
+    "README.md", "cmake/AlifeBrick.cmake", "sandbox/p.cpp", "tools/tests/projects/a/src/a.cpp",
 )
 ALL_CORE_CPP = ["libs/core/src/autre.cpp", "libs/core/src/version.cpp"]
 
@@ -83,11 +83,11 @@ class Selections(unittest.TestCase):
             (["README.md"], []),
             (["cmake/AlifeBrick.cmake"], []),
             (["sandbox/p.cpp"], []),
-            (["tools/tests/projets/a/src/a.cpp"], []),
+            (["tools/tests/projects/a/src/a.cpp"], []),
             (["apps/headless/tests/t.cpp"], []),
             (["libs/core/src/nouveau.cpp"], []),
             (["libs/core/tests/test_version.cpp", "libs/core/bench/b.cpp", "README.md", "cmake/AlifeBrick.cmake",
-              "sandbox/p.cpp", "tools/tests/projets/a/src/a.cpp"], []),
+              "sandbox/p.cpp", "tools/tests/projects/a/src/a.cpp"], []),
         )
         for modified, expected in cases:
             with self.subTest(modified=modified):
@@ -121,10 +121,10 @@ class TidyInvariant(unittest.TestCase):
 
     def test_P_selectionner_pour_tidy(self):
         """Invariant : seulement des .cpp suivis sous libs/*/src/ ou apps/ hors tests, triés, sans doublon, indépendants de l'ordre."""
-        dice = commun.random_generator()
+        dice = common.random_generator()
         pool = TIDY_TRACKED + ("libs/core/src/non_suivi.cpp", "apps/viewer/src/v.cpp", "libs/x/src/y.hpp",
                                "apps/headless/include/h.hpp", "libs/core/tests/a.hpp")
-        for _ in range(commun.CASE_COUNT):
+        for _ in range(common.CASE_COUNT):
             tracked = dice.sample(TIDY_TRACKED, dice.randint(0, len(TIDY_TRACKED)))
             modified = [dice.choice(pool) for _ in range(dice.randint(0, 8))]
             result = style.select_for_tidy(modified, tracked)
@@ -145,10 +145,10 @@ class TidyInvariant(unittest.TestCase):
 
 
 class IncludesCommand(unittest.TestCase):
-    """C20 : ``verifier_style.py inclusions`` sur des dépôts de test."""
+    """C20 : ``check_style.py includes`` sur des dépôts de test."""
 
-    def repository(self, name: str, files: dict[str, str]) -> commun.GitRepository:
-        repository = commun.GitRepository(commun.fresh_directory("style_selections", name))
+    def repository(self, name: str, files: dict[str, str]) -> common.GitRepository:
+        repository = common.GitRepository(common.fresh_directory("style_selections", name))
         repository.write_files(files)
         repository.commit("état")
         return repository
@@ -156,14 +156,14 @@ class IncludesCommand(unittest.TestCase):
     BASE = {
         "libs/bas/include/alife/bas/a.hpp": "// SPDX-License-Identifier: MIT\n#pragma once\n",
         "libs/haut/src/h.cpp": "// SPDX-License-Identifier: MIT\n#include \"alife/bas/a.hpp\"\n#include <vector>\n",
-        "tools/tests/projets/p/src/x.cpp": "#include \"../../autre/src/y.hpp\"\n",
+        "tools/tests/projects/p/src/x.cpp": "#include \"../../autre/src/y.hpp\"\n",
         "sandbox/proto/p.cpp": "#include \"../../libs/bas/src/z.hpp\"\n",
     }
 
     def test_C20_commande_inclusions_conforme(self):
         """C20 : aucune inclusion interdite sous libs/ ou apps/ (hors de ces dossiers, sans effet) : code 0."""
         repository = self.repository("conforme", self.BASE)
-        res = commun.run_python(SCRIPT, "inclusions", "--depot", str(repository.directory))
+        res = common.run_python(SCRIPT, "includes", "--repository", str(repository.directory))
         self.assertEqual(res.code, 0, res.summary())
         self.assertNotIn("INCLUSION", res.output, res.summary())
 
@@ -173,7 +173,7 @@ class IncludesCommand(unittest.TestCase):
         files["libs/haut/src/mauvais.cpp"] = ("// SPDX-License-Identifier: MIT\n#include <vector>\n"
                                               "#include \"../../bas/src/interne.hpp\"\n")
         repository = self.repository("interdite", files)
-        res = commun.run_python(SCRIPT, "inclusions", "--depot", str(repository.directory))
+        res = common.run_python(SCRIPT, "includes", "--repository", str(repository.directory))
         self.assertEqual(res.code, 1, res.summary())
         lines = [l.rstrip("\r") for l in res.output.splitlines() if l.startswith("INCLUSION")]
         self.assertEqual(lines, ["INCLUSION libs/haut/src/mauvais.cpp:3 ../../bas/src/interne.hpp"], res.summary())
@@ -182,18 +182,18 @@ class IncludesCommand(unittest.TestCase):
         """Interface F : un fichier C++ non suivi par git n'est pas contrôlé."""
         repository = self.repository("non_suivi", self.BASE)
         repository.write_files({"apps/x/src/n.cpp": "#include \"../../../libs/bas/src/z.hpp\"\n"})
-        res = commun.run_python(SCRIPT, "inclusions", "--depot", str(repository.directory))
+        res = common.run_python(SCRIPT, "includes", "--repository", str(repository.directory))
         self.assertEqual(res.code, 0, res.summary())
 
 
 class TidyCommand(unittest.TestCase):
-    """Interface F : codes de sortie de ``verifier_style.py tidy`` (sans lancer clang-tidy)."""
+    """Interface F : codes de sortie de ``check_style.py tidy`` (sans lancer clang-tidy)."""
 
-    def prepare(self, name: str) -> tuple[commun.GitRepository, commun.Path]:
-        repository = commun.GitRepository(commun.fresh_directory("style_selections", name, "depot"))
+    def prepare(self, name: str) -> tuple[common.GitRepository, common.Path]:
+        repository = common.GitRepository(common.fresh_directory("style_selections", name, "depot"))
         repository.write_files({"README.md": "# essai\n", "libs/core/src/a.cpp": "int a();\n"})
         repository.commit("base")
-        build = commun.fresh_directory("style_selections", name, "build")
+        build = common.fresh_directory("style_selections", name, "build")
         return repository, build
 
     def test_F_tidy_aucune_unite(self):
@@ -202,8 +202,8 @@ class TidyCommand(unittest.TestCase):
         (build / "compile_commands.json").write_text("[]\n", encoding="utf-8")
         repository.write_files({"README.md": "# changé\n", "libs/core/tests/t.cpp": "int t();\n"})
         repository.commit("changements sans unité")
-        res = commun.run_python(SCRIPT, "tidy", "--build", str(build), "--depot", str(repository.directory),
-                                "--base", "HEAD~1", "--outil", sys.executable)
+        res = common.run_python(SCRIPT, "tidy", "--build", str(build), "--repository", str(repository.directory),
+                                "--base", "HEAD~1", "--tool", sys.executable)
         self.assertEqual(res.code, 0, res.summary())
         self.assertTrue(any(l.startswith("OK") for l in res.output.splitlines()), res.summary())
 
@@ -212,21 +212,23 @@ class TidyCommand(unittest.TestCase):
         repository, build = self.prepare("tidy_erreurs")
         repository.write_files({"libs/core/src/a.cpp": "int a();\nint b();\n"})
         repository.commit("source modifiée")
-        with_options = commun.fresh_directory("style_selections", "tidy_erreurs", "build_avec")
+        with_options = common.fresh_directory("style_selections", "tidy_erreurs", "build_avec")
         (with_options / "compile_commands.json").write_text("[]\n", encoding="utf-8")
-        not_a_repository = commun.fresh_directory("style_selections", "tidy_erreurs", "pas_un_depot")
-        env = commun.environment({"GIT_CEILING_DIRECTORIES": str(not_a_repository.parent)})
+        not_a_repository = common.fresh_directory("style_selections", "tidy_erreurs", "pas_un_depot")
+        env = common.environment({"GIT_CEILING_DIRECTORIES": str(not_a_repository.parent)})
         cases = (
-            ("compile_commands.json absent", ("--build", str(build), "--base", "HEAD~1", "--outil", sys.executable)),
-            ("révision inconnue", ("--build", str(with_options), "--base", "revision-inexistante", "--outil", sys.executable)),
-            ("outil introuvable", ("--build", str(with_options), "--base", "HEAD~1", "--outil", "outil-introuvable-biome")),
+            ("compile_commands.json absent", ("--build", str(build), "--base", "HEAD~1", "--tool", sys.executable)),
+            ("révision inconnue", ("--build", str(with_options), "--base", "revision-inexistante", "--tool",
+                                   sys.executable)),
+            ("outil introuvable", ("--build", str(with_options), "--base", "HEAD~1", "--tool",
+                                   "outil-introuvable-biome")),
         )
         for name, args in cases:
             with self.subTest(case=name):
-                res = commun.run_python(SCRIPT, "tidy", "--depot", str(repository.directory), *args, env=env)
+                res = common.run_python(SCRIPT, "tidy", "--repository", str(repository.directory), *args, env=env)
                 self.assertEqual(res.code, 2, res.summary())
         with self.subTest(case="pas un dépôt git"):
-            res = commun.run_python(SCRIPT, "inclusions", "--depot", str(not_a_repository), env=env)
+            res = common.run_python(SCRIPT, "includes", "--repository", str(not_a_repository), env=env)
             self.assertEqual(res.code, 2, res.summary())
 
 

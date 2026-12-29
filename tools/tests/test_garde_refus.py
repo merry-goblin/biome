@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Refus par défaut et robustesse de ``garde_chemins.py`` (T0.3, interface E, critères C18 et C22).
+"""Refus par défaut et robustesse de ``guard_paths.py`` (T0.3, interface E, critères C18 et C22).
 
 Toute entrée illisible, tout argument invalide et toute panne refusent
 l'appel (code 2, ligne ``BLOQUE`` sur la sortie d'erreur), et rien n'est
@@ -15,13 +15,13 @@ import shutil
 import unittest
 from unittest import mock
 
-import commun
+import common
 
-guard = commun.import_tool("garde_chemins")
-SCRIPT = commun.script("hooks/garde_chemins")
-LINUX_ROOT = commun.FAKE_ROOT
+guard = common.import_tool("guard_paths")
+SCRIPT = common.script("hooks/guard_paths")
+LINUX_ROOT = common.FAKE_ROOT
 ROLES = ("implementeur", "redacteur-tests")
-ALLOWED_READ = commun.hook_stdin("Read", {"file_path": "README.md"})
+ALLOWED_READ = common.hook_stdin("Read", {"file_path": "README.md"})
 
 #: Entrées illisibles (C18) : refusées pour les deux rôles.
 UNREADABLE_INPUTS = (
@@ -36,17 +36,17 @@ UNREADABLE_INPUTS = (
     ("tool_name nombre", json.dumps({"tool_name": 42, "tool_input": {"file_path": "README.md"}}).encode()),
     ("tool_name null", json.dumps({"tool_name": None, "tool_input": {}}).encode()),
     ("tool_name liste", json.dumps({"tool_name": ["Write"], "tool_input": {"file_path": "x"}}).encode()),
-    ("Write sans file_path", commun.hook_stdin("Write", {"content": "x"})),
-    ("Write file_path non textuel", commun.hook_stdin("Write", {"file_path": 3})),
-    ("Write sans tool_input", commun.hook_stdin("Write")),
-    ("Write tool_input chaîne", commun.hook_stdin("Write", "conception/x.md")),
-    ("Write tool_input liste", commun.hook_stdin("Write", ["conception/x.md"])),
-    ("Edit sans file_path", commun.hook_stdin("Edit", {"old_string": "a", "new_string": "b"})),
-    ("NotebookEdit sans notebook_path", commun.hook_stdin("NotebookEdit", {"new_source": "x"})),
-    ("Bash sans command", commun.hook_stdin("Bash", {"description": "x"})),
-    ("Bash command non textuelle", commun.hook_stdin("Bash", {"command": ["ls"]})),
-    ("PowerShell sans command", commun.hook_stdin("PowerShell", {"description": "x"})),
-    ("PowerShell command null", commun.hook_stdin("PowerShell", {"command": None})),
+    ("Write sans file_path", common.hook_stdin("Write", {"content": "x"})),
+    ("Write file_path non textuel", common.hook_stdin("Write", {"file_path": 3})),
+    ("Write sans tool_input", common.hook_stdin("Write")),
+    ("Write tool_input chaîne", common.hook_stdin("Write", "conception/x.md")),
+    ("Write tool_input liste", common.hook_stdin("Write", ["conception/x.md"])),
+    ("Edit sans file_path", common.hook_stdin("Edit", {"old_string": "a", "new_string": "b"})),
+    ("NotebookEdit sans notebook_path", common.hook_stdin("NotebookEdit", {"new_source": "x"})),
+    ("Bash sans command", common.hook_stdin("Bash", {"description": "x"})),
+    ("Bash command non textuelle", common.hook_stdin("Bash", {"command": ["ls"]})),
+    ("PowerShell sans command", common.hook_stdin("PowerShell", {"description": "x"})),
+    ("PowerShell command null", common.hook_stdin("PowerShell", {"command": None})),
 )
 #: Arguments invalides (C18), avec une entrée qui serait autorisée.
 INVALID_ARGUMENTS = (
@@ -62,9 +62,9 @@ INVALID_ARGUMENTS = (
 )
 
 
-def call_hook(argv: list[str], raw_input: bytes) -> commun.Call:
+def call_hook(argv: list[str], raw_input: bytes) -> common.Call:
     try:
-        return commun.call_main(guard, argv, raw_input)
+        return common.call_main(guard, argv, raw_input)
     except BaseException as exc:  # noqa: BLE001 - main ne doit jamais lever
         raise AssertionError(f"main a levé {type(exc).__name__} : {exc!r}") from exc
 
@@ -72,7 +72,7 @@ def call_hook(argv: list[str], raw_input: bytes) -> commun.Call:
 class DefaultRejection(unittest.TestCase):
     """C18 : entrée, outil ou arguments illisibles : refus ; outils non concernés : autorisés."""
 
-    def check_rejected(self, call: commun.Call) -> None:
+    def check_rejected(self, call: common.Call) -> None:
         self.assertEqual(call.code, 2, call.message)
         self.assertEqual(call.output, b"")
         self.assertTrue(call.message.startswith("BLOQUE"), call.message)
@@ -82,17 +82,17 @@ class DefaultRejection(unittest.TestCase):
         for role in ROLES:
             for name, raw_input in UNREADABLE_INPUTS:
                 with self.subTest(role=role, case=name):
-                    self.check_rejected(call_hook(["--role", role, "--racine", LINUX_ROOT], raw_input))
+                    self.check_rejected(call_hook(["--role", role, "--root", LINUX_ROOT], raw_input))
 
     def test_C18_champ_manquant_outil_concerne_par_role(self):
         """C18 : Read sans file_path textuel est refusé au rédacteur (outil concerné) ; l'implémenteur ne l'examine pas : 0."""
-        call = call_hook(["--role", "redacteur-tests", "--racine", LINUX_ROOT], commun.hook_stdin("Read", {"offset": 1}))
+        call = call_hook(["--role", "redacteur-tests", "--root", LINUX_ROOT], common.hook_stdin("Read", {"offset": 1}))
         self.check_rejected(call)
-        call = call_hook(["--role", "redacteur-tests", "--racine", LINUX_ROOT],
-                         commun.hook_stdin("Read", {"file_path": None}))
+        call = call_hook(["--role", "redacteur-tests", "--root", LINUX_ROOT],
+                         common.hook_stdin("Read", {"file_path": None}))
         self.check_rejected(call)
         # Pour l'implémenteur, Read n'est pas un outil concerné : son entrée n'est pas examinée.
-        call = call_hook(["--role", "implementeur", "--racine", LINUX_ROOT], commun.hook_stdin("Read", {"offset": 1}))
+        call = call_hook(["--role", "implementeur", "--root", LINUX_ROOT], common.hook_stdin("Read", {"offset": 1}))
         self.assertEqual(call.code, 0, call.message)
         self.assertEqual(call.output + call.error_output, b"")
 
@@ -106,40 +106,40 @@ class DefaultRejection(unittest.TestCase):
         """C18 : les mêmes arguments invalides, script lancé comme processus : code 2, BLOQUE, sortie standard vide."""
         for name, argv in INVALID_ARGUMENTS:
             with self.subTest(case=name):
-                res = commun.run_python(SCRIPT, *argv, stdin=ALLOWED_READ)
+                res = common.run_python(SCRIPT, *argv, stdin=ALLOWED_READ)
                 self.assertEqual(res.code, 2, res.summary())
                 self.assertEqual(res.output_bytes, b"", res.summary())
                 self.assertTrue(res.error_output.startswith("BLOQUE"), res.summary())
 
     def test_C18_monitor_toujours_refuse(self):
         """C18 : Monitor, avec une entrée quelconque, pour chacun des deux rôles : 2."""
-        inputs = (commun.hook_stdin("Monitor", {"command": "ls"}), commun.hook_stdin("Monitor", {}),
-                  commun.hook_stdin("Monitor"), commun.hook_stdin("Monitor", "x"),
-                  commun.hook_stdin("Monitor", {"command": "cat README.md", "path": "conception"}))
+        inputs = (common.hook_stdin("Monitor", {"command": "ls"}), common.hook_stdin("Monitor", {}),
+                  common.hook_stdin("Monitor"), common.hook_stdin("Monitor", "x"),
+                  common.hook_stdin("Monitor", {"command": "cat README.md", "path": "conception"}))
         for role in ROLES:
             for raw_input in inputs:
                 with self.subTest(role=role, raw_input=raw_input):
-                    self.check_rejected(call_hook(["--role", role, "--racine", LINUX_ROOT], raw_input))
+                    self.check_rejected(call_hook(["--role", role, "--root", LINUX_ROOT], raw_input))
 
     def test_C18_outil_non_concerne_et_ecriture_hors_depot(self):
         """C18 : outil non concerné (WebSearch) : 0 ; écriture hors du dépôt (/tmp/x.cpp) : 0 ; rien d'écrit."""
         for role in ROLES:
-            for name, raw_input in (("WebSearch", commun.hook_stdin("WebSearch", {"query": "libs/core/src cmake"})),
-                                    ("Write /tmp/x.cpp", commun.hook_stdin("Write", {"file_path": "/tmp/x.cpp", "content": "x"}))):
+            for name, raw_input in (("WebSearch", common.hook_stdin("WebSearch", {"query": "libs/core/src cmake"})),
+                                    ("Write /tmp/x.cpp", common.hook_stdin("Write", {"file_path": "/tmp/x.cpp", "content": "x"}))):
                 with self.subTest(role=role, case=name):
-                    call = call_hook(["--role", role, "--racine", LINUX_ROOT], raw_input)
+                    call = call_hook(["--role", role, "--root", LINUX_ROOT], raw_input)
                     self.assertEqual(call.code, 0, call.message)
                     self.assertEqual(call.output + call.error_output, b"")
 
     def test_E_cles_inconnues_sans_effet(self):
         """Interface E : les champs fournis par Claude Code (session_id, agent_type…) et le cwd absent sont sans effet."""
-        raw_input = commun.hook_stdin("Write", {"file_path": "conception/x.md", "content": "x"}, cwd=None,
+        raw_input = common.hook_stdin("Write", {"file_path": "conception/x.md", "content": "x"}, cwd=None,
                                       transcript_path="/x", agent_type="implementeur", agent_id="a1",
                                       permission_mode="default", tool_use_id="t1")
-        call = call_hook(["--role", "implementeur", "--racine", LINUX_ROOT], raw_input)
+        call = call_hook(["--role", "implementeur", "--root", LINUX_ROOT], raw_input)
         self.assertEqual(call.code, 0, call.message)
-        raw_input = commun.hook_stdin("Write", {"file_path": "cmake/x.cmake", "content": "x"}, agent_type="autre")
-        self.check_rejected(call_hook(["--role", "implementeur", "--racine", LINUX_ROOT], raw_input))
+        raw_input = common.hook_stdin("Write", {"file_path": "cmake/x.cmake", "content": "x"}, agent_type="autre")
+        self.check_rejected(call_hook(["--role", "implementeur", "--root", LINUX_ROOT], raw_input))
 
 
 class BreakdownAndEncoding(unittest.TestCase):
@@ -150,23 +150,23 @@ class BreakdownAndEncoding(unittest.TestCase):
         for error in (RuntimeError("panne"), KeyError("x"), RecursionError()):
             with self.subTest(error=type(error).__name__):
                 with mock.patch.object(guard, "decide", side_effect=error):
-                    call = call_hook(["--role", "implementeur", "--racine", LINUX_ROOT], ALLOWED_READ)
+                    call = call_hook(["--role", "implementeur", "--root", LINUX_ROOT], ALLOWED_READ)
                 self.assertEqual(call.code, 2, call.message)
                 self.assertEqual(call.output, b"")
                 self.assertTrue(call.message.startswith("BLOQUE"), call.message)
 
     def test_C22b_script_seul_sans_check_porte2(self):
-        """C22 (b) : script copié seul (check_porte2 inatteignable), entrée autorisée ailleurs : 2 et BLOQUE."""
-        # Contrôle : avec check_porte2 atteignable, la même entrée est autorisée.
-        res = commun.run_python(SCRIPT, "--role", "implementeur", "--racine", LINUX_ROOT, stdin=ALLOWED_READ)
+        """C22 (b) : script copié seul (check_gate inatteignable), entrée autorisée ailleurs : 2 et BLOQUE."""
+        # Contrôle : avec check_gate atteignable, la même entrée est autorisée.
+        res = common.run_python(SCRIPT, "--role", "implementeur", "--root", LINUX_ROOT, stdin=ALLOWED_READ)
         self.assertEqual(res.code, 0, "contrôle : la lecture de README.md doit être autorisée\n" + res.summary())
-        directory = commun.fresh_directory("garde_refus", "seul", "hooks")
-        copy = directory / "garde_chemins.py"
+        directory = common.fresh_directory("garde_refus", "seul", "hooks")
+        copy = directory / "guard_paths.py"
         shutil.copyfile(SCRIPT, copy)
-        env = commun.environment(removed=("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP"))
+        env = common.environment(removed=("PYTHONPATH", "PYTHONHOME", "PYTHONSTARTUP"))
         for role in ROLES:
             with self.subTest(role=role):
-                res = commun.run_python(copy, "--role", role, "--racine", LINUX_ROOT, stdin=ALLOWED_READ,
+                res = common.run_python(copy, "--role", role, "--root", LINUX_ROOT, stdin=ALLOWED_READ,
                                         cwd=directory, env=env)
                 self.assertEqual(res.code, 2, res.summary())
                 self.assertEqual(res.output_bytes, b"", res.summary())
@@ -181,18 +181,18 @@ class BreakdownAndEncoding(unittest.TestCase):
         )
         for raw_input in inputs:
             with self.subTest(raw_input=raw_input, mode="fonction"):
-                call = call_hook(["--role", "implementeur", "--racine", LINUX_ROOT], raw_input)
+                call = call_hook(["--role", "implementeur", "--root", LINUX_ROOT], raw_input)
                 self.assertEqual(call.code, 2, call.message)
                 self.assertEqual(call.output, b"")
                 self.assertTrue(call.message.startswith("BLOQUE"), call.message)
             with self.subTest(raw_input=raw_input, mode="processus"):
-                res = commun.run_python(SCRIPT, "--role", "redacteur-tests", "--racine", LINUX_ROOT, stdin=raw_input)
+                res = common.run_python(SCRIPT, "--role", "redacteur-tests", "--root", LINUX_ROOT, stdin=raw_input)
                 self.assertEqual(res.code, 2, res.summary())
                 self.assertEqual(res.output_bytes, b"", res.summary())
 
     def test_C22d_encodage_force_utf8(self):
         """C22 (d) : avec PYTHONIOENCODING=cp1252 et PYTHONUTF8=0, chemins accentués et chinois traités en UTF-8."""
-        env = commun.environment({"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
+        env = common.environment({"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
         frozen_text = "libs/core/tests/données_测试.cpp"
         free_path = "conception/données_测试.md"
 
@@ -207,13 +207,13 @@ class BreakdownAndEncoding(unittest.TestCase):
                     self.assertIn(b"\\u", data)
                 else:
                     self.assertIn("测试".encode("utf-8"), data)
-                res = commun.run_python(SCRIPT, "--role", "implementeur", "--racine", LINUX_ROOT, stdin=data, env=env)
+                res = common.run_python(SCRIPT, "--role", "implementeur", "--root", LINUX_ROOT, stdin=data, env=env)
                 self.assertEqual(res.code, 2, res.summary())
                 self.assertEqual(res.output_bytes, b"", res.summary())
                 self.assertIn(frozen_text, res.error_bytes.decode("utf-8"), res.summary())
                 self.assertTrue(res.error_output.startswith("BLOQUE"), res.summary())
             with self.subTest(path=free_path, escaped=escaped):
-                res = commun.run_python(SCRIPT, "--role", "implementeur", "--racine", LINUX_ROOT,
+                res = common.run_python(SCRIPT, "--role", "implementeur", "--root", LINUX_ROOT,
                                         stdin=raw_input(free_path, escaped), env=env)
                 self.assertEqual(res.code, 0, res.summary())
                 self.assertEqual(res.output_bytes, b"", res.summary())
@@ -224,11 +224,11 @@ class PathFunctions(unittest.TestCase):
 
     def test_E_racine_par_defaut(self):
         """Interface E : la racine par défaut est deux dossiers au-dessus du script, c'est-à-dire le dépôt."""
-        self.assertEqual(commun.Path(guard.default_root()).resolve(), commun.ROOT)
+        self.assertEqual(common.Path(guard.default_root()).resolve(), common.ROOT)
 
     def test_E_chemin_dans_depot(self):
         """Interface E : chemin absolu ou relatif ramené à la racine, Linux et Windows, hors dépôt : None."""
-        windows_root = commun.FAKE_WINDOWS_ROOT
+        windows_root = common.FAKE_WINDOWS_ROOT
         cases = (
             (("/depot/biome/libs/core/tests/x.cpp", LINUX_ROOT, None), "libs/core/tests/x.cpp"),
             (("/depot/biome", LINUX_ROOT, None), ""),
