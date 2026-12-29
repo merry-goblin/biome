@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 """Campagne sur un ordinateur : ``tools/campaign.py`` (T0.13, critères C9 à C12), et reprise d'un historique d'avant
-T0.19 (T0.19, critères C13 et C14, règles H1 à H8 : tests ``test_…_T19_…``).
+T0.19 (T0.19, critères C13 et C14, règles H1 à H9 : tests ``test_…_T19_…``).
 
 Aucune compilation, aucun vrai ``biome-headless`` : un seul script, ``FAKE``, joue ``cmake`` et le programme. Il lit ce
 qu'il doit faire dans ``situation.json``, note chaque appel dans ``calls.jsonl``, et rend le code demandé. Le vrai
@@ -1085,7 +1085,7 @@ class CampaignsToReview(CampaignTestCase):
 
 
 class TakenOverHistory(CampaignTestCase):
-    """T0.19, C13 et C14 : ce que fait une campagne d'un ``historique.csv`` (partie E de la fiche, H1 à H8)."""
+    """T0.19, C13 et C14 : ce que fait une campagne d'un ``historique.csv`` (partie E de la fiche, H1 à H9)."""
 
     #: Celui du portable d'Alexandre, avant et après la reprise.
     BEFORE_BYTES = written_history(BEFORE, *LAPTOP).encode("utf-8")
@@ -1107,6 +1107,14 @@ class TakenOverHistory(CampaignTestCase):
     def check_files(self, output: Path, *names: str) -> None:
         """Ce qui est à côté du dossier de la campagne : rien d'oublié, rien de provisoire."""
         self.assertEqual(sorted(path.name for path in output.iterdir() if path.is_file()), sorted(names))
+
+    @staticmethod
+    def cited(outcome: Outcome) -> list[str]:
+        """Les anciens fichiers dont le rapport donne le chemin avant son premier tableau. Dans le dépôt, « … » tient la
+        place des dossiers de l'ordinateur."""
+        text = outcome.preamble.replace("\\", "/")
+        return [path for path in ("/mes résultats/campagnes/historique.csv", "…/runs/campaigns/historique.csv",
+                                  "…/runs/campagnes/historique.csv") if path in text]
 
     def check_taken_over(self, outcome: Outcome, before: bytes, added_count: int = 1) -> None:
         """``history.csv`` : ces octets, puis les lignes de cette campagne, et elles seules."""
@@ -1156,6 +1164,24 @@ class TakenOverHistory(CampaignTestCase):
             self.check_taken_over(outcome, f"{NOW[0]}\n".encode())
             self.assertFalse(output.exists())
 
+    def test_C13_T19_vitesse_pas_mesuree(self):
+        """C13 (H9) : une première campagne dont la vitesse échoue ne reprend rien et ne crée pas ``history.csv`` ;
+        l'ancien fichier garde ses octets. La suivante, mesurée, le reprend."""
+        def check(output: Path | None, previous: bytes | None, former: Path | None, *names: str) -> None:
+            outcome = self.run_campaign({"name": "speed_crowd", "code": 1}, points=1, previous=previous, output=output)
+            output = outcome.directory.parent
+            former = former or output / "historique.csv"
+            self.check_files(output, *names)
+            self.assertEqual(former.read_bytes(), self.BEFORE_BYTES)
+            common.remove(outcome.directory)  # la suivante peut porter le même nom, dans la même seconde
+            self.check_taken_over(self.run_campaign(output=output), self.NOW_BYTES)
+            self.check_files(output, "history.csv", *names)
+            self.assertEqual(former.read_bytes(), self.BEFORE_BYTES)
+        with self.subTest(place="à côté"):
+            check(None, self.BEFORE_BYTES, None, "historique.csv")
+        with self.subTest(place="à l'ancien endroit"), self.default_output(self.BEFORE_BYTES) as output:
+            check(output, None, output.parent / "campagnes" / "historique.csv")
+
     def test_C13_T19_lignes_reprises_comptent(self):
         """C13 (H7) : la référence est la meilleure des trois premières campagnes reprises, dépôt modifié mis à part ;
         le rapport montre autant de campagnes qu'avec un ``history.csv`` des mêmes mesures."""
@@ -1178,8 +1204,8 @@ class TakenOverHistory(CampaignTestCase):
         self.assertNotRegex(outcome.report, r"(?<!\d)2019(?!\d)")  # trop anciennes : dix campagnes, celle-ci comprise
 
     def test_C14_T19_ancien_historique_refuse(self):
-        """C14 (H6) : un ancien fichier vide ou illisible est un point à regarder, qui le nomme : code 1. Il garde ses
-        octets, et ``history.csv`` n'est pas créé."""
+        """C14 (H6) : un ancien fichier vide ou illisible est un point à regarder, qui donne son chemin : code 1. Il
+        garde ses octets, et ``history.csv`` n'est pas créé."""
         text = written_history(BEFORE, measurement(processor="P"))
         cases = {"vide": b"", "celui d'aujourd'hui": written_history(NOW, measurement()).encode(),
                  "points-virgules": text.replace(",", ";").encode(),
@@ -1189,42 +1215,55 @@ class TakenOverHistory(CampaignTestCase):
         for case, previous in cases.items():
             with self.subTest(place="à côté", case=case):
                 outcome = self.run_campaign(previous=previous, points=1)
-                self.assertIn("historique.csv", outcome.preamble)
+                self.assertIn("/mes résultats/campagnes/historique.csv", self.cited(outcome), outcome.preamble)
                 self.assertEqual((outcome.directory.parent / "historique.csv").read_bytes(), previous)
                 self.check_files(outcome.directory.parent, "historique.csv")
         # Le premier trouvé est vide : l'autre, qui se lit, ne le remplace pas.
-        for place, beside, former in (("à l'ancien endroit", None, b""), ("aux deux", b"", self.BEFORE_BYTES)):
+        for place, beside, former, expected in (
+                ("à l'ancien endroit", None, b"", "…/runs/campagnes/historique.csv"),
+                ("aux deux", b"", self.BEFORE_BYTES, "…/runs/campaigns/historique.csv")):
             with self.subTest(place=place), self.default_output(former) as output:
                 outcome = self.run_campaign(previous=beside, output=output, points=1)
-                self.assertIn("historique.csv", outcome.preamble)
+                self.assertIn(expected, self.cited(outcome), outcome.preamble)
                 self.assertEqual((output.parent / "campagnes" / "historique.csv").read_bytes(), former)
                 self.check_files(output, *([] if beside is None else ["historique.csv"]))
 
     def test_C14_T19_repartir_de_zero(self):
-        """C14 (H8) : ``history.csv`` vide ou illisible : s'il reste un ancien fichier qui serait repris, le point à
-        regarder le nomme et dit de le renommer aussi ; sinon, il dit ce qu'il disait. Aucun fichier ne change."""
-        def check(outcome: Outcome, content: bytes, is_warned: bool) -> None:
+        """C14 (H8) : ``history.csv`` vide ou illisible : s'il reste un ou deux anciens fichiers, lisibles ou non, le
+        point à regarder donne le chemin de chacun et dit de les renommer aussi ; sinon, il dit ce qu'il disait. Aucun
+        fichier ne change."""
+        def check(outcome: Outcome, content: bytes, *expected: str) -> None:
             self.assertEqual((outcome.directory.parent / "history.csv").read_bytes(), content)
             self.assertIn("history.csv", outcome.preamble)
-            self.assertEqual("historique.csv" in outcome.preamble, is_warned, outcome.preamble)
-            if is_warned:
+            self.assertEqual(self.cited(outcome), list(expected), outcome.preamble)
+            if expected:
                 self.assertRegex(outcome.preamble, r"(?i)\brenomm")
                 self.assertRegex(outcome.preamble, r"(?i)\b(aussi|deux)\b")
             else:
+                self.assertNotIn("historique.csv", outcome.preamble)
                 self.assertIn("la prochaine campagne en commencera un autre", outcome.preamble)
+        first, second = "…/runs/campaigns/historique.csv", "…/runs/campagnes/historique.csv"
         for content in (b"", b"date;commit\n1;2\n"):
             with self.subTest(content=content, place="à côté"):
                 outcome = self.run_campaign(history=content, previous=self.BEFORE_BYTES, points=1)
-                check(outcome, content, is_warned=True)
+                check(outcome, content, "/mes résultats/campagnes/historique.csv")
                 self.assertEqual((outcome.directory.parent / "historique.csv").read_bytes(), self.BEFORE_BYTES)
             with self.subTest(content=content, place="aucun"):
-                check(self.run_campaign(history=content, points=1), content, is_warned=False)
-            with self.default_output(self.BEFORE_BYTES) as output:
-                with self.subTest(content=content, place="à l'ancien endroit"):
-                    check(self.run_campaign(history=content, output=output, points=1), content, is_warned=True)
-                    self.assertEqual((output.parent / "campagnes" / "historique.csv").read_bytes(), self.BEFORE_BYTES)
-                with self.subTest(content=content, place="à l'ancien endroit, mais une autre sortie"):
-                    check(self.run_campaign(history=content, points=1), content, is_warned=False)
+                check(self.run_campaign(history=content, points=1), content)
+            with self.subTest(content=content, place="à l'ancien endroit, mais une autre sortie"), \
+                    self.default_output(self.BEFORE_BYTES):
+                check(self.run_campaign(history=content, points=1), content)
+            for place, beside, former, expected in (
+                    ("à l'ancien endroit", None, self.BEFORE_BYTES, [second]),
+                    ("à l'ancien endroit, illisible", None, b"\xff illisible", [second]),
+                    ("aux deux", self.BEFORE_BYTES, self.BEFORE_BYTES, [first, second]),
+                    ("aux deux, illisibles", b"", b"\xff illisible", [first, second])):
+                with self.subTest(content=content, place=place), self.default_output(former) as output:
+                    outcome = self.run_campaign(history=content, previous=beside, output=output, points=1)
+                    check(outcome, content, *expected)
+                    self.assertEqual((output.parent / "campagnes" / "historique.csv").read_bytes(), former)
+                    if beside is not None:
+                        self.assertEqual((output / "historique.csv").read_bytes(), beside)
 
 
 if __name__ == "__main__":

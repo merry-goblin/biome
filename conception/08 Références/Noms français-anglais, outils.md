@@ -1721,13 +1721,13 @@ Une chaîne est un texte : elle ne change pas, sauf ici. *Portée* : le fichier 
 | `NOW_BYTES` | `tools/tests/test_campagne.py` | nom |  |
 | `beside` | `tools/tests/test_campagne.py` | nom |  |
 | `check_taken_over` | `tools/tests/test_campagne.py` | nom |  |
+| `cited` | `tools/tests/test_campagne.py` | nom |  |
 | `crowd` | `tools/tests/test_campagne.py` | nom |  |
 | `default_output` | `tools/tests/test_campagne.py` | nom |  |
 | `eighths` | `tools/tests/test_campagne.py` | nom |  |
 | `era` | `tools/tests/test_campagne.py` | nom |  |
 | `former` | `tools/tests/test_campagne.py` | nom |  |
 | `history_bytes` | `tools/tests/test_campagne.py` | nom |  |
-| `is_warned` | `tools/tests/test_campagne.py` | nom |  |
 | `place` | `tools/tests/test_campagne.py` | nom |  |
 | `previous` | `tools/tests/test_campagne.py` | nom |  |
 | `runs` | `tools/tests/test_campagne.py` | nom |  |
