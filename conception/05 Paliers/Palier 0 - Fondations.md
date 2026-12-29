@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: critères remplis le 2026-12-28 ; T0.18 terminée, T0.19 livrée avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
+statut: critères remplis le 2026-12-28 ; T0.18 et T0.19 terminées avant le palier 1 — révisé le 2026-12-11 après l'audit, révision validée le 2026-12-11
 palier: 0
 ---
 # Palier 0 — Fondations
@@ -501,7 +501,7 @@ Les autres critères sont fixés par l'architecte dans la fiche de tranche.
 ---
 
 ## T0.19 Noms en anglais : les outils
-> [!success] Livrée le 2026-12-29 (commit `c2ebc20`), PR à ouvrir
+> [!success] Terminée le 2026-12-29 (PR #18, porte 3, commit de fusion `cf91dc7`)
 > Fiche : [[T0.19 - Noms en anglais, les outils]]. Demandée par Alexandre le 2026-12-28. Nature : outillage (une seule porte avant l'implémentation). Décision : [[ADR-0054 Noms en anglais dans le code]].
 
 **But.** La même chose pour `tools/` : environ 12 700 lignes de Python, dont 9 000 de tests. Séparée de T0.18, parce que ces outils la contrôlent.

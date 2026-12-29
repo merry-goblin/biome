@@ -167,3 +167,7 @@ tags: [pilotage, journal]
 - **T0.19 livrée** ([[T0.19 - Noms en anglais, les outils]], commit `c2ebc20`) : les noms des outils et de CMake sont en anglais ; l'ancien historique de vitesse est repris par `campaign.py`. Porte franchie le même jour, avec une exception. Sous Linux à la revue : 396 tests verts, code machine, comptes et 20 états inchangés. Windows et `integrite` attendent la PR.
 - Dette proposée à Alexandre pour la porte 3 : noms R1 à R5 et retrait de la reprise, à la première tranche du palier 1 qui rouvre `tools/`. La dette de T0.13 sur la campagne vise désormais cette réouverture au palier 1.
 - Documentation mise à jour : [[Palier 0 - Fondations]], [[Feuille de route]], [[00 Accueil]], [[Glossaire]], [[Applications]], [[Conventions de code]], [[Agents et orchestration]], [[Méthode de développement]], [[Stratégie de tests]], les deux tables de noms, le gabarit de fiche, les `README.md` et `CLAUDE.md`. `sandbox/rename/` supprimé.
+
+## 2026-12-29
+- **T0.19 terminée** ([[T0.19 - Noms en anglais, les outils]]) : PR #18 fusionnée par Alexandre (porte 3, commit `cf91dc7`), inscrite par la branche `docs/spec-palier-1`. Six jobs verts, journaux relus ; constats dans la fiche.
+- Confirmé par Alexandre (« Je suis tes recommandations ») : les destinations de la dette de T0.19, à la première tranche du palier 1 qui rouvre `tools/`.
