@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Options de compilation sur tout le projet (T0.3, interface B, critère C6).
 
-Projet ``projets/options`` configuré avec une requête de l'API fichier de
+Projet ``projects/options`` configuré avec une requête de l'API fichier de
 CMake (``codemodel-v2``) ; on lit, pour chaque cible, les fragments de ses
 commandes de compilation et d'édition de liens. Aucune compilation n'est
 nécessaire.
@@ -13,154 +13,154 @@ import json
 import unittest
 from pathlib import Path
 
-import commun
+import common
 
 #: Options obligatoires (interface B), sans -Werror ni /WX.
-OBLIGATOIRES_CLANG = (
+CLANG_REQUIRED = (
     "-Wall", "-Wextra", "-Wpedantic", "-Wconversion", "-Wfloat-conversion",
     "-Wdouble-promotion", "-Wshadow", "-ffp-contract=off", "-fno-fast-math",
 )
-OBLIGATOIRES_MSVC = (
+MSVC_REQUIRED = (
     "/W4", "/permissive-", "/utf-8", "/Zc:__cplusplus", "/fp:precise",
     "/w14242", "/w14254", "/w14826",
 )
 #: Options interdites, jamais présentes (interface B).
-INTERDITES = (
+FORBIDDEN = (
     "-ffast-math", "-Ofast", "-funsafe-math-optimizations", "-ffp-contract=fast",
     "-ffp-contract=on", "/fp:fast", "/fp:contract",
 )
 #: Cibles qui doivent avoir des commandes de compilation C++.
-CIBLES_COMPILEES = ("alife_calcul", "alife_calcul_tests", "consommateur", "autonome")
+COMPILED_TARGETS = ("alife_arithmetic", "alife_arithmetic_tests", "consumer", "standalone")
 #: Cibles qui ont une édition de liens (exécutables).
-CIBLES_LIEES = ("alife_calcul_tests", "consommateur")
+LINKED_TARGETS = ("alife_arithmetic_tests", "consumer")
 
 
-def obligatoires() -> tuple[str, ...]:
-    return OBLIGATOIRES_MSVC if commun.est_msvc() else OBLIGATOIRES_CLANG
+def required() -> tuple[str, ...]:
+    return MSVC_REQUIRED if common.is_msvc() else CLANG_REQUIRED
 
 
-def option_werror() -> str:
-    return "/WX" if commun.est_msvc() else "-Werror"
+def werror_option() -> str:
+    return "/WX" if common.is_msvc() else "-Werror"
 
 
-def jetons(fragments: list[dict]) -> list[str]:
-    resultat: list[str] = []
+def tokens(fragments: list[dict]) -> list[str]:
+    result: list[str] = []
     for fragment in fragments:
-        resultat.extend(str(fragment.get("fragment", "")).split())
-    return resultat
+        result.extend(str(fragment.get("fragment", "")).split())
+    return result
 
 
-class ModeleCMake:
+class CMakeModel:
     """Lecture de la réponse ``codemodel-v2`` de l'API fichier."""
 
     def __init__(self, build: Path) -> None:
-        reponse = build / ".cmake" / "api" / "v1" / "reply"
-        index = sorted(reponse.glob("index-*.json"))
-        if not index:
-            raise AssertionError(f"aucune réponse de l'API fichier dans {reponse}")
-        donnees = json.loads(index[-1].read_text(encoding="utf-8"))
-        fichier = next(o["jsonFile"] for o in donnees["objects"] if o["kind"] == "codemodel")
-        modele = json.loads((reponse / fichier).read_text(encoding="utf-8"))
+        response = build / ".cmake" / "api" / "v1" / "reply"
+        index_files = sorted(response.glob("index-*.json"))
+        if not index_files:
+            raise AssertionError(f"aucune réponse de l'API fichier dans {response}")
+        data = json.loads(index_files[-1].read_text(encoding="utf-8"))
+        file = next(o["jsonFile"] for o in data["objects"] if o["kind"] == "codemodel")
+        model = json.loads((response / file).read_text(encoding="utf-8"))
         # cibles[(configuration, nom)] = description JSON de la cible
-        self.cibles: dict[tuple[str, str], dict] = {}
-        for configuration in modele["configurations"]:
-            for cible in configuration["targets"]:
-                description = json.loads((reponse / cible["jsonFile"]).read_text(encoding="utf-8"))
-                self.cibles[(configuration["name"], cible["name"])] = description
+        self.targets: dict[tuple[str, str], dict] = {}
+        for configuration in model["configurations"]:
+            for target in configuration["targets"]:
+                description = json.loads((response / target["jsonFile"]).read_text(encoding="utf-8"))
+                self.targets[(configuration["name"], target["name"])] = description
 
-    def compilation(self, configuration: str, nom: str) -> list[list[str]]:
+    def compile_tokens(self, configuration: str, name: str) -> list[list[str]]:
         """Jetons de chaque groupe de compilation C++ de la cible."""
-        description = self.cibles[(configuration, nom)]
-        return [jetons(groupe.get("compileCommandFragments", []))
-                for groupe in description.get("compileGroups", []) if groupe.get("language") == "CXX"]
+        description = self.targets[(configuration, name)]
+        return [tokens(group.get("compileCommandFragments", []))
+                for group in description.get("compileGroups", []) if group.get("language") == "CXX"]
 
-    def edition_de_liens(self, configuration: str, nom: str) -> list[str]:
-        description = self.cibles[(configuration, nom)]
-        return jetons(description.get("link", {}).get("commandFragments", []))
+    def link_flags(self, configuration: str, name: str) -> list[str]:
+        description = self.targets[(configuration, name)]
+        return tokens(description.get("link", {}).get("commandFragments", []))
 
     def configurations(self) -> set[str]:
-        return {configuration for configuration, _ in self.cibles}
+        return {configuration for configuration, _ in self.targets}
 
-    def noms(self) -> set[str]:
-        return {nom for _, nom in self.cibles}
+    def names(self) -> set[str]:
+        return {name for _, name in self.targets}
 
 
-class OptionsPartout(unittest.TestCase):
+class OptionsEverywhere(unittest.TestCase):
     """Options obligatoires et interdites dans chaque groupe de compilation de chaque cible."""
 
-    def configurer(self, nom: str, definitions: dict[str, str] | None = None) -> ModeleCMake:
-        build = commun.dossier_neuf("options", nom)
-        requete = build / ".cmake" / "api" / "v1" / "query"
-        requete.mkdir(parents=True)
-        (requete / "codemodel-v2").write_bytes(b"")
-        projet = commun.ProjetCMake(commun.projet_source("options"), build)
-        res = projet.configurer(definitions)
-        self.assertEqual(res.code, 0, "configuration en échec\n" + res.resume())
-        return ModeleCMake(build)
+    def configure(self, name: str, definitions: dict[str, str] | None = None) -> CMakeModel:
+        build = common.fresh_directory("options", name)
+        query = build / ".cmake" / "api" / "v1" / "query"
+        query.mkdir(parents=True)
+        (query / "codemodel-v2").write_bytes(b"")
+        project = common.CMakeProject(common.project_source("options"), build)
+        res = project.configure(definitions)
+        self.assertEqual(res.code, 0, "configuration en échec\n" + res.summary())
+        return CMakeModel(build)
 
-    def verifier_cibles_presentes(self, modele: ModeleCMake) -> None:
-        for nom in CIBLES_COMPILEES:
-            self.assertIn(nom, modele.noms(), f"cible {nom} absente du modèle")
-            for configuration in modele.configurations():
-                self.assertTrue(modele.compilation(configuration, nom),
-                                f"{nom} ({configuration}) : aucun groupe de compilation C++")
+    def check_targets_present(self, model: CMakeModel) -> None:
+        for name in COMPILED_TARGETS:
+            self.assertIn(name, model.names(), f"cible {name} absente du modèle")
+            for configuration in model.configurations():
+                self.assertTrue(model.compile_tokens(configuration, name),
+                                f"{name} ({configuration}) : aucun groupe de compilation C++")
 
-    def groupes(self, modele: ModeleCMake):
-        for (configuration, nom) in sorted(modele.cibles):
-            for indice, groupe in enumerate(modele.compilation(configuration, nom)):
-                yield configuration, nom, indice, groupe
+    def groups(self, model: CMakeModel):
+        for (configuration, name) in sorted(model.targets):
+            for index, group in enumerate(model.compile_tokens(configuration, name)):
+                yield configuration, name, index, group
 
     def test_C6_options_obligatoires_partout(self):
         """C6 : chaque groupe de compilation de chaque cible porte toutes les options obligatoires, -Werror ou /WX compris."""
-        modele = self.configurer("defaut")
-        self.verifier_cibles_presentes(modele)
-        attendues = (*obligatoires(), option_werror())
-        for configuration, nom, indice, groupe in self.groupes(modele):
-            for option in attendues:
-                with self.subTest(cible=nom, configuration=configuration, groupe=indice, option=option):
-                    self.assertIn(option, groupe, f"{nom} : {option} manque dans {groupe}")
+        model = self.configure("defaut")
+        self.check_targets_present(model)
+        expected = (*required(), werror_option())
+        for configuration, name, index, group in self.groups(model):
+            for option in expected:
+                with self.subTest(target=name, configuration=configuration, group=index, option=option):
+                    self.assertIn(option, group, f"{name} : {option} manque dans {group}")
 
     def test_C6_aucune_option_interdite(self):
         """C6 : aucune option interdite (fast math, contraction FMA) dans aucun groupe de compilation."""
-        modele = self.configurer("interdites")
-        self.verifier_cibles_presentes(modele)
-        for configuration, nom, indice, groupe in self.groupes(modele):
-            for option in INTERDITES:
-                with self.subTest(cible=nom, configuration=configuration, groupe=indice, option=option):
-                    self.assertNotIn(option, groupe)
+        model = self.configure("interdites")
+        self.check_targets_present(model)
+        for configuration, name, index, group in self.groups(model):
+            for option in FORBIDDEN:
+                with self.subTest(target=name, configuration=configuration, group=index, option=option):
+                    self.assertNotIn(option, group)
 
     def test_B_werror_desactivable(self):
         """Interface B : avec BIOME_WERROR à OFF, ni -Werror ni /WX ; les autres options restent."""
-        modele = self.configurer("sans_werror", {"BIOME_WERROR": "OFF"})
-        self.verifier_cibles_presentes(modele)
-        for configuration, nom, indice, groupe in self.groupes(modele):
-            with self.subTest(cible=nom, configuration=configuration, groupe=indice):
-                self.assertNotIn(option_werror(), groupe)
-                for option in obligatoires():
-                    self.assertIn(option, groupe)
+        model = self.configure("sans_werror", {"BIOME_WERROR": "OFF"})
+        self.check_targets_present(model)
+        for configuration, name, index, group in self.groups(model):
+            with self.subTest(target=name, configuration=configuration, group=index):
+                self.assertNotIn(werror_option(), group)
+                for option in required():
+                    self.assertIn(option, group)
 
     def test_B_sanitizers_compilation_et_liens(self):
         """Interface B : BIOME_SANITIZE s'applique à la compilation et à l'édition de liens de ces cibles (Clang)."""
-        if commun.est_msvc():
+        if common.is_msvc():
             self.skipTest("sanitizers : Clang et GCC seulement (interface B)")
-        modele = self.configurer("sanitizers", {"BIOME_SANITIZE": "address,undefined"})
-        self.verifier_cibles_presentes(modele)
+        model = self.configure("sanitizers", {"BIOME_SANITIZE": "address,undefined"})
+        self.check_targets_present(model)
 
-        def sanitizers(liste: list[str]) -> set[str]:
-            valeurs: set[str] = set()
-            for jeton in liste:
-                if jeton.startswith("-fsanitize="):
-                    valeurs.update(jeton.split("=", 1)[1].split(","))
-            return valeurs
+        def sanitizers(tokens: list[str]) -> set[str]:
+            values: set[str] = set()
+            for token in tokens:
+                if token.startswith("-fsanitize="):
+                    values.update(token.split("=", 1)[1].split(","))
+            return values
 
-        for configuration, nom, indice, groupe in self.groupes(modele):
-            with self.subTest(cible=nom, configuration=configuration, groupe=indice):
-                self.assertLessEqual({"address", "undefined"}, sanitizers(groupe), groupe)
-        for configuration in modele.configurations():
-            for nom in CIBLES_LIEES:
-                with self.subTest(cible=nom, configuration=configuration, etape="liens"):
-                    liens = modele.edition_de_liens(configuration, nom)
-                    self.assertLessEqual({"address", "undefined"}, sanitizers(liens), liens)
+        for configuration, name, index, group in self.groups(model):
+            with self.subTest(target=name, configuration=configuration, group=index):
+                self.assertLessEqual({"address", "undefined"}, sanitizers(group), group)
+        for configuration in model.configurations():
+            for name in LINKED_TARGETS:
+                with self.subTest(target=name, configuration=configuration, stage="liens"):
+                    links = model.link_flags(configuration, name)
+                    self.assertLessEqual({"address", "undefined"}, sanitizers(links), links)
 
 
 if __name__ == "__main__":

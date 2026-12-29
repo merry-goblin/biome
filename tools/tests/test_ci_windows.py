@@ -2,7 +2,7 @@
 """CI Windows en Release puis en Debug : job ``windows`` de ``.github/workflows/ci.yml`` (T0.15, interface G2, critère C14).
 
 Vérification textuelle, sans bibliothèque YAML, avec le découpage en jobs du
-module ``test_ci`` (T0.3, inchangé). La fonction ``defauts_windows`` rend la
+module ``test_ci`` (T0.3, inchangé). La fonction ``windows_defects`` rend la
 liste des manquements du job ``windows`` d'un texte de workflow ; elle est
 appliquée au fichier du dépôt de travail, et contrôlée sur un workflow
 synthétique conforme et sur des variantes fautives (une des six commandes
@@ -15,14 +15,14 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 import test_ci
 
-CHEMIN_CI = commun.RACINE / ".github" / "workflows" / "ci.yml"
+CI_PATH = common.ROOT / ".github" / "workflows" / "ci.yml"
 #: Jobs du workflow, inchangés (interface G2 : aucun job ajouté, renommé ni retiré).
 JOBS = {"linux", "windows", "style", "integrite"}
 #: Les six commandes de l'interface G2, dans l'ordre : Release, puis Debug.
-COMMANDES = (
+COMMANDS = (
     ("cmake --preset win-release", r"cmake\s+--preset\s+win-release(?![\w-])"),
     ("cmake --build --preset win-release", r"cmake\s+--build\s+--preset\s+win-release(?![\w-])"),
     ("ctest --preset win-release", r"ctest\s+--preset\s+win-release(?![\w-])"),
@@ -31,74 +31,74 @@ COMMANDES = (
     ("ctest --preset win-debug", r"ctest\s+--preset\s+win-debug(?![\w-])"),
 )
 #: Fonctions d'état de GitHub Actions : sans l'une d'elles dans « if », une étape ne tourne pas après un échec.
-FONCTIONS_ETAT = re.compile(r"\b(always|failure|cancelled)\s*\(\s*\)")
+STATUS_FUNCTIONS = re.compile(r"\b(always|failure|cancelled)\s*\(\s*\)")
 
 
-def sans_commentaires(texte: str) -> str:
-    return "\n".join(re.sub(r"(^|\s)#.*$", "", ligne) for ligne in texte.splitlines())
+def without_comments(text: str) -> str:
+    return "\n".join(re.sub(r"(^|\s)#.*$", "", line) for line in text.splitlines())
 
 
-def etapes(lignes: list[str]) -> list[str]:
+def steps(lines: list[str]) -> list[str]:
     """Étapes d'un job (texte de chacune), d'après les lignes « - » au niveau de la liste steps."""
-    debut = next((k for k, l in enumerate(lignes) if re.match(r"^\s*steps\s*:\s*$", l)), None)
-    if debut is None:
+    start = next((k for k, l in enumerate(lines) if re.match(r"^\s*steps\s*:\s*$", l)), None)
+    if start is None:
         return []
-    suite = lignes[debut + 1:]
-    tirets = [len(l) - len(l.lstrip()) for l in suite if re.match(r"^\s*-\s", l)]
-    if not tirets:
+    following = lines[start + 1:]
+    dashes = [len(l) - len(l.lstrip()) for l in following if re.match(r"^\s*-\s", l)]
+    if not dashes:
         return []
-    niveau = min(tirets)
-    resultat: list[list[str]] = []
-    for ligne in suite:
-        indentation = len(ligne) - len(ligne.lstrip())
-        if ligne.strip() and indentation < niveau:
+    level = min(dashes)
+    result: list[list[str]] = []
+    for line in following:
+        indentation = len(line) - len(line.lstrip())
+        if line.strip() and indentation < level:
             break
-        if re.match(r"^\s*-\s", ligne) and indentation == niveau:
-            resultat.append([ligne])
-        elif resultat:
-            resultat[-1].append(ligne)
-    return ["\n".join(etape) for etape in resultat]
+        if re.match(r"^\s*-\s", line) and indentation == level:
+            result.append([line])
+        elif result:
+            result[-1].append(line)
+    return ["\n".join(stage) for stage in result]
 
 
-def condition(etape: str) -> str:
+def condition(stage: str) -> str:
     """Valeur de la clé ``if`` d'une étape (vide si absente)."""
-    trouve = re.search(r"^\s*(?:-\s+)?if\s*:\s*(.*)$", etape, flags=re.M)
-    return trouve.group(1).strip() if trouve else ""
+    found = re.search(r"^\s*(?:-\s+)?if\s*:\s*(.*)$", stage, flags=re.M)
+    return found.group(1).strip() if found else ""
 
 
-def defauts_windows(texte: str) -> list[str]:
+def windows_defects(text: str) -> list[str]:
     """Manquements du job windows à l'interface G2 et au critère C14 ; liste vide si conforme."""
-    defauts: list[str] = []
-    propre = sans_commentaires(texte)
-    trouves = test_ci.jobs(propre)
-    if set(trouves) != JOBS:
-        defauts.append(f"jobs {sorted(trouves)} au lieu de {sorted(JOBS)}")
-    if "windows" not in trouves:
-        return defauts + ["job windows absent"]
-    lignes = trouves["windows"]
-    if not any(re.match(r"^\s*runs-on\s*:\s*windows-2022\s*$", l) for l in lignes):
-        defauts.append("job windows : runs-on n'est pas windows-2022")
-    if test_ci.delais_du_job(lignes) != [60]:
-        defauts.append("job windows : timeout-minutes n'est pas 60")
-    liste = etapes(lignes)
+    defects: list[str] = []
+    clean = without_comments(text)
+    found = test_ci.jobs(clean)
+    if set(found) != JOBS:
+        defects.append(f"jobs {sorted(found)} au lieu de {sorted(JOBS)}")
+    if "windows" not in found:
+        return defects + ["job windows absent"]
+    lines = found["windows"]
+    if not any(re.match(r"^\s*runs-on\s*:\s*windows-2022\s*$", l) for l in lines):
+        defects.append("job windows : runs-on n'est pas windows-2022")
+    if test_ci.job_timeouts(lines) != [60]:
+        defects.append("job windows : timeout-minutes n'est pas 60")
+    all_steps = steps(lines)
     positions: list[int] = []
-    for nom, motif in COMMANDES:
-        indices = [k for k, etape in enumerate(liste) if re.search(motif, etape)]
+    for name, pattern in COMMANDS:
+        indices = [k for k, stage in enumerate(all_steps) if re.search(pattern, stage)]
         if len(indices) != 1:
-            defauts.append(f"commande « {nom} » : {len(indices)} étape(s) au lieu d'une")
+            defects.append(f"commande « {name} » : {len(indices)} étape(s) au lieu d'une")
             continue
         positions.append(indices[0])
-        if "win-debug" in nom and not FONCTIONS_ETAT.search(condition(liste[indices[0]])):
-            defauts.append(f"étape « {nom} » : ne s'exécute pas après un échec d'une étape Release "
+        if "win-debug" in name and not STATUS_FUNCTIONS.search(condition(all_steps[indices[0]])):
+            defects.append(f"étape « {name} » : ne s'exécute pas après un échec d'une étape Release "
                            "(condition if sans always(), failure() ni cancelled())")
-    if len(positions) == len(COMMANDES) and positions != sorted(positions):
-        defauts.append(f"ordre des étapes {positions} : attendu Release (configuration, compilation, tests) puis Debug")
-    if len(positions) == len(COMMANDES) and positions[3] <= positions[2]:
-        defauts.append("les étapes Debug ne suivent pas les étapes Release")
-    return defauts
+    if len(positions) == len(COMMANDS) and positions != sorted(positions):
+        defects.append(f"ordre des étapes {positions} : attendu Release (configuration, compilation, tests) puis Debug")
+    if len(positions) == len(COMMANDS) and positions[3] <= positions[2]:
+        defects.append("les étapes Debug ne suivent pas les étapes Release")
+    return defects
 
 
-EXEMPLE_CONFORME = test_ci.EXEMPLE_CONFORME.replace(
+VALID_EXAMPLE = test_ci.VALID_EXAMPLE.replace(
     "    runs-on: windows-2022\n    timeout-minutes: 60\n    steps:\n"
     f"      - uses: actions/checkout@{test_ci.HASH} # v4.2.2\n",
     "    runs-on: windows-2022\n    timeout-minutes: 60\n    steps:\n"
@@ -121,49 +121,49 @@ EXEMPLE_CONFORME = test_ci.EXEMPLE_CONFORME.replace(
     "          ctest --preset win-debug\n")
 
 
-class CIWindows(unittest.TestCase):
+class CiWindows(unittest.TestCase):
     """C14 : le job windows compile et teste en Release puis en Debug."""
 
     def test_C14_workflow_du_depot(self):
         """C14 : le job windows du workflow contient les six commandes (cmake --preset, cmake --build --preset,
         ctest --preset, pour win-release puis win-debug), les étapes Debug tournent aussi après un échec en Release,
         et les jobs, le système et le délai sont inchangés."""
-        defauts = defauts_windows(CHEMIN_CI.read_text(encoding="utf-8"))
-        self.assertEqual(defauts, [], "\n".join(defauts))
+        defects = windows_defects(CI_PATH.read_text(encoding="utf-8"))
+        self.assertEqual(defects, [], "\n".join(defects))
 
     def test_C14_controle_du_controle(self):
         """Contrôle de la vérification : le workflow synthétique conforme passe (et passe aussi les vérifications de
         outils:ci) ; chaque manquement est détecté."""
-        self.assertNotEqual(EXEMPLE_CONFORME, test_ci.EXEMPLE_CONFORME, "exemple non construit")
-        self.assertEqual(defauts_windows(EXEMPLE_CONFORME), [])
-        self.assertEqual(test_ci.defauts_ci(EXEMPLE_CONFORME, test_ci.BASELINE_EXEMPLE), [])
-        self.assertEqual(test_ci.defauts_jobs(EXEMPLE_CONFORME), [])
-        fautes: dict[str, str] = {}
-        for nom, _ in COMMANDES:
-            fautes[f"sans « {nom} »"] = EXEMPLE_CONFORME.replace(f" {nom}\n", " echo\n", 1)
-        fautes["Release et Debug inversés"] = (
-            EXEMPLE_CONFORME.replace("win-release", "@@").replace("win-debug", "win-release").replace("@@", "win-debug"))
-        fautes["Debug sans condition"] = EXEMPLE_CONFORME.replace("        if: success() || failure()\n", "")
-        fautes["Debug avec success() seul"] = EXEMPLE_CONFORME.replace("if: always()", "if: success()")
-        fautes["condition en commentaire"] = EXEMPLE_CONFORME.replace("if: always()", "if: true # always()")
-        fautes["compilation avant configuration"] = EXEMPLE_CONFORME.replace(
+        self.assertNotEqual(VALID_EXAMPLE, test_ci.VALID_EXAMPLE, "exemple non construit")
+        self.assertEqual(windows_defects(VALID_EXAMPLE), [])
+        self.assertEqual(test_ci.ci_defects(VALID_EXAMPLE, test_ci.EXAMPLE_BASELINE), [])
+        self.assertEqual(test_ci.job_defects(VALID_EXAMPLE), [])
+        faulty: dict[str, str] = {}
+        for name, _ in COMMANDS:
+            faulty[f"sans « {name} »"] = VALID_EXAMPLE.replace(f" {name}\n", " echo\n", 1)
+        faulty["Release et Debug inversés"] = (
+            VALID_EXAMPLE.replace("win-release", "@@").replace("win-debug", "win-release").replace("@@", "win-debug"))
+        faulty["Debug sans condition"] = VALID_EXAMPLE.replace("        if: success() || failure()\n", "")
+        faulty["Debug avec success() seul"] = VALID_EXAMPLE.replace("if: always()", "if: success()")
+        faulty["condition en commentaire"] = VALID_EXAMPLE.replace("if: always()", "if: true # always()")
+        faulty["compilation avant configuration"] = VALID_EXAMPLE.replace(
             "run: cmake --preset win-debug\n", "run: @@\n").replace(
             "run: cmake --build --preset win-debug\n", "run: cmake --preset win-debug\n").replace(
             "run: @@\n", "run: cmake --build --preset win-debug\n")
-        fautes["commande en double"] = EXEMPLE_CONFORME.replace(
+        faulty["commande en double"] = VALID_EXAMPLE.replace(
             "        run: ctest --preset win-release\n",
             "        run: ctest --preset win-release\n      - run: ctest --preset win-release\n")
-        fautes["job ajouté"] = EXEMPLE_CONFORME.replace(
+        faulty["job ajouté"] = VALID_EXAMPLE.replace(
             "  style:\n", "  windows-debug:\n    runs-on: windows-2022\n    timeout-minutes: 60\n  style:\n")
-        fautes["job renommé"] = EXEMPLE_CONFORME.replace("  windows:\n", "  windows-msvc:\n")
-        fautes["autre système"] = EXEMPLE_CONFORME.replace("runs-on: windows-2022", "runs-on: windows-2025")
-        fautes["autre délai"] = EXEMPLE_CONFORME.replace(
+        faulty["job renommé"] = VALID_EXAMPLE.replace("  windows:\n", "  windows-msvc:\n")
+        faulty["autre système"] = VALID_EXAMPLE.replace("runs-on: windows-2022", "runs-on: windows-2025")
+        faulty["autre délai"] = VALID_EXAMPLE.replace(
             "    runs-on: windows-2022\n    timeout-minutes: 60\n", "    runs-on: windows-2022\n    timeout-minutes: 90\n")
-        fautes["preset voisin"] = EXEMPLE_CONFORME.replace("ctest --preset win-debug\n", "ctest --preset win-debug-x\n")
-        for nom, texte in fautes.items():
-            with self.subTest(faute=nom):
-                self.assertNotEqual(texte, EXEMPLE_CONFORME, "variante identique à l'exemple")
-                self.assertNotEqual(defauts_windows(texte), [], texte)
+        faulty["preset voisin"] = VALID_EXAMPLE.replace("ctest --preset win-debug\n", "ctest --preset win-debug-x\n")
+        for name, text in faulty.items():
+            with self.subTest(faute=name):
+                self.assertNotEqual(text, VALID_EXAMPLE, "variante identique à l'exemple")
+                self.assertNotEqual(windows_defects(text), [], text)
 
 
 if __name__ == "__main__":

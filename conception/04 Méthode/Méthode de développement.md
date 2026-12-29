@@ -68,7 +68,7 @@ L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le 
 - Détail dans [[ADR-0042 Garde-fous et procédure après T0.3]].
 
 ## Après la porte : le périmètre gelé
-[[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]], vérifié par `tools/check_porte2.py` (job `integrite` de la CI, relecteur) :
+[[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]], vérifié par `tools/check_gate.py` (job `integrite` de la CI, relecteur) :
 - Depuis le commit de la porte, aucun fichier gelé ne change : tests et benchmarks, scénarios (sauf rapports), `tools/`, `cmake/`, fichiers CMake, presets, `vcpkg*.json`, réglages de formatage et d'analyse, `.github/`, `.claude/`. Le contrôle compare l'état de la porte à celui de la tête de branche : un fichier modifié puis restauré à l'identique passe.
 - Une tranche d'outillage dont le travail porte sur des fichiers gelés les déclare à la porte (`porte2_exceptions` dans la fiche) ; la liste ne s'allonge plus ensuite. Un test n'est jamais une exception.
 - Aucun test présent à la porte ne disparaît : la CI compile le commit de la porte et la tête, et compare les **noms** des tests.
@@ -77,7 +77,7 @@ L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le 
 ## Definition of Done d'une tranche
 - [ ] Fiche de tranche complète et liée
 - [ ] Tests écrits avant le code, tous verts
-- [ ] Aucun fichier gelé modifié depuis le commit de la porte, hors `porte2_exceptions` déclarées à la porte, et aucun test disparu (`check_porte2.py`, vérifié en CI par le job `integrite`)
+- [ ] Aucun fichier gelé modifié depuis le commit de la porte, hors `porte2_exceptions` déclarées à la porte, et aucun test disparu (`check_gate.py`, vérifié en CI par le job `integrite`)
 - [ ] Sanitizers, avertissements (conversion comprise), formatage, inclusions et clang-tidy sans erreur (CI)
 - [ ] Budgets de performance respectés
 - [ ] Déterminisme vérifié (hash d'état, 1 contre N threads)

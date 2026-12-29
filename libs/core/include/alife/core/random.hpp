@@ -167,7 +167,7 @@ class Random {
   static constexpr EntityId max_entity{(std::uint64_t{1} << 40U) - 1U};
 
   /// Plus grand numéro de pas accepté : 2^48 - 1, soit environ 2 230 ans à 250 µs par pas.
-  static constexpr StepNumber max_step{(std::uint64_t{1} << 48U) - 1U};
+  static constexpr StepNumber max_step_number{(std::uint64_t{1} << 48U) - 1U};
 
   /// Toute graine est valide, 0 compris.
   explicit Random(std::uint64_t seed) noexcept;
@@ -177,14 +177,14 @@ class Random {
   /// direct : le flux ouvert au bloc b est la suite du flux ouvert au bloc 0, après 4 * b mots.
   ///
   /// Lève std::invalid_argument pour EntityId{0}, « aucune entité » (tirage du monde : voir
-  /// world_stream) ; std::out_of_range si l'entité dépasse max_entity ou le pas max_step. Si
+  /// world_stream) ; std::out_of_range si l'entité dépasse max_entity ou le pas max_step_number. Si
   /// l'entité et le pas sont tous deux invalides, c'est l'erreur sur l'entité qui est levée.
   [[nodiscard]] RandomStream stream(EntityId entity, Usage usage, StepNumber step,
                                     std::uint32_t first_block = 0) const;
 
   /// Flux du monde lui-même (climat, placement de départ) : tirages qui n'appartiennent à aucune
   /// entité. Le champ entité vaut 0, qui n'est jamais attribué : aucune confusion possible avec
-  /// une entité. Lève std::out_of_range si le pas dépasse max_step.
+  /// une entité. Lève std::out_of_range si le pas dépasse max_step_number.
   [[nodiscard]] RandomStream world_stream(Usage usage, StepNumber step,
                                           std::uint32_t first_block = 0) const;
 

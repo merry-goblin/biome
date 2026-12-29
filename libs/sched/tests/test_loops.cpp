@@ -101,17 +101,17 @@ TEST_CASE("C6 T09 - chaque lot une fois et tout fini au retour", "[sched][loops]
 TEST_CASE("C7 T09 - autant de lots en cours que de threads", "[sched][loops][C7]") {
   for (const std::size_t n : {2U, 8U, 16U}) {
     INFO(n << " threads");
-    int passed_counts = 0;
+    int passed_count = 0;
     run_in_phase(n, [&](const Context& context) {
       // Trois boucles, une boucle en erreur, une dernière. La première qui échoue arrête l'essai.
       for (const bool error : {false, false, false, true, false}) {
         if (!all_together(context, n, error)) {
           return;
         }
-        ++passed_counts;
+        ++passed_count;
       }
     });
-    REQUIRE(passed_counts == 5);
+    REQUIRE(passed_count == 5);
   }
 }
 

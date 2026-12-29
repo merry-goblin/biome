@@ -24,7 +24,7 @@ namespace {
 using namespace alife::headless::tests;
 using alife::headless::code_failed;
 using alife::headless::code_passed;
-using alife::headless::code_request;
+using alife::headless::code_rejected;
 
 bool contains(const std::string& contents, const std::string& piece) {
   return contents.find(piece) != std::string::npos;
@@ -82,7 +82,7 @@ TEST_CASE("C11 T12 - table A demandes refusees", "[headless][command_line][C11]"
     }
     INFO(command);
     const Outcome outcome = run(words);
-    CHECK(outcome.code == code_request);
+    CHECK(outcome.code == code_rejected);
     CHECK(outcome.output == "");
     CHECK(outcome.errors != "");
     CHECK(difference(contents_of(root), before) == "");

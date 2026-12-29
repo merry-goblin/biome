@@ -47,7 +47,7 @@ Les CSV sont décrits dans `libs/metrics/README.md`, où se trouve aussi le mode
 - Si l'ancien résultat ne s'efface pas en entier, le nouveau est tout de même en place : le code est celui du verdict, et un avertissement dit quoi garder, et quel dossier `<nom>.old` supprimer.
 - Dans le rapport d'une simulation longue (plus de 4 096 mesures, soit 41 s avec la période par défaut), la date d'une valeur est celle du début d'une fenêtre qui en résume plusieurs ; le rapport donne la durée des fenêtres.
 
-Pour lancer d'un coup tous les scénarios de palier et mesurer la vitesse : `python tools/campagne.py` (`tools/README.md`).
+Pour lancer d'un coup tous les scénarios de palier et mesurer la vitesse : `python tools/campaign.py` (`tools/README.md`).
 
 ## Code
 `main.cpp` ne règle que ce qui touche au système (console en UTF-8 et pas de fenêtre d'erreur sous Windows). Tout le reste est dans la bibliothèque `alife_headless` (`src/`), que les tests appellent sans lancer de processus :

@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 """Intégration Catch2 de RapidCheck absente (T0.14, interface A2, critère C12).
 
-Chaque test configure le projet ``projets/rapidcheck_catch``, où RapidCheck est
-représenté par des cibles importées vides (``-DESSAI_RAPIDCHECK``) et où l'on
-choisit les briques déclarées (``-DESSAI_BRIQUES`` : dossier ``avec_tests``,
-brique ``verifiee`` ; dossier ``sans_tests``, brique ``nue``). Comme CMake peut
+Chaque test configure le projet ``projects/rapidcheck_catch``, où RapidCheck est
+représenté par des cibles importées vides (``-DTRIAL_RAPIDCHECK``) et où l'on
+choisit les briques déclarées (``-DTRIAL_BRICKS`` : dossier ``with_tests``,
+brique ``checked`` ; dossier ``without_tests``, brique ``bare``). Comme CMake peut
 couper les longues lignes, on cherche le code entre crochets et le nom de la
 brique séparément, jamais une phrase.
 """
@@ -14,55 +14,55 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
 CODE = "ALIFE-RAPIDCHECK-CATCH"
 
 
-def codes_presents(texte: str) -> set[str]:
-    return set(re.findall(r"\[(ALIFE-[A-Z-]+)\]", texte))
+def codes_found(text: str) -> set[str]:
+    return set(re.findall(r"\[(ALIFE-[A-Z-]+)\]", text))
 
 
-class IntegrationCatch2DeRapidCheck(unittest.TestCase):
+class RapidCheckCatch2Integration(unittest.TestCase):
     """C12 : configuration refusée sans rapidcheck_catch pour une brique qui a des tests."""
 
-    def configurer(self, cas: str, cibles: str, briques: str, tests: str = "ON") -> commun.Resultat:
-        build = commun.dossier_neuf("rapidcheck_catch", cas)
-        projet = commun.ProjetCMake(commun.projet_source("rapidcheck_catch"), build)
-        return projet.configurer({"ESSAI_RAPIDCHECK": cibles, "ESSAI_BRIQUES": briques, "BIOME_BUILD_TESTS": tests})
+    def configure(self, case: str, targets: str, bricks: str, tests: str = "ON") -> common.Result:
+        build = common.fresh_directory("rapidcheck_catch", case)
+        project = common.CMakeProject(common.project_source("rapidcheck_catch"), build)
+        return project.configure({"TRIAL_RAPIDCHECK": targets, "TRIAL_BRICKS": bricks, "BIOME_BUILD_TESTS": tests})
 
-    def verifier_refus(self, res: commun.Resultat) -> None:
-        self.assertNotEqual(res.code, 0, "la configuration aurait dû échouer\n" + res.resume())
-        self.assertIn(CODE, res.tout, res.resume())
-        self.assertEqual(codes_presents(res.tout), {CODE}, res.resume())
-        self.assertRegex(res.tout, r"\bverifiee\b", "le nom de la brique manque\n" + res.resume())
+    def check_rejected(self, res: common.Result) -> None:
+        self.assertNotEqual(res.code, 0, "la configuration aurait dû échouer\n" + res.summary())
+        self.assertIn(CODE, res.all_output, res.summary())
+        self.assertEqual(codes_found(res.all_output), {CODE}, res.summary())
+        self.assertRegex(res.all_output, r"\bchecked\b", "le nom de la brique manque\n" + res.summary())
 
-    def verifier_accepte(self, res: commun.Resultat) -> None:
-        self.assertEqual(res.code, 0, res.resume())
-        self.assertNotIn("ALIFE-", res.tout, res.resume())
+    def check_accepted(self, res: common.Result) -> None:
+        self.assertEqual(res.code, 0, res.summary())
+        self.assertNotIn("ALIFE-", res.all_output, res.summary())
 
     def test_C12_cible_rapidcheck_sans_integration(self):
         """C12 : cible importée rapidcheck sans rapidcheck_catch, brique avec tests : échec, ALIFE-RAPIDCHECK-CATCH et le nom."""
-        self.verifier_refus(self.configurer("rapidcheck_seul", "rapidcheck", "avec_tests"))
+        self.check_rejected(self.configure("rapidcheck_seul", "rapidcheck", "with_tests"))
 
     def test_C12_cible_avec_espace_de_noms_sans_integration(self):
         """C12 : même résultat avec la seule cible rapidcheck::rapidcheck."""
-        self.verifier_refus(self.configurer("espace_de_noms_seul", "rapidcheck::rapidcheck", "avec_tests"))
+        self.check_rejected(self.configure("espace_de_noms_seul", "rapidcheck::rapidcheck", "with_tests"))
 
     def test_C12_brique_sans_tests_non_concernee(self):
         """C12 : dans le même projet, une brique sans tests se configure sans message ALIFE-."""
-        self.verifier_accepte(self.configurer("sans_tests", "rapidcheck", "sans_tests"))
+        self.check_accepted(self.configure("without_tests", "rapidcheck", "without_tests"))
 
     def test_A2_tests_desactives_non_concernes(self):
         """Interface A2 : avec BIOME_BUILD_TESTS faux, la brique qui a des tests n'est pas concernée."""
-        self.verifier_accepte(self.configurer("tests_desactives", "rapidcheck", "avec_tests", tests="OFF"))
+        self.check_accepted(self.configure("tests_desactives", "rapidcheck", "with_tests", tests="OFF"))
 
     def test_A2_controle_positif_integration_presente(self):
         """Interface A2 (contrôle positif) : avec rapidcheck_catch (ou rapidcheck::rapidcheck_catch), la configuration réussit."""
-        for cas, cibles in (("integration", "rapidcheck;rapidcheck_catch"),
-                            ("integration_espace_de_noms", "rapidcheck::rapidcheck;rapidcheck::rapidcheck_catch")):
-            with self.subTest(cibles=cibles):
-                self.verifier_accepte(self.configurer(cas, cibles, "sans_tests;avec_tests"))
+        for case, targets in (("integration", "rapidcheck;rapidcheck_catch"),
+                              ("integration_espace_de_noms", "rapidcheck::rapidcheck;rapidcheck::rapidcheck_catch")):
+            with self.subTest(targets=targets):
+                self.check_accepted(self.configure(case, targets, "without_tests;with_tests"))
 
 
 if __name__ == "__main__":

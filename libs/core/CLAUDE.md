@@ -33,11 +33,11 @@ Aucune hors bibliothèque standard.
 
 ## Commandes de la brique
 - Tests : `ctest --preset debug -R "^core:"` ; sans les essais de compilation (plus lents) : ajouter `-LE non_compilation`
-- Tout le projet sans garde-fous ni essais de compilation : `ctest --preset debug -LE "outils|non_compilation"` (deux options `-LE` ne s'additionnent pas)
+- Tout le projet sans garde-fous ni essais de compilation : `ctest --preset debug -LE "tools|non_compilation"` (deux options `-LE` ne s'additionnent pas)
 - Essais de compilation seuls : `ctest --preset debug -R "^core:non_compilation:"`
 - Tests de l'aléatoire : `ctest --preset debug -R "^core:C[0-9]+ aleatoire"`
 - Tests de T0.7 (temps, calendrier, hash) : `ctest --preset debug -R "^core:C[0-9]+ T07"`
-- Benchmarks (T0.8 : quatre tirages et l'ouverture d'un flux suivie d'un tirage ; Linux) : `cmake --preset bench && cmake --build --preset bench`, puis `build/bench/libs/core/alife_core_bench` ; en nombre d'instructions : `python tools/mesurer_instructions.py mesurer --build build/bench --sortie <fichier>` (Valgrind 3.22 ou plus ; `tools/README.md`)
+- Benchmarks (T0.8 : quatre tirages et l'ouverture d'un flux suivie d'un tirage ; Linux) : `cmake --preset bench && cmake --build --preset bench`, puis `build/bench/libs/core/alife_core_bench` ; en nombre d'instructions : `python tools/measure_instructions.py measure --build build/bench --output <fichier>` (Valgrind 3.22 ou plus ; `tools/README.md`)
 
 ## Pièges connus
 - Les distributions de `<random>` ne sont pas portables : ne jamais les utiliser, même dans un test de référence.

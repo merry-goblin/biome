@@ -53,7 +53,7 @@ using alife::core::Instant;
 using alife::headless::code_error;
 using alife::headless::code_failed;
 using alife::headless::code_passed;
-using alife::headless::code_request;
+using alife::headless::code_rejected;
 using alife::headless::report_text;
 using alife::metrics::Sample;
 using alife::scenario::Condition;
@@ -464,7 +464,7 @@ TEST_CASE("C8 T13 - dossier de sortie interdit", "[headless][result_directory][C
     SKIP("les droits d'un dossier n'arretent pas ce compte : rien ne peut etre verifie");
   }
   INFO(outcome.errors);
-  CHECK(outcome.code == code_request);
+  CHECK(outcome.code == code_rejected);
   CHECK(outcome.output == "");
   CHECK(contains(outcome.errors, "accès refusé"));
   CHECK_FALSE(contains(outcome.errors, "existe déjà"));

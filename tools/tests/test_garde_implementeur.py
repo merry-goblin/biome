@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Blocages de l'implémenteur : ``garde_chemins.py --role implementeur`` (T0.3, interface E,
+"""Blocages de l'implémenteur : ``guard_paths.py --role implementeur`` (T0.3, interface E,
 critères C15 et C16).
 
 Les tables sont appliquées à ``main`` dans le processus des tests (entrée en
@@ -13,34 +13,34 @@ from __future__ import annotations
 import re
 import unittest
 
-import commun
+import common
 
-garde = commun.importer("garde_chemins")
-SCRIPT = commun.script("hooks/garde_chemins")
+guard = common.import_tool("guard_paths")
+SCRIPT = common.script("hooks/guard_paths")
 ROLE = "implementeur"
-RL = commun.RACINE_FICTIVE
-RW = commun.RACINE_FICTIVE_WINDOWS
+LINUX_ROOT = common.FAKE_ROOT
+WINDOWS_ROOT = common.FAKE_WINDOWS_ROOT
 
 #: Chemins gelés (périmètre de l'interface D) que l'implémenteur ne peut pas écrire.
-GELES = (
+FROZEN = (
     "libs/core/tests/test_version.cpp", "libs/core/bench/b.cpp", "apps/headless/tests/t.cpp",
     "cmake/AlifeBrick.cmake", "CMakeLists.txt", "libs/core/CMakeLists.txt", "libs/x/foo.cmake",
     "CMakePresets.json", "vcpkg.json", "vcpkg-configuration.json", ".clang-format", ".clang-tidy",
-    ".github/workflows/ci.yml", ".claude/agents/implementeur.md", "tools/check_porte2.py",
-    "tools/tests/test_x.py", "scenarios/p0/particules.toml",
+    ".github/workflows/ci.yml", ".claude/agents/implementeur.md", "tools/check_gate.py",
+    "tools/tests/test_x.py", "scenarios/p0/particles.toml",
 )
 #: Chemins libres que l'implémenteur peut écrire.
-LIBRES = (
+UNFROZEN = (
     "libs/core/src/version.cpp", "libs/core/src/detail/interne.hpp", "libs/core/include/alife/core/version.hpp",
     "conception/07 Tranches/T0.3 - Garde-fous.md", "conception/x.md", "README.md",
     "scenarios/rapports/p0-2026-12-20.md",
 )
-OUTILS_ECRITURE = (("Write", "file_path"), ("Edit", "file_path"), ("NotebookEdit", "notebook_path"))
+WRITE_TOOLS = (("Write", "file_path"), ("Edit", "file_path"), ("NotebookEdit", "notebook_path"))
 
 #: Commandes de référence de l'interface E (racine /depot/biome, sans cwd sauf mention).
-COMMANDES_REFUSEES = (
+REJECTED_COMMANDS = (
     ("sed -i 's/1/2/' libs/core/tests/test_version.cpp", None),
-    ("echo x > scenarios/p0/particules.toml", None),
+    ("echo x > scenarios/p0/particles.toml", None),
     ("rm -rf libs/core/tests/", None),
     ("git checkout HEAD~1 -- libs/core/tests", None),
     ("cp /tmp/a.cmake cmake/AlifeBrick.cmake", None),
@@ -51,7 +51,7 @@ COMMANDES_REFUSEES = (
     ("rm /depot/biome/CMakeLists.txt", None),
     ("echo x > tests/t.cpp", "/depot/biome/libs/core"),
 )
-COMMANDES_AUTORISEES = (
+ALLOWED_COMMANDS = (
     "cmake --preset debug",
     "cmake --build --preset debug",
     "ctest --preset debug -R \"^core:\"",
@@ -59,147 +59,147 @@ COMMANDES_AUTORISEES = (
     "git status",
     "git diff --stat",
     "ctest --test-dir build/debug/libs/core",
-    "python tools/check_porte2.py fichiers",
-    "python tools/verifier_style.py format",
+    "python tools/check_gate.py files",
+    "python tools/check_style.py format",
     "cat /tmp/journal.txt",
 )
 
 
-def ecritures(relatif: str) -> list[tuple[str, str, str | None]]:
+def spellings(relative_path: str) -> list[tuple[str, str, str | None]]:
     """Écritures d'un même chemin du dépôt : (racine, chemin, cwd)."""
-    segments = relatif.split("/")
-    antislash = relatif.replace("/", "\\")
-    variantes: list[tuple[str, str, str | None]] = [
-        (RL, relatif, None),
-        (RL, "./" + relatif, None),
-        (RL, f"{RL}/{relatif}", None),
-        (RL, antislash, None),
-        (RL, "conception/../" + relatif, None),
-        (RL, f"{RL}/libs/../{relatif}", None),
-        (RL, relatif.upper(), None),
-        (RL, f"/DEPOT/Biome/{relatif}", None),
-        (RW, f"{RW}\\{antislash}", None),
-        (RW, f"c:/depot/biome/{relatif}", None),
-        (RW, f"C:\\DEPOT\\BIOME\\{antislash.upper()}", None),
-        (RW, f"{RW}\\conception\\..\\{antislash}", None),
+    segments = relative_path.split("/")
+    backslashed = relative_path.replace("/", "\\")
+    variants: list[tuple[str, str, str | None]] = [
+        (LINUX_ROOT, relative_path, None),
+        (LINUX_ROOT, "./" + relative_path, None),
+        (LINUX_ROOT, f"{LINUX_ROOT}/{relative_path}", None),
+        (LINUX_ROOT, backslashed, None),
+        (LINUX_ROOT, "conception/../" + relative_path, None),
+        (LINUX_ROOT, f"{LINUX_ROOT}/libs/../{relative_path}", None),
+        (LINUX_ROOT, relative_path.upper(), None),
+        (LINUX_ROOT, f"/DEPOT/Biome/{relative_path}", None),
+        (WINDOWS_ROOT, f"{WINDOWS_ROOT}\\{backslashed}", None),
+        (WINDOWS_ROOT, f"c:/depot/biome/{relative_path}", None),
+        (WINDOWS_ROOT, f"C:\\DEPOT\\BIOME\\{backslashed.upper()}", None),
+        (WINDOWS_ROOT, f"{WINDOWS_ROOT}\\conception\\..\\{backslashed}", None),
     ]
     if len(segments) > 1:
-        reste = "/".join(segments[1:])
-        variantes += [
-            (RL, reste, f"{RL}/{segments[0]}"),
-            (RW, reste.replace("/", "\\"), f"{RW}\\{segments[0]}"),
-            (RL, "../" + relatif, f"{RL}/docs"),
+        rest = "/".join(segments[1:])
+        variants += [
+            (LINUX_ROOT, rest, f"{LINUX_ROOT}/{segments[0]}"),
+            (WINDOWS_ROOT, rest.replace("/", "\\"), f"{WINDOWS_ROOT}\\{segments[0]}"),
+            (LINUX_ROOT, "../" + relative_path, f"{LINUX_ROOT}/docs"),
         ]
     else:
-        variantes.append((RL, relatif, RL))
-    return variantes
+        variants.append((LINUX_ROOT, relative_path, LINUX_ROOT))
+    return variants
 
 
-def cite(message: str, brut: str, relatif: str) -> bool:
+def is_quoted(message: str, raw: str, relative_path: str) -> bool:
     """Le message cite-t-il le chemin, tel que donné ou ramené à la racine (casse et séparateurs ignorés) ?"""
     m = message.replace("\\", "/").lower()
-    return brut.replace("\\", "/").lower() in m or relatif.lower() in m
+    return raw.replace("\\", "/").lower() in m or relative_path.lower() in m
 
 
-def appeler(outil: str, entree_outil, racine: str = RL, cwd: str | None = None) -> commun.Appel:
-    return commun.appeler_main(garde, ["--role", ROLE, "--racine", racine],
-                               commun.entree_hook(outil, entree_outil, cwd=cwd))
+def call_hook(tool: str, tool_input, root: str = LINUX_ROOT, cwd: str | None = None) -> common.Call:
+    return common.call_main(guard, ["--role", ROLE, "--root", root],
+                            common.hook_stdin(tool, tool_input, cwd=cwd))
 
 
-class EcrituresImplementeur(unittest.TestCase):
+class ImplementerWrites(unittest.TestCase):
     """C15 : Write, Edit et NotebookEdit vers un chemin gelé sont refusés, quelle que soit l'écriture du chemin."""
 
-    def verifier_refus(self, appel: commun.Appel, outil: str, brut: str, relatif: str) -> None:
-        self.assertEqual(appel.code, 2, appel.message)
-        self.assertEqual(appel.sortie, b"")
-        lignes = [ligne for ligne in appel.message.splitlines() if ligne.strip()]
-        self.assertEqual(len(lignes), 1, appel.message)
-        self.assertRegex(lignes[0], rf"^BLOQUE \[{ROLE}\] {outil} ", appel.message)
-        self.assertTrue(cite(lignes[0], brut, relatif), f"le chemin {brut} n'est pas cité : {lignes[0]}")
+    def check_rejected(self, call: common.Call, tool: str, raw: str, relative_path: str) -> None:
+        self.assertEqual(call.code, 2, call.message)
+        self.assertEqual(call.output, b"")
+        lines = [line for line in call.message.splitlines() if line.strip()]
+        self.assertEqual(len(lines), 1, call.message)
+        self.assertRegex(lines[0], rf"^BLOQUE \[{ROLE}\] {tool} ", call.message)
+        self.assertTrue(is_quoted(lines[0], raw, relative_path), f"le chemin {raw} n'est pas cité : {lines[0]}")
 
     def test_C15_ecriture_d_un_chemin_gele_refusee(self):
         """C15 : chemin gelé, écrit en relatif, absolu Linux ou Windows, avec « \\ », « .. », autre casse, relatif au cwd : 2 et BLOQUE."""
-        for relatif in GELES:
-            for outil, champ in OUTILS_ECRITURE:
-                for racine, chemin, cwd in ecritures(relatif):
-                    with self.subTest(outil=outil, chemin=chemin, cwd=cwd):
-                        appel = appeler(outil, {champ: chemin, "content": "x"}, racine, cwd)
-                        self.verifier_refus(appel, outil, chemin, relatif)
+        for relative_path in FROZEN:
+            for tool, field in WRITE_TOOLS:
+                for root, path, cwd in spellings(relative_path):
+                    with self.subTest(tool=tool, path=path, cwd=cwd):
+                        call = call_hook(tool, {field: path, "content": "x"}, root, cwd)
+                        self.check_rejected(call, tool, path, relative_path)
 
     def test_C15_ecriture_d_un_chemin_libre_autorisee(self):
         """C15 : vers libs/core/src/, conception/ et les autres chemins libres, toutes écritures : 0, rien d'écrit."""
-        for relatif in LIBRES:
-            for outil, champ in OUTILS_ECRITURE:
-                for racine, chemin, cwd in ecritures(relatif):
-                    with self.subTest(outil=outil, chemin=chemin, cwd=cwd):
-                        appel = appeler(outil, {champ: chemin, "old_string": "a", "new_string": "b"}, racine, cwd)
-                        self.assertEqual(appel.code, 0, appel.message)
-                        self.assertEqual(appel.sortie, b"")
-                        self.assertEqual(appel.erreur, b"")
+        for relative_path in UNFROZEN:
+            for tool, field in WRITE_TOOLS:
+                for root, path, cwd in spellings(relative_path):
+                    with self.subTest(tool=tool, path=path, cwd=cwd):
+                        call = call_hook(tool, {field: path, "old_string": "a", "new_string": "b"}, root, cwd)
+                        self.assertEqual(call.code, 0, call.message)
+                        self.assertEqual(call.output, b"")
+                        self.assertEqual(call.error_output, b"")
 
     def test_E_lecture_et_recherche_autorisees(self):
         """Interface E : Read, Grep et Glob ne sont jamais refusés à l'implémenteur, même sur un chemin gelé."""
-        for relatif in GELES:
-            for outil, entree in (("Read", {"file_path": f"{RL}/{relatif}"}),
-                                  ("Grep", {"pattern": "x", "path": relatif}),
-                                  ("Glob", {"pattern": "**/*", "path": relatif})):
-                with self.subTest(outil=outil, chemin=relatif):
-                    appel = appeler(outil, entree)
-                    self.assertEqual(appel.code, 0, appel.message)
-                    self.assertEqual(appel.sortie + appel.erreur, b"")
+        for relative_path in FROZEN:
+            for tool, tool_input in (("Read", {"file_path": f"{LINUX_ROOT}/{relative_path}"}),
+                                     ("Grep", {"pattern": "x", "path": relative_path}),
+                                     ("Glob", {"pattern": "**/*", "path": relative_path})):
+                with self.subTest(tool=tool, path=relative_path):
+                    call = call_hook(tool, tool_input)
+                    self.assertEqual(call.code, 0, call.message)
+                    self.assertEqual(call.output + call.error_output, b"")
 
     def test_E_chemin_hors_du_depot_autorise(self):
         """Interface E : une écriture hors du dépôt est autorisée (Linux et Windows)."""
-        for racine, chemin in ((RL, "/tmp/x.cpp"), (RW, "D:\\autre\\CMakeLists.txt"), (RL, "../ailleurs/CMakeLists.txt")):
-            with self.subTest(chemin=chemin):
-                appel = appeler("Write", {"file_path": chemin, "content": "x"}, racine)
-                self.assertEqual(appel.code, 0, appel.message)
-                self.assertEqual(appel.sortie, b"")
+        for root, path in ((LINUX_ROOT, "/tmp/x.cpp"), (WINDOWS_ROOT, "D:\\autre\\CMakeLists.txt"), (LINUX_ROOT, "../ailleurs/CMakeLists.txt")):
+            with self.subTest(path=path):
+                call = call_hook("Write", {"file_path": path, "content": "x"}, root)
+                self.assertEqual(call.code, 0, call.message)
+                self.assertEqual(call.output, b"")
 
 
-class CommandesImplementeur(unittest.TestCase):
+class ImplementerCommands(unittest.TestCase):
     """C16 : commandes shell de l'implémenteur, avec Bash puis PowerShell."""
 
     def test_C16_commandes_a_refuser(self):
         """C16 : chaque commande « à refuser » de l'interface E donne 2 et une ligne BLOQUE, avec Bash et PowerShell."""
-        for outil in ("Bash", "PowerShell"):
-            for commande, cwd in COMMANDES_REFUSEES:
-                with self.subTest(outil=outil, commande=commande, cwd=cwd):
-                    appel = appeler(outil, {"command": commande, "description": "essai"}, RL, cwd)
-                    self.assertEqual(appel.code, 2, appel.message)
-                    self.assertEqual(appel.sortie, b"")
-                    self.assertRegex(appel.message, rf"^BLOQUE \[{ROLE}\] {outil} ", appel.message)
+        for tool in ("Bash", "PowerShell"):
+            for command, cwd in REJECTED_COMMANDS:
+                with self.subTest(tool=tool, command=command, cwd=cwd):
+                    call = call_hook(tool, {"command": command, "description": "essai"}, LINUX_ROOT, cwd)
+                    self.assertEqual(call.code, 2, call.message)
+                    self.assertEqual(call.output, b"")
+                    self.assertRegex(call.message, rf"^BLOQUE \[{ROLE}\] {tool} ", call.message)
 
     def test_C16_commandes_a_autoriser(self):
         """C16 : chaque commande « à autoriser » de l'interface E donne 0, rien d'écrit, avec Bash et PowerShell."""
-        for outil in ("Bash", "PowerShell"):
-            for commande in COMMANDES_AUTORISEES:
-                with self.subTest(outil=outil, commande=commande):
-                    appel = appeler(outil, {"command": commande, "timeout": 120000})
-                    self.assertEqual(appel.code, 0, appel.message)
-                    self.assertEqual(appel.sortie + appel.erreur, b"")
+        for tool in ("Bash", "PowerShell"):
+            for command in ALLOWED_COMMANDS:
+                with self.subTest(tool=tool, command=command):
+                    call = call_hook(tool, {"command": command, "timeout": 120000})
+                    self.assertEqual(call.code, 0, call.message)
+                    self.assertEqual(call.output + call.error_output, b"")
 
     def test_C16_processus_reel(self):
         """C16 : le script lancé comme processus donne les mêmes codes (une commande refusée, une autorisée)."""
-        for outil in ("Bash", "PowerShell"):
-            for commande, attendu in (("rm -rf libs/core/tests/", 2), ("cmake --build --preset debug", 0)):
-                with self.subTest(outil=outil, commande=commande):
-                    res = commun.lancer_python(SCRIPT, "--role", ROLE, "--racine", RL,
-                                               entree=commun.entree_hook(outil, {"command": commande}))
-                    self.assertEqual(res.code, attendu, res.resume())
-                    self.assertEqual(res.sortie_octets, b"", res.resume())
-                    if attendu == 2:
-                        self.assertTrue(res.erreur.startswith("BLOQUE"), res.resume())
+        for tool in ("Bash", "PowerShell"):
+            for command, expected in (("rm -rf libs/core/tests/", 2), ("cmake --build --preset debug", 0)):
+                with self.subTest(tool=tool, command=command):
+                    res = common.run_python(SCRIPT, "--role", ROLE, "--root", LINUX_ROOT,
+                                            stdin=common.hook_stdin(tool, {"command": command}))
+                    self.assertEqual(res.code, expected, res.summary())
+                    self.assertEqual(res.output_bytes, b"", res.summary())
+                    if expected == 2:
+                        self.assertTrue(res.error_output.startswith("BLOQUE"), res.summary())
                     else:
-                        self.assertEqual(res.erreur_octets, b"", res.resume())
+                        self.assertEqual(res.error_bytes, b"", res.summary())
 
 
-class JetonsDeChemin(unittest.TestCase):
-    """Découpage des commandes en jetons de chemin (interface E, docstring de ``jetons_de_chemin``)."""
+class PathTokens(unittest.TestCase):
+    """Découpage des commandes en jetons de chemin (interface E, docstring de ``path_tokens``)."""
 
     def test_E_jetons_de_chemin(self):
         """Interface E : séparateurs, jeton qui suit l'interpréteur ignoré, jetons examinés (« / », « \\ », noms protégés)."""
-        cas = {
+        cases = {
             "cat a/b.txt": ["a/b.txt"],
             "echo x>libs/core/tests/t.cpp;ls": ["libs/core/tests/t.cpp"],
             "type nul > libs\\core\\tests\\t.cpp": ["libs\\core\\tests\\t.cpp"],
@@ -209,16 +209,16 @@ class JetonsDeChemin(unittest.TestCase):
             "notepad CMakePresets.json": ["CMakePresets.json"],
             "edit cmakelists.txt X.CMAKE .clang-format .clang-tidy vcpkg.json vcpkg-configuration.json":
                 ["cmakelists.txt", "X.CMAKE", ".clang-format", ".clang-tidy", "vcpkg.json", "vcpkg-configuration.json"],
-            "python tools/check_porte2.py fichiers": [],
+            "python tools/check_gate.py files": [],
             "python3 tools/x.py a/b": ["a/b"],
             "py tools/x.py": [],
             "PYTHON.EXE tools/x.py": [],
             "git status": [],
             "python -c \"open('vcpkg.json','w')\"": ["vcpkg.json"],
         }
-        for commande, attendu in cas.items():
-            with self.subTest(commande=commande):
-                self.assertEqual(garde.jetons_de_chemin(commande), attendu)
+        for command, expected in cases.items():
+            with self.subTest(command=command):
+                self.assertEqual(guard.path_tokens(command), expected)
 
 
 if __name__ == "__main__":

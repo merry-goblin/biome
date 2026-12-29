@@ -30,11 +30,11 @@ fs::path repository_root() {
   return fs::path{__FILE__}.parent_path().parent_path().parent_path().parent_path();
 }
 
-/// « selfcheck », « vitesse », et « p0 », « p1 »… : les dossiers de scenarios/ qui en contiennent.
+/// « selfcheck », « speed », et « p0 », « p1 »… : les dossiers de scenarios/ qui en contiennent.
 bool is_scenario_directory(const std::string& name) {
   const bool is_stage = name.size() > 1 && name.front() == 'p' &&
                         name.find_first_not_of("0123456789", 1) == std::string::npos;
-  return is_stage || name == "selfcheck" || name == "vitesse";
+  return is_stage || name == "selfcheck" || name == "speed";
 }
 
 }  // namespace
@@ -75,7 +75,7 @@ TEST_CASE("C5 T13 - chaque scenario du depot se lit et a son nom", "[scenario][r
   CHECK(by_name.contains("selfcheck_pass"));
   CHECK(by_name.contains("selfcheck_fail"));
   CHECK(by_name.contains("p0_particles"));
-  CHECK(by_name.contains("vitesse_foule"));
+  CHECK(by_name.contains("speed_crowd"));
 }
 
 TEST_CASE("C7 T13 - tolerance refusee avec au_plus", "[scenario][parsing][C7]") {

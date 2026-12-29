@@ -269,22 +269,22 @@ TEST_CASE("C2 aleatoire - propriete - un champ change et le bloc change", "[core
 
 // Passe dès la porte : constantes de l'en-tête.
 TEST_CASE("C3 aleatoire - limites publiees", "[core][random][C3]") {
-  CHECK(Random::max_entity == EntityId{1099511627775ULL});  // 2^40 - 1
-  CHECK(Random::max_step.value == 281474976710655ULL);      // 2^48 - 1
-  CHECK(RandomStream::max_poisson_mean == 10.0);            // table D
+  CHECK(Random::max_entity == EntityId{1099511627775ULL});     // 2^40 - 1
+  CHECK(Random::max_step_number.value == 281474976710655ULL);  // 2^48 - 1
+  CHECK(RandomStream::max_poisson_mean == 10.0);               // table D
 }
 
 TEST_CASE("C3 aleatoire - valeurs acceptees et refusees", "[core][random][C3]") {
   const Random random{1};
   constexpr std::uint64_t max_entity = 0xFFFFFFFFFFULL;
-  constexpr std::uint64_t max_step = 0xFFFFFFFFFFFFULL;
+  constexpr std::uint64_t max_step_number = 0xFFFFFFFFFFFFULL;
   constexpr std::uint64_t maximum = 0xFFFFFFFFFFFFFFFFULL;
 
   SECTION("C3 les plus grandes valeurs sont acceptées") {
     CHECK_NOTHROW(random.stream(EntityId{max_entity}, Usage::Test, StepNumber{0}));
-    CHECK_NOTHROW(random.stream(EntityId{1}, Usage::Test, StepNumber{max_step}));
-    CHECK_NOTHROW(random.stream(EntityId{max_entity}, Usage::Test, StepNumber{max_step}));
-    CHECK_NOTHROW(random.world_stream(Usage::Test, StepNumber{max_step}));
+    CHECK_NOTHROW(random.stream(EntityId{1}, Usage::Test, StepNumber{max_step_number}));
+    CHECK_NOTHROW(random.stream(EntityId{max_entity}, Usage::Test, StepNumber{max_step_number}));
+    CHECK_NOTHROW(random.world_stream(Usage::Test, StepNumber{max_step_number}));
   }
 
   SECTION("C3 entité trop grande") {
@@ -298,7 +298,7 @@ TEST_CASE("C3 aleatoire - valeurs acceptees et refusees", "[core][random][C3]") 
 
   SECTION("C3 numéro de pas trop grand") {
     for (const std::uint64_t step :
-         {max_step + 1, max_step + 2, std::uint64_t{1} << 63U, maximum}) {
+         {max_step_number + 1, max_step_number + 2, std::uint64_t{1} << 63U, maximum}) {
       CAPTURE(step);
       CHECK_THROWS_AS(random.stream(EntityId{1}, Usage::Test, StepNumber{step}), std::out_of_range);
       CHECK_THROWS_AS(random.world_stream(Usage::Test, StepNumber{step}), std::out_of_range);

@@ -3,7 +3,7 @@
 
 // Unité de compilation de l'en-tête quantity.hpp, dont tout le code est en ligne (T0.4). Elle
 // vérifie que l'en-tête se compile seul et le soumet à l'analyse statique de la CI
-// (tools/verifier_style.py tidy n'analyse que les .cpp de src/).
+// (tools/check_style.py tidy n'analyse que les .cpp de src/).
 //
 // Instanciations explicites pour float et double (fiche T0.4, QO3) : elles exposent les corps de
 // toutes les fonctions aux avertissements et à l'analyse statique, et donnent des symboles à ce

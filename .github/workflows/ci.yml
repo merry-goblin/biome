@@ -15,8 +15,8 @@
 # Règles : droits en lecture seule, actions épinglées par hash (version en
 # commentaire), délai maximal par job, outils Clang nommés avec leur version,
 # commit de vcpkg lu dans vcpkg.json (champ builtin-baseline) et nulle part ailleurs.
-# Garde-fous (tests outils:…, étiquette outils) : une fois par plateforme (ADR-0045), dans
-# linux (release) et windows (Debug) seulement ; ailleurs, exclus par -LE '^outils$'.
+# Garde-fous (tests outils:…, étiquette tools) : une fois par plateforme (ADR-0045), dans
+# linux (release) et windows (Debug) seulement ; ailleurs, exclus par -LE '^tools$'.
 name: CI
 
 on:
@@ -98,11 +98,11 @@ jobs:
 
       - name: Tests (briques, sans les garde-fous)
         if: matrix.preset != 'release'
-        run: ctest --preset ${{ matrix.preset }} -LE '^outils$'
+        run: ctest --preset ${{ matrix.preset }} -LE '^tools$'
 
       - name: Analyse statique des sources modifiées
         if: matrix.preset == 'release'
-        run: python tools/verifier_style.py tidy --build build/release --outil clang-tidy-18 --base origin/main
+        run: python tools/check_style.py tidy --build build/release --tool clang-tidy-18 --base origin/main
 
   windows:
     runs-on: windows-2022
@@ -148,23 +148,23 @@ jobs:
         run: cmake --build --preset win-release
 
       - name: Tests (briques, sans les garde-fous, Release)
-        run: ctest --preset win-release -LE '^outils$'
+        run: ctest --preset win-release -LE '^tools$'
 
       # Debug (T0.15, interface G2) : bibliothèque C de débogage, autre que celle de la
       # Release (ADR-0043). Les étapes Debug tournent aussi après un échec en Release,
       # pour que les deux résultats soient visibles ; chacune suppose la précédente réussie.
       - name: Configuration (Debug)
-        id: configuration_debug
+        id: configure_debug
         if: success() || failure()
         run: cmake --preset win-debug
 
       - name: Compilation (Debug)
-        id: compilation_debug
-        if: (success() || failure()) && steps.configuration_debug.outcome == 'success'
+        id: build_debug
+        if: (success() || failure()) && steps.configure_debug.outcome == 'success'
         run: cmake --build --preset win-debug
 
       - name: Tests (briques et garde-fous, Debug)
-        if: (success() || failure()) && steps.compilation_debug.outcome == 'success'
+        if: (success() || failure()) && steps.build_debug.outcome == 'success'
         run: ctest --preset win-debug
 
   style:
@@ -185,19 +185,19 @@ jobs:
           sudo apt-get install -y -q clang-format-18
 
       - name: Formatage (tous les fichiers C++ suivis, hors sandbox)
-        run: python tools/verifier_style.py format --outil clang-format-18
+        run: python tools/check_style.py format --tool clang-format-18
 
       - name: Inclusions (isolement des briques)
         if: success() || failure()
-        run: python tools/verifier_style.py inclusions
+        run: python tools/check_style.py includes
 
   integrite:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     env:
-      BRANCHE: ${{ github.head_ref }}
-      TETE: ${{ github.event.pull_request.head.sha }}
+      BRANCH: ${{ github.head_ref }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
     steps:
       # La tête de la PR elle-même, jamais le commit de fusion construit par GitHub.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -205,7 +205,7 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-          path: tete
+          path: head
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -213,36 +213,36 @@ jobs:
 
       # Rien d'écrit (branche hors tranche) : contrôle sans objet, les étapes suivantes sont sautées.
       - name: Commit de la porte
-        id: porte
+        id: gate
         run: |
-          porte="$(python tete/tools/check_porte2.py commit --depot tete --branche "$BRANCHE" --cible "$TETE")"
-          echo "commit=$porte" >> "$GITHUB_OUTPUT"
-          if [ -z "$porte" ]; then echo "SANS OBJET : $BRANCHE n'est pas une branche de tranche"; fi
+          gate="$(python head/tools/check_gate.py commit --repository head --branch "$BRANCH" --head "$HEAD_SHA")"
+          echo "commit=$gate" >> "$GITHUB_OUTPUT"
+          if [ -z "$gate" ]; then echo "SANS OBJET : $BRANCH n'est pas une branche de tranche"; fi
 
       - name: Fichiers gelés depuis la porte
-        if: steps.porte.outputs.commit != ''
-        run: python tete/tools/check_porte2.py fichiers --depot tete --branche "$BRANCHE" --cible "$TETE"
+        if: steps.gate.outputs.commit != ''
+        run: python head/tools/check_gate.py files --repository head --branch "$BRANCH" --head "$HEAD_SHA"
 
       - name: Outils de compilation
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build clang-18 clang-format-18 valgrind
 
       - name: Commit de vcpkg (vcpkg.json, builtin-baseline)
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         id: vcpkg
-        run: echo "commit=$(python -c 'import json; print(json.load(open("tete/vcpkg.json"))["builtin-baseline"])')" >> "$GITHUB_OUTPUT"
+        run: echo "commit=$(python -c 'import json; print(json.load(open("head/vcpkg.json"))["builtin-baseline"])')" >> "$GITHUB_OUTPUT"
 
       - name: Cache des paquets vcpkg
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-linux-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('tete/vcpkg.json') }}
+          key: vcpkg-linux-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('head/vcpkg.json') }}
 
       - name: vcpkg
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         env:
           VCPKG_COMMIT: ${{ steps.vcpkg.outputs.commit }}
         run: |
@@ -254,32 +254,32 @@ jobs:
           echo "VCPKG_BINARY_SOURCES=clear;files,$RUNNER_TEMP/vcpkg-cache,readwrite" >> "$GITHUB_ENV"
 
       - name: Arbre du commit de la porte
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         env:
-          PORTE: ${{ steps.porte.outputs.commit }}
-        run: git -C tete worktree add --detach "$GITHUB_WORKSPACE/porte" "$PORTE"
+          GATE: ${{ steps.gate.outputs.commit }}
+        run: git -C head worktree add --detach "$GITHUB_WORKSPACE/gate" "$GATE"
 
       # Même preset, même compilateur et même clang-format-18 pour les deux arbres :
       # les deux listes de tests sont comparables.
       - name: Tests découverts au commit de la porte et à la tête
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         run: |
-          for arbre in porte tete; do
+          for tree in gate head; do
             (
-              cd "$arbre"
+              cd "$tree"
               cmake --preset release -DCMAKE_CXX_COMPILER=clang++-18 -DBIOME_CLANG_FORMAT=clang-format-18 -DBIOME_BUILD_BENCHMARKS=ON
               cmake --build --preset release
-              ctest --preset release --show-only=json-v1 > "$GITHUB_WORKSPACE/tests-$arbre.json"
+              ctest --preset release --show-only=json-v1 > "$GITHUB_WORKSPACE/tests-$tree.json"
             )
           done
 
       - name: Aucun test disparu depuis la porte
-        if: steps.porte.outputs.commit != ''
-        run: python tete/tools/check_porte2.py tests --porte tests-porte.json --courant tests-tete.json
+        if: steps.gate.outputs.commit != ''
+        run: python head/tools/check_gate.py tests --gate tests-gate.json --head tests-head.json
 
       - name: Coût des benchmarks depuis la porte
-        if: steps.porte.outputs.commit != ''
+        if: steps.gate.outputs.commit != ''
         run: |
-          python tete/tools/mesurer_instructions.py mesurer --build porte/build/release --sortie instructions-porte.json
-          python tete/tools/mesurer_instructions.py mesurer --build tete/build/release --sortie instructions-tete.json
-          python tete/tools/mesurer_instructions.py comparer --base instructions-porte.json --tete instructions-tete.json
+          python head/tools/measure_instructions.py measure --build gate/build/release --output instructions-gate.json
+          python head/tools/measure_instructions.py measure --build head/build/release --output instructions-head.json
+          python head/tools/measure_instructions.py compare --base instructions-gate.json --head instructions-head.json

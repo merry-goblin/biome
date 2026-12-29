@@ -45,16 +45,16 @@ std::string now() {
 }
 
 /// Ce qui s'affiche : une ligne par critère, le dossier, le verdict.
-std::string make_digest(const scenario::Scenario& scenario,
-                        const std::vector<scenario::SeedResult>& results,
-                        const scenario::Summary& summary, const std::filesystem::path& directory) {
+std::string console_text(const scenario::Scenario& scenario,
+                         const std::vector<scenario::SeedResult>& results,
+                         const scenario::Summary& summary, const std::filesystem::path& directory) {
   std::string lines;
   for (std::size_t index = 0; index < scenario.criteria.size(); ++index) {
     const scenario::Criterion& criterion = scenario.criteria[index];
-    const scenario::CriterionSummary& finding = summary.criteria[index];
-    lines += std::string{finding.passed ? "rempli      " : "NON REMPLI  "} + criterion.metric +
-             ", " + requirement(criterion) + ", " + when(criterion) +
-             " ; graines : " + std::to_string(finding.passed_seeds) + " sur " +
+    const scenario::CriterionSummary& criterion_summary = summary.criteria[index];
+    lines += std::string{criterion_summary.passed ? "rempli      " : "NON REMPLI  "} +
+             criterion.metric + ", " + requirement(criterion) + ", " + when(criterion) +
+             " ; graines : " + std::to_string(criterion_summary.passed_seeds) + " sur " +
              std::to_string(results.size()) + ", part exigée " + required_fraction(criterion) +
              "\n";
   }
@@ -80,14 +80,14 @@ int execute(std::span<const char* const> arguments, std::ostream& output, std::o
   ResultDirectory directory{request.output, scenario.name, request.replace};
 
   scenario::Summary summary;
-  std::string digest;
+  std::string console;
   try {
     const std::vector<scenario::SeedResult> results = run_all_seeds(
         scenario, directory.staging(), request.parallel_seeds, request.threads_per_seed);
     directory.write_file("report.md", report_text(scenario, results, now()));
     directory.write_file("verdict.toml", verdict_text(scenario, results));  // en dernier
     summary = summarize(scenario, results);
-    digest = make_digest(scenario, results, summary, directory.final_path());
+    console = console_text(scenario, results, summary, directory.final_path());
   } catch (const DirectoryChanged&) {
     directory.leave_in_place();
     throw;
@@ -98,7 +98,7 @@ int execute(std::span<const char* const> arguments, std::ostream& output, std::o
   const std::string old = quote(directory.old());
   directory.publish();
   // Le résultat est en place : le code est celui du verdict, quoi qu'il arrive ensuite.
-  output << digest << std::flush;
+  output << console << std::flush;
   try {
     const std::string warning_text = directory.erase_old();
     if (!warning_text.empty()) {
@@ -119,10 +119,10 @@ int run_command_line(std::span<const char* const> arguments, std::ostream& outpu
     return execute(arguments, output, errors);
   } catch (const scenario::ScenarioRejected& rejection) {
     errors << rejection.what() << '\n';
-    return code_request;
+    return code_rejected;
   } catch (const RequestRejected& rejection) {
     errors << "biome-headless : " << rejection.what() << '\n';
-    return code_request;
+    return code_rejected;
   } catch (const std::exception& error) {
     try {
       errors << "biome-headless : " << explain(error) << '\n';

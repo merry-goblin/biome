@@ -106,14 +106,14 @@ TEST_CASE("C7 T10 - table N", "[metrics][export][C7]") {
   std::string expected_series = "start_us,end_us,count,mean,minimum,maximum\n";
   std::int64_t instant = 0;
   for (const Row& row : table) {
-    const std::string count = row.text;
+    const std::string number = row.text;
     numbers.append(Instant{instant}, EntityId{}, {row.value});
     series.record(Instant{instant}, row.value);
     const std::string start = std::to_string(instant);
     ++instant;
-    expected_events += start + ",0," + count + "\n";
+    expected_events += start + ",0," + number + "\n";
     expected_series +=
-        start + "," + std::to_string(instant) + ",1," + count + "," + count + "," + count + "\n";
+        start + "," + std::to_string(instant) + ",1," + number + "," + number + "," + number + "\n";
   }
   // Plus grande date et plus grand identifiant : des entiers, écrits en entier. La fin de la
   // dernière fenêtre est ramenée au dernier instant.

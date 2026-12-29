@@ -7,7 +7,7 @@ date: 2026-12-28
 
 La table qui a servi à passer le code en anglais ([[ADR-0054 Noms en anglais dans le code]], [[T0.18 - Noms en anglais, C++ et formats]]). Elle sert à deux choses :
 - **retrouver un nom** cité par une fiche fermée, un ADR, un audit, le journal, les rapports de `scenarios/rapports/` ou une autre note de `08 Références/` (des relevés datés), qui gardent tous les noms de leur époque ;
-- **prouver** que le renommage n'a changé que des noms : `sandbox/rename/` la lit telle quelle. Elle ne se modifie donc plus à la main ; ces scripts partent à la clôture de T0.19, la table reste.
+- **prouver** que le renommage n'a changé que des noms : les scripts de `sandbox/rename/` la lisaient telle quelle. Ils sont supprimés depuis la clôture de T0.19 ; l'historique git les garde (`c2ebc20`). La table reste.
 
 Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le choix des mots est expliqué dans la synthèse de la fiche.
 
@@ -153,6 +153,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `attendues` | `expected_values` |  | variable | fusion : accord avec attendus |
 | `attendues` | `expected_names` | `apps/headless/src/campaign.cpp` | variable |  |
 | `attendus` | `expected_values` |  | variable | fusion : accord avec attendues |
+| `attendus` | `expected_count` | `libs/spatial/bench/` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `attente` | `wait` |  | variable | fusion : déjà anglais : wait |
 | `attente_max` | `max_wait` |  | variable |  |
 | `attentes_` | `pending_` |  | variable |  |
@@ -357,7 +358,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `cles_obligatoires` | `required_keys` |  | variable |  |
 | `Climat` | `Climate` |  | valeur |  |
 | `code` | `code` |  | fonction, variable |  |
-| `code_demande` | `code_request` |  | variable |  |
+| `code_demande` | `code_rejected` |  | variable |  |
 | `code_echoue` | `code_failed` |  | variable |  |
 | `code_erreur` | `code_error` |  | variable |  |
 | `code_reussi` | `code_passed` |  | variable |  |
@@ -417,6 +418,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `constante_v3` | `constant_v3` |  | variable |  |
 | `Constat` | `Finding` |  | type |  |
 | `constat` | `finding` |  | fonction, variable |  |
+| `constat` | `criterion_summary` | `apps/headless/src/command_line.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `constats` | `findings` |  | variable |  |
 | `constats_de` | `findings_of` |  | fonction |  |
 | `constructeur` | `check_constructor` |  | fonction |  |
@@ -759,6 +761,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `en_une_fois` | `in_one_go` |  | variable | fusion : même sens que d_un_coup |
 | `en_utf8` | `to_utf8` |  | fonction |  |
 | `en_x` | `x_span` |  | variable |  |
+| `en_x` | `on_x` | `libs/scenario/tests/test_bounds.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `en_y` | `y_span` |  | variable |  |
 | `EnAvancement` | `Advancing` |  | valeur |  |
 | `encadre` | `banner` |  | fonction |  |
@@ -1353,6 +1356,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `lots_internes` | `inner_chunks` |  | variable |  |
 | `lots_max` | `max_chunks` |  | variable |  |
 | `lu` | `parsed` |  | variable | fusion : accord avec lue |
+| `lu` | `read_value` | `sandbox/` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `lu_par_e` | `read_by_e` |  | variable |  |
 | `lue` | `parsed` |  | variable | fusion : accord avec lu |
 | `lues` | `parsed_values` |  | variable |  |
@@ -1539,6 +1543,12 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `nombre` | `number` | `libs/sched/tests/test_sums.cpp` | fonction, variable | fusion : même sens que numero |
 | `nombre` | `number` | `libs/spatial/tests/test_spatial_index.cpp` | fonction, variable | fusion : même sens que numero |
 | `nombre` | `number` | `libs/world/tests/world_helpers.hpp` | fonction, variable | fusion : même sens que numero |
+| `nombre` | `number` | `libs/command/tests/command_helpers.hpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
+| `nombre` | `number` | `libs/metrics/tests/test_export.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
+| `nombre` | `number` | `libs/metrics/tests/test_read_back.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
+| `nombre` | `number` | `libs/scenario/tests/scenario_helpers.hpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
+| `nombre` | `number` | `libs/scenario/tests/test_bounds.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
+| `nombre` | `number` | `libs/spatial/tests/spatial_helpers.hpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `.nombre` | `count` | `libs/metrics/src/export.cpp` | fonction, variable |  |
 | `.nombre` | `count` | `libs/metrics/tests/metrics_helpers.hpp` | fonction, variable |  |
 | `.nombre` | `count` | `libs/world/tests/world_helpers.hpp` | fonction, variable |  |
@@ -1729,7 +1739,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `pas_du_corps` | `body_steps` |  | variable |  |
 | `pas_faits` | `steps_done` |  | variable |  |
 | `pas_inferieur` | `not_less_than` |  | variable |  |
-| `pas_max` | `max_step` |  | variable |  |
+| `pas_max` | `max_step_number` |  | variable |  |
 | `pas_un_nombre` | `quiet_nan` |  | variable |  |
 | `pas_un_nombre_f` | `quiet_nan_f` |  | variable |  |
 | `passage` | `pass` |  | variable |  |
@@ -1797,7 +1807,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `plus_grand` | `largest` |  | variable | fusion : accord avec plus_grande |
 | `plus_grande` | `largest` |  | variable | fusion : accord avec plus_grand |
 | `plus_grandes` | `max_values` |  | variable |  |
-| `plus_personne_` | `all_left_` |  | variable |  |
+| `plus_personne_` | `all_exited_` |  | variable |  |
 | `plus_petit` | `smallest` |  | variable |  |
 | `plus_proche` | `nearest` |  | variable |  |
 | `plus_tard` | `later` |  | variable |  |
@@ -2041,7 +2051,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `remplir_table_x` | `fill_table_x` |  | fonction |  |
 | `remplis` | `satisfied_count` |  | variable |  |
 | `remplit` | `satisfies` |  | fonction |  |
-| `rendez_vous` | `rendez_vous` |  | fonction |  |
+| `rendez_vous` | `rendezvous` |  | fonction |  |
 | `rendre` | `yield_to_scheduler` |  | fonction |  |
 | `renforts` | `helper_count` |  | fonction, variable |  |
 | `renommer` | `rename_with_retry` |  | fonction |  |
@@ -2089,7 +2099,8 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `resultats_de_la_table_r` | `table_r_results` |  | fonction |  |
 | `resultats_de_la_table_v` | `table_v_results` |  | fonction |  |
 | `resume` | `digest` |  | fonction, variable |  |
-| `resumer` | `make_digest` |  | fonction |  |
+| `resume` | `console` | `apps/headless/src/command_line.cpp` | variable | R4 de T0.18, repris par T0.19 : suit `console_text` |
+| `resumer` | `console_text` |  | fonction |  |
 | `retirer` | `remove` |  | fonction, variable |  |
 | `RetirerParticule` | `RemoveParticle` |  | type |  |
 | `retour` | `round_trip` |  | variable |  |
@@ -2102,7 +2113,8 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `reunis` | `combined` |  | variable |  |
 | `Reussi` | `Succeeded` |  | valeur |  |
 | `reussi` | `passed` |  | variable |  |
-| `reussies` | `passed_counts` |  | variable |  |
+| `reussies` | `passed_count` |  | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
+| `reussies` | `passed_counts` | `libs/scenario/tests/test_evaluation.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `reussis` | `passed_flags` |  | variable |  |
 | `reveil` | `wakeup` |  | variable |  |
 | `REVEIL_F` | `AWAKE_F` |  | valeur |  |
@@ -2246,7 +2258,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `suivre_la_reference` | `follow_reference` |  | fonction |  |
 | `supprimer` | `removal_advice` |  | variable |  |
 | `sur_grille` | `snap_to_grid` |  | fonction |  |
-| `sur_x` | `on_x` |  | variable |  |
+| `sur_x` | `on_x` |  | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `sur_y` | `on_y` |  | variable |  |
 | `surface` | `area` |  | variable |  |
 | `surveillant` | `watcher` |  | variable |  |
@@ -2574,6 +2586,8 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `voisin` | `neighbor` |  | variable | fusion : accord avec voisine |
 | `voisine` | `neighbor` |  | variable | fusion : accord avec voisin |
 | `voisines` | `neighbors` |  | variable | fusion : accord avec voisins |
+| `voisines` | `neighbor_count` | `libs/world/src/exchange.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
+| `.voisines` | `neighbors` | `libs/world/src/exchange.cpp` | variable | fusion : R3 et R4 de T0.18, repris par T0.19 |
 | `voisins` | `neighbors` |  | variable | fusion : accord avec voisines |
 | `voisins_egaux` | `equal_neighbors` |  | variable |  |
 | `voulues` | `wanted` |  | variable |  |
@@ -2745,7 +2759,7 @@ Le vocabulaire à employer pour du code nouveau est dans le [[Glossaire]] ; le c
 | `sandbox/verificateur-pool/modele.hpp` | `sandbox/verificateur-pool/model.hpp` |
 
 ## Formats
-Les noms écrits dans les fichiers et sur la ligne de commande. `rename.py` ne lit pas cette partie : une chaîne se change à la main. Seuls les noms qui changent sont ici ; la liste de ceux qui ne changent pas est dans la fiche (partie A6).
+Les noms écrits dans les fichiers et sur la ligne de commande. `rename.py` ne lisait pas cette partie : une chaîne se change à la main. Seuls les noms qui changent sont ici ; la liste de ceux qui ne changent pas est dans la fiche (partie A6).
 
 | Où | Ancien | Nouveau |
 |---|---|---|

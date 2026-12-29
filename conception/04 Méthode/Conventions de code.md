@@ -16,8 +16,13 @@ Décision : [[ADR-0054 Noms en anglais dans le code]].
 - **Noms en anglais** : types, fonctions, variables, constantes, fichiers, cibles CMake ; et dans les formats, clés des scénarios, colonnes des CSV, métriques, options de commande. Orthographe américaine.
 - **Textes en français** : commentaires, documentation, messages et rapports affichés, phrases qui nomment les tests.
 - `PascalCase` pour les types et les valeurs d'énumération, `snake_case` pour le reste, `_` à la fin des membres privés.
-- Un seul nom par notion : celui du [[Glossaire]]. La table complète du renommage est dans [[Noms français-anglais]].
-- Le C++ et les formats sont en anglais (T0.18). `tools/` et CMake le seront avec T0.19 ([[Palier 0 - Fondations]]) ; d'ici là, leurs noms ne changent pas, et un nom nouveau est en anglais.
+- Un seul nom par notion : celui du [[Glossaire]]. Les tables des renommages sont dans [[Noms français-anglais]] (C++ et formats) et [[Noms français-anglais, outils]] (`tools/`, CMake).
+- Le C++ et les formats (T0.18), `tools/` et CMake (T0.19) sont en anglais.
+- **Restent en français, par décision** (porte de T0.19) :
+  - les noms des tests, donc les fichiers `test_*.py` et les méthodes `test_…` ; le préfixe `outils:<nom>` ;
+  - le vocabulaire du vault dans les outils : champs `porte1` à `porte3`, `porte2_commit`, `porte2_exceptions`, noms des agents, `/tranche`, job `integrite` ;
+  - les mots qui ouvrent un message (`OK`, `ECHEC`, `VIOLATION`, `BLOQUE`…) ;
+  - `non_compilation`, qui se lit en anglais ; le dossier `scenarios/rapports/`.
 
 ## Organisation du code
 - Une brique = une cible CMake = un espace de noms `alife::<brique>`.
@@ -38,7 +43,7 @@ Décision : [[ADR-0054 Noms en anglais dans le code]].
 - Itération sur des conteneurs ordonnés, ou triés par identifiant, dès que l'ordre influence le résultat (jamais un `unordered_map` parcouru).
 - **Garantie** : déterminisme bit à bit pour un même binaire sur une même machine, quel que soit le nombre de threads. Pas d'exigence entre plateformes ([[ADR-0025 Déterminisme sur une même plateforme]]) : les fonctions mathématiques standard sont autorisées.
 - L'absence de « fast math » et de contraction FMA fait aussi que Debug et Release donnent les mêmes résultats : on peut déboguer en Debug un comportement vu en Release. Seule exception, sous Windows : les fonctions mathématiques de la bibliothèque standard (`sin`, `cos`, `exp`…), dont les résultats peuvent différer entre Debug et Release ([[ADR-0043 Fonctions mathématiques de Windows en Debug et en Release]]) ; pour rejouer au bit près un comportement vu en Release sous Windows, ne pas utiliser la build Debug.
-- **Graine fixe** pour RapidCheck (`BIOME_GRAINE_RAPIDCHECK`) et pour Catch2 (`BIOME_GRAINE_CATCH2`) dans tous les tests.
+- **Graine fixe** pour RapidCheck (`BIOME_RAPIDCHECK_SEED`) et pour Catch2 (`BIOME_CATCH2_SEED`) dans tous les tests.
 
 ## Précision numérique
 Voir [[ADR-0015 Précision numérique mixte]].

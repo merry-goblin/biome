@@ -4,7 +4,7 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 
 ## Règles non négociables
 1. **Spécifier, tester, puis coder.** Pas de code de production sans spécification ni tests validés par Alexandre. Celui qui écrit les tests n'écrit pas le code. Le prototypage se fait dans `sandbox/` (voie d'exploration), jamais dans `libs/`.
-2. **Ne jamais modifier un fichier du périmètre gelé après le commit de la porte** (inscrit dans la fiche de tranche ; la CI le vérifie avec `tools/check_porte2.py`, ADR-0041). Périmètre gelé : tests et benchmarks, `scenarios/` (sauf `scenarios/rapports/`), `tools/`, `cmake/`, tout `CMakeLists.txt` et `*.cmake`, `CMakePresets.json`, `vcpkg.json`, `vcpkg-configuration.json`, `.clang-format`, `.clang-tidy`, `.github/`, `.claude/`. Aucun test ne doit disparaître (noms comparés en CI). Seule exception : une tranche d'outillage peut déclarer à la porte, dans `porte2_exceptions` de sa fiche, les fichiers gelés (jamais un test) qu'elle doit modifier. Après la porte, ne pas fusionner `main` dans la branche. Si un test semble faux, le signaler ; la correction repasse par le rédacteur de tests et une nouvelle validation.
+2. **Ne jamais modifier un fichier du périmètre gelé après le commit de la porte** (inscrit dans la fiche de tranche ; la CI le vérifie avec `tools/check_gate.py`, ADR-0041). Périmètre gelé : tests et benchmarks, `scenarios/` (sauf `scenarios/rapports/`), `tools/`, `cmake/`, tout `CMakeLists.txt` et `*.cmake`, `CMakePresets.json`, `vcpkg.json`, `vcpkg-configuration.json`, `.clang-format`, `.clang-tidy`, `.github/`, `.claude/`. Aucun test ne doit disparaître (noms comparés en CI). Seule exception : une tranche d'outillage peut déclarer à la porte, dans `porte2_exceptions` de sa fiche, les fichiers gelés (jamais un test) qu'elle doit modifier. Après la porte, ne pas fusionner `main` dans la branche. Si un test semble faux, le signaler ; la correction repasse par le rédacteur de tests et une nouvelle validation.
 3. **Déterminisme sur une même machine** (ADR-0025) :
    - aléatoire uniquement via `alife::core` (générateur à compteur), jamais `<random>` ;
    - jamais de « fast math », jamais de contraction FMA (Debug et Release doivent donner les mêmes résultats ; seule exception, sous Windows : les fonctions mathématiques de la bibliothèque standard, ADR-0043) ;
@@ -13,7 +13,7 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
    - aucun parcours de conteneur non ordonné qui influence un résultat.
 4. **Briques** : une brique n'inclut que les en-têtes publics des autres (`#include "alife/<brique>/..."`), jamais leur `src/`. Une brique ne dépend que de couches inférieures ou égales, déclarées avant elle dans `libs/CMakeLists.txt` (CMake refuse le reste à la configuration, message `ALIFE-…`).
 5. **Pas d'état global mutable, pas de singleton.** RAII, pas de `new`/`delete` nus.
-6. **Langue** (ADR-0054) : **noms en anglais** dans le code (types, fonctions, variables, fichiers, cibles CMake) et dans les formats (clés des scénarios, colonnes des CSV, métriques, options de commande) ; `PascalCase` pour les types, `snake_case` pour le reste, orthographe américaine. **Textes en français** : commentaires, documentation, messages et rapports affichés, phrases qui nomment les tests, commits. Le C++ et les formats sont en anglais (T0.18) ; `tools/` et CMake attendent T0.19. D'ici là, leurs noms ne changent pas hors de cette tranche, et un nom nouveau est en anglais. Vocabulaire : le Glossaire du vault. Chaque fichier source commence par `// SPDX-License-Identifier: MIT`.
+6. **Langue** (ADR-0054) : **noms en anglais** dans le code (types, fonctions, variables, fichiers, cibles CMake) et dans les formats (clés des scénarios, colonnes des CSV, métriques, options de commande) ; `PascalCase` pour les types, `snake_case` pour le reste, orthographe américaine. **Textes en français** : commentaires, documentation, messages et rapports affichés, phrases qui nomment les tests, commits. Le C++ et les formats (T0.18), `tools/` et CMake (T0.19) sont en anglais ; ce qui reste en français : `conception/04 Méthode/Conventions de code.md`. Vocabulaire : le Glossaire du vault. Chaque fichier source commence par `// SPDX-License-Identifier: MIT`.
 7. **Les modifications de `.github/` et de `.claude/` sont préparées par les agents mais appliquées par Alexandre.**
 
 ## Commandes
@@ -23,14 +23,14 @@ Simulation d'un biome (flore plastique, faune à comportement émergent), en C++
 | Compiler | `cmake --build --preset debug` | `cmake --build --preset win-debug` |
 | Tests d'une brique | `ctest --preset debug -R "^core:"` | `ctest --preset win-debug -R "^core:"` |
 | Sanitizers | presets `asan`, `tsan` | — |
-| Tests de tous les jours (sans les garde-fous) | `ctest --preset debug -LE outils` | `ctest --preset win-debug -LE outils` |
+| Tests de tous les jours (sans les garde-fous) | `ctest --preset debug -LE tools` | `ctest --preset win-debug -LE tools` |
 | Tests des garde-fous seuls | `ctest --preset debug -R "^outils:"` | `ctest --preset win-debug -R "^outils:"` |
 | Formatage (corriger) | `clang-format -i <fichiers>` | idem |
-| Formatage (vérifier, comme la CI) | `python tools/verifier_style.py format --outil clang-format-18` | — |
-| Inclusions interdites | `python tools/verifier_style.py inclusions` | idem |
-| Analyse statique | `python tools/verifier_style.py tidy --build build/debug --outil clang-tidy-18` | — |
-| Fichiers gelés depuis la porte | `python tools/check_porte2.py fichiers` | idem |
-| Campagne sur un ordinateur (ADR-0052, mode d'emploi : `tools/README.md`) | `python tools/campagne.py` | `python tools/campagne.py` |
+| Formatage (vérifier, comme la CI) | `python tools/check_style.py format --tool clang-format-18` | — |
+| Inclusions interdites | `python tools/check_style.py includes` | idem |
+| Analyse statique | `python tools/check_style.py tidy --build build/debug --tool clang-tidy-18` | — |
+| Fichiers gelés depuis la porte | `python tools/check_gate.py files` | idem |
+| Campagne sur un ordinateur (ADR-0052, mode d'emploi : `tools/README.md`) | `python tools/campaign.py` | `python tools/campaign.py` |
 | Lancer un scénario (après compilation en Release) | `build/release/apps/headless/biome-headless run <scénario.toml>` | `build\win-release\apps\headless\Release\biome-headless run <scénario.toml>` |
 
 Lancer les garde-fous une fois, dans une seule configuration, avant de rendre un travail qui touche `tools/`, `cmake/`, un `CMakeLists.txt`, `CMakePresets.json`, `.github/`, `.claude/` ou `conception/_gabarits/`, et avant chaque porte et chaque PR.
@@ -38,7 +38,7 @@ Lancer les garde-fous une fois, dans une seule configuration, avant de rendre un
 `VCPKG_ROOT` doit pointer vers une installation de vcpkg. Python 3.10 ou plus est nécessaire pour configurer le projet avec ses tests (`BIOME_BUILD_TESTS`). Détail des scripts : `tools/README.md`.
 
 ## Organisation
-- `libs/<brique>/` : `include/alife/<brique>/` (public), `src/` (privé), `tests/`, `bench/`, `README.md`, `CLAUDE.md`. Déclaration : `alife_add_brick(<nom> COUCHE <n> [DELAI_TESTS <secondes>] DEPENDS ...)` (60 s par test par défaut, ADR-0045).
+- `libs/<brique>/` : `include/alife/<brique>/` (public), `src/` (privé), `tests/`, `bench/`, `README.md`, `CLAUDE.md`. Déclaration : `alife_add_brick(<nom> LAYER <n> [TEST_TIMEOUT <secondes>] DEPENDS ...)` (60 s par test par défaut, ADR-0045).
 - `apps/` : applications (`apps/headless` : `biome-headless`, mode d'emploi dans son `README.md`). `scenarios/` : scénarios TOML (format : `scenarios/README.md`). `tools/` : scripts de contrôle.
 - Catalogue des briques et couches : `conception/02 Architecture/Catalogue des briques.md`.
 - Palier en cours et ses tranches : `conception/05 Paliers/`.

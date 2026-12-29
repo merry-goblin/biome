@@ -17,8 +17,8 @@ namespace alife::headless {
 // Codes de sortie. 3 est pris par Windows (abort) ; au-delà de 125, par les systèmes.
 inline constexpr int code_passed = 0;  ///< tous les critères sont remplis, aucun refus ; ou aide
 inline constexpr int code_failed = 1;  ///< un critère au moins échoue, ou un événement est refusé
-inline constexpr int code_request = 2;  ///< demande impossible : arguments, scénario, dossier
-inline constexpr int code_error = 4;    ///< erreur en cours de route : disque, mémoire, défaut
+inline constexpr int code_rejected = 2;  ///< demande impossible : arguments, scénario, dossier
+inline constexpr int code_error = 4;     ///< erreur en cours de route : disque, mémoire, défaut
 
 /// Exécute la commande que décrivent ces arguments, sans le nom du programme, et rend le code de
 /// sortie. Ne lève rien qui dérive de std::exception.
@@ -38,7 +38,7 @@ inline constexpr int code_error = 4;    ///< erreur en cours de route : disque, 
 ///   <graine>/                un dossier par graine, écrit par metrics::export_csv.
 /// Ce dossier apparaît d'un coup, une fois complet. D'ici là, il s'appelle « <nom>.tmp ».
 ///
-/// Ordre des contrôles, tous avant la première simulation (code_request) :
+/// Ordre des contrôles, tous avant la première simulation (code_rejected) :
 ///   1. arguments ;
 ///   2. scénario (scenario::read_scenario) ;
 ///   3. le dossier de sortie est créé au besoin, avec ses parents. Impossible, ou le nom d'un
@@ -91,7 +91,7 @@ inline constexpr int code_error = 4;    ///< erreur en cours de route : disque, 
 ///
 /// `output` : l'aide ; ou une ligne par critère, qui commence par « rempli » ou « NON REMPLI », le
 /// dossier écrit, puis, en dernière ligne, « VERDICT reussi » ou « VERDICT echoue ». Rien si le
-/// code est code_request ou code_error. `errors` : les messages de ces deux codes, une faute de
+/// code est code_rejected ou code_error. `errors` : les messages de ces deux codes, une faute de
 /// scénario par ligne (scenario::error_text), et l'avertissement ci-dessus ; rien d'autre. Les deux
 /// en UTF-8, et écrits par le seul thread appelant, une fois le calcul fini.
 [[nodiscard]] int run_command_line(std::span<const char* const> arguments, std::ostream& output,

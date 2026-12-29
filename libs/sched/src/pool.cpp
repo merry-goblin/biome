@@ -160,7 +160,7 @@ void Pool::open(Loop& loop, std::size_t helper_count) noexcept {
 void Pool::close() noexcept {
   std::unique_lock guard{mutex_};
   open_places_ = 0;
-  all_left_.wait(guard, [this] { return active_workers_ == 0; });
+  all_exited_.wait(guard, [this] { return active_workers_ == 0; });
   loop_ = nullptr;
 }
 
@@ -200,7 +200,7 @@ void Pool::run_worker(std::size_t index) {
     loop.worker_error().keep_lowest(std::move(error));
     --active_workers_;  // dernier contact avec cette boucle, sauf s'il y entre de nouveau (open)
     if (active_workers_ == 0) {
-      all_left_.notify_one();
+      all_exited_.notify_one();
     }
   }
 }

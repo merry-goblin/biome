@@ -19,7 +19,7 @@
 ## Commandes de la brique
 - Tests : `ctest --preset debug -R "^spatial:"`
 - Parallèle sous ThreadSanitizer : preset `tsan`
-- Benchmarks (trois cas ; Linux, jamais compilés par MSVC) : `cmake --preset bench && cmake --build --preset bench`, puis `build/bench/libs/spatial/alife_spatial_bench` ; en nombre d'instructions : `python tools/mesurer_instructions.py mesurer --build build/bench --sortie <fichier>` (Valgrind 3.22 ou plus) ; verdict entre deux mesures : `python tools/mesurer_instructions.py comparer --base <fichier> --tete <fichier>`
+- Benchmarks (trois cas ; Linux, jamais compilés par MSVC) : `cmake --preset bench && cmake --build --preset bench`, puis `build/bench/libs/spatial/alife_spatial_bench` ; en nombre d'instructions : `python tools/measure_instructions.py measure --build build/bench --output <fichier>` (Valgrind 3.22 ou plus) ; verdict entre deux mesures : `python tools/measure_instructions.py compare --base <fichier> --head <fichier>`
 
 ## Pièges connus
 - Les formules des en-têtes sont fixées, ordre des opérations compris : ne pas les « simplifier », les tests les comparent bit à bit.

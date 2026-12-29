@@ -2,7 +2,7 @@
 #pragma once
 
 // Bornes de la zone mesurée d'un benchmark (tranche T0.8, interface B). Le script
-// tools/mesurer_instructions.py lance chaque cas sous Cachegrind, avec --instr-at-start=no : seules
+// tools/measure_instructions.py lance chaque cas sous Cachegrind, avec --instr-at-start=no : seules
 // comptent les instructions exécutées entre CACHEGRIND_START_INSTRUMENTATION et
 // CACHEGRIND_STOP_INSTRUMENTATION.
 //
