@@ -40,6 +40,9 @@ Les explorations (en pointillé) avancent en parallèle de la voie principale.
 
 ## P1 — Écosystème jouet et visualiseur
 Le premier écosystème, volontairement simple, qui fait travailler toutes les briques ensemble. Chaque composant sera remplacé plus tard derrière la même interface.
+
+Spécification proposée le 2026-12-30, à valider : [[Palier 1 - Écosystème jouet]].
+
 - Plantes : disques à repousse logistique ([[flora]], version minimale).
 - Herbivores : corps simple, cerveau **B0** (réflexes), énergie simplifiée ([[fauna]], version minimale ; [[ADR-0027 Échelle de cerveaux et amorçage]]).
 - Cycle jour/nuit minimal ([[environment]], version minimale).

@@ -59,6 +59,10 @@ tags: [pilotage, adr]
 | [[ADR-0052 États de référence et campagne sur un ordinateur]] | États finaux des scénarios de palier inscrits dans le dépôt, par système, refaits seulement si la porte l'a annoncé ; temps réel d'une simulation entière mesuré à la main, ralentissement signalé et non jugé ; historique hors de git (T0.13) | Acceptée |
 | [[ADR-0053 Synthèses techniques et repères dans le code]] | Rubrique « Comment ça marche » dans la synthèse : pourquoi, règles et formules, exemple chiffré, limites du contrôle, choix faits sans demander, repères dans le code ; lire le code reste facultatif (modifie ADR-0026) | Acceptée |
 | [[ADR-0054 Noms en anglais dans le code]] | Noms du code et des formats en anglais, textes et commentaires en français ; existant renommé par T0.18 (C++) et T0.19 (`tools/`), sans changer un calcul (précise ADR-0049 et ADR-0051) | Acceptée |
+| [[ADR-0055 Une simulation par type de monde]] | `BasicSimulation<World, Command>` : une version par monde, règles d'ADR-0050 écrites une seule fois (palier 1) | Proposée |
+| [[ADR-0056 Règles et énergie du monde jouet]] | Palier 1 : reproduction solitaire payée en énergie, part non broutable, partage proportionnel, registre de flux dans `world`, pas d'immigration, aucune fonction mathématique à l'arrondi non fixé | Proposée |
+| [[ADR-0057 Visualiseur séparé et facultatif]] | Bibliothèque `viewer` sans SDL, testée partout ; programme `biome-viewer` mince, compilé sur option (palier 1) | Proposée |
+| [[ADR-0058 Scénarios courts et longs d'un palier]] | Le court vérifie le calcul en CI, avec états de référence ; le long juge le modèle, en campagne (précise ADR-0052) | Proposée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 

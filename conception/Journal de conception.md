@@ -171,3 +171,10 @@ tags: [pilotage, journal]
 ## 2026-12-29
 - **T0.19 terminée** ([[T0.19 - Noms en anglais, les outils]]) : PR #18 fusionnée par Alexandre (porte 3, commit `cf91dc7`), inscrite par la branche `docs/spec-palier-1`. Six jobs verts, journaux relus ; constats dans la fiche.
 - Confirmé par Alexandre (« Je suis tes recommandations ») : les destinations de la dette de T0.19, à la première tranche du palier 1 qui rouvre `tools/`.
+
+## 2026-12-30
+- **Spécification du palier 1 proposée**, sur la branche `docs/spec-palier-1` : [[Palier 1 - Écosystème jouet]]. Rien n'est validé : cinq questions fermées attendent Alexandre.
+- Décisions proposées : [[ADR-0055 Une simulation par type de monde]], [[ADR-0056 Règles et énergie du monde jouet]], [[ADR-0057 Visualiseur séparé et facultatif]], [[ADR-0058 Scénarios courts et longs d'un palier]].
+- Fiches de référence ajoutées : [[Visualiseur - SDL3, Dear ImGui, ImPlot]] et [[Dynamique plantes-herbivores]].
+- Revue de la spécification, corrigée par l'architecte : durées du scénario court dans les configurations Debug et sanitizers, seuils du réflexe des herbivores absents de la synthèse, variante citée pour les animaux aveugles.
+- Les valeurs viennent d'un prototype jetable, hors du dépôt : ce ne sont ni des mesures du code du palier ni des seuils d'acceptation. Aucune durée n'a été mesurée sous Windows.
