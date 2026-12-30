@@ -1,9 +1,11 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-30
 ---
 # ADR-0055 Une simulation par type de monde
+
+> Acceptée par Alexandre le 2026-12-30, à la validation de la spécification du palier 1.
 
 Précise [[command]] et prolonge [[ADR-0050 Commandes datées, journal et rejeu]]. Issue de la spécification du [[Palier 1 - Écosystème jouet]] ; répond à un report de [[T0.11 - Monde de particules, commandes, rejeu]].
 

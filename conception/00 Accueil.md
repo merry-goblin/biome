@@ -6,7 +6,7 @@ tags: [moc]
 Simulation d'un biome en 2D continu. La flore et la faune ont chacune leur métabolisme et sont en compétition involontaire. Le comportement des animaux émerge à la fois de l'**évolution** et d'un **apprentissage neurophysiologique** au cours de leur vie.
 
 > [!info] Statut
-> **Palier 0 : critères remplis** (fondations, 2026-12-28). Avant le palier 1, deux tranches d'outillage, les noms du code en anglais : T0.18 (C++ et formats) et T0.19 (`tools/`) sont terminées. **Palier 1** : spécification proposée le 2026-12-30 dans [[Palier 1 - Écosystème jouet]], en attente de validation. L'état de chaque tranche est suivi dans [[Palier 0 - Fondations]] ; l'ordre des paliers est dans [[Feuille de route]]. Une tranche « livrée » peut déjà être fusionnée : l'historique de `main` sur GitHub fait foi.
+> **Palier 0 : critères remplis** (fondations, 2026-12-28). Avant le palier 1, deux tranches d'outillage, les noms du code en anglais : T0.18 (C++ et formats) et T0.19 (`tools/`) sont terminées. **Palier 1** : spécification validée le 2026-12-30, [[Palier 1 - Écosystème jouet]]. L'état de chaque tranche est suivi dans [[Palier 0 - Fondations]] ; l'ordre des paliers est dans [[Feuille de route]]. Une tranche « livrée » peut déjà être fusionnée : l'historique de `main` sur GitHub fait foi.
 
 ## Vue d'ensemble visuelle
 [Whiteboard « Architecture et méthode »](https://claude.ai/artifact/VoohMpomJYbKS55axXqhNe) : briques en couches, cycle énergie et matière, chaîne de production d'une tranche, feuille de route, horloges.

@@ -1,11 +1,13 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-30
 ---
 # ADR-0056 Règles et énergie du monde jouet
 
-Fixe les règles provisoires de [[flora]], [[fauna]] et [[interactions]] au palier 1. Issue de la spécification du [[Palier 1 - Écosystème jouet]], qui donne les formules et les valeurs de départ. Le point 1 suppose la réponse A à la question 1 de cette note.
+> Acceptée par Alexandre le 2026-12-30, à la validation de la spécification du palier 1 ; le point 7 vient de sa réponse à la question 4.
+
+Fixe les règles provisoires de [[flora]], [[fauna]] et [[interactions]] au palier 1. Issue de la spécification du [[Palier 1 - Écosystème jouet]], qui donne les formules et les valeurs de départ. Les points 1, 5 et 7 suivent les réponses d'Alexandre du 2026-12-30 (questions 1, 2 et 4 de cette note).
 
 ## Contexte
 Le premier écosystème arrive avant [[metabolism]] et [[genetics]] (palier 3) et avant [[fields]] (palier 2). Il lui faut pourtant des naissances, sinon rien n'oscille, et une énergie comptée sans faute.
@@ -19,6 +21,7 @@ Options pour l'énergie : (A) un registre de flux dans `world` ; (B) une version
 4. **Registre de flux** (option A), privé à `world`. Trois comptes : soleil reçu, chaleur, matière morte. Chaque calcul rend ses flux avec leur source et leur destination. À chaque mesure : plantes + animaux + chaleur + matière morte − soleil = total du départ, à la tolérance près.
 5. **Aucune immigration.** Une extinction est un résultat.
 6. **Aucune fonction mathématique** dont l'arrondi n'est pas fixé par la norme : quatre opérations et racine carrée seulement. Les états de référence d'[[ADR-0052 États de référence et campagne sur un ordinateur]] (point 3) restent donc possibles.
+7. **Aveugles la nuit, sans sommeil.** Quand la lumière est nulle, les rayons de vision ne rendent rien ; le goût reste. Rien d'autre ne change : ni l'entretien, ni la vitesse de broutage. `world` donne la lumière en paramètre à [[fauna]], qui ne dépend pas d'[[environment]]. Le sommeil sera étudié plus tard ([[Questions ouvertes]]).
 
 Ces règles valent pour le palier 1. Les points 1 à 4 seront remplacés aux paliers 3 et 6, derrière les mêmes interfaces ; le principe du point 4, « aucun flux sans source ni destination », reste.
 
@@ -27,6 +30,8 @@ Ces règles valent pour le palier 1. Les points 1 à 4 seront remplacés aux pal
 - (+) La CI peut comparer les états finaux du monde jouet, comme ceux des particules.
 - (−) Un flux noté dans le mauvais compte passe le contrôle : il faut des tests de formule.
 - (−) Le point 6 exclut les sinus et les exponentielles : lumière en parabole, repousse calculée pas à pas. Un monde plus riche devra sans doute y renoncer.
+- (+) Le point 7 n'ajoute aucune règle au cerveau : un animal erre la nuit parce qu'il ne voit rien.
+- (−) Le point 7 ralentit la population : dans l'essai, un tiers de naissances en moins et un cycle de 23 jours au lieu de 14. La vitesse de broutage reste à régler (E5).
 - (−) La part non broutable est une convention, pas un fait mesuré ([[Dynamique plantes-herbivores]]).
 
 ## Liens

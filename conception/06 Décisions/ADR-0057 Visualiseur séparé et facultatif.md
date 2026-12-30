@@ -1,9 +1,11 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2026-12-30
 ---
 # ADR-0057 Visualiseur séparé et facultatif
+
+> Acceptée par Alexandre le 2026-12-30 : option B, retenue comme la moins coûteuse en tests (en temps de CI ; la bibliothèque `viewer` a ses propres tests, à garder sobres).
 
 Précise [[Applications]] (app-viewer) ; la technologie est déjà choisie par [[ADR-0001 Langage et build]]. Issue de la spécification du [[Palier 1 - Écosystème jouet]].
 

@@ -14,6 +14,9 @@ tags: [pilotage]
 ## Avant le palier 6
 - [ ] Format des génomes structurés (JSON ou binaire versionné).
 
+## Avant le palier 7
+- [ ] Sommeil : faut-il l'ajouter, et avec quels effets ? Alexandre y voit un rôle important dans l'apprentissage à long terme (2026-12-30). Le palier 1 n'en a pas : la nuit, les animaux y sont seulement aveugles ([[Palier 1 - Écosystème jouet]]).
+
 ## Avant le palier 9
 - [ ] Liste exacte des canaux par compartiment (B3).
 - [ ] Astrocytes : quel effet mesurable justifie leur entrée dans le biome ?
