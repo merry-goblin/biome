@@ -36,10 +36,13 @@ Les explorations (en pointillé) avancent en parallèle de la voie principale.
 **Jalon « première démo »** : fin du palier 1. On regarde vivre un écosystème simple dans le visualiseur.
 
 ## P0 — Fondations
-**Critères remplis** le 2026-12-28. Restent deux tranches d'outillage avant le palier 1, T0.18 et T0.19 : les noms du code passent en anglais ([[ADR-0054 Noms en anglais dans le code]]). T0.18 est terminée (2026-12-28), T0.19 est livrée (2026-12-29). Spécification détaillée : [[Palier 0 - Fondations]]. Dépôt, CI, garde-fous, agents, `core`, `spatial`, `sched`, `metrics`, squelettes de `world` et `command`, `app-headless`. Validation sur un monde de particules factices.
+**Critères remplis** le 2026-12-28. Deux tranches d'outillage ont été ajoutées avant le palier 1, T0.18 et T0.19 : les noms du code passent en anglais ([[ADR-0054 Noms en anglais dans le code]]). T0.18 est terminée (2026-12-28), T0.19 aussi (2026-12-29). Spécification détaillée : [[Palier 0 - Fondations]]. Dépôt, CI, garde-fous, agents, `core`, `spatial`, `sched`, `metrics`, squelettes de `world` et `command`, `app-headless`. Validation sur un monde de particules factices.
 
 ## P1 — Écosystème jouet et visualiseur
 Le premier écosystème, volontairement simple, qui fait travailler toutes les briques ensemble. Chaque composant sera remplacé plus tard derrière la même interface.
+
+Spécification validée le 2026-12-30 : [[Palier 1 - Écosystème jouet]].
+
 - Plantes : disques à repousse logistique ([[flora]], version minimale).
 - Herbivores : corps simple, cerveau **B0** (réflexes), énergie simplifiée ([[fauna]], version minimale ; [[ADR-0027 Échelle de cerveaux et amorçage]]).
 - Cycle jour/nuit minimal ([[environment]], version minimale).
@@ -50,7 +53,7 @@ Le premier écosystème, volontairement simple, qui fait travailler toutes les b
 - Reports de T0.13 (hors périmètre validé à la porte ; [[T0.13 - Acceptation du palier]], section 1) : quand une campagne durera des heures, empêcher la veille, la programmer, lui donner une heure limite et des statistiques sur l'historique ([[Campagne de nuit sous Windows]]) ; dire ce qu'il faut de plus aux états de référence d'un monde qui emploie des fonctions mathématiques ([[ADR-0052 États de référence et campagne sur un ordinateur]], point 3).
 - Leçons de l'acceptation du palier 0 (`scenarios/rapports/palier-0.md`) : un monde figé remplirait les deux critères du scénario, donc un critère du palier 1 doit exiger que quelque chose se passe ; l'énergie n'a été jugée que sur deux secondes simulées, une dérive lente est à chercher sur de longues durées.
 - Dette de T0.13, destinations confirmées par Alexandre le 2026-12-28 ([[T0.13 - Acceptation du palier#6. Clôture (greffier)]]) : R5 avec le premier nouveau scénario de palier ; R6, R8 (b), (c), (e), R9 et R11 à la première tranche du palier 1 qui rouvre `tools/campaign.py`.
-- Dette de T0.19, destinations proposées, à confirmer par Alexandre à la porte 3 ([[T0.19 - Noms en anglais, les outils#6. Clôture (greffier)]]) : à la première tranche du palier 1 qui rouvre `tools/`, les noms R1 à R5 et le job `integrite` vert sur une branche sans nom ; à la même, le retrait de la reprise de l'historique, une fois les deux ordinateurs passés à `history.csv`.
+- Dette de T0.19, destinations confirmées par Alexandre le 2026-12-29 ([[T0.19 - Noms en anglais, les outils#6. Clôture (greffier)]]) : à la première tranche du palier 1 qui rouvre `tools/`, les noms R1 à R5 et le job `integrite` à faire échouer quand le nom de la branche est vide ; à la même, le retrait de la reprise de l'historique (celui du portable, le seul qui existait, est repris).
 - **Visualiseur** (`app-viewer`) : SDL3 avec son API GPU (capable de 3D plus tard) et Dear ImGui ; contrôle du temps, inspection d'un organisme, courbes de population, outils d'intervention de base.
 
 **Phénomènes attendus** : les herbivores se dirigent vers les plantes et les broutent ; les plantes repoussent ; les populations oscillent sans s'effondrer.

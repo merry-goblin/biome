@@ -167,3 +167,17 @@ tags: [pilotage, journal]
 - **T0.19 livrée** ([[T0.19 - Noms en anglais, les outils]], commit `c2ebc20`) : les noms des outils et de CMake sont en anglais ; l'ancien historique de vitesse est repris par `campaign.py`. Porte franchie le même jour, avec une exception. Sous Linux à la revue : 396 tests verts, code machine, comptes et 20 états inchangés. Windows et `integrite` attendent la PR.
 - Dette proposée à Alexandre pour la porte 3 : noms R1 à R5 et retrait de la reprise, à la première tranche du palier 1 qui rouvre `tools/`. La dette de T0.13 sur la campagne vise désormais cette réouverture au palier 1.
 - Documentation mise à jour : [[Palier 0 - Fondations]], [[Feuille de route]], [[00 Accueil]], [[Glossaire]], [[Applications]], [[Conventions de code]], [[Agents et orchestration]], [[Méthode de développement]], [[Stratégie de tests]], les deux tables de noms, le gabarit de fiche, les `README.md` et `CLAUDE.md`. `sandbox/rename/` supprimé.
+
+## 2026-12-29
+- **T0.19 terminée** ([[T0.19 - Noms en anglais, les outils]]) : PR #18 fusionnée par Alexandre (porte 3, commit `cf91dc7`), inscrite par la branche `docs/spec-palier-1`. Six jobs verts, journaux relus ; constats dans la fiche.
+- Confirmé par Alexandre (« Je suis tes recommandations ») : les destinations de la dette de T0.19, à la première tranche du palier 1 qui rouvre `tools/`.
+
+## 2026-12-30
+- **Spécification du palier 1 proposée**, sur la branche `docs/spec-palier-1` : [[Palier 1 - Écosystème jouet]]. Cinq questions fermées posées à Alexandre.
+- Décisions proposées : [[ADR-0055 Une simulation par type de monde]], [[ADR-0056 Règles et énergie du monde jouet]], [[ADR-0057 Visualiseur séparé et facultatif]], [[ADR-0058 Scénarios courts et longs d'un palier]].
+- Fiches de référence ajoutées : [[Visualiseur - SDL3, Dear ImGui, ImPlot]] et [[Dynamique plantes-herbivores]].
+- Revue de la spécification, corrigée par l'architecte : durées du scénario court dans les configurations Debug et sanitizers, seuils du réflexe des herbivores absents de la synthèse, variante citée pour les animaux aveugles.
+- Les valeurs viennent d'un prototype jetable, hors du dépôt : ce ne sont ni des mesures du code du palier ni des seuils d'acceptation. Aucune durée n'a été mesurée sous Windows.
+- **Spécification du palier 1 validée par Alexandre** le même jour. Q1 (reproduction solitaire) et Q2 (pas d'immigration) : A. Q3 (la fenêtre d'abord) et Q5 (E1 avant les réglages) : laissées à Claude, A. Q4 : ni A ni B, les animaux sont **aveugles la nuit**, sans sommeil. Dans le prototype, le cycle de population passe d'environ 14 à 23 jours, avec un tiers de naissances en moins.
+- **Scénario court en CI** : en Release seulement, Linux et Windows, avec 1 et 16 threads. Alexandre jugeait excessif de le lancer partout ; les scénarios longs restent à la campagne.
+- ADR 0055 à 0058 acceptées. Sommeil inscrit dans [[Questions ouvertes]] (avant le palier 7).
