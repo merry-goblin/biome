@@ -31,6 +31,20 @@ Le [[Journal de conception]], les audits et les fiches des tranches closes racon
 
 **En cas de divergence** : un texte qui contredit un ADR accepté est corrigé par une branche `docs/`. Pour toute autre contradiction, ou si la conception est muette, demander à Alexandre plutôt que deviner.
 
+## Qui propose, qui décide
+| Sujet | Propose ou écrit | Décide ou valide | Trace |
+|---|---|---|---|
+| Décision (règle durable) | architecte ou orchestrateur, ADR « proposée » | Alexandre | ADR, [[Décisions]] |
+| Spécification, critères et nature d'une tranche | architecte, d'après la note du palier | Alexandre, à la porte | fiche |
+| Précision d'une spécification validée | architecte ou orchestrateur | notée, vue par Alexandre à la fusion ([[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]]) | fiche, écarts |
+| Autre changement d'une spécification validée | architecte ou orchestrateur | Alexandre, avant de continuer | fiche |
+| Test à corriger après la porte | rédacteur de tests | Alexandre, nouvelle porte | `porte2_commit` |
+| Exceptions au périmètre gelé | architecte | Alexandre, à la porte ; la liste ne s'allonge plus | `porte2_exceptions` |
+| Destinations de la dette | greffier ou orchestrateur | Alexandre (porte 3) | journal, note du palier |
+| Tranche « livrée », puis « terminée » | greffier, puis orchestrateur | Alexandre, en fusionnant la PR | fiche, note du palier, journal |
+| Ordre des tranches, passage de phase | Claude propose | Alexandre (choix de pilotage) | journal, note du palier |
+| Palier terminé | rapport de campagne du palier | Alexandre, qui le déclare | journal, note du palier |
+
 ## Natures de tranche et portes
 | Nature | Exemples | Portes | Ce qu'Alexandre reçoit |
 |---|---|---|---|
@@ -100,7 +114,7 @@ L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le 
 - [ ] PR fusionnée par Alexandre
 
 ## Definition of Done d'un palier
-Les phénomènes attendus sont observés ([[ADR-0028 Réalisme jugé sur des phénomènes observables]]) et les critères d'acceptation passent dans une campagne d'acceptation, avec un rapport versionné.
+Les phénomènes attendus sont observés ([[ADR-0028 Réalisme jugé sur des phénomènes observables]]) et les critères d'acceptation passent dans une campagne d'acceptation, avec un rapport versionné. Le palier est ensuite terminé quand Alexandre le déclare (à partir du palier 1, [[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]]).
 
 ## Gestion de configuration
 - Git sur **GitHub** ([[ADR-0009 Dépôt GitHub et licence MIT]]) ; `main` **protégée** : contrôles obligatoires `linux (asan)`, `linux (tsan)`, `linux (release)`, `windows`, `style` et `integrite` (réglés à la main par Alexandre), fusion par Alexandre seulement.

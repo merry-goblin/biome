@@ -30,7 +30,7 @@ tags: [pilotage, adr]
 | [[ADR-0023 Morphologie génétique]] | Corps paramétrique, puis graphe génératif à la Karl Sims | Acceptée |
 | [[ADR-0024 Aléatoire à compteur]] | Philox : tirages sans état, indépendants de l'ordre (précisée par T0.6 : numéro de pas ; par T0.8 : coûts mesurés) | Acceptée |
 | [[ADR-0025 Déterminisme sur une même plateforme]] | Plus d'exigence entre plateformes ; T0.5 supprimée (précisée par ADR-0048 et ADR-0052) | Acceptée |
-| [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration (modifiée par ADR-0041, ADR-0042 et ADR-0053, complétée par ADR-0044) | Acceptée |
+| [[ADR-0026 Méthode révisée après audit]] | Cérémonie selon la nature, PR GitHub, garde-fous réels, voie d'exploration (modifiée par ADR-0041, ADR-0042, ADR-0053 et ADR-0059, complétée par ADR-0044) | Acceptée |
 | [[ADR-0027 Échelle de cerveaux et amorçage]] | Cerveaux B0 à B4, fondateurs conçus à la main, plafonds par profil | Acceptée |
 | [[ADR-0028 Réalisme jugé sur des phénomènes observables]] | Fidélité des mécanismes et phénomènes dans le biome | Acceptée |
 | [[ADR-0029 Échelle du temps et des processus]] | Deux unités de temps, bilans en temps écologique | Acceptée |
@@ -63,6 +63,7 @@ tags: [pilotage, adr]
 | [[ADR-0056 Règles et énergie du monde jouet]] | Palier 1 : reproduction solitaire payée en énergie, part non broutable, partage proportionnel, registre de flux dans `world`, pas d'immigration, animaux aveugles la nuit, aucune fonction mathématique à l'arrondi non fixé | Acceptée |
 | [[ADR-0057 Visualiseur séparé et facultatif]] | Bibliothèque `viewer` sans SDL, testée partout ; programme `biome-viewer` mince, compilé sur option (palier 1) | Acceptée |
 | [[ADR-0058 Scénarios courts et longs d'un palier]] | Le court vérifie le calcul en CI, en Release seulement, avec états de référence ; le long juge le modèle, en campagne (précise ADR-0052) | Acceptée |
+| [[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]] | Palier terminé sur déclaration d'Alexandre ; précision ou changement d'une spécification validée ; retour en phase A ; conversation par défaut | Acceptée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 

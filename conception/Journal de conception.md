@@ -181,3 +181,10 @@ tags: [pilotage, journal]
 - **Spécification du palier 1 validée par Alexandre** le même jour. Q1 (reproduction solitaire) et Q2 (pas d'immigration) : A. Q3 (la fenêtre d'abord) et Q5 (E1 avant les réglages) : laissées à Claude, A. Q4 : ni A ni B, les animaux sont **aveugles la nuit**, sans sommeil. Dans le prototype, le cycle de population passe d'environ 14 à 23 jours, avec un tiers de naissances en moins.
 - **Scénario court en CI** : en Release seulement, Linux et Windows, avec 1 et 16 threads. Alexandre jugeait excessif de le lancer partout ; les scénarios longs restent à la campagne.
 - ADR 0055 à 0058 acceptées. Sommeil inscrit dans [[Questions ouvertes]] (avant le palier 7).
+
+## 2026-12-31
+- PR #19 (`docs/spec-palier-1`) fusionnée par Alexandre (commit `4035928`).
+- **Branche `docs/clarte-methode`**, les points « Docs » de la dette du palier 1, avant T1.1 : encadré d'acceptation sur [[ADR-0029 Échelle du temps et des processus]] ; [[Audit 2026-12-21 - clarté du vault]], points C2 (exceptions au périmètre gelé : toute tranche, comme ADR-0041), C6 (« Quelle note fait foi »), C7 (rubrique « L'orchestrateur »), C8 (colonne « Tenu par »), C9 à C11 ; D11 (les deux dates de T0.2). D8 reste à T1.1.
+- Décision d'Alexandre : [[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]] (fin d'un palier, spécification validée qui change, phases, mode par défaut).
+- Écrit d'après la pratique, à relire sur la PR : en cas de divergence, l'ADR accepté l'emporte sur le texte qui le décrit ; en phase B, le rédacteur de tests peut travailler sur les réponses recommandées ; en conversation, l'accord pour les sous-agents vaut pour une discussion.
+- Documentation mise à jour : [[Méthode de développement]], [[Agents et orchestration]], [[Décisions]], [[ADR-0026 Méthode révisée après audit]], [[ADR-0029 Échelle du temps et des processus]], [[Glossaire]], [[00 Accueil]], [[Palier 0 - Fondations]], [[Palier 1 - Écosystème jouet]], gabarit de tranche, `CLAUDE.md` ; consigne de l'implémenteur et procédure `tranche`.

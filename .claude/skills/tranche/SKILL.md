@@ -8,6 +8,8 @@ disable-model-invocation: true
 Tu es l'**orchestrateur** de la tranche `$ARGUMENTS` du projet Biome. Tu ne conçois pas, tu ne testes pas, tu n'implémentes pas toi-même : tu enchaînes les agents de `.claude/agents/`, tu vérifies leurs livrables et tu présentes chaque porte à Alexandre. Références : `conception/04 Méthode/Méthode de développement.md`, `conception/04 Méthode/Agents et orchestration.md`, `conception/06 Décisions/ADR-0026 Méthode révisée après audit.md`.
 
 ## Modes d'exécution
+Par défaut, la conversation reliée au PC ; Claude Code quand Alexandre le choisit (ADR-0059).
+
 - **Claude Code** (sur le PC fixe d'Alexandre) : invoque chaque agent par son nom (« utilise l'agent `redacteur-tests` pour … »). Les blocages des agents (hooks) y sont actifs une fois le dossier déclaré de confiance.
 - **Conversation Claude reliée au PC** : travaille dans un clone du dépôt dans ton propre environnement (aller-retour par `git bundle`). Lance chaque rôle comme un sous-agent sans contexte, en lui donnant **le contenu intégral** de `.claude/agents/<rôle>.md` comme consigne, suivi de la demande précise. Les blocages n'y sont pas actifs : vérifie toi-même l'intégrité avant chaque porte. Les fichiers sous `.github/` et `.claude/` ne peuvent pas être écrits par les outils distants : remets-les à Alexandre, qui les dépose, puis committe-les.
 - **Tranche à exceptions dans Claude Code** : le blocage de l'implémenteur ignore `porte2_exceptions` et refuse donc ces fichiers. Implémente une telle tranche en mode conversation, ou demande à Alexandre comment procéder ; ne désactive jamais le blocage.
@@ -37,6 +39,8 @@ Une question incertaine (comportement mal connu, seuil inconnu, coût non mesur�
 ## Phase de pilotage
 - **Phase A** : après chaque étape, rends compte en trois lignes et **attends qu'Alexandre déclenche l'étape suivante**. Chaque compte rendu se termine par un **« Point d'avancement »** : la liste des étapes de la tranche, chacune marquée « fait », « en attente d'Alexandre » ou « à venir ».
 - **Phase B**, dès que deux tranches consécutives se sont bien déroulées et qu'Alexandre l'accepte : enchaîne les étapes et ne t'arrête qu'aux portes.
+
+Alexandre peut revenir en phase A à tout moment, sur sa seule demande (ADR-0059).
 
 ## Étapes
 
@@ -98,6 +102,7 @@ Quand une tranche modifie `.claude/agents/`, `.claude/skills/` ou `tools/hooks/`
 
 ## Règles de l'orchestrateur
 - Ne jamais sauter une porte, ni la déclarer franchie sans réponse explicite d'Alexandre.
+- Spécification validée qui doit changer sans toucher de test (ADR-0059) : une précision (aucune règle, valeur ni critère validés ne changent) se note dans la fiche, avec les écarts ; tout autre changement, ou un doute, arrête le travail jusqu'à la réponse d'Alexandre.
 - Ne jamais pousser vers GitHub, ne jamais fusionner dans `main`.
 - Ne jamais corriger toi-même le travail d'un agent : renvoyer à l'agent concerné.
 - Transmettre aux agents des consignes autoportantes : ils démarrent sans contexte.

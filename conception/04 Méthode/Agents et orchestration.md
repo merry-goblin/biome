@@ -36,7 +36,7 @@ C'est la session principale (Claude). Procédure complète : `.claude/skills/tra
 
 - **Il fait** : créer la branche ; lancer les agents avec une demande autoportante ; vérifier lui-même chaque livrable ; écrire dans la fiche le commit de la porte, les « Consignes transmises » et la ligne « Porte 3 » ; passer une tranche à « terminée » ; committer, lui seul.
 - **Il ne fait pas** : sauter une porte, ni la dire franchie sans réponse explicite d'Alexandre ; corriger lui-même le travail d'un agent ; transmettre au rédacteur de tests un contenu lu sous `src/` ; pousser ou fusionner dans `main`.
-- **Il s'arrête et demande** : à chaque porte (en phase A, après chaque étape) ; quand l'implémenteur conteste un test ; après trois allers-retours de revue ; quand il hésite entre décision et choix de pilotage ; dans Claude Code, pour implémenter une tranche à exceptions.
+- **Il s'arrête et demande** : à chaque porte (en phase A, après chaque étape) ; quand l'implémenteur conteste un test ; après trois allers-retours de revue ; quand il hésite entre décision et choix de pilotage ; quand une spécification validée doit changer au-delà d'une précision ; dans Claude Code, pour implémenter une tranche à exceptions.
 - **PC injoignable** : il attend, le dit, et ne contourne rien.
 - **Il n'est pas bloqué** : il peut lire `src/`. La séparation des contextes repose alors sur sa discipline.
 - **En conversation**, il ne lance des sous-agents qu'avec l'accord d'Alexandre, qui vaut pour la discussion où il est donné.
@@ -54,9 +54,9 @@ Plus tard, si besoin : un **profileur** (performance) et un **analyste écologiq
 - Les rapports entre agents sont des **fichiers courts** (spécification, rapport de revue, rapport de simulation), pas des conversations complètes.
 
 ## Où tournent les agents
-Décision d'Alexandre (2026-12-09), précisée le 2026-12-11 ([[ADR-0026 Méthode révisée après audit]]) : les agents sont **définis dans le dépôt** et utilisables dans deux modes, aux rôles distincts.
-- **Conversation Claude reliée au PC d'Alexandre** : conception, audits, décisions, et **rodage du palier 0**. L'orchestrateur travaille dans un clone du dépôt dans son propre environnement (aller-retour par `git bundle`), lance chaque rôle comme un sous-agent sans contexte avec le contenu de `.claude/agents/<rôle>.md` comme consigne. Dans ce mode, **les réglages des agents (outils, blocages) ne s'appliquent pas** : le relecteur et le contrôle d'intégrité de la CI les remplacent.
-- **Claude Code sur le PC fixe d'Alexandre**, une fois Visual Studio 2022, CMake, vcpkg et Python installés : **production des tranches**, avec `/tranche <id>`. Les blocages des agents y sont réels, une fois le dossier déclaré de confiance.
+Les agents sont **définis dans le dépôt** (décision du 2026-12-09) et utilisables dans deux modes ([[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]]).
+- **Conversation Claude reliée au PC d'Alexandre**, le mode **par défaut** : conception, audits, décisions et production des tranches. L'orchestrateur travaille dans un clone du dépôt dans son propre environnement (aller-retour par `git bundle`), lance chaque rôle comme un sous-agent sans contexte avec le contenu de `.claude/agents/<rôle>.md` comme consigne. Dans ce mode, **les réglages des agents (outils, blocages) ne s'appliquent pas** : le relecteur et le contrôle d'intégrité de la CI les remplacent.
+- **Claude Code sur le PC fixe d'Alexandre**, une fois Visual Studio, CMake, vcpkg et Python installés, **quand Alexandre le choisit**, avec `/tranche <id>`. Les blocages des agents y sont réels, une fois le dossier déclaré de confiance.
 
 Dans tous les modes (règle 7 de `CLAUDE.md`), les fichiers sous `.claude/` et `.github/` sont préparés par les agents et déposés par Alexandre.
 
@@ -86,7 +86,11 @@ Chaque tranche a sa fiche dans `conception/07 Tranches/` (gabarit `_gabarits/Gab
 | Phase | Fonctionnement | Passage à la suivante |
 |---|---|---|
 | **A. Manuel** | Alexandre déclenche chaque étape. On ajuste les consignes et les gabarits. T0.3 est la première tranche produite ainsi (2026-12-14) ; T0.14 en tire les ajustements des agents (PR #3 fusionnée le 2026-12-15). | après **deux tranches consécutives** bien déroulées, avec l'accord d'Alexandre |
-| **B. Orchestré** | L'orchestrateur enchaîne les étapes ; Alexandre n'intervient qu'aux portes. Adoptée par Alexandre le 2026-12-15, à partir de T0.4. | quand les tranches arrivent propres sans retouche significative |
+| **B. Orchestré** | L'orchestrateur enchaîne les étapes ; Alexandre n'intervient qu'aux portes. Adoptée par Alexandre le 2026-12-15, à partir de T0.4. | critère fixé par Alexandre quand deux briques indépendantes seront à produire en même temps |
 | **C. Parallèle** | Plusieurs tranches en parallèle sur des briques indépendantes (par exemple `neuro` pendant `flora`), chacune dans son worktree. | — |
+
+**Ce que change chaque phase.** En phase A, l'orchestrateur rend compte après chaque étape et attend. En phase B, il enchaîne les étapes et s'arrête aux portes et dans les cas de la rubrique « L'orchestrateur » ; le rédacteur de tests peut alors travailler sur les réponses recommandées, que la porte confirme ou change. La phase C garde les portes et mène plusieurs tranches à la fois.
+
+**Retour en arrière.** Alexandre revient en phase A quand il veut, sur sa seule demande ([[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]]).
 
 Un agent **expérimentateur** (balayages de paramètres, rapports d'exploration) pourra s'ajouter quand la voie d'exploration sera active.

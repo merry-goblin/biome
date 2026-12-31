@@ -338,7 +338,7 @@ flowchart LR
 Si T1.2 devient trop grosse à sa spécification, l'essai de dessin sans carte graphique en sort et devient une exploration.
 
 ## Reports et dettes : où va chaque élément
-« Docs » : une branche `docs/` courte, **avant T1.1** ([[ADR-0044 Changements de documentation hors tranche]]).
+« Docs » : une branche `docs/` courte, **avant T1.1** ([[ADR-0044 Changements de documentation hors tranche]]). Faite le 2026-12-31 (`docs/clarte-methode`, [[Journal de conception]]) ; les choix de C9 à C11 sont dans [[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]].
 
 | Élément | Origine | Destination |
 |---|---|---|
