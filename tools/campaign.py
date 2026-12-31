@@ -30,9 +30,7 @@ dossier courant ; sans elle, ``OUTPUT``, dans le dépôt. Étapes, dans cet ordr
    l'état du dépôt sont ensuite relus : ils doivent être ceux de l'étape 1.
 6. **Historique** : ``<sortie>/history.csv`` reçoit une ligne par niveau (``Measurement``), seulement si tous les
    lancements de l'étape 5 ont réussi, avec le même résultat ; une mesure ralentie est notée comme une autre. Lu avant
-   d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé ; il reprend alors les lignes de l'ancien
-   ``historique.csv``, s'il y en a un (reprise provisoire : ``find_previous_history``, ``convert_history`` ; T0.19,
-   partie E).
+   d'y écrire ; illisible ou vide, il n'est pas touché. Absent, il est créé.
 
 Un programme **échoue** s'il rend un autre code que 0, si ``TIMEOUT`` l'arrête, ou s'il ne peut pas être lancé ; dans
 ces deux derniers cas, la raison tient lieu de code.
@@ -327,84 +325,6 @@ def history_text(measurements: Sequence[Measurement]) -> str:
         writer.writerow({True: "yes", False: "no"}[value] if isinstance(value, bool) else value
                         for value in dataclasses.astuple(measurement))
     return text.getvalue()
-
-
-#: Reprise de l'historique d'avant T0.19, provisoire : sa ligne de noms, et ce qui se traduit, par rang de colonne.
-_PREVIOUS_COLUMNS = "date,commit,modifie,processeur,processeurs,compilateur,scenario,threads,meilleur_ms,median_ms"
-_PREVIOUS_VALUES = {(2, "oui"): "yes", (2, "non"): "no", (6, "vitesse_foule"): "speed_crowd"}
-
-
-def convert_history(text: str) -> str:
-    """Un ``historique.csv`` d'avant T0.19, écrit comme un ``history.csv`` d'aujourd'hui. Fonction pure.
-
-    - Première ligne : exactement
-      ``date,commit,modifie,processeur,processeurs,compilateur,scenario,threads,meilleur_ms,median_ms``. Elle devient
-      la ligne de noms d'aujourd'hui (champs de ``Measurement``, même ordre). (H3)
-    - Colonne ``modifie`` : ``oui`` devient ``yes``, ``non`` devient ``no``. Colonne ``scenario`` : ``vitesse_foule``
-      devient ``speed_crowd``. Toute autre valeur est rendue telle quelle, même avec une virgule, un guillemet, ou un
-      ``oui`` dans une autre colonne. (H3)
-    - Autant de lignes qu'avant, dans le même ordre ; ``read_history`` lit le résultat. (H4)
-
-    Lève ``CampaignError`` pour un texte vide, une autre première ligne (celle d'aujourd'hui comprise), ou une ligne qui
-    ne se lit pas ; le message donne le numéro de la ligne, comme ceux de ``read_history``. (H6)
-
-    Provisoire : à retirer au palier 1, avec ``find_previous_history``.
-    """
-    if not text:
-        raise CampaignError("il est vide")
-    names = text.partition("\n")[0]
-    if names != _PREVIOUS_COLUMNS:
-        raise CampaignError(f"ligne 1 : « {names} », au lieu de « {_PREVIOUS_COLUMNS} »")
-    converted = io.StringIO(newline="")
-    writer = csv.writer(converted, lineterminator="\n")
-    writer.writerow(column.name for column in dataclasses.fields(Measurement))
-    reader = csv.reader(io.StringIO(text, newline=""), strict=True)
-    next(reader)
-    try:
-        for line in reader:
-            if len(line) > 2 and line[2] not in ("oui", "non"):
-                raise CampaignError(f"ligne {reader.line_num}, colonne « modifie » : « {line[2]} » ; il faut « oui » "
-                                    "ou « non »")
-            writer.writerow(_PREVIOUS_VALUES.get((index, value), value) for index, value in enumerate(line))
-    except csv.Error as exc:
-        raise CampaignError(f"ligne {reader.line_num} : guillemets mal placés ({exc})") from exc
-    read_history(converted.getvalue())  # refuse les autres lignes qui ne se lisent pas, avec le même numéro
-    return converted.getvalue()
-
-
-def find_previous_history(output: Path, repository: Path) -> Path | None:
-    """L'ancien historique à reprendre pour une campagne qui écrit dans ``output``, ou ``None``.
-
-    - ``<output>/history.csv`` existe : ``None``, sans rien chercher d'autre. (H1)
-    - Sinon, le premier de ces deux fichiers qui existe : ``<output>/historique.csv`` ; puis, seulement si ``output``
-      est le dossier par défaut (``<repository>/runs/campaigns``), ``<repository>/runs/campagnes/historique.csv``. (H2)
-    - Aucun des deux : ``None``.
-
-    Regarde seulement quels fichiers existent, jamais ce qu'ils contiennent. Ce qu'en fait l'étape « historique » :
-
-    - les lignes reprises, puis celles de la campagne, vont dans ``history.csv``, écrit d'un seul coup par
-      ``_replace`` ; l'ancien fichier n'est jamais modifié, déplacé ni effacé (H4, H5) ;
-    - un ancien fichier vide ou illisible est un point à regarder, qui donne son chemin, passé par
-      ``without_directories`` comme tout chemin du rapport : code 1, et ``history.csv`` n'est pas créé (H6) ;
-    - les lignes reprises comptent comme les autres : référence, ralentissement, dernières campagnes (H7) ;
-    - ``history.csv`` vide ou illisible : le point à regarder dit que le renommer ouvre une série neuve. Si un ancien
-      fichier existe aux endroits de H2, lisible ou non, il serait alors repris : le message donne le chemin de tous
-      ceux qui existent, un ou deux, et dit de les renommer aussi (H8). Cette fonction n'y suffit pas : elle rend
-      ``None`` dès que ``history.csv`` existe ;
-    - vitesse pas mesurée : l'étape « historique » n'a pas lieu. Rien n'est repris, ``history.csv`` n'est pas créé,
-      l'ancien fichier reste tel quel, et la première campagne mesurée le reprendra (H9).
-    """
-    if (output / "history.csv").exists():
-        return None
-    return next(iter(_previous_histories(output, repository)), None)
-
-
-def _previous_histories(output: Path, repository: Path) -> list[Path]:
-    """Les anciens historiques qui existent aux deux endroits de H2, dans l'ordre. Provisoire, comme la reprise."""
-    files = [output / "historique.csv"]
-    if output == repository / OUTPUT:
-        files.append(repository / "runs" / "campagnes" / "historique.csv")
-    return [file for file in files if file.exists()]
 
 
 def _same_series(one: Measurement, other: Measurement) -> bool:
@@ -838,15 +758,6 @@ def _processor_name() -> str:
     return platform.processor() or platform.machine()
 
 
-def _renaming_advice(campaign: _Campaign, others: Sequence[Path], default: str) -> str:
-    """Après « ou le renommer » : ce que fera la prochaine campagne. ``others`` : les anciens historiques qu'elle
-    reprendrait alors ; ``default`` : la phrase à dire s'il n'y en a pas. Provisoire, comme la reprise."""
-    if not others:
-        return default
-    return (f". Pour repartir de zéro, renommer aussi {' et '.join(campaign.quote(file.as_posix()) for file in others)}"
-            " : sinon, la prochaine campagne y reprendrait les temps notés par une version plus ancienne de ce script.")
-
-
 def _update_history(campaign: _Campaign) -> None:
     """Étape 6."""
     campaign.announce("historique")
@@ -861,23 +772,8 @@ def _update_history(campaign: _Campaign) -> None:
         campaign.points.append(
             f"L'historique des vitesses, `{path.name}`, ne se lit pas : {exc}. Il n'a pas été touché, et les temps "
             "de cette campagne n'y sont pas. Le corriger (un tableur l'a peut-être réenregistré), le remplacer par une "
-            "copie, ou le renommer"
-            + _renaming_advice(campaign, _previous_histories(path.parent, campaign.repository),
-                               " : la prochaine campagne en commencera un autre."))
+            "copie, ou le renommer : la prochaine campagne en commencera un autre.")
         return
-    # Reprise de l'historique d'avant T0.19, provisoire : ce bloc part avec ``find_previous_history``.
-    if previous := find_previous_history(path.parent, campaign.repository):
-        try:
-            past_measurements = read_history(convert_history(_read_text(previous) or ""))
-        except CampaignError as exc:
-            others = [file for file in _previous_histories(path.parent, campaign.repository) if file != previous]
-            campaign.points.append(
-                f"L'ancien historique des vitesses, {campaign.quote(previous.as_posix())}, ne se lit pas : {exc}. Il "
-                f"n'a pas été touché. `{path.name}`, qui doit le prolonger, n'a pas été créé : les temps de cette "
-                "campagne ne sont pas notés. Corriger l'ancien (un tableur l'a peut-être réenregistré), le remplacer "
-                "par une copie, ou le renommer"
-                + _renaming_advice(campaign, others, " : la prochaine campagne repartira de zéro."))
-            return
     campaign.measurements = [(measurement, compare(past_measurements, measurement)) for measurement in new_measurements]
     campaign.known_measurements = [*past_measurements, *new_measurements]
     for measurement, comparison in campaign.measurements:
