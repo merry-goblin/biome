@@ -102,6 +102,30 @@ L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le 
 - Aucun test présent à la porte ne disparaît : la CI compile le commit de la porte et la tête, et compare les **noms** des tests.
 - On ne fusionne pas `main` dans la branche après la porte (sinon nouvelle porte, avec l'accord d'Alexandre).
 
+### Comment `integrite` reconnaît une branche de tranche
+Reporté de [[T1.1 - Outils, dette et CI]] ([[ADR-0053 Synthèses techniques et repères dans le code]]). Motif exact d'une branche de tranche : `tools/README.md`, « `check_gate.py` ».
+
+- **Pourquoi** : sur une PR, le job `integrite` demande à `check_gate.py` le commit de la porte. Aucune réponse veut dire « pas une branche de tranche » : le job saute ses contrôles et finit vert. Un nom vide donnerait la même réponse : une variable mal nommée dans `ci.yml` suffirait à éteindre le contrôle sans que rien ne se voie.
+- **Règle** : un `--branch` vide, ou fait de blancs, est une erreur d'usage : une ligne `ERREUR …`, rien sur la sortie standard, code 2. L'étape s'arrête, le job est rouge. Sans `--branch`, la branche courante sert.
+
+| Nom reçu par l'étape | Réponse |
+|---|---|
+| absent ou vide | `ERREUR`, rouge |
+| `docs/x`, `main` | `SANS OBJET`, vert |
+| `tranche/T0.19-noms-outils` | commit de la porte, contrôles faits |
+| `refs/pull/20/merge`, `tranche/T1.1` | `SANS OBJET`, vert : **ce défaut n'est pas vu** |
+
+- **Ce que cela ne prouve pas** : la dernière ligne du tableau. L'étape a été rejouée sous Linux avec `bash -e`, pas sur GitHub avec un nom vide.
+- **Choix** : des blancs seuls comptent comme un nom vide, git n'admettant pas un tel nom. Le refus est dans `check_gate.py` seul, pas dans `ci.yml`.
+
+| Quoi | Fichier | Fonction |
+|---|---|---|
+| l'appel fait par `integrite` | `.github/workflows/ci.yml` | étape « Commit de la porte » |
+| le refus du nom vide | `tools/check_gate.py` | `_gate_command`, `elif not branch.strip()` |
+| la ligne `ERREUR` et le code 2 | `tools/check_gate.py` | `main`, `except ConfigurationError` |
+| le motif d'une branche de tranche | `tools/check_gate.py` | `slice_id` (`slice_id("")` rend `None`) |
+| les tests | `tools/tests/test_porte_fichiers.py` | `test_C4_T11_nom_de_branche_vide`, `test_C4_T11_branche_nommee_hors_tranche` |
+
 ## Definition of Done d'une tranche
 - [ ] Fiche de tranche complète et liée
 - [ ] Tests écrits avant le code, tous verts

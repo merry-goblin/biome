@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: validé le 2026-12-30
+statut: validé le 2026-12-30 ; T1.1 livrée le 2026-12-31
 palier: 1
 ---
 # Palier 1 — Écosystème jouet et visualiseur
@@ -313,6 +313,7 @@ flowchart LR
 - [ ] **T1.1 Outils : dette et CI** — *outillage, 1 porte.* Dépend de la branche `docs/` du tableau suivant.
   Contenu : dette de `tools/`, job `integrite`, nettoyage de la campagne, rapport du palier 0.
   *Ce que tu essaies* : `python tools/campaign.py` sur le portable et sur le PC fixe.
+  **Livrée** le 2026-12-31 (commit `0a3c609`), PR à ouvrir ; fiche [[T1.1 - Outils, dette et CI]]. Critères C1 à C10 atteints (Windows et `integrite` à voir sur la PR). C11, ces campagnes, reste à faire : portable avant la fusion, PC fixe après. Les neuf lignes T1.1 de « Reports et dettes » sont traitées, avec en plus les défauts E1 et E2 de la campagne.
 - [ ] **T1.2 Le visualiseur, sur le monde de particules** — *fondations, 1 porte.* Dépend de T1.1.
   Contenu : brique `viewer`, programme `biome-viewer`, caméra, pause, pas à pas, vitesse ; dépendances et CI ; essai de dessin sans carte graphique ; mesure de fluidité avec 11 000 disques.
   *Ce que tu vois* : les 400 billes qui bougent, et le temps que tu arrêtes et accélères.
@@ -356,11 +357,11 @@ Si T1.2 devient trop grosse à sa spécification, l'essai de dessin sans carte g
 | Leçon : exiger que quelque chose se passe | rapport du palier 0 | CP2, CP3, CP6 ; T1.6 et T1.8 |
 | Leçon : dérive lente de l'énergie | rapport du palier 0 | CP5 ; E5, puis T1.8 |
 | R5 : la CI ne compare que `p0_particles` | T0.13 | T1.3, juste avant le premier nouveau scénario de palier (T1.6) |
-| R6 : défauts de la campagne que les tests ne voient pas | T0.13 | T1.1 |
+| R6 : défauts de la campagne que les tests ne voient pas | T0.13 | T1.1, avec E1 et E2, deux défauts hors de R6 (réponse 3 A) |
 | R8 (b), (c), (e) : précisions sur la campagne | T0.13 | T1.1 |
 | R9 (reste) et R11 : textes de `tools/README.md` | T0.13 | T1.1 |
 | R1 à R5 : noms trompeurs dans les tests des outils | T0.19 | T1.1 |
-| `integrite` finit vert quand le nom de la branche est vide | T0.19 | T1.1 (`ci.yml` déposé par Alexandre) |
+| `integrite` finit vert quand le nom de la branche est vide | T0.19 | T1.1 : refus dans `check_gate.py` seul, rien à déposer (réponse 2 A) |
 | Retrait de la reprise de l'ancien historique | T0.19 | T1.1 : code, tests `T19`, lignes du mode d'emploi. Des tests disparaissent, donc **avant** la porte |
 | Troisième campagne à reporter dans `scenarios/rapports/palier-0.md` | T0.13 | T1.1 (table prête dans la fiche de T0.13, « Porte 3 ») |
 | Commentaire de `pool.hpp` : la date 2.27 vient du suivi de Red Hat, pas du rapport de la glibc | T0.9 | T1.1 : un commentaire, aucun calcul |
@@ -374,6 +375,13 @@ Si T1.2 devient trop grosse à sa spécification, l'essai de dessin sans carte g
 | Audit, C11 : conversation ou Claude Code | clarté | Docs ; le critère est un choix d'Alexandre |
 | Audit, D8 : motif de branche reconnu par `integrite` | documentation | T1.1 (`tools/README.md`) ; le reste est déjà dans ADR-0044 |
 | Audit, D11 : endroits où écrire « terminée » | documentation | Docs : une note sur la date de T0.2. Les consignes du greffier et de l'orchestrateur sont déjà alignées |
+| `stage` pour une étape de liens (`tools/tests/test_options.py`) | T1.1 | proposé : T1.3 |
+| Rapport du palier 0 : « Pas vérifié » et le conseil « faire la troisième campagne », datés du 2026-12-27 | T1.1 | proposé : **sans suite**, rapport daté |
+| `integrite` finit vert sur un nom mal formé, comme `tranche/T1.1` | T1.1 | proposé : T1.3 |
+| `check_gate.py files --note ""` : message incomplet | T1.1 | proposé : T1.3 |
+| Revue de T1.1, R1 et R2 : un test de la campagne peut passer sans rien vérifier ; trois défauts voisins invisibles | T1.1 | proposé : T1.8 |
+
+Les destinations « proposé » attendent la confirmation d'Alexandre à la porte 3 de T1.1 ([[T1.1 - Outils, dette et CI#6. Clôture (greffier)]]).
 
 ## Explorations
 | # | Quand | Ce qu'elle tranche |
