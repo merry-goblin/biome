@@ -24,7 +24,8 @@ python tools/check_gate.py tests    --gate FICHIER_JSON --head FICHIER_JSON
 - `files` : lit `porte2_commit` dans la fiche de la tranche à la révision `--head` (défaut `HEAD`), puis `porte2_exceptions` dans la fiche **au commit de la porte**, et liste les fichiers du périmètre gelé changés entre les deux états (`git diff --name-status --no-renames` : un renommage est une suppression et un ajout). Sorties : `VIOLATION <statut> <chemin>` par fichier, triées par chemin, puis une ligne `ECHEC …` (code 1) ; sinon une ligne `OK …` (code 0). Les chemins sont cités tels quels, accents et espaces compris.
 - `commit` : écrit seul le hash complet du commit de la porte (pour les scripts de CI) ; rien pour une branche hors tranche.
 - `tests` : compare deux sorties de `ctest --show-only=json-v1`. Lignes `DISPARU <nom>` (code 1), `NOUVEAU <nom>` (information), puis une ligne `NOMBRES porte=<n> courant=<m>` (nombre de noms distincts à la porte, puis dans la liste courante), puis `OK …` ou `ECHEC …`.
-- Fiche : `--note`, sinon déduite de `--branch`, sinon de la branche courante (`tranche/T0.3-garde-fous` → `conception/07 Tranches/T0.3 - *.md`, fiche unique). Branche hors tranche : `SANS OBJET`, code 0. HEAD détachée sans `--branch` ni `--note` : erreur (code 2).
+- Fiche : `--note`, sinon déduite de `--branch`, sinon de la branche courante (`tranche/T0.3-garde-fous` → `conception/07 Tranches/T0.3 - *.md`, fiche unique). HEAD détachée sans `--branch` ni `--note` : erreur (code 2).
+- **Branche de tranche** : `tranche/T<palier>.<n>-<nom>`, où `<palier>` et `<n>` sont des nombres et `<nom>` n'est pas vide ; `refs/heads/` est admis devant ; les majuscules comptent. Tout autre nom (`docs/…`, `exploration/…`, `main`, mais aussi `tranche/T1.1` ou `Tranche/T1.1-x`) est une branche hors tranche : `SANS OBJET`, code 0, et le job `integrite` ne contrôle rien. Un nom vide (`--branch ""`, ou des blancs) n'est pas une branche : erreur (code 2), et le job échoue.
 - `porte2_commit` vide ou absent, valeur qui n'est pas un hash, commit de la porte qui n'est pas un ancêtre de la cible : `ECHEC`, code 1. Révision inconnue, fiche introuvable ou ambiguë, git absent, dossier qui n'est pas un dépôt, JSON illisible, arguments invalides : `ERREUR`, code 2.
 - **Périmètre gelé** (`FROZEN_PATTERNS`, seule définition, réutilisée par les blocages et par `check_style.py`) : `libs/*/tests/**`, `libs/*/bench/**`, `apps/*/tests/**`, `scenarios/**` sauf `scenarios/rapports/**`, `tools/**`, `cmake/**`, `**/CMakeLists.txt`, `**/*.cmake`, `CMakePresets.json`, `vcpkg.json`, `vcpkg-configuration.json`, `.clang-format`, `.clang-tidy`, `.github/**`, `.claude/**`. Un test (`libs/*/tests/**`, `libs/*/bench/**`, `apps/*/tests/**`, `tools/tests/**`) n'est jamais couvert par une exception.
 - Syntaxe des motifs : relatifs à la racine, ancrés ; `**` couvre zéro, un ou plusieurs segments entiers ; `*` et `?` ne franchissent pas `/`.
@@ -141,21 +142,24 @@ python tools/campaign.py [--output DOSSIER]
 
 Contrat complet : en-tête du script. Avant la première : `README.md` à la racine, « Préparer un ordinateur Windows ».
 
-1. **Lancer** depuis le dossier `biome`, dans un terminal (PowerShell ou Git Bash) qui reste ouvert. Sur un portable, brancher le secteur. Ne pas se servir de l'ordinateur pendant l'étape « vitesse » : les temps en dépendent. **La première fois**, la compilation des dépendances est longue : régler avant la mise en veille de Windows sur « Jamais », laisser le capot ouvert, et rétablir le réglage après.
-2. **Attendre.** Une ligne `ETAPE …` dit où il en est. Ctrl-C arrête proprement : ce qui est fait est dans le rapport.
-3. **Lire** le rapport, dont le chemin s'affiche à la fin : `runs/campaigns/<date>/report.md`. Sa première ligne dit « conforme » ou « à regarder » ; dans le second cas, la liste suit.
+1. **Lancer** depuis le dossier `biome`, dans un terminal (PowerShell ou Git Bash) qui reste ouvert. Sur un portable, brancher le secteur. Ne pas se servir de l'ordinateur pendant l'étape « vitesse » : les temps en dépendent. Une seule campagne à la fois : sinon, des temps peuvent manquer dans l'historique. **La première fois**, la compilation des dépendances est longue : régler avant la mise en veille de Windows sur « Jamais », laisser le capot ouvert, et rétablir le réglage après.
+2. **Ne pas toucher au dépôt** de la ligne `ETAPE compilation` jusqu'à la fin, sinon la campagne finit « à regarder » et ses temps ne servent pas de référence. Modifier une note de `conception/` est permis. Sont vus comme un changement, même s'ils ne changent rien à ce qui est mesuré : tout nouveau commit, fût-il de notes seules, et un fichier que la commande crée dans le dépôt (`python tools/campaign.py > campagne.txt`).
+3. **Attendre.** Une ligne `ETAPE …` dit où il en est. Ctrl-C arrête proprement : ce qui est fait est dans le rapport.
+4. **Lire** le rapport, dont le chemin s'affiche à la fin : `runs/campaigns/<date>/report.md`. Sa première ligne dit « conforme » ou « à regarder » ; dans le second cas, la liste suit.
 
 | Fichier, sous `runs/campaigns/` | Contenu |
 |---|---|
 | `<date>/report.md` | le rapport |
 | `<date>/scenarios/` | les résultats complets de chaque scénario (`apps/headless/README.md`) |
 | `<date>/log.txt` | tout ce que les programmes ont affiché, compilation comprise |
-| `history.csv` | une ligne par campagne et par nombre de threads ; s'ouvre dans un tableur, temps en millisecondes entières |
+| `history.csv` | une ligne par campagne et par nombre de threads, temps en millisecondes entières |
 
 - **Lire la vitesse.** Le meilleur temps de cinq lancements ; le temps médian, à côté, dit si l'ordinateur était tranquille. Le **gain** dit combien de fois on va plus vite avec plusieurs threads. Il reste loin du nombre de threads : une partie du calcul se fait dans un seul, et deux threads d'un même cœur se partagent ce cœur.
-- **Ralentissement** : signalé à partir de 10 %, par rapport au meilleur temps des trois premières campagnes du même ordinateur et du même compilateur. C'est un signal, pas un échec : relancer une campagne avant de conclure. S'il se confirme, `measure_instructions.py` (sous Linux) dit quelle brique coûte plus cher.
-- **Ancien historique** (`historique.csv`, d'avant T0.19) : la première campagne qui ne trouve pas `history.csv` en reprend les lignes, sous les nouveaux noms. Elle le cherche à côté, puis dans `runs/campagnes/`, sans jamais y toucher.
-- **Repartir de zéro**, quand un ralentissement est accepté : renommer `history.csv`, et aussi l'ancien `historique.csv` s'il est encore là, sinon il serait repris.
+- **Ralentissement** : signalé au-delà de 10 % (10 % juste ne l'est pas), par rapport au meilleur temps des trois premières campagnes du même ordinateur et du même compilateur. C'est un signal, pas un échec : relancer une campagne avant de conclure. S'il se confirme, `measure_instructions.py` (sous Linux) dit quelle brique coûte plus cher.
+- **Regarder `history.csv` dans un tableur** : l'importer dans Google Sheets (*Fichier* > *Importer*), qui travaille sur une copie. Excel en français, par un double-clic, met tout dans la première colonne (`libs/metrics/README.md`). **Ne jamais réenregistrer ce fichier** : l'ordre de ses lignes compte. Trié du plus récent au plus ancien, il se lit encore, mais les « trois premières campagnes » ne sont plus les mêmes, et un ralentissement peut disparaître sans un mot.
+- **Repartir de zéro**, quand un ralentissement est accepté : renommer `history.csv`.
+- **`--output` vers un dossier du dépôt** : le choisir parmi ceux que git ignore, comme `runs/`. Ailleurs, les résultats de la première campagne sont des fichiers nouveaux pour git : toutes les suivantes sont « modifiées », et ne servent jamais de référence.
+- **`history.csv.<date>.tmp`** : reste d'une campagne arrêtée brutalement pendant qu'elle écrivait l'historique. Rien ne l'efface ; on peut le supprimer.
 - **`runs/` n'est pas dans git** : l'historique ne vit que sur cet ordinateur. Le garder avant de supprimer ce dossier.
 - **Un état final différent de la référence** : `scenarios/README.md`, « États de référence ».
 
