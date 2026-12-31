@@ -17,6 +17,34 @@ Voir aussi [[ADR-0008 Tests écrits avant le code par un agent distinct]] et [[A
 8. **Explorer avant de construire.** Ce qui est incertain passe d'abord par la voie d'exploration ; les seuils d'acceptation se fixent après.
 9. **Le vault fait partie du produit.** Il est mis à jour à chaque fusion, et toute décision donne lieu à un ADR ; un choix de pilotage est consigné dans le journal et la note du palier (définitions au [[Glossaire]], [[ADR-0044 Changements de documentation hors tranche]]).
 
+## Quelle note fait foi
+| Pour savoir… | La source |
+|---|---|
+| ce qui est décidé, et pourquoi | les ADR acceptés ; un ADR complété ou modifié porte en tête un encadré qui renvoie au suivant |
+| comment on travaille | cette note, [[Agents et orchestration]], `CLAUDE.md`, les consignes d'agents et la procédure `tranche` : ils appliquent les ADR |
+| quels fichiers sont gelés après la porte | `tools/check_gate.py`, seul endroit où la liste est définie ([[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]]) |
+| l'état d'une tranche | la note de son palier ; pour la fusion, l'historique de `main` sur GitHub ([[ADR-0044 Changements de documentation hors tranche]], point 7) |
+| la spécification d'une tranche, son commit de la porte, ses exceptions et ses consignes | sa fiche (`07 Tranches`) |
+| comment marche une simulation | la note de la brique ou du modèle, tenue à jour après la tranche ([[ADR-0053 Synthèses techniques et repères dans le code]]) |
+
+Le [[Journal de conception]], les audits et les fiches des tranches closes racontent ce qui s'est passé : ils ne fixent pas la règle en vigueur.
+
+**En cas de divergence** : un texte qui contredit un ADR accepté est corrigé par une branche `docs/`. Pour toute autre contradiction, ou si la conception est muette, demander à Alexandre plutôt que deviner.
+
+## Qui propose, qui décide
+| Sujet | Propose ou écrit | Décide ou valide | Trace |
+|---|---|---|---|
+| Décision (règle durable) | architecte ou orchestrateur, ADR « proposée » | Alexandre | ADR, [[Décisions]] |
+| Spécification, critères et nature d'une tranche | architecte, d'après la note du palier | Alexandre, à la porte | fiche |
+| Précision d'une spécification validée | architecte ou orchestrateur | notée, vue par Alexandre à la fusion ([[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]]) | fiche, écarts |
+| Autre changement d'une spécification validée | architecte ou orchestrateur | Alexandre, avant de continuer | fiche |
+| Test à corriger après la porte | rédacteur de tests | Alexandre, nouvelle porte | `porte2_commit` |
+| Exceptions au périmètre gelé | architecte | Alexandre, à la porte ; la liste ne s'allonge plus | `porte2_exceptions` |
+| Destinations de la dette | greffier ou orchestrateur | Alexandre (porte 3) | journal, note du palier |
+| Tranche « livrée », puis « terminée » | greffier, puis orchestrateur | Alexandre, en fusionnant la PR | fiche, note du palier, journal |
+| Ordre des tranches, passage de phase | Claude propose | Alexandre (choix de pilotage) | journal, note du palier |
+| Palier terminé | rapport de campagne du palier | Alexandre, qui le déclare | journal, note du palier |
+
 ## Natures de tranche et portes
 | Nature | Exemples | Portes | Ce qu'Alexandre reçoit |
 |---|---|---|---|
@@ -70,7 +98,7 @@ L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le 
 ## Après la porte : le périmètre gelé
 [[ADR-0041 Périmètre gelé et exceptions déclarées à la porte]], vérifié par `tools/check_gate.py` (job `integrite` de la CI, relecteur) :
 - Depuis le commit de la porte, aucun fichier gelé ne change : tests et benchmarks, scénarios (sauf rapports), `tools/`, `cmake/`, fichiers CMake, presets, `vcpkg*.json`, réglages de formatage et d'analyse, `.github/`, `.claude/`. Le contrôle compare l'état de la porte à celui de la tête de branche : un fichier modifié puis restauré à l'identique passe.
-- Une tranche d'outillage dont le travail porte sur des fichiers gelés les déclare à la porte (`porte2_exceptions` dans la fiche) ; la liste ne s'allonge plus ensuite. Un test n'est jamais une exception.
+- Une tranche, quelle que soit sa nature, dont le travail porte sur des fichiers gelés les déclare un par un à la porte (`porte2_exceptions` dans la fiche) ; la liste ne s'allonge plus ensuite. Un test n'est jamais une exception.
 - Aucun test présent à la porte ne disparaît : la CI compile le commit de la porte et la tête, et compare les **noms** des tests.
 - On ne fusionne pas `main` dans la branche après la porte (sinon nouvelle porte, avec l'accord d'Alexandre).
 
@@ -86,7 +114,7 @@ L'implémenteur ne le corrige pas. Il le signale ; la correction repasse par le 
 - [ ] PR fusionnée par Alexandre
 
 ## Definition of Done d'un palier
-Les phénomènes attendus sont observés ([[ADR-0028 Réalisme jugé sur des phénomènes observables]]) et les critères d'acceptation passent dans une campagne d'acceptation, avec un rapport versionné.
+Les phénomènes attendus sont observés ([[ADR-0028 Réalisme jugé sur des phénomènes observables]]) et les critères d'acceptation passent dans une campagne d'acceptation, avec un rapport versionné. Le palier est ensuite terminé quand Alexandre le déclare (à partir du palier 1, [[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]]).
 
 ## Gestion de configuration
 - Git sur **GitHub** ([[ADR-0009 Dépôt GitHub et licence MIT]]) ; `main` **protégée** : contrôles obligatoires `linux (asan)`, `linux (tsan)`, `linux (release)`, `windows`, `style` et `integrite` (réglés à la main par Alexandre), fusion par Alexandre seulement.
