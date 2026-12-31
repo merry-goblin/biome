@@ -60,10 +60,10 @@ class Pool {
   std::mutex mutex_;
 
   /// Une condition par ouvrier, où lui seul dort. Avec une condition commune à tous, un notify_one
-  /// peut rester sans effet : défaut de la glibc (rapport 25847, qui le date de la version 2.27),
-  /// pas encore corrigé dans Ubuntu 24.04 (2.39-0ubuntu8.14, décembre 2026). Un dormeur lent croit
-  /// avoir pris un signal destiné à d'autres, le « rend », et fausse ainsi les comptes. Il faut
-  /// pour cela que d'autres dorment sur la même condition.
+  /// peut rester sans effet : défaut de la glibc (rapport 25847 ; il daterait de la version 2.27,
+  /// d'après le suivi de Red Hat), pas encore corrigé dans Ubuntu 24.04 (2.39-0ubuntu8.14, décembre
+  /// 2026). Un dormeur lent croit avoir pris un signal destiné à d'autres, le « rend », et fausse
+  /// ainsi les comptes. Il faut pour cela que d'autres dorment sur la même condition.
   std::vector<std::condition_variable> wakeups_;
 
   std::condition_variable all_exited_;  ///< active_workers_ est tombé à 0 ; seul l'appelant y dort

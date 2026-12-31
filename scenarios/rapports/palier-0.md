@@ -66,6 +66,21 @@ Scénario `scenarios/vitesse/foule.toml`, 50 000 particules, meilleur temps de c
 
 Campagne d'acceptation, sur la machine Linux des agents (2 processeurs, partagée) : 6,44 s avec un thread, 3,54 s avec deux, gain de 1,82. À ne pas comparer au portable.
 
+### Troisième campagne du portable (2026-12-28)
+
+« Conforme », code 0, 1 min 21 s, au commit `c41e546`, mêmes 141 fichiers. Elle fixe la référence de vitesse, le meilleur temps des trois premières.
+
+| Threads | Référence | Troisième campagne | Écart |
+|---|---|---|---|
+| 1 | 6,20 s | 6,53 s | +5,4 % |
+| 2 | 3,27 s | 3,48 s | +6,6 % |
+| 6 | 1,47 s | 1,55 s | +5,9 % |
+| 12 | 1,11 s | 1,12 s | +0,7 % |
+
+Écarts calculés en millisecondes, avant l'arrondi des temps.
+
+Aucun calcul n'avait changé : c'est la variation propre du portable. Une alerte à plus de 10 % se confirme par une seconde campagne.
+
 ## Coût des benchmarks : le point de départ
 
 Nombre d'instructions exécutées. « CI » : job `integrite` de la PR #14 (2026-12-26). « Ici » : refait le 2026-12-27 au commit `c891e7f`, trois fois pour les quatre cas qui diffèrent, avec le même résultat.
