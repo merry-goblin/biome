@@ -535,6 +535,9 @@ def _gate_command(arguments: argparse.Namespace) -> int:
             branch = current_branch(repository)
             if not branch:
                 raise ConfigurationError("HEAD détachée : préciser la branche (--branch) ou la fiche (--note)")
+        elif not branch.strip():
+            # Un nom vide passerait pour « hors tranche » : `integrite` sauterait ses contrôles et finirait vert.
+            raise ConfigurationError("arguments invalides : --branch vide ou fait de blancs")
         identifier = slice_id(branch)
         if identifier is None:
             if not print_commit:
@@ -614,7 +617,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     Sous-commande ``files`` :
       1. fiche : ``--note`` (chemin relatif au dépôt), sinon déduite de
          ``--branch``, sinon de la branche courante ; une branche qui n'est
-         pas de tranche donne ``SANS OBJET`` et le code 0 ;
+         pas de tranche donne ``SANS OBJET`` et le code 0 ; un ``--branch``
+         vide, ou fait de blancs, est une erreur d'usage (``ERREUR``, code 2) ;
       2. lit ``porte2_commit`` dans la fiche à la révision ``--head``
          (défaut ``HEAD``) ; vide ou absent : ``ECHEC``, code 1 ;
       3. révision inconnue : code 2 ; commit de la porte qui n'est pas un
