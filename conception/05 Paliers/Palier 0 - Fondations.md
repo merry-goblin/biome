@@ -74,6 +74,7 @@ Voir [[ADR-0026 Méthode révisée après audit]].
 ## T0.2 Agents et procédure de tranche
 > [!success] Terminée le 2026-12-15 (second critère rempli par la PR #3 de T0.14) ; livrée le 2026-12-09, révisée le 2026-12-11 après l'audit (PR, cérémonie selon la nature, voie d'exploration)
 > Fiche : [[T0.2 - Agents et procédure]]. Les blocages réels des agents arrivent avec T0.3 (essais à blanc réussis les 2026-12-14 et 2026-12-15).
+> Deux dates, qui ne se contredisent pas : la PR #1 a été fusionnée le 2026-12-13 (`porte3` de la fiche), mais la tranche n'a été close qu'à la fusion de la PR #3 de T0.14, le 2026-12-15, qui remplit son second critère. Cas antérieur à la règle « terminée à la fusion de sa PR ».
 
 **But.** Rendre la [[Méthode de développement]] exécutable. Voir [[Agents et orchestration]].
 

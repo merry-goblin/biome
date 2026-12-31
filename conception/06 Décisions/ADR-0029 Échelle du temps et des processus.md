@@ -5,6 +5,9 @@ date: 2026-12-11
 ---
 # ADR-0029 Échelle du temps et des processus
 
+> [!note] Acceptée par Alexandre le 2026-12-11, à la porte de la révision du palier 0
+> La phrase « À valider avec la révision du palier 0 », ci-dessous, date de la rédaction : la validation est faite ([[Journal de conception]], 2026-12-11).
+
 Complète [[ADR-0019 Calendrier compressé]]. Issue de l'[[Audit 2026-12-10]] (constat A4). À valider avec la révision du palier 0 (elle touche les types de `core`).
 
 ## Contexte

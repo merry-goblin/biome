@@ -9,6 +9,7 @@ Les noms « Code : » sont ceux à employer en C++ et dans les formats ([[ADR-00
 |---|---|
 | **2,5D** | Monde 3D dont l'essentiel se passe sur une surface (le sol) : c'est le cas d'un biome terrestre. |
 | **Ablation** | Expérience de contrôle où l'on désactive un mécanisme (par exemple la plasticité synaptique) pour mesurer ce qu'il apporte. |
+| **Agent** | Rôle confié à une IA, avec sa consigne propre et sans le contexte de la conversation : un fichier par rôle dans `.claude/agents/`. L'orchestrateur, session principale, n'en est pas un au sens de ces règles. Voir [[Agents et orchestration]]. |
 | **ADR** | *Architecture Decision Record*. Note courte qui consigne une décision, son contexte et ses conséquences. Voir [[Décisions]]. |
 | **Advection** | Transport d'une grandeur par un courant : ici, les odeurs portées par le vent. |
 | **Autofécondation** | Reproduction d'une plante avec son propre pollen, quand aucun partenaire compatible n'est en fleur à portée. |

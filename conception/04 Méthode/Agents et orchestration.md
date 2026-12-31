@@ -8,16 +8,38 @@ statut: validé (révisé le 2026-12-11 après l'audit)
 Chaque agent a **un rôle, un contexte minimal et des interdits**. La séparation des rôles apporte la qualité : les tests ne sont pas écrits par l'implémenteur, et la revue est faite par un agent qui n'a pas vu le raisonnement de l'implémenteur. Le contexte minimal apporte l'économie : un agent ne charge que la brique sur laquelle il travaille.
 
 ## Les agents
-| Agent | Mission | Lit | Produit | Interdit | Modèle |
-|---|---|---|---|---|---|
-| **Architecte** | Concevoir, tenir l'architecture, définir les interfaces | vault, interfaces publiques | notes de brique et de modèle, en-têtes d'interface, critères d'acceptation, ADR | écrire de l'implémentation | le plus puissant (`opus`) |
-| **Chercheur** | Trouver et vérifier équations et valeurs de paramètres dans la littérature, et la documentation technique des outils (Claude Code, CMake, git, compilateurs, GitHub Actions) | publications, notes de modèle, documentation des outils | fiches de référence (équation, valeurs, source exacte) et fiches de référence d'outil | inventer une référence ; marquer « vérifié » sans source consultée | le plus puissant (`opus`) |
-| **Rédacteur de tests** | Traduire la spécification en tests | note de brique, en-tête d'interface, fiches de référence | tests qui compilent et échouent | lire `src/` (l'implémentation) | le plus puissant (`opus`) |
-| **Implémenteur** | Faire passer les tests | la brique concernée, les en-têtes publics de ses dépendances | code | modifier les tests ; toucher une autre brique | celui de la session (`inherit`) |
-| **Relecteur** | Revue indépendante | spécification, tests, diff | rapport de revue (bloquant ou non) | corriger lui-même : il signale | le plus puissant (`opus`) |
-| **Validateur de simulation** | Lancer et interpréter les scénarios | scénarios, métriques | rapport : verdicts, courbes, hypothèses en cas d'échec | modifier les critères pour les faire passer | celui de la session (`inherit`) |
-| **Greffier** | Tenir le vault à jour | diff de la branche, notes | statuts, journal, liens | changer une décision sans ADR | plus rapide (`sonnet`) |
-| **Orchestrateur** | Enchaîner les étapes d'une tranche | état de la tranche | transmissions entre agents, rappels de portes | sauter une porte | celui de la session principale |
+**Alexandre** est le seul humain de la chaîne : il décide aux portes, pousse, ouvre et fusionne les PR, et dépose les fichiers de `.claude/` et `.github/`. Les **agents** sont des rôles confiés à une IA, chacun avec sa consigne et sans le contexte de la conversation. L'**orchestrateur** est la session principale : là où une règle dit « un agent », elle ne le vise pas.
+
+| Agent | Mission | Lit | Produit | Interdit | Tenu par | Modèle |
+|---|---|---|---|---|---|---|
+| **Architecte** | Concevoir, tenir l'architecture, définir les interfaces | vault, interfaces publiques | notes de brique et de modèle, en-têtes d'interface, critères d'acceptation, ADR | écrire de l'implémentation | consigne seule (il peut écrire dans `src/`, où il pose les squelettes) | le plus puissant (`opus`) |
+| **Chercheur** | Trouver et vérifier équations et valeurs de paramètres dans la littérature, et la documentation technique des outils (Claude Code, CMake, git, compilateurs, GitHub Actions) | publications, notes de modèle, documentation des outils | fiches de référence (équation, valeurs, source exacte) et fiches de référence d'outil | inventer une référence ; marquer « vérifié » sans source consultée | consigne ; relecture de la PR par Alexandre | le plus puissant (`opus`) |
+| **Rédacteur de tests** | Traduire la spécification en tests | note de brique, en-tête d'interface, fiches de référence | tests qui compilent et échouent | lire `src/` (l'implémentation) | blocage (Claude Code) ; revue | le plus puissant (`opus`) |
+| **Implémenteur** | Faire passer les tests | la brique concernée, les en-têtes publics de ses dépendances | code | modifier les tests ; toucher une autre brique | tests : blocage (Claude Code), job `integrite`, revue ; autre brique : consigne et revue | celui de la session (`inherit`) |
+| **Relecteur** | Revue indépendante | spécification, tests, diff | rapport de revue (bloquant ou non) | corriger lui-même : il signale | consigne seule (Write retiré ; Edit lui reste pour sa section de la fiche) | le plus puissant (`opus`) |
+| **Validateur de simulation** | Lancer et interpréter les scénarios | scénarios, métriques | rapport : verdicts, courbes, hypothèses en cas d'échec | modifier les critères pour les faire passer | après la porte : job `integrite` (les scénarios sont gelés) ; avant : consigne | celui de la session (`inherit`) |
+| **Greffier** | Tenir le vault à jour | diff de la branche, notes | statuts, journal, liens | changer une décision sans ADR | consigne ; relecture de la PR par Alexandre ; tests et scénarios : job `integrite` | plus rapide (`sonnet`) |
+| **Orchestrateur** | Enchaîner les étapes d'une tranche | état de la tranche | transmissions entre agents, rappels de portes | sauter une porte | consigne ; la fusion reste à Alexandre (`main` protégée) | celui de la session principale |
+
+### Comment les interdits sont tenus
+La colonne « Tenu par » distingue un **blocage** (hook qui refuse l'appel), un **job de CI**, la **revue** et la simple **consigne**. Les blocages et les listes d'outils des en-têtes ne valent que dans Claude Code : en conversation, il reste la consigne, la CI et la revue.
+
+Trois interdits valent pour tous les agents :
+- ne pas écrire dans git (index ni historique) : consigne seule ([[ADR-0042 Garde-fous et procédure après T0.3]], point 11) ;
+- ne pas lancer d'autre agent : outil retiré dans l'en-tête (`disallowedTools: Agent`) ;
+- ne pas pousser ni fusionner : consigne ; `main` est protégée (contrôles obligatoires, fusion par Alexandre).
+
+Le job `integrite` ne juge que les branches de tranche : sur une branche `docs/`, il répond « sans objet ».
+
+## L'orchestrateur
+C'est la session principale (Claude). Procédure complète : `.claude/skills/tranche/SKILL.md`. Hors tranche : [[Méthode de développement]], « Travail hors tranche ».
+
+- **Il fait** : créer la branche ; lancer les agents avec une demande autoportante ; vérifier lui-même chaque livrable ; écrire dans la fiche le commit de la porte, les « Consignes transmises » et la ligne « Porte 3 » ; passer une tranche à « terminée » ; committer, lui seul.
+- **Il ne fait pas** : sauter une porte, ni la dire franchie sans réponse explicite d'Alexandre ; corriger lui-même le travail d'un agent ; transmettre au rédacteur de tests un contenu lu sous `src/` ; pousser ou fusionner dans `main`.
+- **Il s'arrête et demande** : à chaque porte (en phase A, après chaque étape) ; quand l'implémenteur conteste un test ; après trois allers-retours de revue ; quand il hésite entre décision et choix de pilotage ; dans Claude Code, pour implémenter une tranche à exceptions.
+- **PC injoignable** : il attend, le dit, et ne contourne rien.
+- **Il n'est pas bloqué** : il peut lire `src/`. La séparation des contextes repose alors sur sa discipline.
+- **En conversation**, il ne lance des sous-agents qu'avec l'accord d'Alexandre, qui vaut pour la discussion où il est donné.
 
 Plus tard, si besoin : un **profileur** (performance) et un **analyste écologique** (exploration des résultats d'expériences).
 
