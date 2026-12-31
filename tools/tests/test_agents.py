@@ -18,7 +18,7 @@ import common
 ROLES = ("implementeur", "redacteur-tests")
 
 
-def is_header(text: str) -> str | None:
+def front_matter_of(text: str) -> str | None:
     """Texte entre la première ligne ``---`` (première ligne du fichier) et la ligne ``---`` suivante."""
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
@@ -45,7 +45,7 @@ def hooks_block(front_matter: str) -> str | None:
 
 def agent_defects(text: str, role: str) -> list[str]:
     """Manquements de la définition d'agent au critère C23 (et à la section J) ; liste vide si conforme."""
-    front_matter = is_header(text)
+    front_matter = front_matter_of(text)
     if front_matter is None:
         return ["en-tête YAML absent (premières lignes ---)"]
     defects: list[str] = []

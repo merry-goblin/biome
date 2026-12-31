@@ -55,7 +55,7 @@ def read(relative_path: str) -> str:
     return common.ROOT.joinpath(*relative_path.split("/")).read_text(encoding="utf-8")
 
 
-def is_header(text: str) -> str | None:
+def front_matter_of(text: str) -> str | None:
     """Texte entre la première ligne ``---`` (première ligne du fichier) et la ligne ``---`` suivante."""
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
@@ -77,14 +77,14 @@ def value_of(front_matter: str, key: str) -> str | None:
 
 def tools_of(text: str) -> list[str]:
     """Outils de la ligne ``tools`` de l'en-tête (liste vide si absente)."""
-    front_matter = is_header(text) or ""
+    front_matter = front_matter_of(text) or ""
     raw = value_of(front_matter, "tools") or ""
     return [o.strip() for o in raw.strip("[]").split(",") if o.strip()]
 
 
 def agent_structure_defects(text: str, role: str) -> list[str]:
     """Manquements au critère C13 pour une définition d'agent ; liste vide si conforme."""
-    front_matter = is_header(text)
+    front_matter = front_matter_of(text)
     if front_matter is None:
         return ["en-tête YAML absent (premières lignes ---)"]
     defects: list[str] = []
@@ -106,7 +106,7 @@ def agent_structure_defects(text: str, role: str) -> list[str]:
 
 def skill_structure_defects(text: str) -> list[str]:
     """Manquements au critère C13 pour ``SKILL.md`` ; liste vide si conforme."""
-    front_matter = is_header(text)
+    front_matter = front_matter_of(text)
     if front_matter is None:
         return ["en-tête YAML absent (premières lignes ---)"]
     defects: list[str] = []

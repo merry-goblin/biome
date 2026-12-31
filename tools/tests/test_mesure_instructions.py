@@ -315,16 +315,16 @@ def cost_defects(text: str) -> list[str]:
     """Manquements du job integrite à l'interface G ; liste vide si conforme."""
     job = test_ci.jobs(test_ci_windows.without_comments(text)).get("integrite", [])
     steps = test_ci_windows.steps(job)
-    commands = [test_ci_conditions.commands(stage) for stage in steps]
+    commands = [test_ci_conditions.commands(step) for step in steps]
 
     def indices_of(pattern: str) -> list[int]:
         return [k for k, lines in enumerate(commands) if any(re.search(pattern, line) for line in lines)]
 
     build_indices = indices_of(r"\bcmake --build --preset release\b")
-    measurements = indices_of(re.escape("measure_instructions.py"))
-    if len(build_indices) != 1 or len(measurements) != 1:
-        return [f"{len(build_indices)} étape(s) de compilation et {len(measurements)} étape(s) de mesure au lieu d'une"]
-    build_index, measure_index = build_indices[0], measurements[0]
+    measure_indices = indices_of(re.escape("measure_instructions.py"))
+    if len(build_indices) != 1 or len(measure_indices) != 1:
+        return [f"{len(build_indices)} étape(s) de compilation et {len(measure_indices)} étape(s) de mesure au lieu d'une"]
+    build_index, measure_index = build_indices[0], measure_indices[0]
     defects: list[str] = []
     install_indices = indices_of(r"\bapt-get install\b.*\svalgrind(\s|$)")
     if not install_indices or install_indices[0] > build_index:
@@ -358,11 +358,11 @@ class CiStep(unittest.TestCase):
         """Contrôle de la vérification : le workflow conforme passe ; chaque variante fautive est détectée."""
         passed = test_ci_conditions.VALID_CI
         self.assertEqual(cost_defects(passed), [])
-        beginning, stage = passed.rsplit("      - name: Coût", 1)
-        stage = "      - name: Coût" + stage
-        build_index = "      - name: Tests découverts"
+        beginning, step = passed.rsplit("      - name: Coût", 1)
+        step = "      - name: Coût" + step
+        build_step = "      - name: Tests découverts"
         compare = f"          {shlex.join(COMMANDS[2])}\n"
-        lines = stage.splitlines(keepends=True)
+        lines = step.splitlines(keepends=True)
         faulty = {
             "étape absente": beginning,
             "comparaison absente": passed.replace(compare, ""),
@@ -372,8 +372,8 @@ class CiStep(unittest.TestCase):
             "tête mesurée deux fois": passed.replace("--build gate/build", "--build head/build"),
             "comparaison avant la mesure": beginning + "".join(lines[:3] + [lines[5], *lines[3:5]]),
             "seuil relevé": passed.replace(compare, compare.replace("\n", " --threshold 50\n")),
-            "étape avant la compilation": beginning.replace(build_index, stage + build_index),
-            "étape sans condition": beginning + stage.replace("        if: steps.gate.outputs.commit != ''\n", ""),
+            "étape avant la compilation": beginning.replace(build_step, step + build_step),
+            "étape sans condition": beginning + step.replace("        if: steps.gate.outputs.commit != ''\n", ""),
             "valgrind non installé": passed.replace(" valgrind\n", "\n"),
             "benchmarks non construits": passed.replace(" -DBIOME_BUILD_BENCHMARKS=ON", ""),
             "benchmarks désactivés": passed.replace("BENCHMARKS=ON", "BENCHMARKS=OFF"),

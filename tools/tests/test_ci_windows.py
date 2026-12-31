@@ -57,12 +57,12 @@ def steps(lines: list[str]) -> list[str]:
             result.append([line])
         elif result:
             result[-1].append(line)
-    return ["\n".join(stage) for stage in result]
+    return ["\n".join(step) for step in result]
 
 
-def condition(stage: str) -> str:
+def condition(step: str) -> str:
     """Valeur de la clé ``if`` d'une étape (vide si absente)."""
-    found = re.search(r"^\s*(?:-\s+)?if\s*:\s*(.*)$", stage, flags=re.M)
+    found = re.search(r"^\s*(?:-\s+)?if\s*:\s*(.*)$", step, flags=re.M)
     return found.group(1).strip() if found else ""
 
 
@@ -83,7 +83,7 @@ def windows_defects(text: str) -> list[str]:
     all_steps = steps(lines)
     positions: list[int] = []
     for name, pattern in COMMANDS:
-        indices = [k for k, stage in enumerate(all_steps) if re.search(pattern, stage)]
+        indices = [k for k, step in enumerate(all_steps) if re.search(pattern, step)]
         if len(indices) != 1:
             defects.append(f"commande « {name} » : {len(indices)} étape(s) au lieu d'une")
             continue

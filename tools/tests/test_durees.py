@@ -84,9 +84,9 @@ STEPS = {"linux": {"release": True, "asan": False, "tsan": False},
 MATRIX_CONDITION = re.compile(r"(?:\$\{\{\s*)?matrix\.preset\s*([!=]=)\s*'([\w-]+)'(?:\s*\}\})?")
 
 
-def ctest_calls(stage: str, preset: str) -> list[list[str]]:
+def ctest_calls(step: str, preset: str) -> list[list[str]]:
     """Arguments de chaque appel à ctest de la clé ``run`` d'une étape, pour une valeur de la matrice."""
-    lines = re.sub(r"\$\{\{\s*matrix\.preset\s*\}\}", preset, stage).splitlines()
+    lines = re.sub(r"\$\{\{\s*matrix\.preset\s*\}\}", preset, step).splitlines()
     for k, line in enumerate(lines):
         key = re.match(r"^(\s*(?:-\s+)?)run\s*:\s*(.*)$", line)
         if key:
@@ -159,8 +159,8 @@ def step_defects(text: str) -> list[str]:
                 if others:
                     defects.append(f"job {job}, ctest --preset {preset} : arguments non prévus {others}")
     # La liste comparée par le job integrite reste complète.
-    for stage in test_ci_windows.steps(found.get("integrite", [])):
-        for arguments in ctest_calls(stage, ""):
+    for step in test_ci_windows.steps(found.get("integrite", [])):
+        for arguments in ctest_calls(step, ""):
             if {"-L", "-LE", "-R", "-E"} & set(arguments):
                 defects.append(f"job integrite : liste de tests filtrée {arguments}")
     return defects
