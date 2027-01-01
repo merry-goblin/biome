@@ -28,7 +28,8 @@ namespace alife::viewer {
 
 /// La mire : une petite scène dont chaque pixel se calcule à la main.
 struct TestCard {
-  world::Setup setup;  ///< 8 × 6 m, en tore, vide, graine 0 ; 100 J, 4 J au plus
+  /// 8 × 6 m, en tore, vide, graine 0 ; 100 J, 4 J au plus ; le reste par défaut.
+  world::Setup setup;
   std::vector<command::Command> commands{};  ///< quatre AddParticle, à soumettre à l'instant 0
   core::Vec2<float> image_size{640.0F, 480.0F};
 };

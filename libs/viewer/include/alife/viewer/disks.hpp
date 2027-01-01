@@ -55,7 +55,8 @@ inline constexpr float min_disk_radius{1.5F};
 ///   centre = camera.to_screen(x, y) ; rayon = max((float)(0,25 * s), 1,5) ;
 ///   couleur = energy_color(énergie, full_energy).
 /// Visible : le carré qui entoure le disque recouvre l'image, bords exclus, soit, avec W × H la
-/// taille de l'image : x + r > 0, x - r < W, y + r > 0 et y - r < H.
+/// taille de l'image : x + r > 0, x - r < W, y + r > 0 et y - r < H, calculés en float, sur le
+/// centre et le rayon déjà arrondis.
 ///
 /// En tore, une particule au bord du monde est dessinée une fois, entière, sans son image de
 /// l'autre côté. N'alloue rien si la capacité du tableau suffit.

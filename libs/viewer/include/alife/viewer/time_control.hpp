@@ -16,6 +16,12 @@
 //   control.begin_frame(now, elapsed);
 //   while (const auto stop = control.next_stop(now, spent)) { … avancer jusqu'à *stop … }
 //
+// paused() et speed() changent aussitôt ; next_stop, lui, ne tient compte d'une pause, d'une
+// vitesse ou de pas demandés qu'après le begin_frame suivant. Entre les deux, ou avant le tout
+// premier begin_frame, sa réponse n'est pas garantie.
+//
+// Une fonction qui lève une erreur ne change rien : ni l'état, ni le but, ni le reste.
+//
 // Deux temps à ne pas confondre : celui du monde (core::Instant, core::Step) et celui de la montre
 // (std::chrono::microseconds). Tout est en microsecondes entières : aucune dérive.
 //
@@ -50,15 +56,17 @@ class TimeControl {
   /// Pause, ou reprise. Reprendre oublie les pas demandés qui ne sont pas encore faits.
   void toggle_pause() noexcept;
 
-  /// Vitesse suivante ou précédente ; sans effet au bout de la liste.
+  /// Vitesse suivante ou précédente ; sans aucun effet au bout de la liste, le reste y est gardé.
+  /// Permis en pause. N'oublie pas les pas demandés.
   void faster() noexcept;
   void slower() noexcept;
 
   /// Pas à pas : met en pause, puis demande `count` pas de plus. `now` : instant atteint par la
   /// simulation. But = max(but des pas déjà demandés, now) + count * pas. Les images suivantes y
   /// vont, aussi nombreuses qu'il le faut : un pas demandé est toujours fait en entier.
-  /// Lève std::invalid_argument, sans rien changer, si count < 1 ; std::overflow_error si le but
-  /// dépasse le dernier instant possible.
+  /// Lève std::invalid_argument si count < 1 ; std::overflow_error si le but dépasse le dernier
+  /// instant possible (292 000 ans). Après une erreur, la marche et les pas déjà demandés
+  /// continuent comme avant.
   void request_steps(core::Instant now, std::int64_t count);
 
   /// Début d'une image. `elapsed` : temps réel depuis le début de la précédente ; négatif, il
@@ -69,14 +77,18 @@ class TimeControl {
   ///   à la vitesse maximale : aucun ; seul le budget arrête.
   /// Ce que le budget n'a pas laissé faire dans une image n'est donc pas dû à la suivante. Changer
   /// de vitesse ou se mettre en pause remet le reste à 0. Lève std::overflow_error si le but
-  /// dépasse le dernier instant possible (292 000 ans), comme next_stop.
+  /// dépasse le dernier instant possible.
   void begin_frame(core::Instant now, std::chrono::microseconds elapsed);
 
   /// Prochain instant où avancer, ou std::nullopt si l'image est finie. `now` : instant atteint ;
   /// `spent` : temps réel passé à simuler depuis begin_frame.
   ///   spent >= budget, ou now >= but : std::nullopt ; sinon, min(now + pas, but).
-  /// Le budget se regarde entre deux morceaux : un morceau commencé va au bout, et une image à qui
-  /// il reste à faire en fait toujours un au moins.
+  /// À moins d'un pas du dernier instant possible, le but sert de borne et il n'y a pas d'erreur ;
+  /// à la vitesse maximale, qui n'a pas de but, std::overflow_error.
+  ///
+  /// Le budget se regarde avant chaque morceau : un morceau commencé va au bout, même plus long que
+  /// le budget. Si le budget est déjà passé à la première question (programme suspendu par le
+  /// système), l'image ne fait rien ; des pas demandés attendent la suivante.
   [[nodiscard]] std::optional<core::Instant> next_stop(core::Instant now,
                                                        std::chrono::microseconds spent) const;
 

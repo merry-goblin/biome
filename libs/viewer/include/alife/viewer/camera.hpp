@@ -11,7 +11,7 @@
 // C le centre de la vue et s l'échelle :
 //   x écran = W / 2 + (x - C.x) * s ;  y écran = H / 2 - (y - C.y) * s.
 //
-// Calculs en double ; rien ici n'agit sur la simulation.
+// Calculs en double, dans l'ordre écrit ; rien ici n'agit sur la simulation.
 
 namespace alife::viewer {
 
@@ -48,14 +48,14 @@ class Camera {
   [[nodiscard]] core::Vec2<double> to_world(core::Vec2<float> pixel) const noexcept;
 
   // Les fonctions suivantes lèvent std::invalid_argument, sans rien changer, si un argument n'est
-  // pas fini.
+  // pas fini ; ce contrôle passe avant tout le reste, même quand l'appel serait sans effet.
 
   /// Centre la vue sur le milieu du monde, à l'échelle de cadrage.
   void fit() noexcept;
 
   /// L'image change de taille. Une vue cadrée, que ni drag ni zoom n'ont changée depuis, est
   /// cadrée de nouveau ; sinon, le centre et l'échelle restent, l'échelle ramenée à ses nouvelles
-  /// bornes. Mêmes erreurs que le constructeur pour `viewport`.
+  /// bornes. Mêmes erreurs que le constructeur pour `viewport`, sans rien changer.
   void resize(core::Vec2<float> viewport);
 
   /// Le monde suit la souris, déplacée de `pixels` : centre = (C.x - dx / s, C.y + dy / s), puis
@@ -64,7 +64,7 @@ class Camera {
 
   /// Multiplie l'échelle par 1,2 puissance `notches` (positif : on approche), puis la ramène à ses
   /// bornes. Le point du monde qui est sous le pixel `anchor` y reste, sauf si le centre doit être
-  /// ramené dans le monde. 0 ne change rien.
+  /// ramené dans le monde. 0 ne change rien, mais un `anchor` non fini reste une erreur.
   void zoom(double notches, core::Vec2<float> anchor);
 
  private:

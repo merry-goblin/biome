@@ -40,7 +40,9 @@ class OptionsRejected : public std::runtime_error {
 /// Lit les arguments, sans le nom du programme. Ils sont en UTF-8, sous Windows aussi :
 /// <SDL3/SDL_main.h> les donne ainsi, et SDL attend ses noms de fichiers de même. Lève
 /// OptionsRejected pour un argument inconnu (un scénario, par exemple : il faudra T1.3), un fichier
-/// absent ou vide après --image, ou plus d'un mode.
+/// absent ou vide après --image, ou plus d'un mode, le même deux fois compris. À la place du
+/// fichier, un mot qui commence par « -- » est une option : le fichier manque (« ./--x » pour un
+/// fichier de ce nom). S'il y a plusieurs fautes, la première dans l'ordre des arguments.
 [[nodiscard]] Options parse_options(std::span<const char* const> arguments);
 
 /// Aide affichée par --help ; cite les trois options.
