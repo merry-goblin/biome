@@ -20,3 +20,6 @@
 ## Pièges connus
 - Deux temps : celui du monde (`core::Instant`, `core::Step`) et celui de la montre (`std::chrono::microseconds`).
 - y monte dans le monde et descend dans l'image.
+- `next_stop` n'est garanti qu'après `begin_frame` ; `advance_frame` fait les deux.
+- `toggle_pause` à la reprise oublie les pas demandés.
+- Visibilité des disques calculée en float, sur le centre et le rayon déjà arrondis.

@@ -4,7 +4,7 @@
 
 Dépend de `core`, `spatial`, `world` et `command`.
 
-État : spécifié (tranche T1.2), squelettes.
+État : livré (tranche T1.2).
 
 En-têtes publics (`include/alife/viewer/`) :
 - `camera.hpp` : `Camera`, du monde en mètres à l'image en pixels, et retour ; déplacer, approcher, cadrer.

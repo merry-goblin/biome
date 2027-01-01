@@ -2,7 +2,7 @@
 
 **Couche 4.** `biome-viewer` ouvre une fenêtre et montre un monde qui vit. La logique est dans `libs/viewer` ; ici, seulement la fenêtre, le clavier et le dessin.
 
-État : spécifié (tranche T1.2), squelette.
+État : livré (tranche T1.2). Windows reste à voir en CI et sur le portable.
 
 ## Compiler
 Le visualiseur est facultatif : il apporte SDL3, Dear ImGui et ImPlot, que vcpkg compile la première fois. Dans Git Bash, avec Visual Studio 2026 :

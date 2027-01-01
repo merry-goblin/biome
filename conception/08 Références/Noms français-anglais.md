@@ -2893,3 +2893,17 @@ uintmax_t uintptr_t underlying_type_t unique unique_lock unique_ptr unordered_se
 value value_exact value_or variant vector virtual visit void volatile wait_until warning weightedOneOf what while
 write year year_month_day yield
 ```
+
+## Noms nouveaux de T1.2
+Ajoutés le 2027-01-01 par [[T1.2 - Visualiseur sur le monde de particules]] (brique [[viewer]]). Ils n'ont pas d'ancien nom et ne comptent pas dans les chiffres ci-dessus.
+
+| Français | Anglais dans le code |
+|---|---|
+| image (de la fenêtre) | `frame` |
+| image (fichier) | `image` |
+| pas à pas | `request_steps` |
+| cadrer | `fit` |
+| cran de molette | `notch` |
+| mire | `TestCard` |
+| disque à dessiner | `Disk` |
+| budget | `budget` |

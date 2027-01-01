@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: validé le 2026-12-30 ; T1.1 terminée le 2027-01-01
+statut: validé le 2026-12-30 ; T1.1 terminée le 2027-01-01 ; T1.2 livrée le 2027-01-01
 palier: 1
 ---
 # Palier 1 — Écosystème jouet et visualiseur
@@ -317,6 +317,7 @@ flowchart LR
 - [ ] **T1.2 Le visualiseur, sur le monde de particules** — *fondations, 1 porte.* Dépend de T1.1.
   Contenu : brique `viewer`, programme `biome-viewer`, caméra, pause, pas à pas, vitesse ; dépendances et CI ; essai de dessin sans carte graphique ; mesure de fluidité avec 11 000 disques.
   *Ce que tu vois* : les 400 billes qui bougent, et le temps que tu arrêtes et accélères.
+  **Livrée** le 2027-01-01 (commit `db045b1`), PR à ouvrir ; fiche [[T1.2 - Visualiseur sur le monde de particules]]. Critères C1 à C13 atteints sous Linux ; C14 sous Linux seulement (Windows et `integrite` à voir sur la PR) ; C15 (mesure et regard d'Alexandre) à faire avant la fusion. L'essai de dessin sans carte graphique est resté dans la tranche.
 - [ ] **T1.3 Deux mondes, et le temps en jours** — *fondations, 1 porte.* Dépend de T1.2.
   Contenu : ADR-0055 ; `duration_days`, `time_days`, `at_days` ; date de départ ; profils ; scénarios courts et longs (ADR-0058), avec la comparaison de tous les scénarios courts en CI (R5) ; un test ctest par scénario, en Release seulement pour les nouveaux, avec son garde-fou (« Le scénario court en CI »).
   *Ce que tu essaies* : ouvrir un scénario dans le visualiseur (`biome-viewer <scénario.toml>`).
@@ -380,8 +381,15 @@ Si T1.2 devient trop grosse à sa spécification, l'essai de dessin sans carte g
 | `integrite` finit vert sur un nom mal formé, comme `tranche/T1.1` | T1.1 | T1.3 |
 | `check_gate.py files --note ""` : message incomplet | T1.1 | T1.3 |
 | Revue de T1.1, R1 et R2 : un test de la campagne peut passer sans rien vérifier ; trois défauts voisins invisibles | T1.1 | T1.8 |
+| Revue de T1.2, R1 : `Measurement`, calcul sans test dans `apps/viewer` | T1.2 | proposé : T1.3 |
+| Revue de T1.2, R7 à R10 : quatre limites de tests gelés | T1.2 | proposé : T1.3 |
+| La date du panneau dépasse à partir de 10 000 s | T1.2 | proposé : T1.3, qui passe aux jours |
+| Rendre le test de la mire obligatoire | T1.2 | proposé : T1.3, si la PR montre « Passed » sous Windows |
+| Revue de T1.2, R12 : l'écran ne s'éteint pas tant que `biome-viewer` tourne | T1.2 | proposé : T1.7 |
+| Revue de T1.2, R11 : tampon de commandes laissé après une erreur de la carte | T1.2 | proposé : **sans suite**, le programme s'arrête |
+| `integrite` compile sans visualiseur | T1.2 | proposé : **sans suite**, le fichier du test est gelé |
 
-Les destinations de la dette de T1.1 ont été confirmées par Alexandre à sa porte 3, le 2027-01-01 ([[T1.1 - Outils, dette et CI#6. Clôture (greffier)]]).
+Les destinations de la dette de T1.1 ont été confirmées par Alexandre à sa porte 3, le 2027-01-01 ([[T1.1 - Outils, dette et CI#6. Clôture (greffier)]]). Les destinations « proposé » de T1.2 attendent la confirmation d'Alexandre à sa porte 3 ([[T1.2 - Visualiseur sur le monde de particules#6. Clôture (greffier)]]).
 
 ## Explorations
 | # | Quand | Ce qu'elle tranche |

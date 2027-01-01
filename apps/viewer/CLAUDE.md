@@ -18,6 +18,10 @@
 - Analyse statique de `apps/viewer` : dans un dossier construit avec le visualiseur.
 
 ## Pièges connus
+- Clavier et souris se lisent dans Dear ImGui, pas dans `SDL_Event`.
+- `Measurement` (`src/measure.cpp`) n'a aucun test : relire avec soin tout changement.
+- Panneau : 25 caractères par ligne au plus, sinon il cache le monde.
+- Essai de la fenêtre sous Linux : il faut une SDL avec X11 (pas celle de `vcpkg.json`), Xvfb et `xdotool`.
 - `<SDL3/SDL_main.h>` dans `main.cpp` seulement. Il donne des arguments en UTF-8, sous Windows aussi.
 - `ImGui_ImplSDLGPU3_PrepareDrawData` avant d'ouvrir la passe de rendu. Annoncer `SPIRV | DXBC` à la création du GPU.
 - Lire les pixels seulement après `SDL_WaitForGPUFences`.

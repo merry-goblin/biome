@@ -198,3 +198,9 @@ tags: [pilotage, journal]
 - **T1.1 terminée** ([[T1.1 - Outils, dette et CI]]) : PR #21 fusionnée par Alexandre (porte 3, commit `a6e8c14`). Six contrôles verts sur la PR ; C11 atteint sur le portable (campagne `2026-12-31_174615`, « conforme »). La campagne du PC fixe reste à faire.
 - Confirmé par Alexandre (« Je confirme la dette et je suis tes recommandations ») : les destinations de la dette de T1.1, à T1.3, à T1.8 et sans suite.
 - Ouverture de [[T1.2 - Visualiseur sur le monde de particules]] (fondations, une porte, phase B, conversation reliée au PC) ; accord d'Alexandre pour les sous-agents jusqu'à la PR (implémenteur, relecteur et greffier après sa validation de la porte).
+
+## 2027-01-02
+- **T1.2 livrée** ([[T1.2 - Visualiseur sur le monde de particules]], commit `db045b1`), en attente de la PR : brique [[viewer]] et programme `biome-viewer`. Porte unique franchie le 2027-01-01 (commit `704e2f3`, réponses 1 A à 5 A, aucune exception, [[ADR-0060 Recette imgui modifiée dans le dépôt]] acceptée). Revue et contre-revue : prêt pour la porte 3. Sous Linux : 460 tests verts visualiseur éteint, 462 allumé.
+- Restent : Windows et `integrite` sur la PR (C14) ; la mesure et le regard d'Alexandre sur le portable (C15), puis le seuil de CP12.
+- Dette proposée à Alexandre pour la porte 3 : T1.3, T1.7 ou sans suite (fiche, section 6).
+- Documentation mise à jour : [[viewer]] (nouvelle), [[Applications]], [[Catalogue des briques]], [[Architecture générale]], [[Palier 1 - Écosystème jouet]], [[Feuille de route]], [[00 Accueil]], [[Noms français-anglais]].

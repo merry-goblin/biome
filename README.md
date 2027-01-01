@@ -2,7 +2,7 @@
 
 Simulation d'un biome en 2D continu, puis en 3D : une flore plastique et une faune dont le corps et le comportement émergent à la fois de l'**évolution** et d'un **apprentissage neurophysiologique** au cours de la vie (vésicules synaptiques, récepteurs, calcium, neuromodulateurs, astrocytes).
 
-> **Statut : palier 0 (fondations) accepté.** Avant le palier 1, les noms passent du français à l'anglais : c'est fait pour le C++ et les formats de fichiers, les scripts de `tools/` et CMake restent à faire (commentaires et documentation restent en français). Feuille de route : `conception/05 Paliers/Feuille de route.md`. Toute la conception est dans le dossier [`conception/`](conception/), un vault [Obsidian](https://obsidian.md) : commencer par `00 Accueil.md`.
+> **Statut : palier 0 (fondations) accepté ; palier 1 en cours.** Les outils (T1.1) sont terminés ; le visualiseur (T1.2) est livré et montre le monde de particules. Les noms du code sont en anglais ; commentaires et documentation restent en français. Feuille de route : `conception/05 Paliers/Feuille de route.md`. Toute la conception est dans le dossier [`conception/`](conception/), un vault [Obsidian](https://obsidian.md) : commencer par `00 Accueil.md`.
 
 ## Principes
 - **C++20**, bibliothèques indépendantes en couches (`libs/`), noyau de simulation sans dépendance graphique.
