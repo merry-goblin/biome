@@ -29,6 +29,10 @@ FEATURE = "viewer"
 #: Le visualiseur est-il demandé, pour chaque preset de la matrice du job linux ?
 LINUX_PRESETS = {"asan": "OFF", "tsan": "OFF", "release": "ON"}
 WINDOWS_PRESETS = ("win-release", "win-debug")
+#: Carte graphique logicielle : sans elle, le test de la mire serait « Skipped » sans que rien ne le dise.
+MESA_PACKAGE = "mesa-vulkan-drivers"
+#: Conditions d'étape avec lesquelles elle tourne dans linux (release) ; chaîne vide : pas de condition.
+ACTIVE_FOR_RELEASE = {"", "success() || failure()", "matrix.preset == 'release'"}
 #: Ce dont dépendent les paquets installés, donc la clé du cache.
 KEY_FILES = ("vcpkg.json", "vcpkg-configuration.json", "cmake/vcpkg-ports/**")
 
@@ -135,6 +139,15 @@ def cache_keys(lines: list[str], preset: str) -> list[str]:
     return keys
 
 
+def installs_mesa(lines: list[str]) -> bool:
+    """Une étape de ce job, active pour release, installe-t-elle la carte graphique logicielle ?"""
+    install = re.compile(rf"\bapt-get\s+install\b.*\s{re.escape(MESA_PACKAGE)}(?!\S)")
+    return any(install.search(command)
+               for step in test_ci_windows.steps(lines)
+               if test_ci_conditions.normalize(test_ci_windows.condition(step)) in ACTIVE_FOR_RELEASE
+               for command in test_ci_conditions.commands(step))
+
+
 def ci_defects(text: str) -> list[str]:
     """Manquements du workflow à C13 ; liste vide si conforme."""
     defects: list[str] = []
@@ -144,6 +157,8 @@ def ci_defects(text: str) -> list[str]:
     expected |= {("windows", preset): "ON" for preset in WINDOWS_PRESETS}
     expected[("integrite", "release")] = "OFF"
 
+    if not installs_mesa(jobs.get("linux", [])):
+        defects.append(f"linux : aucune étape active pour release n'installe {MESA_PACKAGE}")
     linux_key = ""
     for (job, preset), value in expected.items():
         lines = jobs.get(job, [])
@@ -187,6 +202,9 @@ jobs:
       matrix:
         preset: [asan, tsan, release]
     steps:
+      - name: Pilote graphique logiciel
+        if: matrix.preset == 'release'
+        run: sudo apt-get install -y -q mesa-vulkan-drivers libvulkan1
       - uses: actions/cache@{test_ci.HASH}
         with:
           path: cache
@@ -249,7 +267,8 @@ class OptionalViewer(unittest.TestCase):
 
     def test_C13_workflow(self):
         """C13 : visualiseur demandé pour linux (release) et les deux configurations de Windows, pas pour asan, tsan
-        ni integrite ; chaque clé de cache le dit, et dépend des trois sources de paquets."""
+        ni integrite ; chaque clé de cache le dit, et dépend des trois sources de paquets ; Mesa est installé pour
+        linux (release)."""
         self.check_defects(ci_defects(CI_PATH.read_text(encoding="utf-8")))
 
     def test_C13_controle_du_controle_vcpkg(self):
@@ -277,11 +296,15 @@ class OptionalViewer(unittest.TestCase):
     def test_C13_controle_du_controle_workflow(self):
         """Contrôle de la vérification : le workflow conforme passe, chaque manquement est détecté."""
         self.assertEqual(ci_defects(VALID_CI), [])
+        mesa_if = "        if: matrix.preset == 'release'\n"
+        mesa_run = "        run: sudo apt-get install -y -q mesa-vulkan-drivers libvulkan1\n"
+        # Sans condition, l'étape tourne aussi pour release.
+        self.assertEqual(ci_defects(VALID_CI.replace(mesa_if, "")), [])
         option = " -DBIOME_BUILD_VIEWER=ON"
         faulty = {
             "jamais sous Linux": VALID_CI.replace("&& 'ON' || 'OFF'", "&& 'OFF' || 'OFF'"),
             "partout sous Linux": VALID_CI.replace("&& 'ON' || 'OFF'", "&& 'ON' || 'ON'"),
-            "pour asan": VALID_CI.replace("matrix.preset == 'release'", "matrix.preset == 'asan'"),
+            "pour asan": VALID_CI.replace("matrix.preset == 'release'", "matrix.preset == 'asan'", 1),
             "Linux sans option": VALID_CI.replace("          -DBIOME_BUILD_VIEWER=${{ env.VIEWER }}\n", ""),
             "option en commentaire": VALID_CI.replace("win-debug" + option, "win-debug #" + option),
             "Windows Release sans": VALID_CI.replace("win-release" + option, "win-release"),
@@ -293,6 +316,12 @@ class OptionalViewer(unittest.TestCase):
             "clé d'integrite de release": VALID_CI.replace("linux-viewer-OFF", "linux-viewer-ON"),
             "clé d'integrite à part": VALID_CI.replace("vcpkg-linux-viewer-OFF", "vcpkg-integrite-viewer-OFF"),
             "clé sans les recettes": VALID_CI.replace(", 'cmake/vcpkg-ports/**'", "", 1),
+            "sans Mesa": VALID_CI.replace("      - name: Pilote graphique logiciel\n" + mesa_if + mesa_run, ""),
+            "Mesa hors de release": VALID_CI.replace(mesa_if, mesa_if.replace("==", "!=")),
+            "Mesa pour asan": VALID_CI.replace(mesa_if, mesa_if.replace("release", "asan")),
+            "Mesa en commentaire": VALID_CI.replace("-q mesa-vulkan-drivers", "-q libvulkan1 # mesa-vulkan-drivers"),
+            "Mesa sous un autre job": VALID_CI.replace(mesa_if + mesa_run, "        run: echo\n").replace(
+                "      - run: python tools/check_style.py includes\n", "      - name: Mesa\n" + mesa_run),
             "sans cache": VALID_CI.replace("actions/cache@", "actions/autre@", 1),
         }
         for name, text in faulty.items():

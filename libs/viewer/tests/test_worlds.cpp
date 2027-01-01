@@ -89,6 +89,9 @@ TEST_CASE("C11 T1.2 - mire acceptee par la simulation", "[viewer][worlds][C11]")
   CHECK(card.setup.particle_count == 0);
   CHECK(card.setup.total_energy == Energy{100.0});
   CHECK(card.setup.max_initial_energy == Energy{4.0});
+  CHECK(card.setup.parameters == Parameters{});
+  CHECK(card.setup.movement_period == Step{10'000});
+  CHECK(card.setup.exchange_period == Step{20'000});
   CHECK(card.image_size == Vec2<float>{640.0F, 480.0F});
 
   const std::vector<AddParticle> expected{{{2.0F, 1.5F}, {}, Energy{0.0}},

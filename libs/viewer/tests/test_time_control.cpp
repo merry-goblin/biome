@@ -206,6 +206,41 @@ TEST_CASE("C5 T1.2 - dernier instant possible", "[viewer][time][C5]") {
   CHECK_THROWS_AS(fastest.next_stop(Instant{max_int - 9'999}, Micros{0}), std::overflow_error);
 }
 
+TEST_CASE("C5 T1.2 - pres du dernier instant le but sert de borne", "[viewer][time][C5]") {
+  // À moins d'un pas de la fin du temps, now + pas n'existe pas ; le but, si.
+  TimeControl control = ten_ms();
+  CHECK(frame(control, max_int - 15'000, 15'000) == Stops{max_int - 5'000, max_int});
+  CHECK(frame(control, max_int - 9'999, 9'999) == Stops{max_int});
+  CHECK(frame(control, max_int - 1, 0).empty());
+  CHECK(frame(control, max_int, 0).empty());
+  // De même pour un pas demandé, dont une partie serait déjà faite.
+  control.request_steps(Instant{max_int - 15'000}, 1);
+  control.begin_frame(Instant{max_int - 15'000}, Micros{0});
+  CHECK(control.next_stop(Instant{max_int - 9'000}, Micros{0}) == Instant{max_int - 5'000});
+}
+
+TEST_CASE("C5 T1.2 - une erreur ne change rien", "[viewer][time][C5][C6]") {
+  // × 0,25, trois images d'une microseconde : reste de 750 millièmes.
+  TimeControl control = ten_ms();
+  control.slower();
+  control.slower();
+  for (int image = 0; image < 3; ++image) {
+    control.begin_frame(Instant{50'000}, Micros{1});
+  }
+  CHECK_THROWS_AS(control.begin_frame(Instant{max_int}, Micros{2}), std::overflow_error);
+  CHECK_THROWS_AS(control.request_steps(Instant{50'000}, max_int), std::overflow_error);
+  CHECK_THROWS_AS(control.request_steps(Instant{50'000}, 0), std::invalid_argument);
+  CHECK_FALSE(control.paused());
+  CHECK(control.speed() == 250);
+  CHECK(frame(control, 50'000, 1) == Stops{50'001});  // le reste est intact
+
+  // Le but de l'image en cours aussi.
+  TimeControl running = ten_ms();
+  running.begin_frame(Instant{50'000}, Micros{16'667});
+  CHECK_THROWS_AS(running.begin_frame(Instant{max_int}, Micros{1}), std::overflow_error);
+  CHECK(stops_from(running, 50'000) == Stops{60'000, 66'667});
+}
+
 TEST_CASE("C5 T1.2 - aucune derive", "[viewer][time][C5][property]") {
   rc::prop("temps du monde = partie entière de la somme des durées × vitesse", [] {
     const auto index = *rc::gen::inRange<std::size_t>(0, TimeControl::speeds.size());
@@ -327,6 +362,14 @@ TEST_CASE("C6 T1.2 - pas au dela du dernier instant", "[viewer][time][C6]") {
   CHECK_THROWS_AS(control.request_steps(Instant{max_int - 9'999}, 1), std::overflow_error);
   CHECK_THROWS_AS(control.request_steps(Instant{}, max_int / 10'000 + 1), std::overflow_error);
   CHECK_THROWS_AS(control.request_steps(Instant{}, max_int), std::overflow_error);
+
+  // Rien n'a changé : toujours en marche, puis les pas déjà demandés et eux seuls.
+  CHECK_FALSE(control.paused());
+  CHECK(frame(control, 50'000, 10'000) == Stops{60'000});
+  control.request_steps(Instant{60'000}, 2);
+  CHECK_THROWS_AS(control.request_steps(Instant{60'000}, max_int / 10'000), std::overflow_error);
+  CHECK(control.paused());
+  CHECK(frame(control, 60'000, 0) == Stops{70'000, 80'000});
 
   TimeControl last = ten_ms();
   last.request_steps(Instant{max_int - 10'000}, 1);

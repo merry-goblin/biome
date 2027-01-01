@@ -70,6 +70,8 @@ class CommandLine(unittest.TestCase):
             (["été.toml"], "été.toml"),
             (["--image"], "--image"),
             (["--image", ""], "--image"),
+            (["--image", "--measure"], "--image"),
+            (["--help", "--help"], "--help"),
             (["--measure", "--image", "mire.bmp"], "--"),
         ]
         for arguments, cited in cases:

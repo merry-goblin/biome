@@ -56,6 +56,7 @@ TEST_CASE("C10 T1.2 - les quatre modes", "[viewer][options][C10]") {
   // Le nom du fichier passe octet pour octet : accents, espaces, dossiers.
   CHECK(parse({"--image", "été à Biome/mire n° 1.bmp"}) ==
         Options{Mode::Image, "été à Biome/mire n° 1.bmp"});
+  CHECK(parse({"--image", "./--measure"}) == Options{Mode::Image, "./--measure"});
 }
 
 TEST_CASE("C10 T1.2 - argument inconnu refuse et cite", "[viewer][options][C10]") {
@@ -79,13 +80,32 @@ TEST_CASE("C10 T1.2 - fichier absent ou vide", "[viewer][options][C10]") {
   }
 }
 
+TEST_CASE("C10 T1.2 - une option ne sert pas de fichier", "[viewer][options][C10]") {
+  for (const char* const word : {"--measure", "--help", "--image", "--mire.bmp", "--"}) {
+    const std::string message = rejection({"--image", word});
+    CAPTURE(word, message);
+    CHECK(cites(message, "--image"));
+  }
+}
+
+TEST_CASE("C10 T1.2 - la premiere faute est dite", "[viewer][options][C10]") {
+  for (const Words& words : {Words{"--premier", "--second"}, Words{"--premier", "--image"},
+                             Words{"--premier", "--help", "--help"}}) {
+    const std::string message = rejection(words);
+    CAPTURE(message);
+    CHECK(cites(message, "--premier"));
+  }
+  // Le second mode vient avant l'argument inconnu.
+  const std::string message = rejection({"--measure", "--help", "--second"});
+  CAPTURE(message);
+  CHECK((cites(message, "--measure") || cites(message, "--help")));
+  CHECK_FALSE(cites(message, "--second"));
+}
+
 TEST_CASE("C10 T1.2 - deux modes refuses", "[viewer][options][C10]") {
   const std::vector<Words> modes{{"--measure"}, {"--help"}, {"--image", "mire.bmp"}};
   for (const Words& first : modes) {
     for (const Words& second : modes) {
-      if (first == second) {
-        continue;
-      }
       Words words = first;
       words.insert(words.end(), second.begin(), second.end());
       const std::string message = rejection(words);

@@ -184,6 +184,9 @@ TEST_CASE("C2 T1.2 - argument non fini refuse sans rien changer", "[viewer][came
       CHECK_THROWS_AS(camera->zoom(static_cast<double>(bad), {1.0F, 1.0F}), std::invalid_argument);
       CHECK_THROWS_AS(camera->zoom(1.0, {bad, 1.0F}), std::invalid_argument);
       CHECK_THROWS_AS(camera->zoom(1.0, {1.0F, bad}), std::invalid_argument);
+      // Le contrôle passe avant tout, même quand l'appel serait sans effet.
+      CHECK_THROWS_AS(camera->zoom(0.0, {bad, 1.0F}), std::invalid_argument);
+      CHECK_THROWS_AS(camera->zoom(0.0, {1.0F, bad}), std::invalid_argument);
       CHECK(view_of(*camera) == before);
     }
   }

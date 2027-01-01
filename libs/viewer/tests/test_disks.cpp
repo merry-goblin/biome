@@ -60,6 +60,15 @@ Color color_formula(double energy, double whole) {
   return {mixed(40.0, 240.0, t), mixed(80.0, 200.0, t), mixed(200.0, 40.0, t)};
 }
 
+/// Le carré qui entoure le disque recouvre-t-il l'image ? En float, comme le dit le contrat.
+bool is_visible(Vec2<float> center, float radius, Vec2<float> image) {
+  const float left = center.x - radius;
+  const float right = center.x + radius;
+  const float top = center.y - radius;
+  const float bottom = center.y + radius;
+  return right > 0.0F && left < image.x && bottom > 0.0F && top < image.y;
+}
+
 }  // namespace
 
 TEST_CASE("C4 T1.2 - table E couleur selon l energie", "[viewer][disks][C4]") {
@@ -146,6 +155,35 @@ TEST_CASE("C4 T1.2 - un disque qui touche le bord est ecarte", "[viewer][disks][
   }
 }
 
+TEST_CASE("C4 T1.2 - visibilite calculee en float", "[viewer][disks][C4]") {
+  // Dix échelles ; pour chacune, deux cents positions voisines autour du bord droit. Pour
+  // certaines, le même calcul fait en double donnerait la réponse contraire.
+  const Vec2<float> image{640.0F, 480.0F};
+  Camera camera{{100.0F, 100.0F}, image};
+  camera.zoom(2.0, {320.0F, 240.0F});
+  int contradicted = 0;
+  for (int zoom = 0; zoom < 10; ++zoom) {
+    camera.zoom(0.1, {320.0F, 240.0F});
+    const auto radius = static_cast<float>(0.25 * camera.pixels_per_meter());
+    const Vec2<double> edge = camera.to_world({640.0F + radius, 240.0F});
+    auto x = static_cast<float>(edge.x);
+    for (int index = 0; index < 100; ++index) {
+      x = std::nextafter(x, 0.0F);
+    }
+    for (int index = 0; index < 200; ++index) {
+      const Vec2<float> position{x, 50.0F};
+      const Vec2<float> center = camera.to_screen(position);
+      const bool expected = is_visible(center, radius, image);
+      const bool in_double = static_cast<double>(center.x) - static_cast<double>(radius) < 640.0;
+      contradicted += expected != in_double ? 1 : 0;
+      CAPTURE(zoom, index, center.x, radius);
+      REQUIRE(disks_of({particle(1, position, 1.0)}, camera).size() == (expected ? 1U : 0U));
+      x = std::nextafter(x, 200.0F);
+    }
+  }
+  CHECK(contradicted > 0);
+}
+
 TEST_CASE("C4 T1.2 - ancien contenu remplace sans allouer", "[viewer][disks][C4]") {
   const Camera camera{{8.0F, 6.0F}, {640.0F, 480.0F}};
   std::vector<Disk> disks(5, Disk{{1.0F, 2.0F}, 3.0F, {4, 5, 6}});
@@ -198,18 +236,7 @@ TEST_CASE("C4 T1.2 - autant que l examen une par une", "[viewer][disks][C4][prop
       }
       const double energy = static_cast<double>(*rc::gen::inRange(0, 5'000)) / 1'000.0;
       const Vec2<float> center = camera.to_screen(position);
-      // Visible en float et en double : la spécification ne dit pas comment arrondir. Un disque sur
-      // lequel les deux diffèrent, à un millionième près du bord, n'est pas essayé.
-      const bool visible = center.x + radius > 0.0F && center.x - radius < image.x &&
-                           center.y + radius > 0.0F && center.y - radius < image.y;
-      const Vec2<double> c = widened(center);
-      const Vec2<double> size = widened(image);
-      const auto r = static_cast<double>(radius);
-      const bool visible_in_double =
-          c.x + r > 0.0 && c.x - r < size.x && c.y + r > 0.0 && c.y - r < size.y;
-      if (visible != visible_in_double) {
-        continue;
-      }
+      const bool visible = is_visible(center, radius, image);
       particles.push_back(particle(id, position, energy));
       if (visible) {
         expected.push_back({center, radius, color_formula(energy, 4.0)});

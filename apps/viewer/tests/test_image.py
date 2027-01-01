@@ -47,7 +47,7 @@ TABLE_M = [
     ((320, 240), "sol", GROUND),
     ((18, 14), "sol", GROUND),
     ((168, 354), "particule 1", (40, 80, 200)),
-    ((181, 341), "particule 1, près du bord", (40, 80, 200)),
+    ((180, 342), "particule 1, à 17 px du centre", (40, 80, 200)),
     ((190, 354), "sol, à 22 px du centre de la 1", GROUND),
     ((472, 354), "particule 2", (240, 200, 40)),
     ((308, 126), "particule 3", (90, 110, 160)),
@@ -79,6 +79,7 @@ class Image(unittest.TestCase):
     def draw(self, file: str) -> bytes:
         outcome = run_program(self.directory, file)
         self.assertEqual(outcome.returncode, 0, outcome.stdout + outcome.stderr)
+        self.assertNotEqual(outcome.stdout.strip(), "", "le nom de la carte doit être écrit")
         return (self.directory / file).read_bytes()
 
     def test_C12_format_du_fichier(self) -> None:

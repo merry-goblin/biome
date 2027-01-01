@@ -143,8 +143,15 @@ TEST_CASE("C8 T1.2 - un pas demande est fait en entier", "[viewer][frame][C8]") 
     static_cast<void>(observe(control, simulation, 16'667, {0, 20'000}, 0));
     CHECK(simulation.world().now() == Instant{expected});
   }
+  // Budget déjà passé à la première question : rien dans cette image, le pas attend la suivante.
+  control.request_steps(simulation.world().now(), 1);
+  const Observed suspended = observe(control, simulation, 16'667, {12'000}, 0);
+  CHECK(suspended.instants == Numbers{113'334, 113'334});
+  CHECK(suspended.spent == 12'000);
+  static_cast<void>(observe(control, simulation, 16'667, {0}, 0));
+  CHECK(simulation.world().now() == Instant{123'334});
   Simulation at_once{small_world(802), 1};
-  at_once.advance_to(Instant{113'334});
+  at_once.advance_to(Instant{123'334});
   CHECK(simulation.world().hash() == at_once.world().hash());
 }
 
