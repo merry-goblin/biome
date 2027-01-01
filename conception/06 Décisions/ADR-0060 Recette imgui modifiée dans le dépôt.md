@@ -1,9 +1,11 @@
 ---
 tags: [adr]
-statut: proposée
+statut: acceptée
 date: 2027-01-01
 ---
 # ADR-0060 Recette imgui modifiée dans le dépôt
+
+> Acceptée par Alexandre le 2027-01-01, à la porte de T1.2 (question 4, réponse A).
 
 Précise [[ADR-0057 Visualiseur séparé et facultatif]], point 3 (« une option du manifeste vcpkg »). Issue de la spécification de [[T1.2 - Visualiseur sur le monde de particules]] (question 4).
 
