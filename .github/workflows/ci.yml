@@ -17,6 +17,8 @@
 # commit de vcpkg lu dans vcpkg.json (champ builtin-baseline) et nulle part ailleurs.
 # Garde-fous (tests outils:…, étiquette tools) : une fois par plateforme (ADR-0045), dans
 # linux (release) et windows (Debug) seulement ; ailleurs, exclus par -LE '^tools$'.
+# Visualiseur (ADR-0057 ; T1.2) : construit dans linux (release) et windows seulement. La clé du
+# cache dit s'il l'est : sans cela, asan, qui n'a pas SDL, écrirait le cache que release relit.
 name: CI
 
 on:
@@ -39,6 +41,8 @@ jobs:
       fail-fast: false
       matrix:
         preset: [asan, tsan, release]
+    env:
+      VIEWER: ${{ matrix.preset == 'release' && 'ON' || 'OFF' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,6 +59,11 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q ninja-build clang-18 libclang-rt-18-dev clang-format-18 clang-tidy-18
 
+      # Carte graphique logicielle (Mesa) : le test biome-viewer:image dessine sans écran.
+      - name: Pilote graphique logiciel
+        if: matrix.preset == 'release'
+        run: sudo apt-get install -y -q mesa-vulkan-drivers libvulkan1
+
       # Les noyaux récents utilisent une entropie d'ASLR que les sanitizers
       # de Clang 18 ne savent pas gérer (« unexpected memory mapping »).
       - name: Entropie ASLR compatible avec les sanitizers
@@ -68,7 +77,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-linux-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-linux-viewer-${{ env.VIEWER }}-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/vcpkg-ports/**') }}
 
       - name: vcpkg
         env:
@@ -88,6 +97,7 @@ jobs:
           cmake --preset ${{ matrix.preset }}
           -DCMAKE_CXX_COMPILER=clang++-18
           -DBIOME_CLANG_FORMAT=clang-format-18
+          -DBIOME_BUILD_VIEWER=${{ env.VIEWER }}
 
       - name: Compilation
         run: cmake --build --preset ${{ matrix.preset }}
@@ -127,7 +137,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-windows-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json') }}
+          key: vcpkg-windows-viewer-ON-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('vcpkg.json', 'vcpkg-configuration.json', 'cmake/vcpkg-ports/**') }}
 
       - name: vcpkg
         shell: pwsh
@@ -142,7 +152,7 @@ jobs:
           "VCPKG_BINARY_SOURCES=clear;files,$env:RUNNER_TEMP/vcpkg-cache,readwrite" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
 
       - name: Configuration (Release)
-        run: cmake --preset win-release
+        run: cmake --preset win-release -DBIOME_BUILD_VIEWER=ON
 
       - name: Compilation (Release)
         run: cmake --build --preset win-release
@@ -156,7 +166,7 @@ jobs:
       - name: Configuration (Debug)
         id: configure_debug
         if: success() || failure()
-        run: cmake --preset win-debug
+        run: cmake --preset win-debug -DBIOME_BUILD_VIEWER=ON
 
       - name: Compilation (Debug)
         id: build_debug
@@ -234,12 +244,13 @@ jobs:
         id: vcpkg
         run: echo "commit=$(python -c 'import json; print(json.load(open("head/vcpkg.json"))["builtin-baseline"])')" >> "$GITHUB_OUTPUT"
 
+      # Sans visualiseur : même clé que linux (asan) et linux (tsan).
       - name: Cache des paquets vcpkg
         if: steps.gate.outputs.commit != ''
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/vcpkg-cache
-          key: vcpkg-linux-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('head/vcpkg.json') }}
+          key: vcpkg-linux-viewer-OFF-${{ steps.vcpkg.outputs.commit }}-${{ hashFiles('head/vcpkg.json', 'head/vcpkg-configuration.json', 'head/cmake/vcpkg-ports/**') }}
 
       - name: vcpkg
         if: steps.gate.outputs.commit != ''
