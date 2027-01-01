@@ -7,6 +7,8 @@ date: 2026-12-30
 
 Fiche demandée pour `app-viewer` ([[Applications]], [[Feuille de route]], P1). Sources consultées le **2026-12-30**. Elle vaut pour **SDL 3.4.22, Dear ImGui 1.93.1, ImPlot 1.1**, les versions du `builtin-baseline` de `vcpkg.json`.
 
+**Complétée et corrigée le 2027-01-01** par [[Visualiseur - compléments pour T1.2]] : option du manifeste, Windows, cibles CMake, dessin sans fenêtre, synchronisation verticale, écrans à forte densité.
+
 **Comment lire les statuts.** S1 à S4 (code et recettes) ont été lus directement, aux commits indiqués ; rien n'a été exécuté. Les pages web (S5 à S12) ont été lues à travers un outil qui répond à des questions sur la page, parfois depuis une copie en cache. « Déduit du code » : lu dans le code, jamais essayé.
 
 ## L'essentiel
@@ -39,7 +41,7 @@ Fiche demandée pour `app-viewer` ([[Applications]], [[Feuille de route]], P1). 
 | `implot` | 1.1 | aucune option |
 
 - **Vulkan** (S1, S2) : l'option `vulkan` de `sdl3` commande `SDL_VULKAN` et ne figure pas dans ses options par défaut. Or SDL ne compile son pilote GPU Vulkan que si `SDL_VULKAN` est actif, et c'est le seul possible sous Linux. L'option `sdlgpu3-binding` d'ImGui ne la demande pas. Sans elle, tout compile, puis la création du GPU échoue à l'exécution.
-- **Options par défaut** (S1) : sous Linux, `sdl3` tire aussi le son, D-Bus, udev, PipeWire, PulseAudio, inutiles ici. Pour les couper, il faut déclarer `sdl3` **directement** dans `vcpkg.json` avec `"default-features": false` ; c'est impossible pour une dépendance indirecte (S5). Forme proposée, non essayée :
+- **Options par défaut** (S1) : sous Linux, `sdl3` tire aussi le son, D-Bus, udev, PipeWire, PulseAudio, inutiles ici. Pour les couper, il faut déclarer `sdl3` **directement** dans `vcpkg.json` avec `"default-features": false` ; c'est impossible pour une dépendance indirecte (S5). **Corrigé le 2027-01-01 : cela ne suffit pas** (constaté par un essai). La recette `imgui` redemande `sdl3` avec ses options par défaut, et vcpkg les rétablit ; il faut en plus une recette `imgui` modifiée ([[Visualiseur - compléments pour T1.2]], section 1). Forme proposée, essayée au plan d'installation seulement (`--dry-run`) :
 
 ```json
 { "name": "sdl3", "default-features": false,
@@ -96,8 +98,8 @@ Fiche demandée pour `app-viewer` ([[Applications]], [[Feuille de route]], P1). 
 | Cas | Recettes |
 |---|---|
 | Windows | 5 |
-| Linux, options par défaut | 64 (dont glib, openssl, pulseaudio, pipewire, dbus) |
-| Linux, `sdl3` avec `x11` et `vulkan` seulement | 33, dont beaucoup sont vides |
+| Linux, options par défaut | 64 par ce calcul, **sous-estimé** : un essai du 2027-01-01 donne 77 paquets, dépendances de tests comprises, là où le calcul en donne 67 (dont glib, openssl, pulseaudio, pipewire, dbus) |
+| Linux, `sdl3` avec `x11` et `vulkan` seulement | 33, dont beaucoup sont vides ; **seulement avec une recette `imgui` modifiée** (corrigé le 2027-01-01). Essai : 36 paquets, dépendances de tests comprises, comme le calcul |
 
 Le cache de `ci.yml` a pour clé le contenu de `vcpkg.json` : le prix se paie à chaque changement de ce fichier, dans les trois jobs Linux et le job Windows.
 
