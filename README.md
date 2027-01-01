@@ -101,6 +101,17 @@ build/release/apps/headless/biome-headless run scenarios/selfcheck/pass.toml    
 ```
 Les résultats vont dans `runs/`. Format : [`scenarios/README.md`](scenarios/README.md) ; options et codes de sortie : [`apps/headless/README.md`](apps/headless/README.md).
 
+### Regarder un monde
+Le visualiseur `biome-viewer` est facultatif et éteint par défaut : il demande SDL3, Dear ImGui et ImPlot, que vcpkg compile la première fois. Il s'allume à la configuration, avec `-DBIOME_BUILD_VIEWER=ON`. Dans Git Bash, avec Visual Studio 2026 :
+```sh
+cmake --preset win-release -G "Visual Studio 18 2026" --fresh -DBIOME_BUILD_VIEWER=ON
+cmake --build --preset win-release
+build/win-release/apps/viewer/Release/biome-viewer
+```
+Avec Visual Studio 2022 : la première ligne sans `-G "Visual Studio 18 2026"`. Le réglage reste dans le dossier de compilation ; `-DBIOME_BUILD_VIEWER=OFF` l'éteint. Sous Linux, le programme se compile et dessine dans un fichier, mais n'ouvre pas de fenêtre.
+
+Commandes au clavier et à la souris, mesure de fluidité, codes de sortie : [`apps/viewer/README.md`](apps/viewer/README.md).
+
 ### Mesurer un ordinateur
 `python tools/campaign.py` compile, lance tous les scénarios de palier, chronomètre une grosse simulation avec un nombre croissant de threads, et écrit un rapport sous `runs/campaigns/`. Mode d'emploi : [`tools/README.md`](tools/README.md).
 
