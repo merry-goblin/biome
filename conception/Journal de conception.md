@@ -204,3 +204,7 @@ tags: [pilotage, journal]
 - Restent : Windows et `integrite` sur la PR (C14) ; la mesure et le regard d'Alexandre sur le portable (C15), puis le seuil de CP12.
 - Dette proposée à Alexandre pour la porte 3 : T1.3, T1.7 ou sans suite (fiche, section 6).
 - Documentation mise à jour : [[viewer]] (nouvelle), [[Applications]], [[Catalogue des briques]], [[Architecture générale]], [[Palier 1 - Écosystème jouet]], [[Feuille de route]], [[00 Accueil]], [[Noms français-anglais]].
+- **T1.2 terminée** : PR #22 fusionnée par Alexandre (porte 3, commit `abd0c12`). Six contrôles verts ; `biome-viewer:image` « Passed » sous Linux et sous Windows ; essai et mesure sur le portable (277 images par seconde à × 1, 99 % des images en 6,93 ms au plus).
+- Confirmé par Alexandre (« Je confirme ces destinations ») : la dette de T1.2, à T1.3, à T1.7 et sans suite.
+- **Seuil de CP12** fixé par Alexandre (choix A) : à × 1, monde `standard`, sur le portable, 60 images par seconde en moyenne et 99 % des images en 16,7 ms au plus.
+- Ouverture de [[T1.3 - Deux mondes, et le temps en jours]] (fondations, une porte, phase B, conversation reliée au PC) ; accord d'Alexandre pour les sous-agents jusqu'à la PR (implémenteur, relecteur et greffier après sa validation de la porte).
