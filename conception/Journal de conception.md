@@ -193,3 +193,8 @@ tags: [pilotage, journal]
 - **T1.1 livrée** (commit `0a3c609`), en attente de la fusion de la PR : porte unique franchie (commit des tests `da268f3`, une exception : `tools/check_gate.py` ; réponses 1 A à 5 A, dont E1 et E2 ajoutés au périmètre). La reprise de l'ancien historique est retirée, `integrite` refuse un nom de branche vide, 28 défauts de la campagne sont désormais vus par ses tests. Revue : prêt pour la porte 3. Sous Linux : 396 tests verts. Windows et `integrite` attendent la PR ; C11 (campagnes d'Alexandre) n'est pas atteint.
 - Dette proposée à Alexandre pour la porte 3 : un nom de test, deux limites de `check_gate.py` et le rapport daté du palier 0 (T1.3 ou sans suite) ; les suggestions R1 et R2 de la revue (T1.8).
 - Documentation mise à jour : [[Palier 1 - Écosystème jouet]], [[Feuille de route]], [[00 Accueil]], [[Méthode de développement]], [[Noms français-anglais, outils]].
+
+## 2027-01-01
+- **T1.1 terminée** ([[T1.1 - Outils, dette et CI]]) : PR #21 fusionnée par Alexandre (porte 3, commit `a6e8c14`). Six contrôles verts sur la PR ; C11 atteint sur le portable (campagne `2026-12-31_174615`, « conforme »). La campagne du PC fixe reste à faire.
+- Confirmé par Alexandre (« Je confirme la dette et je suis tes recommandations ») : les destinations de la dette de T1.1, à T1.3, à T1.8 et sans suite.
+- Ouverture de [[T1.2 - Visualiseur sur le monde de particules]] (fondations, une porte, phase B, conversation reliée au PC) ; accord d'Alexandre pour les sous-agents jusqu'à la PR (implémenteur, relecteur et greffier après sa validation de la porte).
