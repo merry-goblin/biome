@@ -1,6 +1,6 @@
 ---
 tags: [palier]
-statut: validé le 2026-12-30 ; T1.1 livrée le 2026-12-31
+statut: validé le 2026-12-30 ; T1.1 terminée le 2027-01-01 ; T1.2 livrée le 2027-01-01
 palier: 1
 ---
 # Palier 1 — Écosystème jouet et visualiseur
@@ -310,13 +310,14 @@ flowchart LR
   E5b -.-> T8
 ```
 
-- [ ] **T1.1 Outils : dette et CI** — *outillage, 1 porte.* Dépend de la branche `docs/` du tableau suivant.
+- [x] **T1.1 Outils : dette et CI** — *outillage, 1 porte.* Dépend de la branche `docs/` du tableau suivant.
   Contenu : dette de `tools/`, job `integrite`, nettoyage de la campagne, rapport du palier 0.
   *Ce que tu essaies* : `python tools/campaign.py` sur le portable et sur le PC fixe.
-  **Livrée** le 2026-12-31 (commit `0a3c609`), PR à ouvrir ; fiche [[T1.1 - Outils, dette et CI]]. Critères C1 à C10 atteints (Windows et `integrite` à voir sur la PR). C11, ces campagnes, reste à faire : portable avant la fusion, PC fixe après. Les neuf lignes T1.1 de « Reports et dettes » sont traitées, avec en plus les défauts E1 et E2 de la campagne.
+  **Terminée** le 2027-01-01 (PR #21, commit de fusion `a6e8c14`) ; fiche [[T1.1 - Outils, dette et CI]]. Critères C1 à C11 atteints, C11 sur le portable ; la campagne du PC fixe reste à faire quand il peut (E1 la demande aussi). Les neuf lignes T1.1 de « Reports et dettes » sont traitées, avec en plus les défauts E1 et E2 de la campagne.
 - [ ] **T1.2 Le visualiseur, sur le monde de particules** — *fondations, 1 porte.* Dépend de T1.1.
   Contenu : brique `viewer`, programme `biome-viewer`, caméra, pause, pas à pas, vitesse ; dépendances et CI ; essai de dessin sans carte graphique ; mesure de fluidité avec 11 000 disques.
   *Ce que tu vois* : les 400 billes qui bougent, et le temps que tu arrêtes et accélères.
+  **Livrée** le 2027-01-01 (commit `db045b1`), PR à ouvrir ; fiche [[T1.2 - Visualiseur sur le monde de particules]]. Critères C1 à C13 atteints sous Linux ; C14 sous Linux seulement (Windows et `integrite` à voir sur la PR) ; C15 (mesure et regard d'Alexandre) à faire avant la fusion. L'essai de dessin sans carte graphique est resté dans la tranche.
 - [ ] **T1.3 Deux mondes, et le temps en jours** — *fondations, 1 porte.* Dépend de T1.2.
   Contenu : ADR-0055 ; `duration_days`, `time_days`, `at_days` ; date de départ ; profils ; scénarios courts et longs (ADR-0058), avec la comparaison de tous les scénarios courts en CI (R5) ; un test ctest par scénario, en Release seulement pour les nouveaux, avec son garde-fou (« Le scénario court en CI »).
   *Ce que tu essaies* : ouvrir un scénario dans le visualiseur (`biome-viewer <scénario.toml>`).
@@ -375,13 +376,20 @@ Si T1.2 devient trop grosse à sa spécification, l'essai de dessin sans carte g
 | Audit, C11 : conversation ou Claude Code | clarté | Docs ; le critère est un choix d'Alexandre |
 | Audit, D8 : motif de branche reconnu par `integrite` | documentation | T1.1 (`tools/README.md`) ; le reste est déjà dans ADR-0044 |
 | Audit, D11 : endroits où écrire « terminée » | documentation | Docs : une note sur la date de T0.2. Les consignes du greffier et de l'orchestrateur sont déjà alignées |
-| `stage` pour une étape de liens (`tools/tests/test_options.py`) | T1.1 | proposé : T1.3 |
-| Rapport du palier 0 : « Pas vérifié » et le conseil « faire la troisième campagne », datés du 2026-12-27 | T1.1 | proposé : **sans suite**, rapport daté |
-| `integrite` finit vert sur un nom mal formé, comme `tranche/T1.1` | T1.1 | proposé : T1.3 |
-| `check_gate.py files --note ""` : message incomplet | T1.1 | proposé : T1.3 |
-| Revue de T1.1, R1 et R2 : un test de la campagne peut passer sans rien vérifier ; trois défauts voisins invisibles | T1.1 | proposé : T1.8 |
+| `stage` pour une étape de liens (`tools/tests/test_options.py`) | T1.1 | T1.3 |
+| Rapport du palier 0 : « Pas vérifié » et le conseil « faire la troisième campagne », datés du 2026-12-27 | T1.1 | **sans suite** : rapport daté |
+| `integrite` finit vert sur un nom mal formé, comme `tranche/T1.1` | T1.1 | T1.3 |
+| `check_gate.py files --note ""` : message incomplet | T1.1 | T1.3 |
+| Revue de T1.1, R1 et R2 : un test de la campagne peut passer sans rien vérifier ; trois défauts voisins invisibles | T1.1 | T1.8 |
+| Revue de T1.2, R1 : `Measurement`, calcul sans test dans `apps/viewer` | T1.2 | proposé : T1.3 |
+| Revue de T1.2, R7 à R10 : quatre limites de tests gelés | T1.2 | proposé : T1.3 |
+| La date du panneau dépasse à partir de 10 000 s | T1.2 | proposé : T1.3, qui passe aux jours |
+| Rendre le test de la mire obligatoire | T1.2 | proposé : T1.3, si la PR montre « Passed » sous Windows |
+| Revue de T1.2, R12 : l'écran ne s'éteint pas tant que `biome-viewer` tourne | T1.2 | proposé : T1.7 |
+| Revue de T1.2, R11 : tampon de commandes laissé après une erreur de la carte | T1.2 | proposé : **sans suite**, le programme s'arrête |
+| `integrite` compile sans visualiseur | T1.2 | proposé : **sans suite**, le fichier du test est gelé |
 
-Les destinations « proposé » attendent la confirmation d'Alexandre à la porte 3 de T1.1 ([[T1.1 - Outils, dette et CI#6. Clôture (greffier)]]).
+Les destinations de la dette de T1.1 ont été confirmées par Alexandre à sa porte 3, le 2027-01-01 ([[T1.1 - Outils, dette et CI#6. Clôture (greffier)]]). Les destinations « proposé » de T1.2 attendent la confirmation d'Alexandre à sa porte 3 ([[T1.2 - Visualiseur sur le monde de particules#6. Clôture (greffier)]]).
 
 ## Explorations
 | # | Quand | Ce qu'elle tranche |

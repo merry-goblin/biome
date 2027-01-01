@@ -27,7 +27,8 @@ Chaque brique a sa note dans `Briques/`. Une brique doit pouvoir **tenir dans le
 | [[command]] | 3 | API de commandes, journal, rejeu | core, metrics, world | Non |
 | [[scenario]] | 3 | Lire un scénario, le simuler, juger ses critères | core, spatial, metrics, world, command | Non |
 | [[persist]] | 3 | Sauvegarde, chargement, bifurcation | core, world | Non |
-| [[Applications]] | 4 | Visualiseur, exécution sans interface, bac à sable neuro | core, world, command, scenario, persist, metrics (neurolab : neuro seul) | — |
+| [[viewer]] | 4 | Logique du visualiseur, sans SDL : caméra, temps, disques à dessiner | core, spatial, world, command | Non |
+| [[Applications]] | 4 | Visualiseur, exécution sans interface, bac à sable neuro | core, world, command, scenario, persist, metrics, viewer (neurolab : neuro seul) | — |
 
 ## Briques prévues plus tard
 | Brique | Couche | But | Palier |

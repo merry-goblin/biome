@@ -28,7 +28,7 @@ graph BT
     interactions; world; command; scenario; persist
   end
   subgraph C4[Couche 4 - Applications]
-    viewer[app-viewer]; headless[app-headless]; neurolab[app-neurolab]
+    viewlib[viewer]; viewer[app-viewer]; headless[app-headless]; neurolab[app-neurolab]
   end
   C1 --> C0
   C2 --> C1
