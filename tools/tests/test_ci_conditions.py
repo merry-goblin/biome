@@ -38,9 +38,9 @@ def normalize(condition: str) -> str:
     return wrapped.group(1).strip() if wrapped else condition
 
 
-def commands(stage: str) -> list[str]:
+def commands(step: str) -> list[str]:
     """Commandes de la clé ``run`` d'une étape, une par ligne ; une ligne coupée par ``\\`` est recollée."""
-    lines = stage.splitlines()
+    lines = step.splitlines()
     for k, line in enumerate(lines):
         key = re.match(r"^(\s*(?:-\s+)?)run\s*:\s*(.*)$", line)
         if key:
@@ -103,16 +103,16 @@ def condition_defects(text: str) -> list[str]:
         if job_conditions(lines) != expected:
             defects.append(f"job {job} : conditions {job_conditions(lines)} au lieu de {expected}")
         previous_ids: set[str] = set()
-        for stage in test_ci_windows.steps(lines):
-            condition = normalize(test_ci_windows.condition(stage))
+        for step in test_ci_windows.steps(lines):
+            condition = normalize(test_ci_windows.condition(step))
             if not is_allowed_condition(condition, job, previous_ids):
                 defects.append(f"job {job} : condition d'étape non prévue « {condition} »")
-            previous_ids |= set(re.findall(r"^\s*(?:-\s+)?id\s*:\s*([\w-]+)\s*$", stage, flags=re.M))
-            for command in commands(stage):
+            previous_ids |= set(re.findall(r"^\s*(?:-\s+)?id\s*:\s*([\w-]+)\s*$", step, flags=re.M))
+            for command in commands(step):
                 if "||" in command or re.search(r"\bset\s+\+(\w*e|o\s+errexit)", command):
                     defects.append(f"job {job} : échec avalé par « {command} »")
             if job == "integrite":
-                for arguments in map(without_redirection, test_durees.ctest_calls(stage, "")):
+                for arguments in map(without_redirection, test_durees.ctest_calls(step, "")):
                     full_list_count += arguments in FULL_LIST
                     if arguments not in FULL_LIST:
                         defects.append(f"job integrite : ctest {arguments} au lieu de {FULL_LIST[0]}")

@@ -25,18 +25,18 @@ EXPECTED_JOBS = {"linux": 60, "windows": 60, "style": 15, "integrite": 90}
 def top_level_blocks(text: str) -> dict[str, list[str]]:
     """Clés de premier niveau (sans indentation) et leurs lignes indentées."""
     blocks: dict[str, list[str]] = {}
-    head: str | None = None
+    current: str | None = None
     for line in text.splitlines():
         if not line.strip() or line.lstrip().startswith("#"):
-            if head is not None:
-                blocks[head].append(line)
+            if current is not None:
+                blocks[current].append(line)
             continue
         match = re.match(r"^([A-Za-z_][\w-]*)\s*:(.*)$", line)
         if match and not line[0].isspace():
-            head = match.group(1)
-            blocks[head] = [match.group(2)]
-        elif head is not None:
-            blocks[head].append(line)
+            current = match.group(1)
+            blocks[current] = [match.group(2)]
+        elif current is not None:
+            blocks[current].append(line)
     return blocks
 
 
@@ -48,15 +48,15 @@ def jobs(text: str) -> dict[str, list[str]]:
         return {}
     level = min(indentations)
     result: dict[str, list[str]] = {}
-    head: str | None = None
+    current: str | None = None
     for line in lines:
         indentation = len(line) - len(line.lstrip())
         match = re.match(r"^\s*([A-Za-z_][\w-]*)\s*:\s*$", line)
         if match and indentation == level:
-            head = match.group(1)
-            result[head] = []
-        elif head is not None:
-            result[head].append(line)
+            current = match.group(1)
+            result[current] = []
+        elif current is not None:
+            result[current].append(line)
     return result
 
 

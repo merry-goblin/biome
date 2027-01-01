@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Campagne sur un ordinateur : ``tools/campaign.py`` (T0.13, critères C9 à C12), et reprise d'un historique d'avant
-T0.19 (T0.19, critères C13 et C14, règles H1 à H9 : tests ``test_…_T19_…``).
+"""Campagne sur un ordinateur : ``tools/campaign.py`` (T0.13, critères C9 à C12 ; T1.1, critère C5 : tests
+``test_C5_T11_…``, dont les docstrings citent les défauts D1 à L3 de la partie D de sa fiche).
 
 Aucune compilation, aucun vrai ``biome-headless`` : un seul script, ``FAKE``, joue ``cmake`` et le programme. Il lit ce
 qu'il doit faire dans ``situation.json``, note chaque appel dans ``calls.jsonl``, et rend le code demandé. Le vrai
@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 import csv
 import dataclasses
+import errno
 import io
 import json
 import os
@@ -113,7 +114,7 @@ write(os.path.join(directory, "clock"), str(int(read("clock", "0")) + rule.get("
 result = os.path.join(call["output"], name)
 if os.path.exists(result):
     finish({"code": 2, "errors": "biome-headless : ce dossier existe déjà\n"})
-if rule.get("code", 0) in (0, 1):
+if rule.get("code", 0) in (0, 1) and rule.get("verdict", True):
     passed = "true" if rule.get("code", 0) == 0 else "false"
     verdict = f'scenario = "{name}"\npassed = {passed}\nduration_us = 2000000\n\n[[criteria]]\nmetric = "particles"\n'
     verdict += 'condition = "at_least"\nvalue = 1.0\nmin_seed_fraction = 1.0\npassed_seeds = 1\n'
@@ -248,7 +249,7 @@ class CampaignTestCase(unittest.TestCase):
     def prepare(*rules: dict) -> Path:
         """Un dossier neuf pour FAKE. Une règle vaut pour un ``name``, au besoin pour un nombre de ``threads`` et un
         rang, ``launch``, parmi les lancements de ce nom avec ce nombre ; elle dit ``code``, ``output``, ``errors``,
-        ``states``, ``value``, ``duration`` ou ``hangs``."""
+        ``states``, ``value``, ``duration``, ``hangs`` ou ``verdict`` (faux : pas de ``verdict.toml``)."""
         directory = Path(tempfile.mkdtemp(prefix="essai-", dir=_Module.base))
         CampaignTestCase.prepare_in(directory, *rules)
         return directory
@@ -272,27 +273,31 @@ class CampaignTestCase(unittest.TestCase):
 
     def run_campaign(self, *rules: dict, points: int | None = 0, code: int | None = None, history: bytes | None = None,
                      processor_count: int = 1, rounds: int = 1, use_fake_clock: bool = False, program: bool = True,
-                     screen: type[io.TextIOWrapper] = io.TextIOWrapper, previous: bytes | None = None,
-                     output: Path | None = None) -> Outcome:
+                     screen: type[io.TextIOWrapper] = io.TextIOWrapper, output: Path | None = None,
+                     between: Callable[[list[str]], None] | None = None) -> Outcome:
         """Mène une campagne dans le dépôt d'essai et vérifie son issue. ``points`` : nombre annoncé de points à
         regarder, ``None`` si le contrat ne le fixe pas ; ``code`` : par défaut, 0 sans point, 1 sinon ;
-        ``program`` : faux pour laisser le script chercher celui de la compilation ; ``history`` et ``previous`` :
-        contenus de ``history.csv`` et de ``historique.csv``, déposés avant dans ``output`` ; celui-ci est, par défaut,
-        un dossier neuf."""
+        ``program`` : faux pour laisser le script chercher celui de la compilation ; ``history`` :
+        contenu de ``history.csv``, déposé avant dans ``output`` ; celui-ci est, par défaut, un dossier neuf ;
+        ``between`` : appelée chaque fois que le script lit l'horloge, donc avant et après chaque commande, avec les
+        noms de ce que FAKE a déjà lancé."""
         directory = self.prepare(*rules)
         output = output or directory / "mes résultats" / "campagnes"
-        for name, content in (("history.csv", history), ("historique.csv", previous)):
-            if content is not None:
-                output.mkdir(parents=True, exist_ok=True)
-                (output / name).write_bytes(content)
+        if history is not None:
+            common.write_files(output, {"history.csv": history})
         stream = screen(io.BytesIO(), encoding="utf-8", write_through=True)
         stream.directory = directory  # type: ignore[attr-defined]
         with contextlib.ExitStack() as stack:
             stack.enter_context(mock.patch.object(sys, "stdout", stream))
-            if use_fake_clock:
-                stack.enter_context(mock.patch.object(time, "perf_counter", fake_clock(directory)))
+            if use_fake_clock or between:
+                clock = fake_clock(directory) if use_fake_clock else time.perf_counter
+                def read_clock() -> float:
+                    if between:
+                        between([call["name"] for call in self.calls(directory)])
+                    return clock()
+                stack.enter_context(mock.patch.object(time, "perf_counter", read_clock))
                 if hasattr(campaign_tool, "perf_counter"):  # « from time import perf_counter »
-                    stack.enter_context(mock.patch.object(campaign_tool, "perf_counter", fake_clock(directory)))
+                    stack.enter_context(mock.patch.object(campaign_tool, "perf_counter", read_clock))
             returned = campaign_tool.run_campaign(
                 _Module.repository.directory, output, cmake=self.command("cmake", directory),
                 program=self.command("program", directory) if program else None,
@@ -353,39 +358,6 @@ def measurement(**fields) -> campaign_tool.Measurement:
 
 def history(*measurements: campaign_tool.Measurement) -> bytes:
     return campaign_tool.history_text(measurements).encode("utf-8")
-
-
-#: Un historique avant T0.19, puis aujourd'hui (T0.19, H3) : ligne de noms, façon d'écrire « modifié », nom du scénario
-#: chronométré. Écrits à la main : rien ici ne vient du script.
-BEFORE = ("date,commit,modifie,processeur,processeurs,compilateur,scenario,threads,meilleur_ms,median_ms",
-          {True: "oui", False: "non"}, "vitesse_foule")
-NOW = ("date,commit,modified,processor,processor_count,compiler,scenario,threads,best_ms,median_ms",
-       {True: "yes", False: "no"}, "speed_crowd")
-
-
-def written_history(era: tuple[str, dict[bool, str], str], *measurements: campaign_tool.Measurement) -> str:
-    """Un historique tel que le script de cette époque l'écrit, sans l'aide de celui d'aujourd'hui."""
-    names, modified, crowd = era
-    text = io.StringIO(newline="")
-    writer = csv.writer(text, lineterminator="\n")
-    writer.writerow(names.split(","))
-    for one in measurements:
-        writer.writerow([one.date, one.commit, modified[one.modified], one.processor, one.processor_count, one.compiler,
-                         crowd if one.scenario == "speed_crowd" else one.scenario, one.threads, one.best_ms,
-                         one.median_ms])
-    return text.getvalue()
-
-
-#: Sur le modèle de l'historique du portable d'Alexandre : trois campagnes, quatre niveaux, un processeur dont le nom
-#: contient une virgule. Meilleurs temps des deux premières : ``scenarios/rapports/palier-0.md``, aux arrondis près ; le
-#: reste est inventé.
-LAPTOP = [measurement(date=date, commit=commit, processor="AMD64 Family 23 Model 96 Stepping 1, AuthenticAMD",
-                      processor_count=12, compiler="MSVC 19.44.35230.0", threads=threads, best_ms=best_ms,
-                      median_ms=best_ms + 40)
-          for date, commit, times in (("2026-12-27_150412", "e7ccb1e00000", (6707, 3290, 1465, 1111)),
-                                      ("2026-12-27_151033", "e7ccb1e00000", (6197, 3269, 1470, 1117)),
-                                      ("2026-12-28_091502", "c891e7f00000", (6245, 3301, 1482, 1124)))
-          for threads, best_ms in zip((1, 2, 6, 12), times)]
 
 
 # --- C9 et C10 : fonctions pures --------------------------------------------------------------------------------------
@@ -575,105 +547,6 @@ class History(unittest.TestCase):
                 campaign_tool.read_history(text)
 
 
-class PreviousHistory(unittest.TestCase):
-    """T0.19, C13 et C14 : trouver un historique d'avant T0.19 et le convertir, sans lancer de campagne."""
-
-    maxDiff = None
-
-    def test_C13_T19_conversion(self):
-        """C13 (H3, H4) : l'exemple de la fiche, mot pour mot ; puis l'historique du portable, douze lignes dans leur
-        ordre, dont les références sont les meilleurs temps des trois campagnes (H7)."""
-        self.assertEqual(
-            campaign_tool.convert_history(
-                "date,commit,modifie,processeur,processeurs,compilateur,scenario,threads,meilleur_ms,median_ms\n"
-                "2026-12-28_225157,15f202b91108,non,x86_64,2,Clang 18.1.3,vitesse_foule,1,5234,5437\n"),
-            "date,commit,modified,processor,processor_count,compiler,scenario,threads,best_ms,median_ms\n"
-            "2026-12-28_225157,15f202b91108,no,x86_64,2,Clang 18.1.3,speed_crowd,1,5234,5437\n")
-        text = campaign_tool.convert_history(written_history(BEFORE, *LAPTOP))
-        self.assertEqual(text, written_history(NOW, *LAPTOP))
-        past = campaign_tool.read_history(text)
-        self.assertEqual([campaign_tool.compare(past, one).reference_ms for one in LAPTOP[:4]],
-                         [6197, 3269, 1465, 1111])
-
-    def test_C13_T19_conversion_garde_les_valeurs(self):
-        """Invariant : autant de lignes, dans le même ordre, et toutes les autres valeurs, même une virgule, un
-        guillemet, ou un mot à traduire dans une colonne où il ne se traduit pas."""
-        dice = common.random_generator()
-        for case in range(common.CASE_COUNT):
-            measurements = [measurement(
-                date=f"2026-12-{dice.randint(10, 28)}_{dice.randrange(240000):06d}", modified=dice.random() < 0.5,
-                processor=dice.choice(["".join(dice.choices('Aé 6,;"\'()@', k=dice.randint(1, 12))),
-                                       "oui", "non", "vitesse_foule", "processeur"]),
-                processor_count=dice.randint(1, 256),
-                compiler=dice.choice(["MSVC 19.44.35230.0", "inconnu", "oui", "non, ou oui"]),
-                scenario=dice.choice(["speed_crowd", "speed_crowd", "vitesse_foule_2", "ma_vitesse_foule", "non"]),
-                threads=dice.randint(1, 256), best_ms=dice.randrange(10**7), median_ms=dice.randrange(10**7))
-                for _ in range(case % 8)]
-            text = campaign_tool.convert_history(written_history(BEFORE, *measurements))
-            self.assertEqual(text, written_history(NOW, *measurements))
-            self.assertEqual(campaign_tool.read_history(text), measurements)
-
-    def test_C13_T19_ancien_fichier_cherche(self):
-        """C13 (H1, H2) : ``historique.csv`` à côté, puis, pour la sortie par défaut seulement, dans
-        ``runs/campagnes/`` ; rien si ``history.csv`` est là, même vide. Seule compte l'existence : aucun de ces
-        fichiers ne se lit."""
-        default, beside, former = "runs/campaigns", "runs/campaigns/historique.csv", "runs/campagnes/historique.csv"
-        for case, output, files, expected in (
-                ("aucun dossier", default, [], None),
-                ("à côté", default, [beside], beside),
-                ("à l'ancien endroit", default, [former], former),
-                ("aux deux endroits", default, [former, beside], beside),
-                ("history.csv est là", default, ["runs/campaigns/history.csv", beside, former], None),
-                ("une autre sortie, à côté", "ailleurs", ["ailleurs/historique.csv", former],
-                 "ailleurs/historique.csv"),
-                ("une autre sortie, rien à côté", "ailleurs", [former, beside], None),
-                ("un dossier de même nom, hors de runs", "ailleurs/campaigns",
-                 [former, "ailleurs/campagnes/historique.csv"], None)):
-            for content in (b"", b"\xff illisible"):
-                with self.subTest(case=case, content=content), tempfile.TemporaryDirectory(dir=_Module.base) as base:
-                    repository = Path(base) / "dépôt"
-                    repository.mkdir()
-                    common.write_files(repository, dict.fromkeys(files, content))
-                    self.assertEqual(campaign_tool.find_previous_history(repository / output, repository),
-                                     None if expected is None else repository / expected)
-                    self.assertEqual({path.relative_to(repository).as_posix(): path.read_bytes()
-                                      for path in repository.rglob("*") if path.is_file()},
-                                     dict.fromkeys(files, content))
-
-    def test_C14_T19_conversion_refusee(self):
-        """C14 (H6) : un texte vide, une autre première ligne, une ligne qui ne se lit pas ; avec son numéro."""
-        with self.assertRaises(campaign_tool.CampaignError):
-            campaign_tool.convert_history("")
-        # Aucune valeur ne contient 17, le numéro de la ligne fautive, ni 1 tout seul, celui de la première ligne.
-        valid = measurement(date="2025-03-04_050600", processor="P", processor_count=2, compiler="C", threads=2,
-                            best_ms=300, median_ms=300)
-        text = written_history(BEFORE, *[valid] * 15)
-        names, line = text.split("\n")[:2]
-        for case, first_line in {"sans la ligne de noms": line, "celle d'aujourd'hui": NOW[0], "vide": "",
-                                 "autre nom": names.replace("threads", "fils"), "autre casse": names.upper(),
-                                 "autre ordre": names.replace("date,commit", "commit,date"),
-                                 "colonne en moins": names.removesuffix(",median_ms"),
-                                 "colonne en trop": f"{names},note",
-                                 "points-virgules": names.replace(",", ";")}.items():
-            with self.subTest(first_line=case):
-                with self.assertRaises(campaign_tool.CampaignError) as rejection:
-                    campaign_tool.convert_history(text.replace(names, first_line, 1))
-                self.assertRegex(str(rejection.exception), r"\b1\b")
-        columns = line.split(",")
-        def with_value(index: int, value: str) -> str:
-            return ",".join([*columns[:index], value, *columns[index + 1:]])
-        for case, faulty_line in {
-                "colonne manquante": ",".join(columns[:-1]), "colonne en trop": f"{line},4",
-                "ni oui ni non": with_value(2, "peut-être"), "déjà traduit": with_value(2, "no"),
-                "guillemets mal placés": with_value(3, '"P"x'),
-                **{f"colonne {index} : {value}": with_value(index, value)
-                   for index in (4, 7, 8, 9) for value in ("vite", "2.5")}}.items():
-            with self.subTest(line=case):
-                with self.assertRaises(campaign_tool.CampaignError) as rejection:
-                    campaign_tool.convert_history(f"{text}{faulty_line}\n{line}\n")
-                self.assertRegex(str(rejection.exception), r"\b17\b")
-
-
 # --- C11 : campagnes conformes ----------------------------------------------------------------------------------------
 
 
@@ -751,6 +624,12 @@ class PassingCampaign(CampaignTestCase):
             self.assertTrue(any(re.search(gain, line) for line in self.outcome.table_lines), gain)
         steps = [line for line in self.outcome.screen if line.startswith("ETAPE ")]
         self.assertGreaterEqual(len(steps), 1 + len(SCENARIOS) + 3)  # compilation, scénarios, tours
+
+    def test_C5_T11_annonce_de_la_compilation(self):
+        """C5 (L2) : dès la compilation, l'écran demande de ne pas toucher au dépôt."""
+        announcements = [line for line in self.outcome.screen if line.startswith("ETAPE compilation")]
+        self.assertEqual(len(announcements), 1, self.outcome.screen)
+        self.assertIn("ne pas toucher au dépôt", announcements[0])
 
 
 class PassingCampaigns(CampaignTestCase):
@@ -1081,189 +960,218 @@ class CampaignsToReview(CampaignTestCase):
                 self.assertNotIn("modifié", checked.report)
 
 
-# --- T0.19, C13 et C14 : reprise d'un historique d'avant T0.19 --------------------------------------------------------
+# --- T1.1, C5 : les défauts qu'aucun test ne voyait -------------------------------------------------------------------
 
 
-class TakenOverHistory(CampaignTestCase):
-    """T0.19, C13 et C14 : ce que fait une campagne d'un ``historique.csv`` (partie E de la fiche, H1 à H9)."""
+@contextlib.contextmanager
+def watched_replacement(refuse: Callable[[int], BaseException | None] = lambda attempt: None) -> Iterator[list[tuple]]:
+    """Suit la mise en place de ``history.csv``. Rend la liste, dans l'ordre, des ``("fsync", <fichier>, <taille>)`` et
+    des ``("replace", <fichier>, <chemin provisoire>)`` ; un fichier y est désigné par ce que ``os.stat`` en dit.
 
-    #: Celui du portable d'Alexandre, avant et après la reprise.
-    BEFORE_BYTES = written_history(BEFORE, *LAPTOP).encode("utf-8")
-    NOW_BYTES = written_history(NOW, *LAPTOP).encode("utf-8")
+    ``refuse`` reçoit le rang de l'essai, à partir de 1, et rend l'erreur à lever à la place du remplacement, ou
+    ``None``. Après un refus, attendre ne prend plus de temps ; avant, si : ``subprocess`` s'en sert aussi."""
+    events: list[tuple] = []
+    attempts: list[Path] = []
+    real_fsync, real_replace, real_sleep = os.fsync, os.replace, time.sleep
 
-    @staticmethod
-    @contextlib.contextmanager
-    def default_output(previous: bytes) -> Iterator[Path]:
-        """La sortie par défaut du dépôt d'essai, et l'ancienne à côté, avec son historique et une campagne ; les deux
-        effacées à la fin."""
-        runs = _Module.repository.directory / "runs"
-        common.write_files(runs, {"campagnes/historique.csv": previous,
-                                  "campagnes/2026-12-28_091502/rapport.md": "# Une ancienne campagne\n"})
-        try:
-            yield runs / "campaigns"
-        finally:
-            common.remove(runs)
+    def fsync(descriptor: int) -> None:
+        real_fsync(descriptor)
+        status = os.fstat(descriptor)
+        events.append(("fsync", (status.st_dev, status.st_ino), status.st_size))
 
-    def check_files(self, output: Path, *names: str) -> None:
-        """Ce qui est à côté du dossier de la campagne : rien d'oublié, rien de provisoire."""
-        self.assertEqual(sorted(path.name for path in output.iterdir() if path.is_file()), sorted(names))
+    def replace(source, target, **others) -> None:
+        if Path(target).name == "history.csv":
+            attempts.append(Path(source))
+            status = os.stat(source)
+            events.append(("replace", (status.st_dev, status.st_ino), Path(source)))
+            if error := refuse(len(attempts)):
+                raise error
+        real_replace(source, target, **others)
 
-    @staticmethod
-    def cited(outcome: Outcome) -> list[str]:
-        """Les anciens fichiers dont le rapport donne le chemin avant son premier tableau. Dans le dépôt, « … » tient la
-        place des dossiers de l'ordinateur."""
-        text = outcome.preamble.replace("\\", "/")
-        return [path for path in ("/mes résultats/campagnes/historique.csv", "…/runs/campaigns/historique.csv",
-                                  "…/runs/campagnes/historique.csv") if path in text]
+    def replace_path(self: Path, target) -> Path:  # avant Python 3.11, « Path.replace » ne passe pas par « os.replace »
+        replace(self, target)
+        return Path(target)
 
-    def check_taken_over(self, outcome: Outcome, before: bytes, added_count: int = 1) -> None:
-        """``history.csv`` : ces octets, puis les lignes de cette campagne, et elles seules."""
+    def sleep(seconds: float) -> None:
+        if not attempts:
+            real_sleep(seconds)
+
+    with mock.patch.object(os, "fsync", fsync), mock.patch.object(os, "replace", replace), \
+            mock.patch.object(Path, "replace", replace_path), mock.patch.object(time, "sleep", sleep):
+        yield events
+
+
+def after_speed(action: Callable[[], object]) -> Callable[[list[str]], None]:
+    """Pour ``between`` : fait ``action`` une fois, juste après le premier lancement chronométré."""
+    done: list[bool] = []
+    def between(names: list[str]) -> None:
+        if names[-1:] == ["speed_crowd"] and not done:
+            done.append(True)
+            action()
+    return between
+
+
+class UnseenDefects(CampaignTestCase):
+    """T1.1, C5 : chaque test échoue si le script a l'un des défauts que sa docstring cite."""
+
+    def added(self, outcome: Outcome, before: bytes = b"") -> list[campaign_tool.Measurement]:
+        """Les mesures que cette campagne a ajoutées à ``history.csv``, dont le début, ``before``, n'a pas changé."""
         after = (outcome.directory.parent / "history.csv").read_bytes()
-        self.assertEqual(after[:len(before)].decode("utf-8"), before.decode("utf-8"))
-        added = campaign_tool.read_history(after.decode("utf-8"))[-added_count:]
-        self.assertEqual([one.date for one in added], [outcome.directory.name] * added_count)
-        self.assertEqual(after[len(before):].count(b"\n"), added_count)
+        self.assertEqual(after[:len(before)], before)
+        return [one for one in campaign_tool.read_history(after.decode("utf-8")) if one.date == outcome.directory.name]
 
-    def test_C13_T19_reprise_aux_deux_endroits(self):
-        """C13 (H2 à H5) : l'historique du portable, repris à côté, puis à l'ancien endroit de la sortie par défaut ; à
-        côté d'abord. Les anciens fichiers gardent leurs octets."""
-        with self.subTest(place="à côté"):
-            outcome = self.run_campaign(previous=self.BEFORE_BYTES, processor_count=2)
-            self.assertEqual((outcome.directory.parent / "historique.csv").read_bytes(), self.BEFORE_BYTES)
-            self.check_files(outcome.directory.parent, "historique.csv", "history.csv")
-            self.check_taken_over(outcome, self.NOW_BYTES, added_count=2)
-        other = [measurement(date="2024-01-01_000000", processor="à côté")]
-        for place, beside, expected in (
-                ("à l'ancien endroit", None, self.NOW_BYTES),
-                ("aux deux", written_history(BEFORE, *other).encode(), written_history(NOW, *other).encode())):
-            with self.subTest(place=place), self.default_output(self.BEFORE_BYTES) as output:
-                former = output.parent / "campagnes"
-                outcome = self.run_campaign(previous=beside, output=output)
-                self.assertEqual({path.relative_to(former).as_posix(): path.read_bytes()
-                                  for path in former.rglob("*") if path.is_file()},
-                                 {"historique.csv": self.BEFORE_BYTES,
-                                  "2026-12-28_091502/rapport.md": "# Une ancienne campagne\n".encode()})
-                self.check_files(output, "history.csv", *([] if beside is None else ["historique.csv"]))
-                if beside is not None:
-                    self.assertEqual((output / "historique.csv").read_bytes(), beside)
-                self.check_taken_over(outcome, expected)
+    @contextlib.contextmanager
+    def short_timeout_after(self, name: str) -> Iterator[Callable[[list[str]], None]]:
+        """Pour ``between`` : ``TIMEOUT`` n'est court que pour la commande qui suit ``name``. Si l'ordinateur est trop
+        lent pour qu'elle ait démarré, elle est arrêtée quand même, et l'issue est la même."""
+        with mock.patch.object(campaign_tool, "TIMEOUT", campaign_tool.TIMEOUT):
+            def between(names: list[str]) -> None:
+                campaign_tool.TIMEOUT = 1.5 if names[-1:] == [name] else 3600
+            yield between
 
-    def test_C13_T19_pas_de_reprise(self):
-        """C13 (H1, H2) : la campagne qui suit une reprise ne reprend pas une seconde fois, même si l'ancien fichier est
-        devenu illisible ; une autre sortie que celle par défaut ne regarde pas dans ``runs/campagnes/``."""
-        with self.subTest(case="après une reprise"):
-            first = self.run_campaign(previous=self.BEFORE_BYTES)
-            self.check_taken_over(first, self.NOW_BYTES)
-            history_bytes = (first.directory.parent / "history.csv").read_bytes()
-            for previous in (self.BEFORE_BYTES, b"", b"\xff illisible"):
-                outcome = self.run_campaign(history=history_bytes, previous=previous)
-                self.check_taken_over(outcome, history_bytes)
-                self.assertEqual((outcome.directory.parent / "historique.csv").read_bytes(), previous)
-        with self.subTest(case="une autre sortie"), self.default_output(self.BEFORE_BYTES) as output:
-            outcome = self.run_campaign()
-            self.check_taken_over(outcome, f"{NOW[0]}\n".encode())
-            self.assertFalse(output.exists())
+    def test_C5_T11_compilation_bloquee(self):
+        """C5 (D1, N12) : une compilation arrêtée par ``TIMEOUT`` n'est pas réussie : code 2, aucun scénario lancé ; le
+        point à regarder dit de relancer."""
+        with self.short_timeout_after("configure") as between:
+            outcome = self.run_campaign({"name": "build", "hangs": True}, points=1, code=2, between=between)
+        self.assertEqual(outcome.launched()[2:], [])
+        self.assertRegex(outcome.preamble, r"(?i)\brelance")
 
-    def test_C13_T19_vitesse_pas_mesuree(self):
-        """C13 (H9) : une première campagne dont la vitesse échoue ne reprend rien et ne crée pas ``history.csv`` ;
-        l'ancien fichier garde ses octets. La suivante, mesurée, le reprend."""
-        def check(output: Path | None, previous: bytes | None, former: Path | None, *names: str) -> None:
-            outcome = self.run_campaign({"name": "speed_crowd", "code": 1}, points=1, previous=previous, output=output)
-            output = outcome.directory.parent
-            former = former or output / "historique.csv"
-            self.check_files(output, *names)
-            self.assertEqual(former.read_bytes(), self.BEFORE_BYTES)
-            common.remove(outcome.directory)  # la suivante peut porter le même nom, dans la même seconde
-            self.check_taken_over(self.run_campaign(output=output), self.NOW_BYTES)
-            self.check_files(output, "history.csv", *names)
-            self.assertEqual(former.read_bytes(), self.BEFORE_BYTES)
-        with self.subTest(place="à côté"):
-            check(None, self.BEFORE_BYTES, None, "historique.csv")
-        with self.subTest(place="à l'ancien endroit"), self.default_output(self.BEFORE_BYTES) as output:
-            check(output, None, output.parent / "campagnes" / "historique.csv")
+    def test_C5_T11_vitesse_bloquee(self):
+        """C5 (D2) : un lancement chronométré arrêté par ``TIMEOUT`` ne compte pas, même s'il a laissé son
+        ``verdict.toml``."""
+        before = history(measurement())
+        with self.short_timeout_after("p1_averse") as between:
+            outcome = self.run_campaign({"name": "speed_crowd", "hangs": True}, points=1, history=before,
+                                        between=between)
+        self.assertIn("vitesse", outcome.preamble.casefold())
+        self.assertEqual(self.added(outcome, before), [])
 
-    def test_C13_T19_lignes_reprises_comptent(self):
-        """C13 (H7) : la référence est la meilleure des trois premières campagnes reprises, dépôt modifié mis à part ;
-        le rapport montre autant de campagnes qu'avec un ``history.csv`` des mêmes mesures."""
-        past = [measurement(date=f"2019-01-0{day}_000000", best_ms=best_ms, modified=modified)
-                for day, (best_ms, modified) in enumerate(
-                    [(500, True), (1200, False), (1100, False), (1300, False), (900, False)], start=1)]
-        previous = written_history(BEFORE, *past).encode()
-        # En millisecondes : 1 250 dépasse 1 100 de plus de 10 %, 1 125 non, mais dépasserait 500 et 900.
-        for eighths, is_slower in ((10, True), (9, False)):
-            with self.subTest(eighths=eighths):
-                outcome = self.run_campaign({"name": "speed_crowd", "duration": eighths}, previous=previous,
-                                            use_fake_clock=True)
-                self.check_taken_over(outcome, written_history(NOW, *past).encode())
-                self.assertEqual(re.search(r"\bralenti", outcome.first_line) is not None, is_slower, outcome.first_line)
-        past = [measurement(date=f"{2019 if index < 3 else 2025}-01-01_{index:06d}") for index in range(12)]
-        outcome = self.run_campaign(previous=written_history(BEFORE, *past).encode())
-        same = self.run_campaign(history=written_history(NOW, *past).encode())
-        self.assertEqual(len(outcome.table_lines), len(same.table_lines))
-        self.assertGreater(len(outcome.table_lines), len(self.run_campaign().table_lines))
-        self.assertNotRegex(outcome.report, r"(?<!\d)2019(?!\d)")  # trop anciennes : dix campagnes, celle-ci comprise
+    def test_C5_T11_sans_verdict(self):
+        """C5 (D3, D4) : un scénario et un lancement chronométré rendent le code 0 sans ``verdict.toml`` : un point
+        chacun, et aucun temps n'est noté."""
+        before = history(measurement())
+        outcome = self.run_campaign({"name": "p0_bille", "verdict": False}, {"name": "speed_crowd", "verdict": False},
+                                    points=2, history=before)
+        for piece in ("bille", "vitesse"):
+            self.assertIn(piece, outcome.preamble.casefold())
+        self.assertEqual(self.added(outcome, before), [])
 
-    def test_C14_T19_ancien_historique_refuse(self):
-        """C14 (H6) : un ancien fichier vide ou illisible est un point à regarder, qui donne son chemin : code 1. Il
-        garde ses octets, et ``history.csv`` n'est pas créé."""
-        text = written_history(BEFORE, measurement(processor="P"))
-        cases = {"vide": b"", "celui d'aujourd'hui": written_history(NOW, measurement()).encode(),
-                 "points-virgules": text.replace(",", ";").encode(),
-                 "un temps illisible": text.replace(",1000000000,", ",vite,").encode(),
-                 "ligne coupée": text[:-20].encode(), "UTF-16": text.encode("utf-16"),
-                 "marque d'ordre des octets": text.encode("utf-8-sig")}
-        for case, previous in cases.items():
-            with self.subTest(place="à côté", case=case):
-                outcome = self.run_campaign(previous=previous, points=1)
-                self.assertIn("/mes résultats/campagnes/historique.csv", self.cited(outcome), outcome.preamble)
-                self.assertEqual((outcome.directory.parent / "historique.csv").read_bytes(), previous)
-                self.check_files(outcome.directory.parent, "historique.csv")
-        # Le premier trouvé est vide : l'autre, qui se lit, ne le remplace pas.
-        for place, beside, former, expected in (
-                ("à l'ancien endroit", None, b"", "…/runs/campagnes/historique.csv"),
-                ("aux deux", b"", self.BEFORE_BYTES, "…/runs/campaigns/historique.csv")):
-            with self.subTest(place=place), self.default_output(former) as output:
-                outcome = self.run_campaign(previous=beside, output=output, points=1)
-                self.assertIn(expected, self.cited(outcome), outcome.preamble)
-                self.assertEqual((output.parent / "campagnes" / "historique.csv").read_bytes(), former)
-                self.check_files(output, *([] if beside is None else ["historique.csv"]))
+    def test_C5_T11_rien_a_comparer(self):
+        """C5 (D5, N10) : un ``verdict.toml`` sans aucune graine, pour un scénario sans référence ; puis aucun scénario
+        de palier."""
+        references = {name: STATES[name] for name in ("p0_chute", "p1_averse")}
+        with self.subTest(case="aucune graine"), \
+                self.replaced_file(f"scenarios/reference/hashes-{SYSTEM}.toml", reference_text(references).encode()):
+            self.assertIn("bille", self.run_campaign({"name": "p0_bille", "states": []}, points=1).preamble)
+        with self.subTest(case="aucun scénario"), contextlib.ExitStack() as stack:
+            for path in SCENARIOS:
+                stack.enter_context(self.replaced_file(path, None))
+            self.assertEqual(self.run_campaign(points=1).launched()[2:], ["speed_crowd"])
 
-    def test_C14_T19_repartir_de_zero(self):
-        """C14 (H8) : ``history.csv`` vide ou illisible : s'il reste un ou deux anciens fichiers, lisibles ou non, le
-        point à regarder donne le chemin de chacun et dit de les renommer aussi ; sinon, il dit ce qu'il disait. Aucun
-        fichier ne change."""
-        def check(outcome: Outcome, content: bytes, *expected: str) -> None:
-            self.assertEqual((outcome.directory.parent / "history.csv").read_bytes(), content)
-            self.assertIn("history.csv", outcome.preamble)
-            self.assertEqual(self.cited(outcome), list(expected), outcome.preamble)
-            if expected:
-                self.assertRegex(outcome.preamble, r"(?i)\brenomm")
-                self.assertRegex(outcome.preamble, r"(?i)\b(aussi|deux)\b")
-            else:
-                self.assertNotIn("historique.csv", outcome.preamble)
+    def test_C5_T11_ralentissement(self):
+        """C5 (D8, D9) : « ralenti » quand seuls deux threads ralentissent ; et aussi sur un dépôt modifié."""
+        past = [measurement(processor_count=2, threads=1), measurement(processor_count=2, threads=2, best_ms=1)]
+        with self.subTest(case="deux threads"):
+            self.assertRegex(self.run_campaign(history=history(*past), processor_count=2).first_line, r"\bralenti")
+        with self.subTest(case="dépôt modifié"), self.replaced_file("libs/note.txt", b"une autre note\n"):
+            outcome = self.run_campaign(history=history(measurement(best_ms=1)))
+            self.assertRegex(outcome.first_line, r"\bralenti")
+            self.assertEqual([one.modified for one in self.added(outcome)], [True])
+
+    def test_C5_T11_depot_change_pendant_la_campagne(self):
+        """C5 (N1 à N5, N14) : pendant la vitesse, un fichier suivi change, un fichier déjà changé change encore, un
+        commit vide arrive, ou git ne répond plus : un point, et les mesures sont notées « modifiées »."""
+        repository, note = _Module.repository, "libs/note.txt"
+        empty = self.prepare() / "vide"
+        empty.mkdir()
+        for case, start, action, expected in (
+                ("un fichier suivi (N1, N3, N5)", b"une note\n",
+                 lambda: repository.write_files({note: "changée pendant"}), note),
+                ("un fichier déjà changé (N4)", "changée avant".encode(),
+                 lambda: repository.write_files({note: "changée avant, puis pendant"}), note),
+                ("un commit vide (N2)", b"une note\n",
+                 lambda: repository.git("commit", "-q", "--allow-empty", "-m", "pendant"), "commit"),
+                ("git ne répond plus (N14)", b"une note\n",
+                 lambda: os.environ.update(PATH=str(empty)), "git")):
+            with self.subTest(case=case), self.replaced_file(note, start):
+                try:
+                    with mock.patch.dict(os.environ):
+                        outcome = self.run_campaign(points=1, between=after_speed(action))
+                finally:
+                    repository.git("reset", "-q", "--soft", _Module.commit)
+                self.assertIn(expected, outcome.preamble)
+                self.assertEqual([one.modified for one in self.added(outcome)], [True])
+
+    def test_C5_T11_resultats_dans_le_depot(self):
+        """C5 (N13) : ``--output`` dans le dépôt, là où git le voit : la campagne ne se prend pas elle-même pour un
+        changement ; la suivante, oui, à cause de ce que la première a laissé."""
+        output = _Module.repository.directory / "mes résultats"
+        self.addCleanup(common.remove, output)
+        first = self.run_campaign(output=output)
+        self.assertEqual([one.modified for one in self.added(first)], [False])
+        before = (output / "history.csv").read_bytes()
+        common.remove(first.directory)  # la suivante peut porter le même nom, dans la même seconde
+        self.run_campaign(output=output)
+        after = (output / "history.csv").read_bytes()
+        self.assertEqual(after[:len(before)], before)
+        self.assertEqual([one.modified for one in campaign_tool.read_history(after.decode("utf-8"))], [False, True])
+
+    def test_C5_T11_historique_vide_ou_avec_bom(self):
+        """C5 (N9, N11) : un ``history.csv`` vide n'est pas un premier lancement ; une marque d'ordre des octets est
+        nommée. Le fichier garde ses octets, et le point dit comment repartir de zéro."""
+        for before, expected in ((b"", r"(?i)\bvide\b"), (b"\xef\xbb\xbf" + history(measurement()), r"\bBOM\b")):
+            with self.subTest(history=before[:12]):
+                outcome = self.run_campaign(points=1, history=before)
+                self.assertRegex(outcome.preamble, expected)
                 self.assertIn("la prochaine campagne en commencera un autre", outcome.preamble)
-        first, second = "…/runs/campaigns/historique.csv", "…/runs/campagnes/historique.csv"
-        for content in (b"", b"date;commit\n1;2\n"):
-            with self.subTest(content=content, place="à côté"):
-                outcome = self.run_campaign(history=content, previous=self.BEFORE_BYTES, points=1)
-                check(outcome, content, "/mes résultats/campagnes/historique.csv")
-                self.assertEqual((outcome.directory.parent / "historique.csv").read_bytes(), self.BEFORE_BYTES)
-            with self.subTest(content=content, place="aucun"):
-                check(self.run_campaign(history=content, points=1), content)
-            with self.subTest(content=content, place="à l'ancien endroit, mais une autre sortie"), \
-                    self.default_output(self.BEFORE_BYTES):
-                check(self.run_campaign(history=content, points=1), content)
-            for place, beside, former, expected in (
-                    ("à l'ancien endroit", None, self.BEFORE_BYTES, [second]),
-                    ("à l'ancien endroit, illisible", None, b"\xff illisible", [second]),
-                    ("aux deux", self.BEFORE_BYTES, self.BEFORE_BYTES, [first, second]),
-                    ("aux deux, illisibles", b"", b"\xff illisible", [first, second])):
-                with self.subTest(content=content, place=place), self.default_output(former) as output:
-                    outcome = self.run_campaign(history=content, previous=beside, output=output, points=1)
-                    check(outcome, content, *expected)
-                    self.assertEqual((output.parent / "campagnes" / "historique.csv").read_bytes(), former)
-                    if beside is not None:
-                        self.assertEqual((output / "historique.csv").read_bytes(), beside)
+                self.assertEqual((outcome.directory.parent / "history.csv").read_bytes(), before)
+
+    def test_C5_T11_historique_mis_en_place(self):
+        """C5 (N6, N8, L1) : trente refus passagers n'empêchent rien ; le contenu entier est forcé sur le disque avant
+        le premier essai ; le nom provisoire contient celui de la campagne."""
+        before = history(measurement())
+        with watched_replacement(lambda attempt: PermissionError(errno.EACCES, "refus") if attempt <= 30 else None) \
+                as events:
+            outcome = self.run_campaign(history=before)
+        self.assertEqual(len(self.added(outcome, before)), 1)
+        self.assertEqual([kind for kind, *_ in events], ["fsync", *["replace"] * 31])
+        (_, synced_file, size), (_, replaced_file, staging), *_ = events
+        self.assertEqual(synced_file, replaced_file)
+        self.assertEqual(size, len((outcome.directory.parent / "history.csv").read_bytes()))
+        self.assertIn(outcome.directory.name, staging.name)
+
+    def test_C5_T11_historique_refuse_par_le_disque(self):
+        """C5 (D6, N7, L3) : un historique impossible à écrire est un point ; l'ancien garde ses octets, et rien de
+        provisoire ne reste. Un accès refusé se réessaie ; un disque plein, non."""
+        before = history(measurement())
+        for error, is_retried in ((PermissionError(errno.EACCES, "refus"), True),
+                                  (OSError(errno.ENOSPC, "plus de place"), False)):
+            with self.subTest(error=error), watched_replacement(lambda attempt: error) as events:
+                outcome = self.run_campaign(points=1, history=before)
+                self.assertIn("historique", outcome.preamble.casefold())
+                self.assertEqual(self.added(outcome, before), [])
+                self.assertEqual([path.name for path in outcome.directory.parent.iterdir() if path.is_file()],
+                                 ["history.csv"])
+                attempt_count = sum(kind == "replace" for kind, *_ in events)
+                self.assertEqual(attempt_count > 1, is_retried, attempt_count)
+
+    def test_C5_T11_erreur_imprevue(self):
+        """C5 (D7, E1) : une erreur que rien ne prévoit est un point qui la cite, avec le code 2 ; le rapport est
+        écrit."""
+        with watched_replacement(lambda attempt: RuntimeError("panne jamais vue")):
+            outcome = self.run_campaign(points=1, code=2)
+        self.assertIn("panne jamais vue", outcome.preamble)
+
+    def test_C5_T11_rapport_impossible(self):
+        """C5 (E2) : ``report.md`` ne peut pas être écrit, ici parce qu'un dossier a pris son nom :
+        ``CampaignError``."""
+        output = self.prepare() / "campagnes"
+        def take_the_name() -> None:
+            (campaign,) = (path for path in output.iterdir() if path.is_dir())
+            (campaign / "report.md").mkdir()
+        with self.assertRaisesRegex(campaign_tool.CampaignError, r"report\.md"):
+            self.run_campaign(output=output, between=after_speed(take_the_name))
 
 
 if __name__ == "__main__":

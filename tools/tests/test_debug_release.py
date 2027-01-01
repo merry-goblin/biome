@@ -153,8 +153,8 @@ class MathFunctions(unittest.TestCase):
         debug, release = block("Debug", "B2"), block("Release", "B2")
         if common.is_msvc():
             common_values = {(n, i): bits for n, i, bits in release}
-            differences = sum(1 for n, i, bits in debug if common_values.get((n, i)) != bits)
-            print(f"bloc 2 sous MSVC (non comparé, ADR-0043) : {differences} écart(s) entre Debug et Release "
+            difference_count = sum(1 for n, i, bits in debug if common_values.get((n, i)) != bits)
+            print(f"bloc 2 sous MSVC (non comparé, ADR-0043) : {difference_count} écart(s) entre Debug et Release "
                   f"sur {len(debug)} résultats", file=sys.stderr)
             return
         for name in (*FUNCTIONS, "sincos_sin", "sincos_cos"):

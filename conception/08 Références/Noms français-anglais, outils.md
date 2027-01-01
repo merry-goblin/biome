@@ -9,7 +9,9 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 - **retrouver un nom** cité par une fiche fermée, un ADR, le journal ou un audit, qui gardent les noms de leur époque ;
 - **prouver** que le renommage n'a changé que des noms : `sandbox/rename/rename_tools.py` et `prove_tools.py` la lisaient telle quelle. Ils sont supprimés depuis la clôture de T0.19 ; l'historique git les garde (`c2ebc20`). La table reste.
 
-**En chiffres** : 1230 noms Python, dont 1035 changent ; 195 étaient déjà bons ; 57 se traduisent de plusieurs façons selon l'endroit ; 96 arrivent à un nom que porte aussi un autre. 109 noms de CMake, 64 de C++, 83 fichiers et dossiers.
+**En chiffres** : 1230 noms Python, dont 1035 changent ; 195 étaient déjà bons ; 64 se traduisent de plusieurs façons selon l'endroit ; 97 arrivent à un nom que porte aussi un autre. 109 noms de CMake, 64 de C++, 83 fichiers et dossiers.
+
+**Après T0.19** : [[T1.1 - Outils, dette et CI]] a changé des noms de test trompeurs (R1 à R5 de T0.19). Douze lignes de portée le disent, marquées « T1.1 ». Elles n'ajoutent aucun ancien nom, mais font passer les façons multiples de 57 à 64 et les noms partagés de 96 à 97. Les scripts de T0.19 ne les ont pas vérifiées : elles viennent du diff `103834e`.
 
 **Comment lire les tables de noms**
 - *Ancien* : le nom d'avant. `arguments.depot` : seulement le `depot` écrit après `arguments.`, ou déclaré dans une classe de ce nom ; `.porte` : après un point, quel que soit ce qui le précède ; `Mesure(scenario` : argument nommé d'un appel de `Mesure`.
@@ -120,6 +122,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `bon` | `valid_hash` | `tools/tests/test_campagne.py` | interne |  |
 | `bon` | `valid` | `tools/tests/test_porte_tests.py` | interne |  |
 | `borne` | `limit` |  | interne | fusion : même sens que limite |
+| `borne` | `with_directory` | `tools/tests/test_garde_noms_seuls.py` | interne | T1.1 (R5) |
 | `BRANCHE` | `BRANCH` |  | interne |  |
 | `branche` | `branch` |  | interne |  |
 | `arguments.branche` | `branch` |  | visible |  |
@@ -286,6 +289,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `compilation` | `build_text` | `tools/campaign.py::_conditions_section` | interne |  |
 | `compilation` | `build_index` | `tools/tests/test_mesure_instructions.py` | interne |  |
 | `compilation` | `compile_tokens` | `tools/tests/test_options.py` | interne |  |
+| `compilation` | `build_step` | `tools/tests/test_mesure_instructions.py::CiStep.test_C19_controle_du_controle` | interne | T1.1 (R3) |
 | `compilations` | `build_indices` | `tools/tests/test_mesure_instructions.py` | interne |  |
 | `_compiler` | `_build` |  | interne |  |
 | `.compiler` | `compile` | `tools/tests/` | interne |  |
@@ -338,8 +342,9 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `cote` | `side` |  | interne |  |
 | `coupe` | `cut_segment` |  | interne |  |
 | `courant` | `head` |  | interne | fusion : même sens que cible, tete |
+| `courant` | `current` | `tools/tests/test_ci.py` | interne | fusion : accord avec courante ; T1.1 (R2) |
 | `arguments.courant` | `head` |  | visible | fusion : même sens que cible, tete |
-| `courante` | `current` |  | interne |  |
+| `courante` | `current` |  | interne | fusion : accord avec courant |
 | `courbe` | `curly` |  | interne |  |
 | `court` | `short` |  | interne |  |
 | `courts` | `short_name_paths` |  | interne |  |
@@ -445,6 +450,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `ecart` | `difference_text` | `apps/headless/tests/test_acceptation.py` | interne |  |
 | `ecart` | `difference` | `tools/campaign.py::_difference_text` | interne |  |
 | `ecarts` | `differences` |  | interne | fusion : même sens que differences |
+| `ecarts` | `difference_count` | `tools/tests/test_debug_release.py::MathFunctions.test_C12_bloc_2` | interne | T1.1 (R5) : le nombre seul ; la liste, dans la même méthode, reste `differences` |
 | `echappee` | `escaped` |  | interne |  |
 | `_echec` | `_failure_reason` |  | interne |  |
 | `_echec` | `_failure` | `tools/tests/test_debug_release.py` | interne |  |
@@ -475,6 +481,8 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `en_plus` | `extra` |  | interne | fusion : même sens que supplement |
 | `_en_tete` | `_front_matter` |  | interne |  |
 | `en_tete` | `is_header` |  | interne |  |
+| `en_tete` | `front_matter_of` | `tools/tests/test_agents.py` | interne | T1.1 (R1) |
+| `en_tete` | `front_matter_of` | `tools/tests/test_agents_textes.py` | interne | T1.1 (R1) |
 | `EN_TETE_PRIVE` | `PRIVATE_HEADER` |  | interne |  |
 | `en_tete_t03` | `t03_front_matter` |  | interne |  |
 | `energie` | `energy` |  | interne |  |
@@ -532,6 +540,10 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `est_protege` | `is_frozen` |  | interne |  |
 | `est_source` | `is_source` |  | interne |  |
 | `etape` | `stage` |  | interne |  |
+| `etape` | `step` | `tools/tests/test_ci_conditions.py` | interne | T1.1 (R4) |
+| `etape` | `step` | `tools/tests/test_ci_windows.py` | interne | T1.1 (R4) |
+| `etape` | `step` | `tools/tests/test_durees.py` | interne | T1.1 (R4) |
+| `etape` | `step` | `tools/tests/test_mesure_instructions.py` | interne | T1.1 (R4) |
 | `etape_active` | `is_active_step` |  | interne |  |
 | `etape_linux` | `linux_step` |  | interne |  |
 | `etape_windows` | `windows_step` |  | interne |  |
@@ -638,6 +650,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `garder_coupes` | `keep_cut` |  | interne |  |
 | `gauche` | `left` |  | interne |  |
 | `gele` | `frozen_text` |  | interne |  |
+| `gele` | `frozen_path` | `tools/tests/test_garde_refus.py` | interne | T1.1 (R5) |
 | `GELE_AVEC_ANTISLASH` | `FROZEN_WITH_BACKSLASH` |  | interne |  |
 | `GELES` | `FROZEN` |  | interne |  |
 | `GELES_AVEC_CASSE_IGNOREE` | `FROZEN_IGNORING_CASE` |  | interne |  |
@@ -861,6 +874,7 @@ La table qui a servi à passer les outils en anglais ([[ADR-0054 Noms en anglais
 | `mesurer_cas` | `measure_case` |  | interne |  |
 | `Mesures` | `Measurements` |  | interne |  |
 | `mesures` | `measurements` |  | interne |  |
+| `mesures` | `measure_indices` | `tools/tests/test_mesure_instructions.py::cost_defects` | interne | T1.1 (R3) |
 | `mi` | `instructions` |  | interne |  |
 | `MINIMUM` | `MINIMUM` |  | interne |  |
 | `minutes` | `minutes` |  | interne |  |
@@ -1705,6 +1719,9 @@ Une chaîne est un texte : elle ne change pas, sauf ici. *Portée* : le fichier 
 | `sandbox/verificateur-pool/lancer.sh` | `sandbox/pool-checker/run.sh` |
 
 ## Noms nouveaux
+> [!note] Reprise retirée par T1.1 (2026-12-31)
+> Le code et les tests de la reprise sont partis ([[T1.1 - Outils, dette et CI]], `3df74d2`). La liste reste comme trace de T0.19. `_update_history` et `CampaignTestCase.run_campaign` existent toujours, sans la reprise ; `run_campaign` ne reçoit plus `previous`.
+
 Écrits par T0.19 elle-même, pour la reprise de l'historique : ils n'ont pas d'ancien nom. *Quoi* : « définition », au premier niveau d'un module ; « nom », à l'intérieur de l'une d'elles ; « fonction changée », dont le corps n'est plus celui d'avant. `verify` les connaissait ; `prove_tools.py python` nommait les définitions et la fonction changée, sans les comparer.
 
 | Nom | Fichier | Quoi | Remarque |

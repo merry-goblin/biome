@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Contrôle des fichiers gelés depuis la porte : ``check_gate.py files`` et ``commit``
-(T0.3, interfaces D et H, critères C10, C11, C12, C14, invariants de ``check_files``).
+(T0.3, interfaces D et H, critères C10, C11, C12, C14, invariants de ``check_files`` ;
+T1.1, critère C4 : tests ``test_C4_T11_…``).
 
 Chaque test construit un dépôt git sous le dossier de travail : branche
 ``main`` avec un état initial, branche de tranche ``tranche/T9.1-essai``,
@@ -284,6 +285,29 @@ class EdgeCases(unittest.TestCase):
                 res = gated.files("--branch", branch)
                 self.assertEqual(res.code, 0, res.summary())
                 self.assertTrue(output_lines(res) and output_lines(res)[0].startswith("SANS OBJET"), res.summary())
+
+    def test_C4_T11_nom_de_branche_vide(self):
+        """T1.1, C4 : --branch vide ou fait de blancs : code 2, une ligne ERREUR qui cite --branch, rien sur la sortie
+        standard ; même si la branche courante, elle, est une branche de tranche."""
+        gated = GatedRepository("c4_t11_vide")
+        for subcommand in ("files", "commit"):
+            for branch in ("", " ", " \t "):
+                with self.subTest(subcommand=subcommand, branch=branch):
+                    res = gated.run(subcommand, "--repository", str(gated.directory), "--branch", branch)
+                    self.assertEqual(res.code, 2, res.summary())
+                    self.assertEqual(res.output_bytes, b"", res.summary())
+                    self.assertRegex(res.error_output, r"\AERREUR [^\r\n]*--branch[^\r\n]*\r?\n\Z", res.summary())
+
+    def test_C4_T11_branche_nommee_hors_tranche(self):
+        """T1.1, C4 : docs/x et main restent hors tranche : code 0 ; files écrit SANS OBJET, commit rien."""
+        gated = GatedRepository("c4_t11_hors_tranche")
+        for branch in ("docs/x", "main"):
+            with self.subTest(branch=branch):
+                res = gated.files("--branch", branch)
+                self.assertEqual(res.code, 0, res.summary())
+                self.assertTrue(res.output.startswith("SANS OBJET"), res.summary())
+                res = gated.run("commit", "--repository", str(gated.directory), "--branch", branch)
+                self.assertEqual((res.code, res.output_bytes), (0, b""), res.summary())
 
     def test_C14_porte_absente_de_la_fiche(self):
         """C14 : branche de tranche dont la fiche n'a pas de porte2_commit (vide ou absent) : code 1, ECHEC."""

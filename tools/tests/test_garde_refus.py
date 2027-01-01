@@ -193,7 +193,7 @@ class BreakdownAndEncoding(unittest.TestCase):
     def test_C22d_encodage_force_utf8(self):
         """C22 (d) : avec PYTHONIOENCODING=cp1252 et PYTHONUTF8=0, chemins accentués et chinois traités en UTF-8."""
         env = common.environment({"PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"})
-        frozen_text = "libs/core/tests/données_测试.cpp"
+        frozen_path = "libs/core/tests/données_测试.cpp"
         free_path = "conception/données_测试.md"
 
         def raw_input(path: str, escaped: bool) -> bytes:
@@ -201,8 +201,8 @@ class BreakdownAndEncoding(unittest.TestCase):
             return json.dumps(data, ensure_ascii=escaped).encode("utf-8")
 
         for escaped in (False, True):
-            with self.subTest(path=frozen_text, escaped=escaped):
-                data = raw_input(frozen_text, escaped)
+            with self.subTest(path=frozen_path, escaped=escaped):
+                data = raw_input(frozen_path, escaped)
                 if escaped:
                     self.assertIn(b"\\u", data)
                 else:
@@ -210,7 +210,7 @@ class BreakdownAndEncoding(unittest.TestCase):
                 res = common.run_python(SCRIPT, "--role", "implementeur", "--root", LINUX_ROOT, stdin=data, env=env)
                 self.assertEqual(res.code, 2, res.summary())
                 self.assertEqual(res.output_bytes, b"", res.summary())
-                self.assertIn(frozen_text, res.error_bytes.decode("utf-8"), res.summary())
+                self.assertIn(frozen_path, res.error_bytes.decode("utf-8"), res.summary())
                 self.assertTrue(res.error_output.startswith("BLOQUE"), res.summary())
             with self.subTest(path=free_path, escaped=escaped):
                 res = common.run_python(SCRIPT, "--role", "implementeur", "--root", LINUX_ROOT,

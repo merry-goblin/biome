@@ -168,16 +168,16 @@ class A5Invariant(unittest.TestCase):
             position = dice.randint(0, len(following))
             with_options = " ".join(["git", subcommand, *following[:position], content_option(dice),
                                      *following[position:]])
-            limit = with_options + " -- " + precise_directory(dice)
+            with_directory = with_options + " -- " + precise_directory(dice)
             expected = f"git {subcommand}"
-            with self.subTest(case=number, base=base, with_options=with_options, limit=limit):
+            with self.subTest(case=number, base=base, with_options=with_options, with_directory=with_directory):
                 self.assertIsNone(guard.implicit_recursive_search(base), "précondition : « noms seuls » seuls")
                 self.assertEqual(guard.implicit_recursive_search(with_options), expected)
                 for tool in TOOLS:
                     call = call_hook(tool, with_options)
                     self.assertEqual(call.code, 2, call.message)
                     self.assertEqual(quoted_token(call.message, tool), expected, call.message)
-                self.assertIsNone(guard.implicit_recursive_search(limit))
+                self.assertIsNone(guard.implicit_recursive_search(with_directory))
 
 
 if __name__ == "__main__":
