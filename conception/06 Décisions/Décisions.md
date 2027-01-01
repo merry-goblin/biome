@@ -64,6 +64,7 @@ tags: [pilotage, adr]
 | [[ADR-0057 Visualiseur séparé et facultatif]] | Bibliothèque `viewer` sans SDL, testée partout ; programme `biome-viewer` mince, compilé sur option (palier 1) | Acceptée |
 | [[ADR-0058 Scénarios courts et longs d'un palier]] | Le court vérifie le calcul en CI, en Release seulement, avec états de référence ; le long juge le modèle, en campagne (précise ADR-0052) | Acceptée |
 | [[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]] | Palier terminé sur déclaration d'Alexandre ; précision ou changement d'une spécification validée ; retour en phase A ; conversation par défaut | Acceptée |
+| [[ADR-0060 Recette imgui modifiée dans le dépôt]] | Copie de la recette vcpkg `imgui`, pour n'ajouter que 3 paquets sous Linux au lieu de 70 ; pas de fenêtre sous Linux (T1.2, précise ADR-0057) | Proposée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 

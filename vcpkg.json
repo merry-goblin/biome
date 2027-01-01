@@ -9,5 +9,29 @@
     "catch2",
     "rapidcheck",
     "tomlplusplus"
-  ]
+  ],
+  "features": {
+    "viewer": {
+      "description": "Programme biome-viewer : SDL3, Dear ImGui, ImPlot",
+      "dependencies": [
+        {
+          "name": "sdl3",
+          "default-features": false,
+          "features": [
+            {
+              "name": "vulkan",
+              "platform": "linux"
+            }
+          ]
+        },
+        {
+          "name": "imgui",
+          "features": [
+            "sdlgpu3-binding"
+          ]
+        },
+        "implot"
+      ]
+    }
+  }
 }

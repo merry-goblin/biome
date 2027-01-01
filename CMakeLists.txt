@@ -1,6 +1,13 @@
 # SPDX-License-Identifier: MIT
 cmake_minimum_required(VERSION 3.25)
 
+# Visualiseur (tranche T1.2, ADR-0057). Avant project(), qui lit le fichier d'outils de vcpkg : c'est
+# là que les paquets s'installent, et que se décide s'il faut ceux de la feature « viewer ».
+option(BIOME_BUILD_VIEWER "Construire le visualiseur biome-viewer (SDL3, Dear ImGui, ImPlot)" OFF)
+if(BIOME_BUILD_VIEWER)
+  list(APPEND VCPKG_MANIFEST_FEATURES "viewer")
+endif()
+
 project(biome
   VERSION 0.1.0
   DESCRIPTION "Simulation de biome : flore plastique, faune à comportement émergent"
@@ -23,6 +30,12 @@ include(AlifeBrick)
 
 # Lecture des scénarios (libs/scenario, tranche T0.12).
 find_package(tomlplusplus CONFIG REQUIRED)
+
+if(BIOME_BUILD_VIEWER)
+  find_package(SDL3 CONFIG REQUIRED)
+  find_package(imgui CONFIG REQUIRED)
+  find_package(implot CONFIG REQUIRED)
+endif()
 
 if(BIOME_BUILD_TESTS OR BIOME_BUILD_BENCHMARKS)
   find_package(Catch2 3 CONFIG REQUIRED)

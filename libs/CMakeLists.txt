@@ -13,3 +13,6 @@ add_subdirectory(metrics)
 add_subdirectory(world)
 add_subdirectory(command)
 add_subdirectory(scenario)
+
+# Couche 4 — Logique des applications
+add_subdirectory(viewer)
