@@ -39,7 +39,7 @@ constexpr microseconds summary_period{500'000};
 constexpr Uint32 idle_delay_ms = 10;
 
 // Au plus 25 caractères par ligne : à la taille de départ, le panneau tient alors à gauche du monde
-// sans le cacher.
+// sans le cacher. Les chiffres de draw_panel s'y tiennent aussi, sauf la date à partir de 10 000 s.
 constexpr std::array<std::string_view, 7> command_reminder{
     "Espace : pause, reprise", "Flèche droite : un pas", "Maj + droite : 100 pas",
     "Haut, bas : vitesse",     "Molette : approcher",    "Glisser : déplacer la vue",
@@ -158,10 +158,11 @@ void LiveView::follow_commands() {
 void LiveView::draw() {
   prepare_disks(simulation_.world().particles(), full_energy_, camera_, disks_);
   draw_scene(*ImGui::GetBackgroundDrawList(), camera_, world_size_, disks_);
+  const bool measuring = use_ == Use::Measurement;
   const std::span<const std::string_view> reminder =
-      use_ == Use::Commands ? std::span<const std::string_view>{command_reminder}
-                            : std::span<const std::string_view>{measurement_reminder};
-  draw_panel(simulation_.world().now(), control_, summary_, disks_.size(), reminder);
+      measuring ? std::span<const std::string_view>{measurement_reminder}
+                : std::span<const std::string_view>{command_reminder};
+  draw_panel(simulation_.world().now(), control_, summary_, disks_.size(), reminder, measuring);
   ImGui::Render();
 }
 

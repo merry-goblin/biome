@@ -6,9 +6,9 @@
 #include <stdexcept>
 #include <string>
 
-// La carte graphique, par SDL GPU : Direct3D 12 sous Windows, Vulkan sous Linux. Fiches «
-// conception/ 08 Références/Visualiseur - compléments pour T1.2.md » et « Visualiseur - SDL3, Dear
-// ImGui, ImPlot.md ».
+// La carte graphique, par SDL GPU : Direct3D 12 sous Windows, Vulkan sous Linux. Fiches :
+//   « conception/08 Références/Visualiseur - compléments pour T1.2.md »
+//   « conception/08 Références/Visualiseur - SDL3, Dear ImGui, ImPlot.md »
 
 namespace alife::viewer {
 

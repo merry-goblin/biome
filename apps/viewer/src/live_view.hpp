@@ -27,8 +27,8 @@ using FrameObserver = std::function<bool(const FrameTimes&)>;
 /// (prepare_disks), dessin. Tout se fait dans un seul thread.
 class LiveView {
  public:
-  /// Commands : clavier et souris agissent. Measurement : ils sont ignorés, pour que rien ne change
-  /// pendant une mesure.
+  /// Commands : clavier et souris agissent. Measurement : ils sont ignorés, et le panneau ne se
+  /// replie ni ne se déplace ; seule la taille de la fenêtre peut encore changer.
   enum class Use : std::uint8_t { Commands, Measurement };
 
   /// `window` vit plus longtemps que cet objet.
