@@ -35,4 +35,27 @@ if(BIOME_BUILD_TESTS)
       PROCESSORS 2
       LABELS "smoke")
   endforeach()
+
+  # Scénarios courts des paliers (ADR-0058, tranche T1.3) : un test ctest
+  # « headless:scenario_p<n>_<fichier> » par fichier scenarios/p<n>/<fichier>.toml, en Release
+  # seulement. Celui du palier 0 garde le sien, headless:acceptation, dans toutes les configurations.
+  # ctest ignore ces tests sans un mot si on ne lui dit pas la configuration : les presets la disent,
+  # et le garde-fou outils:scenarios_courts le vérifie.
+  file(GLOB short_scenarios CONFIGURE_DEPENDS "${PROJECT_SOURCE_DIR}/scenarios/p*/*.toml")
+  list(REMOVE_ITEM short_scenarios "${PROJECT_SOURCE_DIR}/scenarios/p0/particles.toml")
+  foreach(scenario IN LISTS short_scenarios)
+    get_filename_component(directory "${scenario}" DIRECTORY)
+    get_filename_component(tier "${directory}" NAME)
+    get_filename_component(stem "${scenario}" NAME_WE)
+    set(test_name "headless:scenario_${tier}_${stem}")
+    add_test(NAME "${test_name}"
+      COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tests/short_scenario.py" "${scenario}"
+      CONFIGURATIONS Release
+      WORKING_DIRECTORY "${work_dir}")
+    set_tests_properties("${test_name}" PROPERTIES
+      ENVIRONMENT "BIOME_HEADLESS=$<TARGET_FILE:biome-headless>;BIOME_TEST_ROOT=${PROJECT_SOURCE_DIR};BIOME_TEST_WORK_DIR=${work_dir}"
+      TIMEOUT 120
+      PROCESSORS 2
+      LABELS "smoke")
+  endforeach()
 endif()

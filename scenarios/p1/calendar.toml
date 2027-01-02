@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: MIT
+#
+# Premier scénario court du palier 1 (tranche T1.3, ADR-0058) : des particules, mais des dates en
+# jours, une date de départ et un profil. Il n'apprend rien sur un écosystème : il vérifie le chemin
+# que prendra le sien, du fichier aux états de référence, et s'ouvre dans biome-viewer.
+#
+# Un jour du monde dure 240 s : 0,05 jour fait 12 s, 0,025 jour 6 s. Sans calendrier, le même monde
+# s'écrirait avec duration_s = 12, time_s = 6, at_s = 6, at_s = 12 et size_m = [30, 30] : mêmes états.
+#
+# Son état final est inscrit dans « scenarios/reference/ » : mode d'emploi dans « scenarios/README.md ».
+
+[scenario]
+name = "p1_calendar"
+duration_days = 0.05
+start_day = 0.25                # 6 h du matin ; les particules n'en tiennent pas compte
+seeds = [1, 2]
+
+[world]
+type = "particles"
+profile = "mini"                # 30 × 30 m
+total_energy_j = 2000
+agitation = 0                   # au départ, chacune va tout droit
+
+[initial_population]
+count = 400
+max_energy_j = 4
+
+# Une date en secondes peut voisiner avec des dates en jours. Celle-ci tombe entre deux pas.
+[[events]]
+time_s = 3.005
+type = "add_particle"
+position_m = [15, 15]
+velocity_m_s = [0.5, -0.25]
+energy_j = 300
+
+# À la moitié : elles se mettent à errer.
+[[events]]
+time_days = 0.025
+type = "set_parameter"
+parameter = "agitation"
+value = 0.5
+
+[[criteria]]
+metric = "total_energy"
+condition = "equal_to"
+value = 2000
+relative_tolerance = 1e-12
+
+[[criteria]]
+metric = "particles_outside_world"
+condition = "equal_to"
+value = 0
+
+# L'événement en secondes a bien eu lieu avant la moitié.
+[[criteria]]
+metric = "particles"
+condition = "equal_to"
+value = 401
+at_days = 0.025
+
+[[criteria]]
+metric = "particles"
+condition = "equal_to"
+value = 401
+at_days = 0.05

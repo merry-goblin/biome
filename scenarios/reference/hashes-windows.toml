@@ -6,6 +6,9 @@
 # Obtenus le 2026-12-26 en CI, sous Windows Server 2022 (10.0.20348, x86-64), avec MSVC 19.44.35230.0 et le
 # SDK Windows 10.0.26100.0. Les mêmes en Release et en Debug, avec 1, 2, 8 et 16 threads par graine ; et les
 # mêmes que sous Linux, ce qui est constaté, pas exigé. Version exacte de la bibliothèque C : non relevée.
+#
+# Table p1_calendar : le 2027-01-02, états obtenus sous Linux, et attendus identiques ici comme pour
+# p0_particles. Essai sous Windows avant la porte de T1.3 : voir sa fiche, « Mise en service ».
 
 [p0_particles]
 1 = "0xf2d195fa2d8037cb"
@@ -28,3 +31,7 @@
 1099511627781 = "0x22fc3e7e63e9ee6a"
 9223372036854775807 = "0x16dd436e769d5f56"
 9007199254740993 = "0x93bb849063800b27"
+
+[p1_calendar]
+1 = "0x4b32b44f9250c2b9"
+2 = "0x68c0e74b44b9a6f4"

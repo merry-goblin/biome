@@ -10,6 +10,7 @@
 #include "alife/command/simulation.hpp"
 #include "alife/metrics/series.hpp"
 #include "alife/scenario/scenario.hpp"
+#include "alife/world/particles.hpp"
 
 // Exécuter un scénario avec une graine, juger ses critères, faire le bilan de toutes les graines
 // (tranche T0.12, ADR-0051). Aucun fichier, aucun affichage, aucune date réelle : c'est l'affaire
@@ -39,6 +40,15 @@ struct Finding {
 [[nodiscard]] Finding evaluate(const Criterion& criterion,
                                std::span<const metrics::Window> windows);
 
+/// Le départ de ce scénario pour cette graine : Scenario::setup, où seule la graine change.
+[[nodiscard]] world::Setup setup_for_seed(const Scenario& scenario, std::uint64_t seed);
+
+/// Soumet d'avance tous les événements du scénario, dans son ordre : à date égale, cet ordre est
+/// gardé. La simulation vient d'être créée, avec setup_for_seed. run_seed et biome-viewer passent
+/// tous deux par ici : ils font donc vivre le même monde.
+/// Lève ce que lève command::Simulation::submit.
+void submit_events(const Scenario& scenario, command::Simulation& simulation);
+
 /// Ce que donne une graine.
 struct SeedResult {
   std::uint64_t seed{};
@@ -49,8 +59,7 @@ struct SeedResult {
 };
 
 /// Simule ce scénario avec cette graine, et juge ses critères.
-///   1. Une command::Simulation du départ, avec cette graine ; tous les événements y sont soumis
-///      d'avance, dans l'ordre du scénario : à date égale, cet ordre est gardé.
+///   1. Une command::Simulation de setup_for_seed, puis submit_events.
 ///   2. Elle avance jusqu'à `end`, événements datés de `end` compris. Le hash se lit là : il est
 ///      celui d'une Simulation avancée d'un seul coup, quels que soient les critères.
 ///   3. Elle avance d'une microseconde de plus, pour que la mesure de l'instant `end` se fasse :

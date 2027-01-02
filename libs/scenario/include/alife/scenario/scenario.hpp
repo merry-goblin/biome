@@ -54,6 +54,13 @@ struct Scenario {
   /// Dernier instant de la simulation, compris : l'état à cet instant est mesuré et jugé.
   core::Instant end{};
 
+  /// Date du calendrier au début de la simulation (« start_day ») : temps écoulé depuis le début de
+  /// l'année, de 0 compris à une année de core::Calendar{} non comprise. 0 : minuit, premier jour
+  /// du printemps. À l'instant t, le calendrier en est à start + t. Les dates de ce scénario,
+  /// elles, se comptent depuis le début de la simulation. Le monde de particules n'en tient pas
+  /// compte.
+  core::Instant start{};
+
   /// Au moins une, toutes différentes ; de 0 à 2^63 - 1, car un entier TOML est signé.
   std::vector<std::uint64_t> seeds{};
 

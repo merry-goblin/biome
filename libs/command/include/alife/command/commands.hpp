@@ -38,7 +38,12 @@ struct SetParameter {
   friend bool operator==(const SetParameter&, const SetParameter&) = default;
 };
 
-/// Une commande. Au palier 1, d'autres s'ajouteront à la liste ; Simulation n'en dépend pas.
+/// Une commande pour le monde de particules. Un autre monde a son propre type (ADR-0055).
 using Command = std::variant<AddParticle, RemoveParticle, SetParameter>;
+
+/// Fait faire cette commande au monde, aussitôt, à l'instant qu'il a atteint, et rend sa réponse :
+/// ParticleWorld::add, remove ou set_parameter. C'est ce que demande BasicSimulation
+/// (basic_simulation.hpp) ; une application passe par elle, qui tient le journal.
+world::Response execute(world::ParticleWorld& world, const Command& command);
 
 }  // namespace alife::command

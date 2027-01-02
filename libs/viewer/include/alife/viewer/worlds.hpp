@@ -7,8 +7,8 @@
 #include "alife/core/vector.hpp"
 #include "alife/world/particles.hpp"
 
-// Les mondes que biome-viewer sait ouvrir en attendant les scénarios (tranche T1.2 ; T1.3 ouvrira
-// un fichier). Seulement des départs : rien n'est simulé ici.
+// Les mondes que biome-viewer montre quand on ne lui donne pas de scénario (tranche T1.2).
+// Seulement des départs : rien n'est simulé ici.
 
 namespace alife::viewer {
 

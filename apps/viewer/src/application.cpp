@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <span>
+#include <stdexcept>
 #include <string>
 
 #include "alife/viewer/frame.hpp"
@@ -33,6 +34,8 @@ void run(const Options& options) {
     case Mode::Window:
       watch_world();
       break;
+    case Mode::Scenario:  // squelette (T1.3)
+      throw std::runtime_error("ouvrir un scénario : non implémenté");
     case Mode::Measure:
       std::cout << measure_smoothness();
       break;

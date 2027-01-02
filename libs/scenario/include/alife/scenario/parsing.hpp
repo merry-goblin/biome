@@ -53,10 +53,16 @@ class ScenarioRejected : public std::runtime_error {
   /// égale, ordre libre), puis celles du jeu de graines, de même.
   ///
   /// Une faute n'en fait pas apparaître d'autres : ce qui dépend d'une valeur absente ou refusée
-  /// n'est pas contrôlé. Ainsi, sans `duration_s` juste, aucune date n'est comparée à la fin ; sans
+  /// n'est pas contrôlé. Ainsi, sans durée juste, aucune date n'est comparée à la fin ; sans
   /// `world.type` connu, rien de ce qu'il décide n'est regardé (le reste de `world`,
   /// `initial_population`, `events`, le nom des métriques) ; sans `events.type` connu, le
   /// reste de l'événement non plus, sauf sa date.
+  ///
+  /// Quatre paires de clés disent la même chose de deux façons : `duration_s` et `duration_days`,
+  /// `time_s` et `time_days`, `at_s` et `at_days`, `size_m` et `profile`. Écrites ensemble, elles
+  /// font une seule faute, qui cite la seconde clé de la paire, à sa ligne ; leurs valeurs ne sont
+  /// pas regardées, et ce qui en dépend se tait. Si les deux manquent alors qu'il en faut une, la
+  /// faute cite la première, à la ligne de l'en-tête de la section.
   ///
   /// Une exception : le nom d'une clé facultative, mal écrit. La clé inconnue est une faute, et la
   /// vraie garde sa valeur par défaut, avec laquelle le reste est jugé. `topolgy = "walls"` laisse

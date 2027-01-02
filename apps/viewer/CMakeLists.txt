@@ -6,7 +6,7 @@ file(GLOB_RECURSE sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.c
 add_executable(biome-viewer main.cpp ${sources})
 target_include_directories(biome-viewer PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(biome-viewer PRIVATE
-  alife::viewer SDL3::SDL3 imgui::imgui implot::implot)
+  alife::viewer alife::scenario SDL3::SDL3 imgui::imgui implot::implot)
 
 if(BIOME_BUILD_TESTS)
   # Tests qui lancent le vrai programme, comme ceux de biome-headless : un test ctest
@@ -21,11 +21,11 @@ if(BIOME_BUILD_TESTS)
     add_test(NAME "biome-viewer:${name}"
       COMMAND "${Python3_EXECUTABLE}" -B "${module}"
       WORKING_DIRECTORY "${work_dir}")
-    # BIOME_VIEWER : le programme ; BIOME_TEST_WORK_DIR : un dossier où écrire. Code 77 : aucune
-    # carte, même logicielle ; ctest affiche alors « Skipped », ni réussi ni échoué.
+    # BIOME_VIEWER : le programme ; BIOME_TEST_ROOT : les sources, donc scenarios/ ;
+    # BIOME_TEST_WORK_DIR : un dossier où écrire. Aucun test ne s'ignore : sans carte graphique,
+    # même logicielle, la mire échoue (T1.3).
     set_tests_properties("biome-viewer:${name}" PROPERTIES
-      ENVIRONMENT "BIOME_VIEWER=$<TARGET_FILE:biome-viewer>;BIOME_TEST_WORK_DIR=${work_dir}"
-      SKIP_RETURN_CODE 77
+      ENVIRONMENT "BIOME_VIEWER=$<TARGET_FILE:biome-viewer>;BIOME_TEST_ROOT=${PROJECT_SOURCE_DIR};BIOME_TEST_WORK_DIR=${work_dir}"
       TIMEOUT 120
       LABELS "smoke")
   endforeach()
