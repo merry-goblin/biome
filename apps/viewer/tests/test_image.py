@@ -3,12 +3,12 @@
 
 ``biome-viewer --image`` dessine la mire dans un fichier BMP ; les couleurs attendues sont celles de
 la table M de la fiche, section 1, comparées exactement. Le fichier est lu ici octet par octet,
-sans bibliothèque d'images.
+sans bibliothèque d'images. La table M a deux lignes de plus depuis la tranche T1.3 (C12) : un
+pixel juste au-dedans et un juste au-dehors du coin du sol en bas à droite.
 
 ctest le lance sous le nom ``biome-viewer:image`` et donne ``BIOME_VIEWER`` (le programme) et
-``BIOME_TEST_WORK_DIR`` (un dossier où écrire). Si le programme rend 5 (aucune carte utilisable, même
-logicielle), ce module affiche son message et sort avec le code 77 : ctest dit « Skipped ». Tout
-autre code que 0 est un échec.
+``BIOME_TEST_WORK_DIR`` (un dossier où écrire). Rien ne s'ignore ici : sans carte utilisable, même
+logicielle, ce module échoue (T1.3). Sous Linux, ``mesa-vulkan-drivers`` en donne une.
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ WORK_DIRECTORY = Path(os.environ["BIOME_TEST_WORK_DIR"])
 #: Il arrête un programme bloqué ; il ne mesure pas la vitesse.
 TIMEOUT_S = 50
 CODE_NO_GPU = 5
-CODE_SKIPPED = 77
 
 WIDTH, HEIGHT = 640, 480
 HEADER_SIZE = 54
@@ -46,6 +45,8 @@ TABLE_M = [
     ((13, 9), "hors du monde", OUTSIDE),
     ((320, 240), "sol", GROUND),
     ((18, 14), "sol", GROUND),
+    ((621, 465), "sol", GROUND),
+    ((627, 471), "hors du monde", OUTSIDE),
     ((168, 354), "particule 1", (40, 80, 200)),
     ((180, 342), "particule 1, à 17 px du centre", (40, 80, 200)),
     ((190, 354), "sol, à 22 px du centre de la 1", GROUND),
@@ -79,7 +80,8 @@ class Image(unittest.TestCase):
     def draw(self, file: str) -> bytes:
         outcome = run_program(self.directory, file)
         self.assertEqual(outcome.returncode, 0, outcome.stdout + outcome.stderr)
-        self.assertNotEqual(outcome.stdout.strip(), "", "le nom de la carte doit être écrit")
+        # Un nom vide est un défaut : on ne saurait pas quelle carte a dessiné.
+        self.assertRegex(outcome.stdout, r"(?m)^Carte : [^\s,]", "le nom de la carte doit être écrit")
         return (self.directory / file).read_bytes()
 
     def test_C12_format_du_fichier(self) -> None:
@@ -95,7 +97,7 @@ class Image(unittest.TestCase):
         self.assertEqual((planes, bits, compression), (1, 24, 0))
 
     def test_C12_table_M(self) -> None:
-        """C12 : les douze pixels de la table M ont exactement leur couleur. Un nom de fichier accentué, avec une
+        """C12 : les quatorze pixels de la table M ont exactement leur couleur. Un nom de fichier accentué, avec une
         espace, est accepté."""
         contents = self.draw("mire d'été.bmp")
         self.assertEqual(len(contents), HEADER_SIZE + 3 * WIDTH * HEIGHT)
@@ -113,17 +115,24 @@ class Image(unittest.TestCase):
         self.assertEqual(outcome.returncode, 4, outcome.stdout + outcome.stderr)
         self.assertNotEqual(outcome.stderr.strip(), "")
 
-
-def skip_without_gpu() -> None:
-    """Un premier essai : sans carte utilisable, sort avec le code 77 au lieu de lancer les tests."""
-    with tempfile.TemporaryDirectory(prefix="image-", dir=WORK_DIRECTORY) as directory:
-        outcome = run_program(Path(directory), "mire.bmp")
-    print(outcome.stdout + outcome.stderr, end="", flush=True)
-    if outcome.returncode == CODE_NO_GPU:
-        print("Aucune carte graphique utilisable, même logicielle : mire non vérifiée.", flush=True)
-        sys.exit(CODE_SKIPPED)
+    def test_C12_T13_sans_carte_la_mire_echoue(self) -> None:
+        """T1.3, C12 : sans carte utilisable, ce module échoue, et dit le code du programme ; il ne s'ignore pas. Il est
+        relancé ici sur un seul de ses tests, avec une interface graphique qui n'existe pas."""
+        outcome = subprocess.run(
+            [sys.executable, "-B", __file__, "Image.test_C12_format_du_fichier"],
+            cwd=self.directory,
+            env={**os.environ, "SDL_GPU_DRIVER": "aucune", "PYTHONIOENCODING": "utf-8"},
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=TIMEOUT_S,
+            check=False,
+        )
+        self.assertEqual(outcome.returncode, 1, outcome.stdout + outcome.stderr)
+        self.assertIn(f"{CODE_NO_GPU} != 0", outcome.stderr)
+        self.assertNotIn("skipped", outcome.stderr)
 
 
 if __name__ == "__main__":
-    skip_without_gpu()
     unittest.main(verbosity=2)

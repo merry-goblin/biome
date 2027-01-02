@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 """Contrôle des fichiers gelés depuis la porte : ``check_gate.py files`` et ``commit``
 (T0.3, interfaces D et H, critères C10, C11, C12, C14, invariants de ``check_files`` ;
-T1.1, critère C4 : tests ``test_C4_T11_…``).
+T1.1, critère C4 : tests ``test_C4_T11_…`` ; T1.3, critères C13 et C14 : classe
+``MalformedArguments``).
 
 Chaque test construit un dépôt git sous le dossier de travail : branche
 ``main`` avec un état initial, branche de tranche ``tranche/T9.1-essai``,
@@ -280,7 +281,7 @@ class EdgeCases(unittest.TestCase):
         res = gated.run("commit", "--repository", str(gated.directory))
         self.assertEqual(res.code, 0, res.summary())
         self.assertEqual(res.output.strip(), "", res.summary())
-        for branch in ("main", "exploration/E1-essai", "tranche/sans-identifiant"):
+        for branch in ("main", "exploration/E1-essai", "tranches/T1.3-essai"):
             with self.subTest(branch=branch):
                 res = gated.files("--branch", branch)
                 self.assertEqual(res.code, 0, res.summary())
@@ -435,6 +436,71 @@ class EdgeCases(unittest.TestCase):
             res = common.run_python(SCRIPT, "files", "--repository", str(gated.directory), env=env)
             self.assertEqual(res.code, 2, res.summary())
             self.assertIn("ERREUR", res.error_output, res.summary())
+
+
+class MalformedArguments(unittest.TestCase):
+    """T1.3, C13 et C14 : un nom de branche ou une fiche mal écrits sont des erreurs, jamais « hors tranche »."""
+
+    #: Ils commencent par ``tranche/``, sans suivre ``tranche/T<palier>.<n>-<nom>``.
+    MALFORMED_BRANCHES = ("tranche/T1.1", "tranche/sans-identifiant", "tranche/T0.3-", "Tranche/T1.1-x",
+                          "TRANCHE/T1.1-x", "refs/heads/tranche/T1.1", "refs/heads/Tranche/T1.1-x", "tranche/")
+
+    def check_rejected(self, res: common.Result, *cited: str) -> None:
+        """Code 2, rien sur la sortie standard, une seule ligne ``ERREUR`` qui cite ces textes."""
+        self.assertEqual(res.code, 2, res.summary())
+        self.assertEqual(res.output_bytes, b"", res.summary())
+        self.assertRegex(res.error_output, r"\AERREUR [^\r\n]*\r?\n\Z", res.summary())
+        for text in cited:
+            self.assertIn(text, res.error_output, res.summary())
+
+    def check_branch_rejected(self, res: common.Result, branch: str) -> None:
+        """De même ; l'erreur cite ce nom, et la forme attendue, avec ses champs entre chevrons."""
+        self.check_rejected(res, branch)
+        self.assertRegex(res.error_output, r"tranche/T<\w+>\.<\w+>-<\w+>", res.summary())
+
+    def test_C13_T13_branche_mal_nommee(self):
+        """C13 : --branch mal formé : l'erreur cite le nom et la forme attendue, pour files et pour commit ; même si la
+        branche courante, elle, est une vraie branche de tranche."""
+        gated = GatedRepository("c13_t13_option")
+        for subcommand in ("files", "commit"):
+            for branch in self.MALFORMED_BRANCHES:
+                with self.subTest(subcommand=subcommand, branch=branch):
+                    self.check_branch_rejected(
+                        gated.run(subcommand, "--repository", str(gated.directory), "--branch", branch), branch)
+
+    def test_C13_T13_branche_courante_mal_nommee(self):
+        """C13 : de même quand le nom est celui de la branche courante."""
+        gated = GatedRepository("c13_t13_courante")
+        for branch in ("tranche/T9.1", "tranche/essai"):
+            gated.repository.switch(branch, create=True)
+            for subcommand in ("files", "commit"):
+                with self.subTest(subcommand=subcommand, branch=branch):
+                    self.check_branch_rejected(gated.run(subcommand, "--repository", str(gated.directory)), branch)
+
+    def test_C13_T13_autres_branches(self):
+        """C13 : ce qui ne commence pas par tranche/ reste hors tranche, code 0 ; une branche bien nommée est toujours
+        contrôlée."""
+        gated = GatedRepository("c13_t13_autres")
+        for branch in ("tranches/T1.3-x", "docs/x", "main", "docs/tranche/T1.1", "tranche"):
+            with self.subTest(branch=branch):
+                res = gated.files("--branch", branch)
+                self.assertEqual((res.code, res.error_bytes), (0, b""), res.summary())
+                self.assertTrue(res.output.startswith("SANS OBJET"), res.summary())
+                res = gated.run("commit", "--repository", str(gated.directory), "--branch", branch)
+                self.assertEqual((res.code, res.output_bytes), (0, b""), res.summary())
+        res = gated.files("--branch", BRANCH)
+        self.assertEqual(res.code, 0, res.summary())
+        self.assertTrue(res.output.startswith("OK"), res.summary())
+
+    def test_C14_T13_fiche_vide(self):
+        """C14 : --note vide, fait de blancs, ou qui désigne la racine du dépôt : l'erreur cite --note, pour files et
+        pour commit."""
+        gated = GatedRepository("c14_t13")
+        for subcommand in ("files", "commit"):
+            for note in ("", " ", " \t ", ".", "./", "conception/.."):
+                with self.subTest(subcommand=subcommand, note=note):
+                    self.check_rejected(
+                        gated.run(subcommand, "--repository", str(gated.directory), "--note", note), "--note")
 
 
 class PureFunctions(unittest.TestCase):

@@ -190,6 +190,7 @@ inline Lines describe(const Scenario& scenario) {
   Lines lines{
       "nom " + scenario.name,
       "fin " + to_text(scenario.end.microseconds()) + " us",
+      "depart " + to_text(scenario.start.microseconds()) + " us",
       "graine du depart " + to_text(setup.seed),
       "espace " + to_text(setup.space.size().x) + " x " + to_text(setup.space.size().y) +
           (setup.space.topology() == Topology::Torus ? " en tore" : " entre des murs"),

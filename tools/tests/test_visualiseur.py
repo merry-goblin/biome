@@ -29,7 +29,8 @@ FEATURE = "viewer"
 #: Le visualiseur est-il demandé, pour chaque preset de la matrice du job linux ?
 LINUX_PRESETS = {"asan": "OFF", "tsan": "OFF", "release": "ON"}
 WINDOWS_PRESETS = ("win-release", "win-debug")
-#: Carte graphique logicielle : sans elle, le test de la mire serait « Skipped » sans que rien ne le dise.
+#: Carte graphique logicielle : sans elle, le test de la mire échoue (T1.3). Son ordre parmi les étapes n'est donc pas
+#: contrôlé ici : installée après les tests, elle donnerait un échec, pas un « Skipped » muet.
 MESA_PACKAGE = "mesa-vulkan-drivers"
 #: Conditions d'étape avec lesquelles elle tourne dans linux (release) ; chaîne vide : pas de condition.
 ACTIVE_FOR_RELEASE = {"", "success() || failure()", "matrix.preset == 'release'"}

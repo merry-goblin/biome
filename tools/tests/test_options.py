@@ -158,7 +158,7 @@ class OptionsEverywhere(unittest.TestCase):
                 self.assertLessEqual({"address", "undefined"}, sanitizers(group), group)
         for configuration in model.configurations():
             for name in LINKED_TARGETS:
-                with self.subTest(target=name, configuration=configuration, stage="liens"):
+                with self.subTest(target=name, configuration=configuration, link_step="liens"):
                     links = model.link_flags(configuration, name)
                     self.assertLessEqual({"address", "undefined"}, sanitizers(links), links)
 
