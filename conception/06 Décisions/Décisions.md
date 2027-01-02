@@ -62,9 +62,10 @@ tags: [pilotage, adr]
 | [[ADR-0055 Une simulation par type de monde]] | `BasicSimulation<World, Command>` : une version par monde, règles d'ADR-0050 écrites une seule fois (palier 1) | Acceptée |
 | [[ADR-0056 Règles et énergie du monde jouet]] | Palier 1 : reproduction solitaire payée en énergie, part non broutable, partage proportionnel, registre de flux dans `world`, pas d'immigration, animaux aveugles la nuit, aucune fonction mathématique à l'arrondi non fixé | Acceptée |
 | [[ADR-0057 Visualiseur séparé et facultatif]] | Bibliothèque `viewer` sans SDL, testée partout ; programme `biome-viewer` mince, compilé sur option (palier 1) | Acceptée |
-| [[ADR-0058 Scénarios courts et longs d'un palier]] | Le court vérifie le calcul en CI, en Release seulement, avec états de référence ; le long juge le modèle, en campagne (précise ADR-0052) | Acceptée |
+| [[ADR-0058 Scénarios courts et longs d'un palier]] | Le court vérifie le calcul en CI, en Release seulement, avec états de référence ; le long juge le modèle, en campagne (précise ADR-0052) (précision proposée par ADR-0061) | Acceptée |
 | [[ADR-0059 Pouvoirs de décision, phases et conversation par défaut]] | Palier terminé sur déclaration d'Alexandre ; précision ou changement d'une spécification validée ; retour en phase A ; conversation par défaut | Acceptée |
 | [[ADR-0060 Recette imgui modifiée dans le dépôt]] | Copie de la recette vcpkg `imgui`, pour n'ajouter que 3 paquets sous Linux au lieu de 70 ; pas de fenêtre sous Linux (T1.2, précise ADR-0057) | Acceptée |
+| [[ADR-0061 Plusieurs scénarios courts par palier]] | Au moins un scénario court par palier, un de plus s'il vérifie ce qu'aucun autre ne couvre ; `p1/calendar.toml` dès T1.3, gardé en T1.6 (précise ADR-0058) | Proposée |
 
 Statuts possibles : proposée, acceptée, acceptée sous réserve de mesure (le critère de confirmation est écrit dans l'ADR), remplacée. Un ADR accepté que d'autres complètent ou modifient garde son statut et son texte : un encadré en tête renvoie à ces ADR, et sa ligne ci-dessus le signale (« complétée par », « modifiée par » ; [[ADR-0044 Changements de documentation hors tranche]], point 9).
 

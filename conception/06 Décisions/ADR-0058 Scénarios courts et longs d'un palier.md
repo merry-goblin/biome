@@ -5,6 +5,9 @@ date: 2026-12-30
 ---
 # ADR-0058 Scénarios courts et longs d'un palier
 
+> [!note] Précision proposée par ADR-0061
+> [[ADR-0061 Plusieurs scénarios courts par palier]] (proposée le 2027-01-02, à trancher à la porte de T1.3) : au moins un scénario court par palier, et non un seul. Le reste ne change pas.
+
 > Acceptée par Alexandre le 2026-12-30 : scénario court en Release seulement. Il a jugé excessif de le lancer dans toutes les configurations.
 
 Précise [[ADR-0052 États de référence et campagne sur un ordinateur]], point 1. Issue de la spécification du [[Palier 1 - Écosystème jouet]].
